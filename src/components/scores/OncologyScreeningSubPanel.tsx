@@ -60,13 +60,13 @@ export const OncologyScreeningSubPanel: React.FC<
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3.5">
+      <div className="card-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--hairline)] p-3.5 sm:p-4">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+          <h3 className="text-sm font-bold text-[var(--ink-primary)]">
             Bancada de Rastreio Oncológico Rápido (Diretrizes INCA / Ministério
             da Saúde & SIGTAP SUS)
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[var(--ink-muted)]">
             Classificação imediata de BI-RADS Mamário, Citopatológico do Colo do
             Útero e PSA/Próstata com adição de exame em 1 clique.
           </p>
@@ -74,7 +74,7 @@ export const OncologyScreeningSubPanel: React.FC<
         <div className="flex items-center gap-2">
           <label
             htmlFor="onco-screening-age"
-            className="text-xs font-semibold text-slate-600 dark:text-slate-300"
+            className="text-xs font-semibold text-[var(--ink-secondary)]"
           >
             Idade do(a) Paciente:
           </label>
@@ -90,9 +90,9 @@ export const OncologyScreeningSubPanel: React.FC<
                 Math.max(18, parseInt(e.target.value, 10) || 50)
               )
             }
-            className="w-20 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-slate-900 dark:text-white clinical-tabular-nums"
+            className="tactile-input w-20 min-h-[44px] px-2.5 py-1 font-mono text-xs font-bold text-[var(--ink-primary)] clinical-tabular-nums"
           />
-          <span className="font-mono text-xs text-slate-500 clinical-unit">
+          <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">
             anos
           </span>
         </div>
@@ -100,13 +100,13 @@ export const OncologyScreeningSubPanel: React.FC<
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* 1. Câncer de Mama (BI-RADS) */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-4 space-y-3">
+        <div className="card-surface flex flex-col justify-between rounded-2xl border border-[var(--hairline)] p-4 space-y-3">
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-pink-700 dark:text-pink-400">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--status-danger)]">
                 1. Mama (Mamografia / BI-RADS)
               </span>
-              <span className="rounded bg-slate-100 dark:bg-slate-700 px-2 py-0.5 font-mono text-[11px] clinical-tabular-nums">
+              <span className="rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-secondary)] clinical-tabular-nums">
                 {breastRec.sigtapCode}
               </span>
             </div>
@@ -114,7 +114,7 @@ export const OncologyScreeningSubPanel: React.FC<
             <div>
               <label
                 htmlFor="birads-select"
-                className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                className="block text-[11px] font-semibold text-[var(--ink-secondary)]"
               >
                 Categoria BI-RADS Atual
               </label>
@@ -123,7 +123,7 @@ export const OncologyScreeningSubPanel: React.FC<
                 aria-label="Categoria BI-RADS"
                 value={birads}
                 onChange={(e) => setBirads(e.target.value as BiradsCategory)}
-                className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-white"
+                className="tactile-input pcm-select mt-1 w-full min-h-[44px] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)]"
               >
                 <option value="SEM_EXAME_PREVIO">
                   Sem exame prévio (Rastreio inicial)
@@ -146,7 +146,7 @@ export const OncologyScreeningSubPanel: React.FC<
               </select>
             </div>
 
-            <div className="space-y-1 text-xs">
+            <div className="space-y-1 text-xs text-[var(--ink-secondary)]">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   name="breastHighRisk"
@@ -171,25 +171,25 @@ export const OncologyScreeningSubPanel: React.FC<
               </label>
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-3 text-xs space-y-1">
-              <div className="font-bold text-slate-900 dark:text-white">
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3 text-xs space-y-1">
+              <div className="font-bold text-[var(--ink-primary)]">
                 {breastRec.title}
               </div>
-              <p className="text-slate-600 dark:text-slate-300">
+              <p className="text-[var(--ink-secondary)]">
                 {breastRec.conductSummary}
               </p>
-              <div className="pt-1 font-mono text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+              <div className="pt-1 font-mono text-[11px] font-semibold text-[var(--ink-accent)]">
                 Intervalo: {breastRec.followUpInterval}
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 pt-2">
+          <div className="flex flex-wrap gap-2 pt-2">
             {onAddExamById ? (
               <button
                 type="button"
                 onClick={() => onAddExamById(breastRec.presetExamId)}
-                className="flex-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
+                className="touch-target btn-tactile-primary flex-1 min-h-[44px] px-3 py-1.5 text-xs font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 + Solicitar Exame ({breastRec.presetExamId})
               </button>
@@ -203,7 +203,7 @@ export const OncologyScreeningSubPanel: React.FC<
                     'Rastreio Mamário'
                   )
                 }
-                className="rounded-lg border border-slate-300 dark:border-slate-600 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 cursor-pointer"
+                className="touch-target btn-tactile-secondary min-h-[44px] px-3 py-1.5 text-xs font-semibold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 Enviar A4
               </button>
@@ -212,13 +212,13 @@ export const OncologyScreeningSubPanel: React.FC<
         </div>
 
         {/* 2. Colo do Útero (Citopatológico / Papanicolaou) */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-4 space-y-3">
+        <div className="card-surface flex flex-col justify-between rounded-2xl border border-[var(--hairline)] p-4 space-y-3">
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-clinical)]">
                 2. Colo do Útero (25–64 anos)
               </span>
-              <span className="rounded bg-slate-100 dark:bg-slate-700 px-2 py-0.5 font-mono text-[11px] clinical-tabular-nums">
+              <span className="rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-secondary)] clinical-tabular-nums">
                 {cervicalRec.sigtapCode}
               </span>
             </div>
@@ -226,7 +226,7 @@ export const OncologyScreeningSubPanel: React.FC<
             <div>
               <label
                 htmlFor="cervical-select"
-                className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                className="block text-[11px] font-semibold text-[var(--ink-secondary)]"
               >
                 Resultado Citopatológico (Papanicolaou)
               </label>
@@ -237,7 +237,7 @@ export const OncologyScreeningSubPanel: React.FC<
                 onChange={(e) =>
                   setCervicalResult(e.target.value as CervicalCytologyResult)
                 }
-                className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-white"
+                className="tactile-input pcm-select mt-1 w-full min-h-[44px] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)]"
               >
                 <option value="NORMAL_BENIGNO">
                   Normal / Alteração Benigna
@@ -260,7 +260,7 @@ export const OncologyScreeningSubPanel: React.FC<
               </select>
             </div>
 
-            <div className="space-y-1 text-xs">
+            <div className="space-y-1 text-xs text-[var(--ink-secondary)]">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   name="twoConsecutiveNormals"
@@ -285,25 +285,25 @@ export const OncologyScreeningSubPanel: React.FC<
               </label>
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-3 text-xs space-y-1">
-              <div className="font-bold text-slate-900 dark:text-white">
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3 text-xs space-y-1">
+              <div className="font-bold text-[var(--ink-primary)]">
                 {cervicalRec.title}
               </div>
-              <p className="text-slate-600 dark:text-slate-300">
+              <p className="text-[var(--ink-secondary)]">
                 {cervicalRec.conductSummary}
               </p>
-              <div className="pt-1 font-mono text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+              <div className="pt-1 font-mono text-[11px] font-semibold text-[var(--ink-accent)]">
                 Seguimento: {cervicalRec.followUpInterval}
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 pt-2">
+          <div className="flex flex-wrap gap-2 pt-2">
             {onAddExamById ? (
               <button
                 type="button"
                 onClick={() => onAddExamById(cervicalRec.presetExamId)}
-                className="flex-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
+                className="touch-target btn-tactile-primary flex-1 min-h-[44px] px-3 py-1.5 text-xs font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 + Solicitar Papanicolaou
               </button>
@@ -317,7 +317,7 @@ export const OncologyScreeningSubPanel: React.FC<
                     'Rastreio Cervical'
                   )
                 }
-                className="rounded-lg border border-slate-300 dark:border-slate-600 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 cursor-pointer"
+                className="touch-target btn-tactile-secondary min-h-[44px] px-3 py-1.5 text-xs font-semibold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 Enviar A4
               </button>
@@ -326,13 +326,13 @@ export const OncologyScreeningSubPanel: React.FC<
         </div>
 
         {/* 3. Próstata (Decisão Compartilhada PSA Total / Livre) */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-4 space-y-3">
+        <div className="card-surface flex flex-col justify-between rounded-2xl border border-[var(--hairline)] p-4 space-y-3">
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-accent)]">
                 3. Próstata (PSA & Decisão Compartilhada)
               </span>
-              <span className="rounded bg-slate-100 dark:bg-slate-700 px-2 py-0.5 font-mono text-[11px] clinical-tabular-nums">
+              <span className="rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-secondary)] clinical-tabular-nums">
                 {prostateRec.sigtapCode}
               </span>
             </div>
@@ -341,7 +341,7 @@ export const OncologyScreeningSubPanel: React.FC<
               <div>
                 <label
                   htmlFor="psa-total-input"
-                  className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                  className="block text-[11px] font-semibold text-[var(--ink-secondary)]"
                 >
                   PSA Total (<span className="clinical-unit">ng/mL</span>)
                 </label>
@@ -353,13 +353,13 @@ export const OncologyScreeningSubPanel: React.FC<
                   placeholder="Ex.: 1.8"
                   value={psaTotal}
                   onChange={(e) => setPsaTotal(parseFloat(e.target.value) || 0)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-slate-900 dark:text-white clinical-tabular-nums"
+                  className="tactile-input mt-1 w-full min-h-[44px] px-2.5 py-1 font-mono text-xs font-bold text-[var(--ink-primary)] clinical-tabular-nums"
                 />
               </div>
               <div>
                 <label
                   htmlFor="psa-ratio-input"
-                  className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                  className="block text-[11px] font-semibold text-[var(--ink-secondary)]"
                 >
                   Relação L/T (<span className="clinical-unit">%</span>)
                 </label>
@@ -374,12 +374,12 @@ export const OncologyScreeningSubPanel: React.FC<
                   onChange={(e) =>
                     setPsaFreeRatio(parseFloat(e.target.value) || 20)
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-slate-900 dark:text-white clinical-tabular-nums"
+                  className="tactile-input mt-1 w-full min-h-[44px] px-2.5 py-1 font-mono text-xs font-bold text-[var(--ink-primary)] clinical-tabular-nums"
                 />
               </div>
             </div>
 
-            <div className="space-y-1 text-xs">
+            <div className="space-y-1 text-xs text-[var(--ink-secondary)]">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   name="prostateHighRisk"
@@ -403,25 +403,25 @@ export const OncologyScreeningSubPanel: React.FC<
               </label>
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-3 text-xs space-y-1">
-              <div className="font-bold text-slate-900 dark:text-white">
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3 text-xs space-y-1">
+              <div className="font-bold text-[var(--ink-primary)]">
                 {prostateRec.title}
               </div>
-              <p className="text-slate-600 dark:text-slate-300">
+              <p className="text-[var(--ink-secondary)]">
                 {prostateRec.conductSummary}
               </p>
-              <div className="pt-1 font-mono text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+              <div className="pt-1 font-mono text-[11px] font-semibold text-[var(--ink-accent)]">
                 Conduta: {prostateRec.followUpInterval}
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 pt-2">
+          <div className="flex flex-wrap gap-2 pt-2">
             {onAddExamById ? (
               <button
                 type="button"
                 onClick={() => onAddExamById(prostateRec.presetExamId)}
-                className="flex-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
+                className="touch-target btn-tactile-primary flex-1 min-h-[44px] px-3 py-1.5 text-xs font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 + Solicitar PSA ({prostateRec.presetExamId})
               </button>
@@ -435,7 +435,7 @@ export const OncologyScreeningSubPanel: React.FC<
                     'Avaliação Prostática'
                   )
                 }
-                className="rounded-lg border border-slate-300 dark:border-slate-600 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 cursor-pointer"
+                className="touch-target btn-tactile-secondary min-h-[44px] px-3 py-1.5 text-xs font-semibold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 Enviar A4
               </button>

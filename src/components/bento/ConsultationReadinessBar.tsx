@@ -52,12 +52,12 @@ export const ConsultationReadinessBar: React.FC<ConsultationReadinessBarProps> =
         <button
           type="button"
           onClick={onOpenDoctorModal}
-          className="touch-target inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-main)] cursor-pointer focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 rounded-lg min-h-[44px] min-w-[44px] px-2.5 py-1.5 shrink-0"
+          className="touch-target chip-neutral inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none min-h-[44px] min-w-[44px] px-2.5 py-1.5 shrink-0"
         >
           <Icon
             name={isDoctorOk ? 'verified_user' : 'warning'}
             size={15}
-            className={isDoctorOk ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}
+            className={isDoctorOk ? 'text-[var(--ink-clinical)]' : 'text-[var(--accent-amber)]'}
           />
           <span className="truncate max-w-28 sm:max-w-44">
             {isDoctorOk ? `Dr(a). ${doctor.name.split(' ')[0]}` : 'CRM pendente'}
@@ -69,19 +69,15 @@ export const ConsultationReadinessBar: React.FC<ConsultationReadinessBarProps> =
           )}
         </button>
 
-        <span className="text-[var(--border-strong)] select-none shrink-0" aria-hidden="true">
-          •
-        </span>
-
         <button
           type="button"
           onClick={onOpenPatientModal}
-          className="touch-target inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-main)] cursor-pointer focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 rounded-lg min-h-[44px] min-w-[44px] px-2.5 py-1.5 min-w-0"
+          className="touch-target chip-neutral inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none min-h-[44px] min-w-[44px] px-2.5 py-1.5 min-w-0"
         >
           <Icon
             name={hasPatient ? 'person' : 'person_add'}
             size={15}
-            className={hasPatient ? 'text-[var(--ink-clinical)]' : 'text-[var(--text-muted)]'}
+            className={hasPatient ? 'text-[var(--ink-clinical)]' : 'text-[var(--ink-muted)]'}
           />
           <span className="truncate max-w-28 sm:max-w-44">
             {hasPatient ? patient.name : 'Sem paciente'}
@@ -94,14 +90,9 @@ export const ConsultationReadinessBar: React.FC<ConsultationReadinessBarProps> =
         </button>
 
         {totalConductItems > 0 && (
-          <>
-            <span className="text-[var(--border-strong)] select-none hidden sm:inline" aria-hidden="true">
-              •
-            </span>
-            <Badge tone="neutral" tabular className="hidden sm:inline-flex">
-              {prescriptionCount} itens • {documentsCount} docs
-            </Badge>
-          </>
+          <Badge tone="neutral" tabular className="hidden sm:inline-flex">
+            {prescriptionCount} itens • {documentsCount} docs
+          </Badge>
         )}
       </div>
 
@@ -110,7 +101,7 @@ export const ConsultationReadinessBar: React.FC<ConsultationReadinessBarProps> =
           type="button"
           onClick={onOpenCommandPalette}
           aria-label="Abrir busca rápida e navegação global (Ctrl+K)"
-          className="touch-target inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[44px] min-w-[44px] rounded-xl border border-subtle dark:border-strong bg-[var(--bg-app)] hover:bg-[var(--surface-hover)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-main)] transition cursor-pointer focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 outline-none shrink-0"
+          className="touch-target btn-tactile-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[44px] min-w-[44px] text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0"
         >
           <Icon name="search" size={15} className="text-[var(--ink-clinical)]" />
           <span className="hidden md:inline">Busca rápida (Medicamentos, SUS, Kits)</span>

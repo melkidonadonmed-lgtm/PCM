@@ -22,20 +22,20 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
     <div
       data-state="idle"
       aria-busy={false}
-      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 p-3.5 transition-colors hover:border-slate-300 dark:hover:border-slate-600"
+      className="card-surface rounded-2xl border border-[var(--hairline)] p-3.5 transition-colors hover:border-[var(--border-control)]"
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
-          <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <span className="text-sm font-semibold text-[var(--ink-primary)]">
             {group.name}
             {group.unit ? (
-              <span className="ml-1.5 rounded bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 font-mono text-[11px] font-normal text-slate-600 dark:text-slate-300 clinical-unit">
+              <span className="ml-1.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-1.5 py-0.5 font-mono text-[11px] font-normal text-[var(--ink-secondary)] clinical-unit">
                 {group.unit}
               </span>
             ) : null}
           </span>
           {group.helpText ? (
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
               {group.helpText}
             </p>
           ) : null}
@@ -62,10 +62,10 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
             onChange={(e) =>
               onChange(group.id, parseFloat(e.target.value) || 0)
             }
-            className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 font-mono text-sm text-slate-900 dark:text-slate-100 focus:border-blue-500 focus:outline-none clinical-tabular-nums"
+            className="tactile-input w-full min-h-[44px] px-3 py-2 font-mono text-sm text-[var(--ink-primary)] focus:outline-none clinical-tabular-nums"
           />
           {group.unit ? (
-            <span className="font-mono text-xs text-slate-500 dark:text-slate-400 clinical-unit">
+            <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">
               {group.unit}
             </span>
           ) : null}
@@ -94,12 +94,12 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                 role="radio"
                 aria-checked={isSelected}
                 onClick={() => onChange(group.id, opt.id)}
-                className={`group flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-xs transition cursor-pointer ${
+                className={`group flex w-full min-h-[44px] items-center justify-between gap-3 rounded-[10px] border px-3 py-2 text-left text-xs transition cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                   isSelected
                     ? opt.isNormalBaseline
-                      ? 'border-emerald-500/70 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 shadow-xs'
-                      : 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/40 text-blue-950 dark:text-blue-100 shadow-xs'
-                    : 'border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900/50 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-100/70 dark:hover:bg-slate-800'
+                      ? 'nav-segmented-pill-active border-l-[3px] border-l-[var(--ink-clinical)] text-[var(--ink-primary)]'
+                      : 'nav-segmented-pill-active border-l-[3px] border-l-[var(--ink-accent)] text-[var(--ink-primary)]'
+                    : 'border-[var(--hairline)] bg-[var(--surface-card-lit)] text-[var(--ink-secondary)] hover:border-[var(--border-control)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 <div className="flex items-start gap-2.5">
@@ -107,9 +107,9 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                     className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
                       isSelected
                         ? opt.isNormalBaseline
-                          ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-blue-600 bg-blue-600 text-white'
-                        : 'border-slate-400 dark:border-slate-500 bg-transparent'
+                          ? 'border-[var(--clinical)] bg-[var(--clinical)] text-white'
+                          : 'border-[var(--primary)] bg-[var(--primary)] text-white'
+                        : 'border-[var(--border-control)] bg-transparent'
                     }`}
                   >
                     {isSelected ? (
@@ -117,9 +117,9 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                     ) : null}
                   </span>
                   <div>
-                    <div className="font-medium leading-snug">{opt.label}</div>
+                    <div className="font-semibold leading-snug">{opt.label}</div>
                     {opt.description ? (
-                      <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 leading-normal">
+                      <div className="mt-0.5 text-[11px] text-[var(--ink-muted)] leading-normal">
                         {opt.description}
                       </div>
                     ) : null}
@@ -127,12 +127,12 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                 </div>
 
                 <span
-                  className={`shrink-0 rounded px-2 py-0.5 font-mono text-[11px] font-bold clinical-tabular-nums ${
+                  className={`shrink-0 rounded-[6px] px-2 py-0.5 font-mono text-[11px] font-bold clinical-tabular-nums border ${
                     isSelected
                       ? opt.isNormalBaseline
-                        ? 'bg-[var(--accent-emerald-subtle)] border border-[var(--accent-emerald-border)] text-emerald-800 dark:text-emerald-200'
-                        : 'bg-[var(--surface-info-subtle)] border border-[var(--border-info-subtle)] text-blue-800 dark:text-blue-200'
-                      : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        ? 'bg-[var(--accent-emerald-subtle)] border-[var(--accent-emerald-border)] text-[var(--ink-clinical)]'
+                        : 'bg-[var(--surface-info-subtle)] border-[var(--border-info-subtle)] text-[var(--ink-accent)]'
+                      : 'bg-[var(--surface-chip-muted)] border-[var(--hairline)] text-[var(--ink-muted)]'
                   }`}
                 >
                   {pointPrefix}

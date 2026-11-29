@@ -108,7 +108,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
         <div
           role="group"
           aria-label="Filtrar leitos por setor ou especialidade"
-          className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none"
+          className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 sm:pb-0 scrollbar-none"
         >
           <button
             type="button"

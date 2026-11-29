@@ -64,7 +64,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       aria-busy={false}
       id="mobile-bottom-nav"
       aria-label="Atalhos móveis"
-      className="lg:hidden fixed bottom-0 left-0 right-0 h-16 z-50 flex items-center justify-between px-1.5 sm:px-3 border-t border-[var(--surface-panel-border)] no-print pb-safe isolate panel-navy panel-projected-top overflow-x-hidden surface-raised"
+      className="lg:hidden fixed bottom-0 left-0 right-0 min-h-16 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] z-50 flex items-center justify-between gap-1 px-2 sm:px-3 border-t border-[var(--surface-panel-border)] no-print isolate panel-navy panel-projected-top overflow-x-hidden surface-raised"
     >
       {items.map((item) => {
         const isActive = item.id === 'documents'
@@ -78,19 +78,17 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             type="button"
             onClick={() => onSelectTab(item.id)}
             aria-current={isActive ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center flex-1 min-w-0 min-h-[48px] h-12 px-1 py-1.5 rounded-[10px] transition-colors duration-150 cursor-pointer relative active:scale-95 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none ${
-              isActive
-                ? 'bg-white/[0.10] text-[var(--sidebar-text-primary)]'
-                : 'text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)]'
+            className={`mobile-nav-item flex flex-col items-center justify-center flex-1 min-w-0 min-h-[48px] h-12 px-1 py-1.5 relative focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none ${
+              isActive ? 'mobile-nav-item-active' : ''
             }`}
           >
             {isActive && (
               <span
                 aria-hidden="true"
-                className="absolute top-1 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[oklch(0.840_0.110_180)]"
+                className="absolute top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[oklch(0.840_0.110_180)]"
               />
             )}
-            <div className="relative">
+            <div className="relative flex items-center justify-center">
               <Icon
                 name={item.iconName}
                 filled={isActive}
@@ -99,7 +97,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 }`}
               />
               {item.badge && (
-                <span className="absolute -top-1 -right-2.5 min-w-[16px] h-3.5 px-1 rounded-full font-bold text-[11px] flex items-center justify-center bg-[var(--clinical)] text-white border border-white/20 clinical-unit clinical-tabular-nums">
+                <span className="pill-tactile-clinical absolute -top-1 -right-3 min-w-[18px] h-[18px] px-1 rounded-full font-bold text-[10px] flex items-center justify-center leading-none clinical-unit clinical-tabular-nums">
                   {item.badge}
                 </span>
               )}
@@ -123,14 +121,19 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         aria-haspopup="dialog"
         aria-expanded={sidebarOpen}
         aria-controls="prescmed-sidebar"
+        aria-current={isMoreActive ? 'page' : undefined}
         aria-label="Mais opções"
-        className={`flex flex-col items-center justify-center flex-1 min-w-0 min-h-[48px] h-12 px-1 py-1.5 rounded-[10px] transition-colors duration-150 cursor-pointer relative active:scale-95 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none ${
-          isMoreActive
-            ? 'bg-white/[0.10] text-[var(--sidebar-text-primary)]'
-            : 'text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)]'
+        className={`mobile-nav-item flex flex-col items-center justify-center flex-1 min-w-0 min-h-[48px] h-12 px-1 py-1.5 relative focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none ${
+          isMoreActive ? 'mobile-nav-item-active' : ''
         }`}
       >
-        <div className="relative">
+        {isMoreActive && (
+          <span
+            aria-hidden="true"
+            className="absolute top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[oklch(0.840_0.110_180)]"
+          />
+        )}
+        <div className="relative flex items-center justify-center">
           <Icon
             name="menu"
             className={`text-[20px] transition-colors duration-150 ${

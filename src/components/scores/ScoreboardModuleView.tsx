@@ -216,10 +216,10 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
               <button
                 type="button"
                 onClick={() => onReturnToHospitalBed(activeHospitalBed.id)}
-                className="touch-target min-h-[44px] inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-main)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer clinical-tabular-nums"
+                className="touch-target btn-tactile-secondary min-h-[44px] inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1 text-xs font-semibold clinical-tabular-nums"
                 title={`Retornar diretamente ao prontuário do Leito ${activeHospitalBed.wardAndBed}`}
               >
-                <Icon name="arrow_back" size={12} />
+                <Icon name="arrow_back" size={14} />
                 <span>Voltar ao Leito {activeHospitalBed.wardAndBed}</span>
               </button>
             )}
@@ -303,10 +303,11 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
             </button>
             <button
               type="button"
+              aria-pressed={tabMode === 'EPARADA_ONCO'}
               onClick={() => setTabMode('EPARADA_ONCO')}
-              className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-lg min-h-[44px] px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-[10px] min-h-[44px] px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                 tabMode === 'EPARADA_ONCO'
-                  ? 'bg-[#9F1239] text-white shadow-xs font-bold'
+                  ? 'pill-tactile-danger'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
@@ -318,7 +319,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
 
         {/* Barra de Acesso Rápido (Quick-Pins Favoritos) em Linha Única */}
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-t border-subtle dark:border-strong pt-2">
-          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none min-w-0 flex-1 py-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none min-w-0 flex-1 py-0.5">
             <span className="mr-0.5 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] shrink-0">
               <Icon name="bookmark_add" size={12} className="text-[var(--text-muted)]" />
               Rápido:
@@ -330,11 +331,12 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                 <button
                   key={pin.id}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => handleSelectScore(pin.id)}
-                  className={`touch-target rounded-lg border min-h-[44px] px-1.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                  className={`touch-target rounded-[10px] min-h-[44px] px-2.5 font-mono text-[11px] font-semibold shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                     isActive
-                      ? 'border-[var(--clinical)] bg-[var(--clinical)] text-white shadow-xs'
-                      : 'border-subtle/80 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08]'
+                      ? 'pill-tactile-clinical'
+                      : 'chip-neutral'
                   }`}
                 >
                   {pin.acronym}
@@ -345,7 +347,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
 
           <div className="flex items-center gap-1.5 shrink-0">
             {hospitalBeds.length > 0 && activeHospitalBed && onSelectHospitalBed ? (
-              <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] min-h-[44px] px-2.5 text-[11px] font-semibold text-[var(--text-main)]">
+              <div className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--border-control)] bg-[var(--surface-inset)] min-h-[44px] px-2.5 text-[11px] font-semibold text-[var(--text-main)]">
                 <Icon name="local_hospital" size={14} className="text-[var(--ink-clinical)] shrink-0" />
                 <label htmlFor="scoreboard-top-bed-select" className="sr-only">
                   Leito Hospitalar Vinculado (MOD-03)
@@ -375,9 +377,9 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
             <button
               type="button"
               onClick={() => setTabMode('CATALOG')}
-              className="touch-target inline-flex items-center gap-1 rounded-lg border border-subtle/80 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] min-h-[44px] px-2.5 text-[11px] font-semibold text-[var(--text-main)] cursor-pointer whitespace-nowrap"
+              className="touch-target btn-tactile-secondary inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
             >
-              <Icon name="search" size={13} className="text-[var(--ink-clinical)]" />
+              <Icon name="search" size={14} className="text-[var(--ink-clinical)]" />
               <span>Buscar ({SCOREBOARD_TOTAL_COUNT})</span>
             </button>
           </div>

@@ -90,17 +90,17 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
 
   return (
     <div
-      className="flex flex-col items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 p-3"
+      className="flex flex-col items-center justify-center rounded-2xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3"
       data-state="idle"
       aria-busy={false}
     >
       <div className="mb-1.5 flex w-full items-center justify-between px-1">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
           Radar Fisiológico
         </span>
-        <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="flex items-center gap-3 text-[11px] text-[var(--ink-muted)]">
           <span className="flex items-center gap-1">
-            <span className="inline-block h-2 w-2 rounded-full bg-teal-700/35 ring-1 ring-teal-700 dark:ring-teal-400" />
+            <span className="inline-block h-2 w-2 rounded-full bg-[var(--clinical)]/40 ring-1 ring-[var(--ink-clinical)]" />
             Basal
           </span>
           <span className="flex items-center gap-1">
