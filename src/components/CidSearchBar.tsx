@@ -342,11 +342,12 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={selectedCategory === cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`min-h-[44px] text-xs px-2.5 py-1 rounded-lg whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
+                  className={`min-h-[44px] text-xs px-2.5 py-1 rounded-[10px] whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
                     selectedCategory === cat
-                      ? 'btn-tactile-primary font-bold'
-                      : 'border bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border-[var(--hairline)] hover:bg-[var(--surface-chip-muted-hover)] hover:text-[var(--ink-primary)] font-semibold transition-colors cursor-pointer'
+                      ? 'pill-tactile-active font-bold'
+                      : 'chip-neutral'
                   }`}
                 >
                   {cat}
@@ -355,7 +356,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
             </div>
 
             {/* List Results */}
-            <div className="max-h-64 sm:max-h-72 overflow-y-auto divide-y divide-slate-500/10">
+            <div className="max-h-64 sm:max-h-72 overflow-y-auto divide-y divide-[var(--hairline)]">
               {results.length > 0 ? (
                 results.map((item) => {
                   const isCurrent = selectedCode.toUpperCase() === item.code.toUpperCase();

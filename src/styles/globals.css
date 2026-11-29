@@ -203,8 +203,8 @@
     --sidebar-text-secondary: oklch(0.880 0.012 248);
     --sidebar-text-muted: oklch(0.810 0.014 252);
 
-    --pill-active-bg: oklch(0.415 0.060 220);
-    --pill-active-border: oklch(0.650 0.080 190 / 0.34);
+    --pill-active-bg: var(--p-navy-700);
+    --pill-active-border: oklch(1 0 0 / 0.18);
     --surface-chip-muted: var(--surface-card-lit);
     --surface-chip-muted-hover: oklch(0.335 0.022 248);
     --surface-info-subtle: oklch(0.265 0.020 246);

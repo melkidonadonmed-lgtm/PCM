@@ -41,9 +41,9 @@
     }
   }
 
-  /* 2. Satin Active Filter / Selection Pill (Mineral Slate Navy Light / Coastal Slate Dark) */
+  /* 2. Satin Active Filter / Selection Pill (Unified Mineral Slate Navy — Exact Match to .btn-tactile-primary) */
   .pill-tactile-active {
-    background-color: var(--pill-active-bg);
+    background-color: var(--primary);
     background-image: linear-gradient(180deg, oklch(0.345 0.038 248) 0%, oklch(0.275 0.036 248) 100%);
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid oklch(0.220 0.032 248);
@@ -59,14 +59,14 @@
   }
 
   .dark .pill-tactile-active {
-    background-color: var(--pill-active-bg);
-    background-image: linear-gradient(180deg, oklch(0.455 0.062 220) 0%, oklch(0.380 0.056 222) 100%);
+    background-color: var(--primary);
+    background-image: linear-gradient(180deg, oklch(0.435 0.056 246) 0%, oklch(0.365 0.050 246) 100%);
     color: var(--text-inverse, #FFFFFF);
-    border-color: oklch(0.700 0.075 196 / 0.36);
+    border-color: oklch(1 0 0 / 0.18);
     box-shadow:
-      inset 0 1px 0 oklch(1 0 0 / 0.22),
-      0 1px 2px oklch(0.04 0.012 252 / 0.46),
-      0 3px 8px -2px oklch(0.04 0.012 252 / 0.38);
+      inset 0 1px 0 oklch(1 0 0 / 0.24),
+      0 1px 2px oklch(0.04 0.012 252 / 0.48),
+      0 4px 10px -3px oklch(0.04 0.012 252 / 0.42);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -76,8 +76,8 @@
     }
 
     .dark .pill-tactile-active:hover:not(:disabled) {
-      background-image: linear-gradient(180deg, oklch(0.490 0.064 220) 0%, oklch(0.410 0.058 222) 100%);
-      border-color: oklch(0.750 0.080 196 / 0.46);
+      background-image: linear-gradient(180deg, oklch(0.475 0.058 246) 0%, oklch(0.400 0.052 246) 100%);
+      border-color: oklch(1 0 0 / 0.26);
       transform: translate3d(0, -0.5px, 0);
     }
   }

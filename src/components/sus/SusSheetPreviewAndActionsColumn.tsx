@@ -73,11 +73,10 @@ export const SusFormHeaderBar: React.FC<SusFormHeaderBarProps> = ({
             <button
               key={id}
               type="button"
+              aria-pressed={isActive}
               onClick={() => onSelectActiveDocId(id)}
-              className={`text-xs font-semibold px-2.5 py-1 rounded-lg border transition cursor-pointer whitespace-nowrap ${
-                isActive
-                  ? 'bg-[var(--pill-active-bg)] text-white border-[var(--pill-active-border)] shadow-tactile-sm'
-                  : 'bg-[var(--surface-chip-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+              className={`touch-target min-h-[44px] text-xs font-semibold px-3 py-1 rounded-[10px] whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                isActive ? 'pill-tactile-active' : 'chip-neutral'
               }`}
             >
               {doc?.shortTitle || id}
@@ -244,9 +243,9 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
               disabled={isExportingPdf}
               aria-label={`Baixar todos os ${selectedDocIds.length} documentos em PDF`}
               title={`Baixar todos os ${selectedDocIds.length} documentos selecionados em um único arquivo PDF`}
-              className="btn-tactile-clinical h-11 min-h-[44px] px-3 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+              className="btn-tactile-secondary h-11 min-h-[44px] px-3 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <Layers className="w-4 h-4" />
+              <Layers className="w-4 h-4 text-[var(--ink-clinical)]" />
               <span>{isExportingPdf ? '...' : `Todos (${selectedDocIds.length})`}</span>
             </button>
           )}
@@ -260,7 +259,7 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
                 ? `Abrir todos (${selectedDocIds.length}) no Editor A4`
                 : 'Abrir no Editor A4'
             }
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:bg-[var(--surface-hover)] text-[var(--text-main)] flex items-center justify-center cursor-pointer transition active:scale-95 shrink-0"
+            className="btn-tactile-icon touch-target shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           >
             <Edit3 className="w-4 h-4 text-[var(--ink-clinical)]" />
           </button>
@@ -270,9 +269,9 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
             onClick={onCopyMarkdown}
             aria-label="Copiar laudo"
             title="Copiar laudo estruturado para colar no PEP / e-SUS APS"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:bg-[var(--surface-hover)] text-[var(--text-main)] flex items-center justify-center cursor-pointer transition active:scale-95 shrink-0"
+            className="btn-tactile-icon touch-target shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           >
-            <Copy className="w-4 h-4 text-slate-500" />
+            <Copy className="w-4 h-4 text-[var(--ink-secondary)]" />
           </button>
         </div>
       </div>

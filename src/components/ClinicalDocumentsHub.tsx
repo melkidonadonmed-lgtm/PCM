@@ -166,9 +166,9 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
           <Icon name={activeTabInfo.icon} size={18} className="text-[var(--ink-clinical)] shrink-0" />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-semibold text-[var(--text-main)]">
+              <h1 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)]">
                 Central de documentos clínicos
-              </span>
+              </h1>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] clinical-tabular-nums">
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
                 <span>{activeTabInfo.regulatoryTag}</span>
@@ -207,10 +207,10 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => handleChangeSubTab(tab.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, tab.id)}
-                className={`touch-target min-h-[44px] w-full sm:w-auto min-w-0 px-2.5 sm:px-4 rounded-xl border text-xs flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 transition cursor-pointer sm:shrink-0 whitespace-nowrap active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                className={`touch-target min-h-[44px] w-full sm:w-auto min-w-0 px-2.5 sm:px-4 rounded-[10px] border text-xs flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 transition cursor-pointer sm:shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                   isActive
-                    ? 'bg-[var(--pill-active-bg)] border-[var(--pill-active-border)] text-white font-bold shadow-tactile-sm'
-                    : 'bg-transparent border-transparent text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[oklch(0.20_0.02_255/0.04)] dark:hover:bg-white/[0.06] font-semibold'
+                    ? 'pill-tactile-active font-bold'
+                    : 'bg-transparent border-transparent text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[var(--surface-hover)] font-semibold'
                 }`}
               >
                 <Icon

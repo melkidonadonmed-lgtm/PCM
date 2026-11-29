@@ -203,11 +203,12 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
         >
           <button
             type="button"
+            aria-pressed={currentSubTab === 'certificate'}
             onClick={() => handleSwitchTab('certificate')}
-            className={`flex-1 py-2.5 min-h-[44px] rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+            className={`flex-1 py-2.5 min-h-[44px] rounded-[10px] font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
               currentSubTab === 'certificate'
-                ? 'bg-[var(--primary)] text-white border border-[var(--primary)] shadow-[var(--shadow-control)]'
-                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                ? 'pill-tactile-active'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]'
             }`}
           >
             <Award className="w-4 h-4 icon-sculpted" strokeWidth={1.75} />
@@ -216,11 +217,12 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
 
           <button
             type="button"
+            aria-pressed={currentSubTab === 'referral'}
             onClick={() => handleSwitchTab('referral')}
-            className={`flex-1 py-2.5 min-h-[44px] rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+            className={`flex-1 py-2.5 min-h-[44px] rounded-[10px] font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
               currentSubTab === 'referral'
-                ? 'bg-[var(--primary)] text-white border border-[var(--primary)] shadow-[var(--shadow-control)]'
-                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                ? 'pill-tactile-active'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]'
             }`}
           >
             <Share2 className="w-4 h-4 icon-sculpted" strokeWidth={1.75} />

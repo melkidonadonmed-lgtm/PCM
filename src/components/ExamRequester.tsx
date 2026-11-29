@@ -327,21 +327,23 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
             </div>
 
             {/* Category Chips Compactos */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar fade-scroll-x">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`text-xs font-semibold px-3 py-1 min-h-[44px] rounded-lg whitespace-nowrap border transition cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                    selectedCategory === cat
-                      ? 'bg-[var(--pill-active-bg)] text-white border-[var(--pill-active-border)] shadow-sm'
-                      : 'bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border-[var(--border-control)] hover:bg-[var(--surface-chip-muted-hover)]'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+            <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-0.5 scrollbar-none">
+              {categories.map((cat) => {
+                const isSelected = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`text-xs px-3 py-1.5 min-h-[44px] rounded-[10px] whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                      isSelected ? 'pill-tactile-active' : 'chip-neutral'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

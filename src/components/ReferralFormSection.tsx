@@ -343,7 +343,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
                 onUpdateReferral({ ...referral, destinationInstitution: e.target.value })
               }
               placeholder="Ex.: Ambulatório de Especialidades / HU..."
-              className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input"
+              className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input"
             />
           </div>
 
@@ -352,20 +352,23 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
               Grau de prioridade
             </label>
             <div className="flex items-center gap-1.5">
-              {(['eletivo', 'prioritario', 'urgente'] as const).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => onUpdateReferral({ ...referral, priority: p })}
-                  className={`touch-target flex-1 min-h-[44px] rounded-xl text-xs font-bold capitalize border transition cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                    referral.priority === p
-                      ? 'bg-[var(--pill-active-bg)] text-white border-[var(--pill-active-border)] shadow-sm'
-                      : 'bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border-[var(--border-control)] hover:bg-[var(--surface-chip-muted-hover)]'
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
+              {(['eletivo', 'prioritario', 'urgente'] as const).map((p) => {
+                const isSelected = referral.priority === p;
+                const activeClass = p === 'urgente' ? 'pill-tactile-danger' : 'pill-tactile-active';
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onUpdateReferral({ ...referral, priority: p })}
+                    className={`touch-target flex-1 min-h-[44px] rounded-[10px] text-xs font-bold capitalize focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                      isSelected ? activeClass : 'chip-neutral'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -384,7 +387,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
             value={referral.reason}
             onChange={(e) => onUpdateReferral({ ...referral, reason: e.target.value })}
             placeholder="Ex.: Avaliação especializada e conduta terapêutica..."
-            className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input"
+            className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input"
           />
         </div>
 

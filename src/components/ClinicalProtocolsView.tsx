@@ -192,7 +192,7 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
       <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <Icon name="stethoscope" size={18} className="text-[var(--ink-clinical)] shrink-0" />
-          <h2 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">Protocolos clínicos por patologia</h2>
+          <h1 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">Protocolos clínicos por patologia</h1>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] clinical-tabular-nums shrink-0">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
             <span>Condutas 1ª linha • Peso: <strong className="font-semibold">{patientWeight > 0 ? `${patientWeight} kg` : 'não informado'}</strong></span>
@@ -264,18 +264,17 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar fade-scroll-x">
+        <div className="flex items-center gap-1.5 overflow-x-auto lg:flex-wrap lg:overflow-visible pb-0.5 scrollbar-none">
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat;
             return (
               <button
                 key={cat}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => setSelectedCategory(cat)}
-                className={`text-xs font-semibold px-3 py-1.5 min-h-[44px] rounded-xl whitespace-nowrap transition cursor-pointer border active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
-                  isSelected
-                    ? 'bg-[var(--pill-active-bg)] text-white border-[var(--pill-active-border)] shadow-sm'
-                    : 'chip-neutral'
+                className={`text-xs px-3 py-1.5 min-h-[44px] rounded-[10px] whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                  isSelected ? 'pill-tactile-active' : 'chip-neutral'
                 }`}
               >
                 {cat}
@@ -355,8 +354,8 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleAddSingleMedication(med, protocol, idx)}
-                        className={`px-3 py-1.5 min-h-[44px] rounded-xl font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 flex-shrink-0 active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
-                          isMedAdded ? 'bg-[var(--pill-active-bg)] text-white shadow-sm' : 'btn-tactile-secondary'
+                        className={`px-3 py-1.5 min-h-[44px] rounded-[10px] font-semibold text-xs flex items-center justify-center gap-1.5 flex-shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                          isMedAdded ? 'pill-tactile-clinical' : 'btn-tactile-secondary'
                         }`}
                         title={`Adicionar apenas ${med.name} à receita`}
                       >
@@ -386,8 +385,8 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleAddProtocol(protocol)}
-                    className={`flex-1 px-3 py-2 min-h-[44px] rounded-xl font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
-                      isAdded ? 'bg-[var(--clinical)] text-white' : 'tactile-btn-primary'
+                    className={`flex-1 px-3 py-2 min-h-[44px] rounded-[10px] font-bold text-xs flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                      isAdded ? 'pill-tactile-clinical' : 'btn-tactile-primary'
                     }`}
                   >
                     <Icon name={isAdded ? 'check' : 'add'} className="text-[16px]" />
@@ -397,7 +396,7 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
                     <button
                       type="button"
                       onClick={onNavigateToPrescription}
-                      className="btn-tactile-secondary px-3 py-2 min-h-[44px] rounded-xl font-bold text-xs cursor-pointer flex items-center gap-1.5 active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                      className="btn-tactile-secondary px-3 py-2 min-h-[44px] rounded-[10px] font-bold text-xs flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
                     >
                       <span>Ver receita</span>
                       <Icon name="arrow_forward" className="text-[14px]" />
@@ -415,9 +414,9 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="medication" size={18} className="text-[var(--ink-clinical)] shrink-0" />
-            <h3 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)]">
+            <h2 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)]">
               Medicamentos por classe (SUS/RENAME)
-            </h3>
+            </h2>
           </div>
           {selectedMedCategory !== 'all' && (
             <button
@@ -433,7 +432,7 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
         </div>
 
         {/* Pills de Categoria */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar fade-scroll-x">
+        <div className="flex items-center gap-1.5 overflow-x-auto lg:flex-wrap lg:overflow-visible pb-0.5 scrollbar-none">
           {Object.entries(CATEGORY_LABELS).map(([catKey, catLabel]) => {
             const isSelected = selectedMedCategory === catKey;
             return (
@@ -442,10 +441,8 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelectedMedCategory(catKey)}
-                className={`text-xs font-semibold px-3 py-1.5 min-h-[44px] rounded-xl whitespace-nowrap transition cursor-pointer border active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
-                  isSelected
-                    ? 'bg-[var(--pill-active-bg)] text-white border-[var(--pill-active-border)] shadow-sm'
-                    : 'chip-neutral'
+                className={`text-xs px-3 py-1.5 min-h-[44px] rounded-[10px] whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
+                  isSelected ? 'pill-tactile-active' : 'chip-neutral'
                 }`}
               >
                 {catLabel}

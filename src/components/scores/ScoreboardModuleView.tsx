@@ -335,7 +335,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                   onClick={() => handleSelectScore(pin.id)}
                   className={`touch-target rounded-[10px] min-h-[44px] px-2.5 font-mono text-[11px] font-semibold shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                     isActive
-                      ? 'pill-tactile-clinical'
+                      ? 'pill-tactile-active'
                       : 'chip-neutral'
                   }`}
                 >

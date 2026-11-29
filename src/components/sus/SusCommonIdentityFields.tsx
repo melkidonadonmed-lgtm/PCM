@@ -70,8 +70,9 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
 
             <button
               type="button"
+              aria-expanded={isDoctorExpanded}
               onClick={() => setIsDoctorExpanded((prev) => !prev)}
-              className="touch-target min-h-[44px] text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:bg-[var(--surface-hover)] text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition"
+              className="touch-target btn-tactile-secondary min-h-[44px] text-xs font-semibold px-3 py-1.5 flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
             >
               <Icon name={isDoctorExpanded ? 'expand_less' : 'expand_more'} size={15} />
               <span>{isDoctorExpanded ? 'Recolher' : 'Editar emitente'}</span>
