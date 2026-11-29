@@ -146,10 +146,16 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
         <div className="flex flex-col @3xl:flex-row @3xl:items-center justify-between gap-2.5">
           {/* Left: Info Enxuto */}
           <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
-            <Icon name="calculate" size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <h2 className="text-sm font-semibold tracking-tight text-[var(--text-main)] truncate">
-              Calculadora de doses pediátricas
-            </h2>
+            <Icon name="calculate" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+            {isDrawer ? (
+              <h2 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
+                Calculadora de doses pediátricas
+              </h2>
+            ) : (
+              <h1 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
+                Calculadora de doses pediátricas
+              </h1>
+            )}
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border border-[var(--hairline)] truncate">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
               <span>
@@ -164,7 +170,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
               type="button"
               onClick={() => handleWeightDirectChange(Math.max(0, +(patientWeight - 1).toFixed(1)))}
               aria-label="Diminuir 1 kg"
-              className="touch-target min-h-[44px] min-w-[44px] px-2 rounded-lg font-bold text-xs flex items-center justify-center transition cursor-pointer tactile-btn-secondary active:scale-95 bg-[var(--surface-card)] text-[var(--ink-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] clinical-tabular-nums shrink-0"
+              className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 font-bold text-xs flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums shrink-0"
               title="Diminuir 1 kg"
             >
               -1
@@ -173,7 +179,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
               type="button"
               onClick={() => handleWeightDirectChange(Math.max(0, +(patientWeight - 0.5).toFixed(1)))}
               aria-label="Diminuir 0,5 kg"
-              className="touch-target min-h-[44px] min-w-[44px] px-2 rounded-lg font-semibold text-xs flex items-center justify-center transition cursor-pointer tactile-btn-secondary active:scale-95 bg-[var(--surface-card)] text-[var(--ink-muted)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] clinical-tabular-nums shrink-0"
+              className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 font-semibold text-xs text-[var(--ink-secondary)] flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums shrink-0"
               title="Diminuir 0.5 kg"
             >
               -0.5
@@ -214,7 +220,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
               type="button"
               onClick={() => handleWeightDirectChange(Math.min(120, +(patientWeight + 0.5).toFixed(1)))}
               aria-label="Aumentar 0,5 kg"
-              className="touch-target min-h-[44px] min-w-[44px] px-2 rounded-lg font-semibold text-xs flex items-center justify-center transition cursor-pointer tactile-btn-secondary active:scale-95 bg-[var(--surface-card)] text-[var(--ink-muted)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] clinical-tabular-nums shrink-0"
+              className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 font-semibold text-xs text-[var(--ink-secondary)] flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums shrink-0"
               title="Aumentar 0.5 kg"
             >
               +0.5
@@ -223,7 +229,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
               type="button"
               onClick={() => handleWeightDirectChange(Math.min(120, +(patientWeight + 1).toFixed(1)))}
               aria-label="Aumentar 1 kg"
-              className="touch-target min-h-[44px] min-w-[44px] px-2 rounded-lg font-bold text-xs flex items-center justify-center transition cursor-pointer tactile-btn-secondary active:scale-95 bg-[var(--surface-card)] text-[var(--ink-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] clinical-tabular-nums shrink-0"
+              className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 font-bold text-xs flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums shrink-0"
               title="Aumentar 1 kg"
             >
               +1
@@ -232,24 +238,26 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
         </div>
 
         {/* Quick Weight Range Presets */}
-        <div className="mt-2.5 pt-2 border-t border-subtle dark:border-strong flex items-center gap-1.5 overflow-x-auto pb-0.5 max-w-full scrollbar-none fade-scroll-x">
+        <div className="mt-2.5 pt-2 border-t border-subtle dark:border-strong flex items-center gap-1.5 overflow-x-auto @3xl:flex-wrap @3xl:overflow-visible pb-0.5 max-w-full scrollbar-none">
           <span className="text-[11px] font-semibold whitespace-nowrap text-[var(--ink-muted)] flex items-center gap-1 shrink-0 mr-0.5">
             <Icon name="calculate" size={14} className="text-[var(--ink-clinical)]" /> Faixas:
           </span>
-          {weightPresets.map((p) => (
-            <button
-              key={p.label}
-              type="button"
-              onClick={() => handleWeightDirectChange(p.weight)}
-              className={`touch-target text-[11px] min-h-[44px] px-2.5 rounded-lg border font-medium whitespace-nowrap transition cursor-pointer shrink-0 active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] clinical-tabular-nums ${
-                patientWeight === p.weight
-                  ? 'bg-[var(--pill-active-bg)] text-white border-[var(--pill-active-border)] shadow-xs font-semibold'
-                  : 'bg-[var(--surface-card-lit)] text-[var(--ink-secondary)] border-[var(--border-control)] hover:bg-[var(--surface-chip-muted-hover)]'
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
+          {weightPresets.map((p) => {
+            const isSelected = patientWeight === p.weight;
+            return (
+              <button
+                key={p.label}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => handleWeightDirectChange(p.weight)}
+                className={`touch-target text-[11px] min-h-[44px] px-2.5 rounded-[10px] whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums ${
+                  isSelected ? 'pill-tactile-active' : 'chip-neutral'
+                }`}
+              >
+                {p.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -297,18 +305,17 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
       </div>
 
       {/* Category Pills */}
-      <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-0.5 scrollbar-none fade-scroll-x">
+      <div className="flex items-center gap-1.5 overflow-x-auto @3xl:flex-wrap @3xl:overflow-visible pb-0.5 scrollbar-none">
         {categories.map((cat) => {
           const isSelected = selectedCategory === cat;
           return (
             <button
               key={cat}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => setSelectedCategory(cat)}
-              className={`text-xs font-semibold px-3 py-1.5 min-h-[44px] rounded-xl whitespace-nowrap transition cursor-pointer border active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
-                isSelected
-                  ? 'bg-[var(--pill-active-bg)] text-white border-[var(--pill-active-border)] shadow-sm'
-                  : 'bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border-[var(--border-control)] hover:bg-[var(--surface-chip-muted-hover)]'
+              className={`text-xs px-3 py-1.5 min-h-[44px] rounded-[10px] whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                isSelected ? 'pill-tactile-active' : 'chip-neutral'
               }`}
             >
               {cat}
@@ -337,7 +344,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
               weightInputRef.current?.focus();
               weightInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }}
-            className="btn-tactile-secondary px-3 py-1.5 min-h-[44px] text-xs font-semibold whitespace-nowrap cursor-pointer self-start sm:self-auto focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+            className="btn-tactile-secondary px-3 py-1.5 min-h-[44px] text-xs font-semibold whitespace-nowrap cursor-pointer self-start sm:self-auto focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           >
             Definir peso
           </button>
@@ -348,31 +355,41 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
       <div className="cq-card card-surface surface-card-minimal p-0 rounded-2xl border border-subtle dark:border-strong overflow-hidden">
         <div className="p-3.5 sm:p-4 border-b border-subtle dark:border-strong flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Icon name="medication" size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <h3 className="font-semibold text-sm text-[var(--text-main)] clinical-tabular-nums truncate">
+            <Icon name="medication" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+            <h2 className="font-semibold text-sm text-[var(--ink-primary)] clinical-tabular-nums truncate">
               Tabela de medicamentos calculados ({filteredMedications.length} itens)
-            </h3>
+            </h2>
           </div>
-          <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 clinical-tabular-nums shrink-0">
+          <span className="text-xs font-semibold text-[var(--ink-clinical)] clinical-tabular-nums shrink-0">
             Dose base: {patientWeight} kg
           </span>
         </div>
 
-        {/* Desktop Table View (@container >= 4xl) */}
-        <div className="hidden @4xl:block overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+        {/* Desktop Table View (@container >= 5xl — fits 100% cleanly without horizontal clipping) */}
+        <div className="hidden @5xl:block overflow-x-auto">
+          <table className="w-full table-fixed text-left text-xs border-collapse">
+            <colgroup>
+              <col className="w-[22%]" />
+              <col className="w-[10%]" />
+              <col className="w-[10%]" />
+              <col className="w-[9.5%]" />
+              <col className="w-[8%]" />
+              <col className="w-[10.5%]" />
+              <col className="w-[17.5%]" />
+              <col className="w-[12.5%]" />
+            </colgroup>
             <thead>
-              <tr 
-                className="font-bold uppercase tracking-wider text-xs border-b border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-muted)]"
+              <tr
+                className="font-bold uppercase tracking-wider text-[11px] border-b border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--ink-muted)]"
               >
-                <th className="py-3 px-4">Medicamento / Apresentação</th>
-                <th className="py-3 px-3">Concentração</th>
-                <th className="py-3 px-3">Dose Padrão</th>
-                <th className="py-3 px-3 bg-[var(--surface-chip-muted)] border-x border-[var(--border-subtle)]">Dose Calculada</th>
-                <th className="py-3 px-3 bg-[var(--surface-chip-muted)]">Volume (mL)</th>
-                <th className="py-3 px-3 bg-[var(--surface-chip-muted)] border-r border-[var(--border-subtle)]">Gotas</th>
-                <th className="py-3 px-4">Posologia / Observações</th>
-                <th className="py-3 px-4 text-right">Ação</th>
+                <th className="py-2.5 px-3">Medicamento / Apresentação</th>
+                <th className="py-2.5 px-2">Concentração</th>
+                <th className="py-2.5 px-2">Dose Padrão</th>
+                <th className="py-2.5 px-2 bg-[var(--surface-chip-muted)] border-x border-[var(--border-subtle)]">Dose</th>
+                <th className="py-2.5 px-2 bg-[var(--surface-chip-muted)]">Volume</th>
+                <th className="py-2.5 px-2 bg-[var(--surface-chip-muted)] border-r border-[var(--border-subtle)]">Gotas</th>
+                <th className="py-2.5 px-2.5">Posologia / Observações</th>
+                <th className="py-2.5 px-3 text-right">Ação</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)] clinical-tabular-nums">
@@ -381,36 +398,36 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                 const isAdded = addedMedsMap[med.id];
 
                 return (
-                  <tr 
+                  <tr
                     key={med.id}
-                    className={`transition-colors hover:bg-slate-500/5 ${isAdded ? 'bg-[var(--surface-card-lit)]' : ''}`}
+                    className={`transition-colors hover:bg-[var(--surface-hover)] ${isAdded ? 'bg-[var(--surface-card-lit)]' : ''}`}
                   >
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-xs text-[var(--text-main)]">
+                    <td className="py-2.5 px-3 align-middle">
+                      <div className="font-bold text-xs text-[var(--ink-primary)] leading-snug">
                         {med.name}
                       </div>
-                      <div className="text-xs text-[var(--ink-clinical)] font-medium">{med.presentation}</div>
-                      <span className="inline-block mt-0.5 text-xs uppercase font-bold px-1.5 py-0.5 rounded bg-[var(--surface-chip-muted)] text-[var(--ink-muted)]">
+                      <div className="text-[11px] text-[var(--ink-clinical)] font-medium leading-snug">{med.presentation}</div>
+                      <span className="inline-block mt-0.5 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-[var(--surface-chip-muted)] text-[var(--ink-muted)] border border-[var(--hairline)]">
                         {med.category}
                       </span>
                     </td>
-                    <td className="py-3 px-3 font-semibold clinical-tabular-nums clinical-unit text-[var(--ink-secondary)]">
+                    <td className="py-2.5 px-2 font-mono text-[11px] font-semibold clinical-tabular-nums text-[var(--ink-secondary)] break-words">
                       {med.concentrationMgPerMl > 0 ? `${med.concentrationMgPerMl} mg/mL` : '-'}
                     </td>
-                    <td className="py-3 px-3 clinical-tabular-nums text-[var(--ink-muted)]">
-                      <span className="clinical-unit">{med.standardDoseMgKg > 0 ? `${med.standardDoseMgKg} mg/kg` : 'Dose Fixa'}</span>
+                    <td className="py-2.5 px-2 clinical-tabular-nums text-[var(--ink-muted)]">
+                      <span className="font-mono text-[11px] block">{med.standardDoseMgKg > 0 ? `${med.standardDoseMgKg} mg/kg` : 'Dose Fixa'}</span>
                       {med.maxDoseMg > 0 && (
-                        <div className="text-xs text-amber-700 dark:text-amber-400 clinical-tabular-nums clinical-unit">Máx {med.maxDoseMg} mg</div>
+                        <div className="font-mono text-[11px] text-[var(--accent-amber)] clinical-tabular-nums">Máx {med.maxDoseMg} mg</div>
                       )}
                     </td>
-                    <td className="py-3 px-3 bg-[var(--surface-card-lit)] border-x border-[var(--hairline)] clinical-tabular-nums">
+                    <td className="py-2.5 px-2 bg-[var(--surface-card-lit)] border-x border-[var(--hairline)] clinical-tabular-nums">
                       {patientWeight > 0 ? (
                         <>
-                          <div className="font-black text-sm text-[var(--ink-clinical)] clinical-tabular-nums clinical-unit">
+                          <div className="font-mono font-bold text-[13px] text-[var(--ink-clinical)] clinical-tabular-nums leading-snug">
                             {calc.rawDoseText}
                           </div>
                           {calc.isMaxDoseReached && (
-                            <span className="text-xs font-bold text-amber-700 dark:text-amber-400 flex items-center gap-0.5">
+                            <span className="text-[10px] font-bold text-[var(--accent-amber)] inline-flex items-center gap-0.5">
                               <Icon name="warning" className="text-xs" /> Teto Máx
                             </span>
                           )}
@@ -419,33 +436,33 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                         <span className="font-semibold text-sm text-[var(--ink-muted)]">—</span>
                       )}
                     </td>
-                    <td className="py-3 px-3 bg-[var(--surface-card-lit)] clinical-tabular-nums">
-                      <span className="font-black text-sm text-[var(--ink-clinical)] clinical-tabular-nums clinical-unit">
+                    <td className="py-2.5 px-2 bg-[var(--surface-card-lit)] clinical-tabular-nums">
+                      <span className="font-mono font-bold text-[13px] text-[var(--ink-clinical)] clinical-tabular-nums leading-snug block">
                         {patientWeight > 0 ? calc.volumeText : '—'}
                       </span>
                     </td>
-                    <td className="py-3 px-3 bg-[var(--surface-card-lit)] border-r border-[var(--hairline)] clinical-tabular-nums">
-                      <span className={`font-black text-sm clinical-tabular-nums clinical-unit ${patientWeight > 0 && calc.dropsText !== '-' ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--ink-muted)]'}`}>
+                    <td className="py-2.5 px-2 bg-[var(--surface-card-lit)] border-r border-[var(--hairline)] clinical-tabular-nums">
+                      <span className={`font-mono font-bold text-[13px] clinical-tabular-nums leading-snug block break-words ${patientWeight > 0 && calc.dropsText !== '-' ? 'text-[var(--accent-amber)]' : 'text-[var(--ink-muted)]'}`}>
                         {patientWeight > 0 ? calc.dropsText : '—'}
                       </span>
                     </td>
-                    <td className="py-3 px-4 max-w-xs">
+                    <td className="py-2.5 px-2.5">
                       <div className="font-medium text-xs line-clamp-2 text-[var(--ink-secondary)]">
                         {med.frequency}
                       </div>
-                      <div className="text-xs text-[var(--ink-muted)] line-clamp-1 italic mt-0.5">
+                      <div className="text-[11px] text-[var(--ink-muted)] line-clamp-1 italic mt-0.5">
                         {med.observations}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-2.5 px-3 text-right">
                       <button
                         type="button"
                         onClick={() => handleAddMedication(med)}
                         disabled={patientWeight <= 0}
                         aria-describedby={patientWeight <= 0 ? "aviso-peso-obrigatorio" : undefined}
-                        className={`px-3 py-1.5 min-h-[44px] rounded-xl font-semibold text-xs transition flex items-center gap-1.5 ml-auto focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
+                        className={`px-2.5 py-1.5 min-h-[44px] rounded-[10px] font-semibold text-xs inline-flex items-center justify-center gap-1 ml-auto focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none btn-anti-squish ${
                           isAdded
-                            ? 'bg-[var(--pill-active-bg)] text-white border border-[var(--pill-active-border)]'
+                            ? 'pill-tactile-clinical'
                             : 'btn-tactile-secondary cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
                         }`}
                       >
@@ -469,8 +486,8 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
           </table>
         </div>
 
-        {/* Mobile / Tablet / Drawer Cards View (@container < 4xl) */}
-        <div className="@4xl:hidden divide-y divide-[var(--hairline)] clinical-tabular-nums">
+        {/* Mobile / Tablet / Drawer Cards View (@container < 5xl) */}
+        <div className="@5xl:hidden divide-y divide-[var(--hairline)] clinical-tabular-nums">
           {filteredMedications.map((med) => {
             const calc = calculatePediatricDose(med, patientWeight);
             const isAdded = addedMedsMap[med.id];
@@ -485,9 +502,9 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                     <span className="inline-flex items-center whitespace-nowrap text-[11px] uppercase font-bold tracking-wide px-2 py-0.5 rounded-md bg-[var(--surface-chip-muted)] text-[var(--ink-muted)] border border-[var(--hairline)]">
                       {med.category}
                     </span>
-                    <h4 className="font-bold text-sm mt-1 text-[var(--ink-primary)]">
+                    <h3 className="font-bold text-sm mt-1 text-[var(--ink-primary)]">
                       {med.name}
-                    </h4>
+                    </h3>
                     <p className="text-xs font-semibold text-[var(--ink-clinical)]">{med.presentation}</p>
                   </div>
 
@@ -496,9 +513,9 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                     onClick={() => handleAddMedication(med)}
                     disabled={patientWeight <= 0}
                     aria-describedby={patientWeight <= 0 ? "aviso-peso-obrigatorio" : undefined}
-                    className={`px-3 py-1.5 min-h-[44px] rounded-xl font-semibold text-xs flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
+                    className={`px-3 py-1.5 min-h-[44px] rounded-[10px] font-semibold text-xs flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none btn-anti-squish ${
                       isAdded
-                        ? 'bg-[var(--pill-active-bg)] text-white border border-[var(--pill-active-border)]'
+                        ? 'pill-tactile-clinical'
                         : 'btn-tactile-secondary cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
                     }`}
                   >
@@ -518,25 +535,25 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                     </span>
                   </div>
                   <div className="text-center border-x border-[var(--border-subtle)]">
-                    <span className="text-xs font-bold text-[var(--text-muted)] dark:text-slate-400 uppercase block">Volume (mL)</span>
-                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 clinical-tabular-nums">
+                    <span className="text-xs font-bold text-[var(--ink-muted)] uppercase block">Volume (mL)</span>
+                    <span className="text-xs font-bold text-[var(--ink-clinical)] clinical-tabular-nums">
                       {patientWeight > 0 ? calc.volumeText : '—'}
                     </span>
                   </div>
                   <div className="text-center">
-                    <span className="text-xs font-bold text-[var(--text-muted)] dark:text-slate-400 uppercase block">Gotas</span>
-                    <span className={`text-xs font-bold clinical-tabular-nums ${patientWeight > 0 && calc.dropsText !== '-' ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--text-muted)] dark:text-slate-400'}`}>
+                    <span className="text-xs font-bold text-[var(--ink-muted)] uppercase block">Gotas</span>
+                    <span className={`text-xs font-bold clinical-tabular-nums ${patientWeight > 0 && calc.dropsText !== '-' ? 'text-[var(--accent-amber)]' : 'text-[var(--ink-muted)]'}`}>
                       {patientWeight > 0 ? calc.dropsText : '—'}
                     </span>
                   </div>
                 </div>
 
                 <div className="text-xs space-y-1">
-                  <div className="font-semibold flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <Icon name="schedule" className="text-[14px] text-[var(--text-muted)] dark:text-slate-400 flex-shrink-0" />
+                  <div className="font-semibold flex items-center gap-1.5 text-[var(--ink-secondary)]">
+                    <Icon name="schedule" className="text-[14px] text-[var(--ink-muted)] flex-shrink-0" />
                     <span>{med.frequency}</span>
                   </div>
-                  <div className="text-xs text-[var(--text-muted)] dark:text-slate-400 italic">
+                  <div className="text-xs text-[var(--ink-muted)] italic">
                     {med.observations}
                   </div>
                 </div>
