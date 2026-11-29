@@ -96,7 +96,7 @@ export function buildActiveCertificatePayload(
     new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
   const cidText =
     certificate?.includeCID && certificate?.cid10Code
-      ? `<p><strong>Diagnóstico (CID-10):</strong> ${escapeHtml(certificate.cid10Code)}${certificate.cid10Description ? ` - ${escapeHtml(certificate.cid10Description)}` : ''} <em>(Expressamente autorizado pelo paciente)</em></p><p></p>`
+      ? `<p><strong>Diagnóstico (CID-10):</strong> ${escapeHtml(certificate.cid10Code)}${certificate.cid10Description ? ` - ${escapeHtml(certificate.cid10Description)}` : ''} <span style="color: #475569;">(Expressamente autorizado pelo paciente)</span></p><p></p>`
       : '';
   const obsText = certificate?.observations
     ? `<p><strong>Observações:</strong> ${escapeHtml(certificate.observations)}</p><p></p>`

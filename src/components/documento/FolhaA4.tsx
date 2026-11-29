@@ -120,14 +120,14 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
     <div className="relative w-full group/folha">
       {ajustarALargura && zoom < 0.92 && (
         <div className="no-print mb-2 flex justify-end">
-          <div className="inline-flex items-center gap-1 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-main)] shadow-tactile-sm">
-            <span className="clinical-tabular-nums text-[var(--text-secondary)] px-1.5 border-r border-[var(--border-subtle)]">
+          <div className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)] pl-2.5 pr-1 py-0.5 text-xs font-semibold text-[var(--text-main)] shadow-tactile-sm">
+            <span className="clinical-tabular-nums text-[var(--text-secondary)] pr-1.5 border-r border-[var(--border-subtle)]">
               {Math.round(escalaEfetiva * 100)}%
             </span>
             <button
               type="button"
               onClick={() => setInspecaoReal((v) => !v)}
-              className="touch-target min-w-[44px] min-h-[44px] px-2 rounded-lg hover:bg-[var(--surface-hover)] text-[var(--ink-clinical)] font-bold cursor-pointer transition-colors inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 outline-none"
+              className="touch-target btn-tactile-secondary min-w-[44px] min-h-[44px] px-2.5 text-xs text-[var(--ink-clinical)] font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               title={inspecaoReal ? 'Ajustar folha à largura do painel' : 'Inspecionar folha em tamanho real (100%)'}
             >
               {inspecaoReal ? 'Ajustar' : '100%'}

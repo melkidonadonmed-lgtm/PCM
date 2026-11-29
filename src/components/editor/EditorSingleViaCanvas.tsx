@@ -42,29 +42,32 @@ export const EditorSingleViaCanvas: React.FC<EditorSingleViaCanvasProps> = ({
       {/* CABEÇALHO HOSPITALAR / TIMBRADO TOTALMENTE EDITÁVEL EM TEMPO REAL */}
       {headerConfig.showHeader && (
         <header className="border-b-2 border-slate-900 pb-4 mb-6 relative z-10 transition">
-          {/* Barra de Ferramentas Discreta do Cabeçalho (no-print) */}
-          <div className="no-print mb-2 flex items-center justify-between text-xs text-slate-600 pb-1 border-b border-subtle">
-            <span className="flex items-center gap-1 text-slate-700 font-semibold">
-              <Pencil className="w-3 h-3 text-teal-700" />
+          {/* Barra de Ferramentas Discreta do Cabeçalho (no-print — sempre fonte sans da UI) */}
+          <div
+            style={{ fontFamily: 'var(--font-sans)' }}
+            className="no-print mb-2 flex items-center justify-between gap-2 text-xs text-slate-600 pb-1.5 border-b border-subtle"
+          >
+            <span className="flex items-center gap-1.5 text-slate-700 font-semibold">
+              <Pencil className="w-3.5 h-3.5 text-teal-700 shrink-0" />
               <span>Clique em qualquer texto do cabeçalho para editar</span>
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={handleResetHeaderFromProfile}
-                className="hover:text-teal-800 font-medium flex items-center gap-1 cursor-pointer min-h-[44px] px-1.5 print:min-h-0"
+                className="h-11 min-h-[44px] px-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:text-teal-800 text-slate-700 font-semibold flex items-center gap-1.5 cursor-pointer transition-colors print:min-h-0"
                 title="Preencher com os dados do seu Perfil Médico cadastrado"
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw className="w-3.5 h-3.5" />
                 <span>Puxar do Perfil</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleHeaderFieldChange('showHeader', false)}
-                className="hover:text-amber-700 font-medium flex items-center gap-1 cursor-pointer min-h-[44px] px-1.5 print:min-h-0"
+                className="h-11 min-h-[44px] px-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:text-amber-700 text-slate-700 font-semibold flex items-center gap-1.5 cursor-pointer transition-colors print:min-h-0"
                 title="Ocultar cabeçalho (ideal se usar folha já timbrada)"
               >
-                <EyeOff className="w-3 h-3" />
+                <EyeOff className="w-3.5 h-3.5" />
                 <span>Ocultar Cabeçalho</span>
               </button>
             </div>
@@ -238,7 +241,7 @@ export const EditorSingleViaCanvas: React.FC<EditorSingleViaCanvasProps> = ({
                   onChange={e => handleHeaderFieldChange('patientCustomText', e.target.value)}
                   placeholder="Identificação do paciente (opcional: digite o nome e documento aqui)"
                   style={{ fontFamily: 'inherit' }}
-                  className="w-full text-xs text-slate-700 italic bg-transparent hover:bg-slate-100/60 focus:bg-teal-50 focus-visible:ring-1 focus-visible:ring-[var(--accent-focus)] rounded px-1 outline-none min-h-[44px] print:min-h-0 print:py-0 transition placeholder:text-slate-500"
+                  className="w-full text-xs text-slate-700 bg-transparent hover:bg-slate-100/60 focus:bg-teal-50 focus-visible:ring-1 focus-visible:ring-[var(--accent-focus)] rounded px-1 outline-none min-h-[44px] print:min-h-0 print:py-0 transition placeholder:text-slate-500"
                 />
               )}
             </div>
@@ -313,6 +316,7 @@ export const EditorSingleViaCanvas: React.FC<EditorSingleViaCanvasProps> = ({
           <button
             type="button"
             onClick={() => handleHeaderFieldChange('showFooter', false)}
+            style={{ fontFamily: 'var(--font-sans)' }}
             className="no-print opacity-0 group-hover:opacity-100 text-xs text-slate-500 hover:text-amber-700 mt-1 flex items-center gap-1 transition-opacity cursor-pointer min-h-[44px] px-2 print:min-h-0"
             title="Ocultar rodapé de assinatura"
           >

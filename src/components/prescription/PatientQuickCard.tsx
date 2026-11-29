@@ -58,14 +58,15 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
           {patientName && onRequestClearPatient && (
             <ActionButton
               variant="danger"
-              size="sm"
+              size="icon"
               iconName="delete"
+              labelClassName="hidden sm:inline"
               onClick={onRequestClearPatient}
               aria-label="Limpar paciente e reiniciar consulta"
-              className="whitespace-nowrap"
+              className="whitespace-nowrap sm:w-auto sm:px-3 sm:py-1.5 sm:gap-2"
               title="Limpar paciente e reiniciar consulta"
             >
-              <span className="hidden sm:inline">Limpar</span>
+              Limpar
             </ActionButton>
           )}
 

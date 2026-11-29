@@ -17,6 +17,7 @@ export interface ActionButtonProps extends React.ButtonHTMLAttributes<HTMLButton
   icon?: string;
   iconRight?: string;
   iconClassName?: string;
+  labelClassName?: string;
   tabular?: boolean;
 }
 
@@ -31,8 +32,8 @@ const VARIANT_CLASSES: Record<ActionButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ActionButtonSize, string> = {
-  sm: 'px-3 py-1.5',
-  md: 'px-3.5 py-2',
+  sm: 'px-3 py-1.5 gap-2',
+  md: 'px-3.5 py-2 gap-2',
   icon: 'p-0 w-11 h-11',
 };
 
@@ -46,6 +47,7 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
   icon,
   iconRight,
   iconClassName = '',
+  labelClassName,
   tabular = false,
   disabled,
   className = '',
@@ -65,7 +67,7 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
       data-state={resolvedState}
       aria-busy={busy || undefined}
       disabled={disabled || busy}
-      className={`touch-target min-h-[44px] min-w-[44px] rounded-[10px] text-[13px] font-semibold leading-none btn-anti-squish inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--surface-card)] disabled:opacity-55 disabled:shadow-none disabled:cursor-not-allowed ${
+      className={`touch-target min-h-[44px] min-w-[44px] rounded-[10px] text-[13px] font-semibold leading-none btn-anti-squish inline-flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--surface-card)] disabled:opacity-55 disabled:shadow-none disabled:cursor-not-allowed ${
         VARIANT_CLASSES[variant]
       } ${SIZE_CLASSES[resolvedSize]} ${tabular ? 'tabular-nums clinical-tabular-nums' : ''} ${className}`.trim()}
       {...rest}
@@ -75,7 +77,7 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
       ) : (
         resolvedIcon && <Icon name={resolvedIcon} size={16} className={`shrink-0 ${iconClassName}`.trim()} />
       )}
-      {children != null && <span>{children}</span>}
+      {children != null && <span className={labelClassName}>{children}</span>}
       {!busy && iconRight && <Icon name={iconRight} size={16} className="shrink-0" />}
     </button>
   );

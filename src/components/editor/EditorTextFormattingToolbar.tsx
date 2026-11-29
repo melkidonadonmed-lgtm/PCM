@@ -90,7 +90,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
           type="button"
           onClick={() => editor?.chain().focus().undo().run()}
           disabled={!editor?.can().undo()}
-          className="touch-target min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-[var(--surface-hover)] disabled:opacity-30 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none transition shrink-0"
+          className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 disabled:opacity-30 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0"
           title="Desfazer (Ctrl+Z)"
           aria-label="Desfazer"
         >
@@ -101,7 +101,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
           type="button"
           onClick={() => editor?.chain().focus().redo().run()}
           disabled={!editor?.can().redo()}
-          className="touch-target min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-[var(--surface-hover)] disabled:opacity-30 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none transition shrink-0"
+          className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 disabled:opacity-30 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0"
           title="Refazer (Ctrl+Y)"
           aria-label="Refazer"
         >
@@ -144,7 +144,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
           <button
             type="button"
             onClick={() => setBaseFontSize(prev => Math.max(8, prev - 1))}
-            className="touch-target h-10 min-h-[44px] min-w-[44px] rounded-[8px] hover:bg-[var(--surface-hover)] flex items-center justify-center font-bold text-sm cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none text-[var(--ink-primary)]"
+            className="touch-target btn-tactile-toolbar h-10 min-h-[44px] min-w-[44px] flex items-center justify-center font-bold text-sm focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none text-[var(--ink-primary)]"
             title="Diminuir tamanho da fonte da folha (A-)"
             aria-label="Diminuir fonte"
           >
@@ -166,7 +166,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
           <button
             type="button"
             onClick={() => setBaseFontSize(prev => Math.min(32, prev + 1))}
-            className="touch-target min-h-[44px] min-w-[44px] rounded hover:bg-[var(--surface-hover)] flex items-center justify-center font-bold text-sm cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none text-[var(--ink-primary)]"
+            className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] flex items-center justify-center font-bold text-sm focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none text-[var(--ink-primary)]"
             title="Aumentar tamanho da fonte da folha (A+)"
             aria-label="Aumentar fonte"
           >
@@ -179,13 +179,10 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
         {/* Formatação básica: Negrito, Itálico, Sublinhado */}
         <button
           type="button"
+          aria-pressed={Boolean(editor?.isActive('bold'))}
           onClick={() => editor?.chain().focus().toggleBold().run()}
           disabled={!editor}
-          className={`touch-target min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 rounded-lg transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            editor?.isActive('bold')
-              ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)] font-bold'
-              : 'hover:bg-[var(--surface-hover)] text-[var(--ink-primary)]'
-          }`}
+          className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Negrito (Ctrl+B)"
           aria-label="Negrito"
         >
@@ -194,13 +191,10 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
+          aria-pressed={Boolean(editor?.isActive('italic'))}
           onClick={() => editor?.chain().focus().toggleItalic().run()}
           disabled={!editor}
-          className={`touch-target min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 rounded-lg transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            editor?.isActive('italic')
-              ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)] font-bold'
-              : 'hover:bg-[var(--surface-hover)] text-[var(--ink-primary)]'
-          }`}
+          className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Itálico (Ctrl+I)"
           aria-label="Itálico"
         >
@@ -209,13 +203,10 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
+          aria-pressed={Boolean(editor?.isActive('underline'))}
           onClick={() => editor?.chain().focus().toggleMark('underline').run()}
           disabled={!editor}
-          className={`touch-target min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 rounded-lg transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            editor?.isActive('underline')
-              ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)] font-bold'
-              : 'hover:bg-[var(--surface-hover)] text-[var(--ink-primary)]'
-          }`}
+          className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Sublinhado (Ctrl+U)"
           aria-label="Sublinhado"
         >
@@ -227,12 +218,9 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
         {/* Alinhamento de Texto */}
         <button
           type="button"
+          aria-pressed={Boolean(editor?.isActive({ textAlign: 'left' }))}
           onClick={() => editor?.chain().focus().setTextAlign('left').run()}
-          className={`touch-target min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 rounded-lg transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            editor?.isActive({ textAlign: 'left' })
-              ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)] font-bold'
-              : 'hover:bg-[var(--surface-hover)] text-[var(--ink-primary)]'
-          }`}
+          className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Alinhar à Esquerda"
           aria-label="Alinhar à Esquerda"
         >
@@ -241,12 +229,9 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
+          aria-pressed={Boolean(editor?.isActive({ textAlign: 'center' }))}
           onClick={() => editor?.chain().focus().setTextAlign('center').run()}
-          className={`touch-target min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 rounded-lg transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            editor?.isActive({ textAlign: 'center' })
-              ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)] font-bold'
-              : 'hover:bg-[var(--surface-hover)] text-[var(--ink-primary)]'
-          }`}
+          className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Centralizar"
           aria-label="Centralizar"
         >
@@ -255,12 +240,9 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
+          aria-pressed={Boolean(editor?.isActive({ textAlign: 'right' }))}
           onClick={() => editor?.chain().focus().setTextAlign('right').run()}
-          className={`touch-target min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 rounded-lg transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            editor?.isActive({ textAlign: 'right' })
-              ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)] font-bold'
-              : 'hover:bg-[var(--surface-hover)] text-[var(--ink-primary)]'
-          }`}
+          className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Alinhar à Direita"
           aria-label="Alinhar à Direita"
         >
@@ -269,12 +251,9 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
+          aria-pressed={Boolean(editor?.isActive({ textAlign: 'justify' }))}
           onClick={() => editor?.chain().focus().setTextAlign('justify').run()}
-          className={`touch-target min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 rounded-lg transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            editor?.isActive({ textAlign: 'justify' })
-              ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)] font-bold'
-              : 'hover:bg-[var(--surface-hover)] text-[var(--ink-primary)]'
-          }`}
+          className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Justificar"
           aria-label="Justificar"
         >
@@ -286,12 +265,9 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
         {/* Listas */}
         <button
           type="button"
+          aria-pressed={Boolean(editor?.isActive('bulletList'))}
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
-          className={`touch-target min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 rounded-lg transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            editor?.isActive('bulletList')
-              ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)] font-bold'
-              : 'hover:bg-[var(--surface-hover)] text-[var(--ink-primary)]'
-          }`}
+          className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Lista com Marcadores"
           aria-label="Lista com Marcadores"
         >
@@ -300,12 +276,9 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
+          aria-pressed={Boolean(editor?.isActive('orderedList'))}
           onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-          className={`touch-target min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 rounded-lg transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            editor?.isActive('orderedList')
-              ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)] font-bold'
-              : 'hover:bg-[var(--surface-hover)] text-[var(--ink-primary)]'
-          }`}
+          className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Lista Numerada"
           aria-label="Lista Numerada"
         >

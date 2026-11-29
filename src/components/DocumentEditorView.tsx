@@ -60,7 +60,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   editorInitialSyncTrigger = 0,
   onNavigateBack,
 }) => {
-  const [fontFamilyId, setFontFamilyId] = useState<string>('cormorant');
+  const [fontFamilyId, setFontFamilyId] = useState<string>('ibm-plex');
   const [baseFontSize, setBaseFontSize] = useState<number>(11);
   const [pageOrientation, setPageOrientation] = useState<DocumentOrientation>('portrait');
   const [viaLayout, setViaLayout] = useState<DocumentViaLayout>('1-via');

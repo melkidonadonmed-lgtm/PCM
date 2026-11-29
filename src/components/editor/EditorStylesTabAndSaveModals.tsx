@@ -21,8 +21,12 @@ import {
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 import {
   DEFAULT_PRESCRIPTION_STYLES,
+  FONT_OPTIONS,
   PresetQuickTemplateType,
 } from './editorConfigAndFormatters';
+
+const resolveFontLabel = (fontId: string): string =>
+  FONT_OPTIONS.find((f) => f.id === fontId)?.name.replace(/\s*\(.*\)$/, '') || fontId;
 
 export const PRESET_STANDARD_MODELS: Array<{
   id: PresetQuickTemplateType;
@@ -162,7 +166,7 @@ export const EditorStylesDrawerTab: React.FC<EditorStylesDrawerTabProps> = ({
               </div>
               <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)] flex-wrap">
                 <span className="px-1.5 py-0.5 rounded bg-[var(--surface-chip-muted)] font-semibold">
-                  {st.fontFamilyId} • {st.baseFontSize}pt
+                  {resolveFontLabel(st.fontFamilyId)} • {st.baseFontSize}pt
                 </span>
                 <span className="px-1.5 py-0.5 rounded bg-[var(--surface-chip-muted)] font-semibold">
                   {st.pageOrientation === 'landscape' ? 'Paisagem' : 'Retrato'} • {st.viaLayout}
@@ -220,7 +224,7 @@ export const EditorStylesDrawerTab: React.FC<EditorStylesDrawerTabProps> = ({
               {st.id === 'especial_2vias'
                 ? 'Orientação Paisagem (297×210mm) com 2 vias na mesma folha e linha de corte central para retenção na farmácia (Portaria 344/98).'
                 : st.id === 'sus'
-                  ? 'Configuração oficial para UBS/UPA com tipografia Inter e marca d’água do SUS.'
+                  ? 'Configuração oficial para UBS/UPA com tipografia IBM Plex Sans e marca d’água do SUS.'
                   : st.id === 'classico'
                     ? 'Tipografia serifada Cormorant Garamond nobre para consultórios e clínicas privadas.'
                     : st.id === 'pre_timbrado'
@@ -450,7 +454,7 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
                 </span>
                 <div className="grid grid-cols-2 gap-2 text-xs text-[var(--ink-muted)]">
                   <div>
-                    • Tipografia: <strong className="text-[var(--ink-primary)] capitalize">{fontFamilyId}</strong>
+                    • Tipografia: <strong className="text-[var(--ink-primary)]">{resolveFontLabel(fontFamilyId)}</strong>
                   </div>
                   <div>
                     • Tamanho: <strong className="text-[var(--ink-primary)] clinical-tabular-nums">{baseFontSize} pt</strong>

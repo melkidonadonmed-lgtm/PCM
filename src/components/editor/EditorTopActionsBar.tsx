@@ -142,18 +142,18 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
               <button
                 type="button"
                 onClick={handleSaveCurrentModelTitle}
-                className="touch-target min-h-[44px] min-w-[44px] flex items-center justify-center rounded bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] cursor-pointer shrink-0"
+                className="touch-target btn-tactile-primary min-h-[44px] min-w-[44px] flex items-center justify-center p-0 shrink-0"
                 title="Salvar título"
               >
-                <Check className="w-3 h-3" />
+                <Check className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
                 onClick={() => setIsEditingModelTitle(false)}
-                className="touch-target min-h-[44px] min-w-[44px] flex items-center justify-center rounded hover:bg-[var(--surface-hover)] cursor-pointer text-[var(--ink-muted)] shrink-0"
+                className="touch-target btn-tactile-icon shrink-0"
                 title="Cancelar"
               >
-                <X className="w-3 h-3" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           ) : (
@@ -167,9 +167,9 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
               className="touch-target min-h-[44px] flex items-center gap-1.5 min-w-0 text-left cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none rounded"
               title={`Documento: ${currentModel.title} (clique para renomear)`}
             >
-              <span className="font-bold text-[var(--ink-primary)] truncate max-w-28 sm:max-w-48 md:max-w-64">
+              <h1 className="text-xs font-bold text-[var(--ink-primary)] truncate max-w-28 sm:max-w-48 md:max-w-64">
                 {currentModel.title}
-              </span>
+              </h1>
               <Pencil className="w-3 h-3 text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)] shrink-0" />
             </button>
           )}

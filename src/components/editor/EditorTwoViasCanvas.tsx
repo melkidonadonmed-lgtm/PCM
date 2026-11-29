@@ -148,12 +148,12 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
                     </div>
 
                     {/* Subtexto Regulamentar / Validade */}
-                    <div className="mt-1 text-[0.46875rem] text-slate-500 italic text-center">
+                    <div className="mt-1 text-[0.46875rem] text-slate-500 text-center">
                       1ª Via: Retenção da Farmácia / Drogaria (Portaria SVS/MS nº 344/98).
                     </div>
                   </>
                 ) : (
-                  <div className="mt-1.5 text-[0.46875rem] text-slate-500 italic text-center">
+                  <div className="mt-1.5 text-[0.46875rem] text-slate-500 text-center">
                     1ª Via: Orientação ao Paciente • Válida por 10 (dez) dias a partir da emissão (RDC Anvisa nº 471/2021).
                   </div>
                 )}
@@ -269,7 +269,7 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
                     </div>
 
                     {/* Subtexto Regulamentar / Validade */}
-                    <div className="mt-1 text-[0.46875rem] text-slate-500 italic text-center">
+                    <div className="mt-1 text-[0.46875rem] text-slate-500 text-center">
                       2ª Via: Orientação ao Paciente • Válido por 30 (trinta) dias em todo o território nacional (Portaria SVS/MS nº 344/98).
                     </div>
                   </>
@@ -280,7 +280,7 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
                       <span>Qtd aviada: _______</span>
                       <span>Lote: _______</span>
                     </div>
-                    <div className="mt-1 text-[0.46875rem] text-slate-500 italic text-center">
+                    <div className="mt-1 text-[0.46875rem] text-slate-500 text-center">
                       2ª Via: Retenção da Farmácia / Drogaria • Válida por 10 (dez) dias (RDC Anvisa nº 471/2021).
                     </div>
                   </>
@@ -372,12 +372,12 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
                         <p><strong>Quantidade Dispensada:</strong> __________</p>
                       </div>
                     </div>
-                    <div className="mt-0.5 text-[0.4375rem] text-slate-500 italic text-center">
+                    <div className="mt-0.5 text-[0.4375rem] text-slate-500 text-center">
                       1ª Via: Retenção da Farmácia / Drogaria (Portaria SVS/MS nº 344/98).
                     </div>
                   </>
                 ) : (
-                  <div className="mt-1 text-[0.4375rem] text-slate-500 italic text-center">
+                  <div className="mt-1 text-[0.4375rem] text-slate-500 text-center">
                     1ª Via: Orientação ao Paciente • Válida por 10 (dez) dias a partir da emissão (RDC Anvisa nº 471/2021).
                   </div>
                 )}
@@ -467,7 +467,7 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
                         <p><strong>Quantidade Dispensada:</strong> __________</p>
                       </div>
                     </div>
-                    <div className="mt-0.5 text-[0.4375rem] text-slate-600 italic text-center">
+                    <div className="mt-0.5 text-[0.4375rem] text-slate-600 text-center">
                       2ª Via: Orientação ao Paciente • Válido por 30 dias a contar da emissão (Portaria SVS/MS nº 344/98).
                     </div>
                   </>
@@ -478,7 +478,7 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
                       <span>Qtd aviada: _______</span>
                       <span>Lote: _______</span>
                     </div>
-                    <div className="mt-0.5 text-[0.4375rem] text-slate-600 italic text-center">
+                    <div className="mt-0.5 text-[0.4375rem] text-slate-600 text-center">
                       2ª Via: Retenção da Farmácia / Drogaria • Válida por 10 (dez) dias (RDC Anvisa nº 471/2021).
                     </div>
                   </>

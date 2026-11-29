@@ -32,8 +32,8 @@ export type PresetQuickTemplateType =
 export const DEFAULT_PRESCRIPTION_STYLES: PrescriptionStyle[] = [
   {
     id: 'padrao_simples',
-    name: 'Receita Simples Ambulatorial (1 Via • Retrato)',
-    fontFamilyId: 'jakarta',
+    name: 'Receita Simples Ambulatorial (IBM Plex 11pt • 1 Via)',
+    fontFamilyId: 'ibm-plex',
     baseFontSize: 11,
     pageOrientation: 'portrait',
     viaLayout: '1-via',
@@ -44,7 +44,7 @@ export const DEFAULT_PRESCRIPTION_STYLES: PrescriptionStyle[] = [
   {
     id: 'especial_2vias',
     name: 'Controle Especial 2 Vias (Portaria 344/98 • Paisagem)',
-    fontFamilyId: 'jakarta',
+    fontFamilyId: 'ibm-plex',
     baseFontSize: 10,
     pageOrientation: 'landscape',
     viaLayout: '2-vias',
@@ -55,7 +55,7 @@ export const DEFAULT_PRESCRIPTION_STYLES: PrescriptionStyle[] = [
   {
     id: 'sus',
     name: 'Receita SUS / Atenção Básica (1 Via • Retrato)',
-    fontFamilyId: 'inter',
+    fontFamilyId: 'ibm-plex',
     baseFontSize: 11,
     pageOrientation: 'portrait',
     viaLayout: '1-via',
@@ -76,8 +76,8 @@ export const DEFAULT_PRESCRIPTION_STYLES: PrescriptionStyle[] = [
   },
   {
     id: 'hospitalar',
-    name: 'Receita Hospitalar / Clínica (Jakarta 11pt • Retrato)',
-    fontFamilyId: 'jakarta',
+    name: 'Receita Hospitalar / Clínica (IBM Plex 11pt • Retrato)',
+    fontFamilyId: 'ibm-plex',
     baseFontSize: 11,
     pageOrientation: 'portrait',
     viaLayout: '1-via',
@@ -88,7 +88,7 @@ export const DEFAULT_PRESCRIPTION_STYLES: PrescriptionStyle[] = [
   {
     id: 'pre_timbrado',
     name: 'Papel Pré-Timbrado da Gráfica (Sem Cabeçalho/Rodapé)',
-    fontFamilyId: 'inter',
+    fontFamilyId: 'ibm-plex',
     baseFontSize: 11,
     pageOrientation: 'portrait',
     viaLayout: '1-via',
@@ -176,18 +176,14 @@ export interface FontOption {
 }
 
 export const FONT_OPTIONS: FontOption[] = [
-  { id: 'cormorant', name: 'Cormorant Garamond (Clássica)', family: "'Cormorant Garamond', Georgia, serif", category: 'Serif' },
-  { id: 'jakarta', name: 'Plus Jakarta Sans (Hospitalar)', family: "'Plus Jakarta Sans', sans-serif", category: 'Sans' },
-  { id: 'roboto', name: 'Roboto (Google Docs)', family: "'Roboto', sans-serif", category: 'Sans' },
-  { id: 'inter', name: 'Inter (Técnica / Neutra)', family: "'Inter', sans-serif", category: 'Sans' },
-  { id: 'open-sans', name: 'Open Sans (Ambulatorial)', family: "'Open Sans', sans-serif", category: 'Sans' },
-  { id: 'merriweather', name: 'Merriweather (Editorial / Serif)', family: "'Merriweather', Georgia, serif", category: 'Serif' },
-  { id: 'lora', name: 'Lora (Elegante / Pericial)', family: "'Lora', Georgia, serif", category: 'Serif' },
-  { id: 'montserrat', name: 'Montserrat (Moderna)', family: "'Montserrat', sans-serif", category: 'Sans' },
-  { id: 'playfair', name: 'Playfair Display (Nobiliar)', family: "'Playfair Display', serif", category: 'Serif' },
+  { id: 'ibm-plex', name: 'IBM Plex Sans (Clínica Padrão)', family: "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", category: 'Sans' },
   { id: 'arial', name: 'Arial (Padrão Universal)', family: 'Arial, Helvetica, sans-serif', category: 'Sans' },
+  { id: 'jakarta', name: 'Sem Serifa Hospitalar (IBM Plex)', family: "'IBM Plex Sans', 'Segoe UI', sans-serif", category: 'Sans' },
+  { id: 'inter', name: 'Técnica / Neutra (Sistema)', family: "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", category: 'Sans' },
+  { id: 'georgia', name: 'Georgia (Editorial / Serif)', family: "Georgia, Cambria, 'Times New Roman', serif", category: 'Serif' },
   { id: 'times', name: 'Times New Roman (Pericial)', family: "'Times New Roman', Times, serif", category: 'Serif' },
-  { id: 'courier', name: 'Courier Prime (Máquina)', family: "'Courier Prime', 'Courier New', monospace", category: 'Mono' },
+  { id: 'cormorant', name: 'Cormorant Garamond (Clássica)', family: "'Cormorant Garamond', Georgia, serif", category: 'Serif' },
+  { id: 'jetbrains', name: 'JetBrains Mono (Técnica / Mono)', family: "'JetBrains Mono', 'Courier New', monospace", category: 'Mono' },
 ];
 
 export const INITIAL_EDITOR_CONTENT = `
@@ -259,7 +255,7 @@ export function buildDefaultHeaderConfig(
 
 export function formatPrescriptionItemsList(items: PrescriptionItem[]): string {
   if (!items || items.length === 0) {
-    return '<p><em>(Nenhum medicamento registrado na aba de prescrição)</em></p>';
+    return '<p style="color: #64748b;">(Nenhum medicamento registrado na aba de prescrição)</p>';
   }
   return items
     .map((item, idx) => {
@@ -406,7 +402,7 @@ export function buildActivePrescriptionPayload(
           .join('')
       : `
           <p><strong>1. </strong></p>
-          <p style="margin-left: 20px; color: #64748b;"><em>(Digite a posologia ou adicione medicamentos na consulta)</em></p>
+          <p style="margin-left: 20px; color: #64748b;">(Digite a posologia ou adicione medicamentos na consulta)</p>
           <p></p>
         `;
 
