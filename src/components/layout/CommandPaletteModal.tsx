@@ -414,7 +414,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[1200] flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4 bg-[oklch(0.14_0.02_252/0.56)] animate-backdrop-fade no-print"
+      className="fixed inset-0 z-[1200] flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4 bg-[var(--modal-scrim-bg)] animate-backdrop-fade no-print"
     >
       <div
         ref={dialogRef}

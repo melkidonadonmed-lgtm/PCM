@@ -418,7 +418,7 @@
   .dark .modal-content {
     background-color: var(--surface-modal);
     border: 1px solid var(--border-medium);
-    box-shadow: var(--elevation-high);
+    box-shadow: var(--elevation-z4);
   }
 
   /* 7. Monolithic Matte Deep Navy Structural Shell (Zero Inline Gradient Clash) */

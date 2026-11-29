@@ -92,7 +92,7 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
           data-state="idle"
           aria-label="Salvar como modelo de receita"
           onClick={onCloseSaveModelModal}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 animate-backdrop-fade"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-scrim-bg)] animate-backdrop-fade"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -173,7 +173,7 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
           data-state="idle"
           aria-label="Modelos de receitas salvos"
           onClick={onCloseLoadModelModal}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 animate-tab-fade"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-scrim-bg)] animate-backdrop-fade"
         >
           <div
             onClick={(e) => e.stopPropagation()}

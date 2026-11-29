@@ -1,5 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="#162231" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
-  <path d="M32 16v32M16 32h32" stroke="#F8FAFC" stroke-width="6.5" stroke-linecap="round"/>
-  <rect x="27" y="27" width="10" height="10" rx="3" fill="#2DD4BF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="pcm-fav-plate" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2C4057"/>
+      <stop offset="52%" stop-color="#1E2F43"/>
+      <stop offset="100%" stop-color="#142030"/>
+    </linearGradient>
+    <linearGradient id="pcm-fav-rim" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.30)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0.08)"/>
+    </linearGradient>
+    <linearGradient id="pcm-fav-cross" x1="32" y1="15" x2="32" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E4ECF4"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#pcm-fav-plate)" stroke="url(#pcm-fav-rim)" stroke-width="2"/>
+  <path d="M27 18.5A3.5 3.5 0 0 1 30.5 15H33.5A3.5 3.5 0 0 1 37 18.5V27H45.5A3.5 3.5 0 0 1 49 30.5V33.5A3.5 3.5 0 0 1 45.5 37H37V45.5A3.5 3.5 0 0 1 33.5 49H30.5A3.5 3.5 0 0 1 27 45.5V37H18.5A3.5 3.5 0 0 1 15 33.5V30.5A3.5 3.5 0 0 1 18.5 27H27Z" fill="url(#pcm-fav-cross)"/>
 </svg>

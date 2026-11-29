@@ -70,6 +70,7 @@
   }
 
   .animate-backdrop-fade {
+    background-color: var(--modal-scrim-bg, oklch(0.14 0.02 252 / 0.54));
     animation: backdropFadeIn 0.18s ease-out both;
   }
 
@@ -92,10 +93,10 @@
 
   @keyframes backdropFadeIn {
     0% {
-      opacity: 0;
+      background-color: transparent;
     }
     100% {
-      opacity: 1;
+      background-color: var(--modal-scrim-bg, oklch(0.14 0.02 252 / 0.54));
     }
   }
 

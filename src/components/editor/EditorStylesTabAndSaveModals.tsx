@@ -308,12 +308,12 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
           role="dialog"
           aria-modal="true"
           aria-labelledby="editor-save-model-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[oklch(0.14_0.02_252/0.56)] no-print animate-tab-fade"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-scrim-bg)] no-print animate-backdrop-fade"
           onClick={() => setIsSaveModelModalOpen(false)}
         >
           <div
             ref={saveModelModalRef}
-            className="tactile-modal modal-content text-[var(--ink-primary)] rounded-2xl max-w-md w-full p-4 relative shadow-[var(--elevation-high)]"
+            className="tactile-modal modal-content text-[var(--ink-primary)] rounded-2xl max-w-md w-full p-4 relative modal-surface-spring"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-2.5 border-b border-[var(--hairline)]">
@@ -327,7 +327,7 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
                 type="button"
                 onClick={() => setIsSaveModelModalOpen(false)}
                 aria-label="Fechar modal de salvar modelo"
-                className="touch-target w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none cursor-pointer transition"
+                className="btn-tactile-icon touch-target text-[var(--ink-muted)] hover:text-[var(--ink-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -401,12 +401,12 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
           role="dialog"
           aria-modal="true"
           aria-labelledby="editor-save-style-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[oklch(0.14_0.02_252/0.56)] no-print animate-tab-fade"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-scrim-bg)] no-print animate-backdrop-fade"
           onClick={() => setIsSaveStyleModalOpen(false)}
         >
           <div
             ref={saveStyleModalRef}
-            className="tactile-modal modal-content text-[var(--ink-primary)] rounded-2xl max-w-md w-full p-4 relative shadow-[var(--elevation-high)]"
+            className="tactile-modal modal-content text-[var(--ink-primary)] rounded-2xl max-w-md w-full p-4 relative modal-surface-spring"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-2.5 border-b border-[var(--hairline)]">
@@ -420,7 +420,7 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
                 type="button"
                 onClick={() => setIsSaveStyleModalOpen(false)}
                 aria-label="Fechar modal de salvar estilo"
-                className="touch-target w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none cursor-pointer transition"
+                className="btn-tactile-icon touch-target text-[var(--ink-muted)] hover:text-[var(--ink-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 <X className="w-4 h-4" />
               </button>

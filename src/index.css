@@ -2,6 +2,7 @@
 @import "./styles/globals.css";
 @import "./styles/dark-theme.css";
 @import "./styles/tactile-components.css";
+@import "./styles/satin-controls.css";
 @import "./styles/a4-and-editor.css";
 @source not "../AGENTS.md";
 @source not "../DESIGN.md";
@@ -186,6 +187,7 @@
     --surface-flat: var(--surface-card);
     --surface-raised: var(--surface-card-lit);
     --surface-modal: var(--surface-card);
+    --modal-scrim-bg: oklch(0.14 0.02 252 / 0.54);
     --surface-sunken: oklch(0.925 0.010 248);
     --surface-contrast: oklch(0.195 0.024 252);
     --surface-hover: oklch(0.968 0.006 248);

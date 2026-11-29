@@ -106,7 +106,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
       aria-labelledby="lgpd-security-modal-title"
       data-state={isErasingAll ? 'loading' : 'idle'}
       aria-busy={isErasingAll}
-      className="fixed inset-0 z-[1100] flex items-center justify-center p-3 sm:p-5 bg-[oklch(0.14_0.02_258/0.70)] isolate animate-backdrop-fade no-print"
+      className="fixed inset-0 z-[1100] flex items-center justify-center p-3 sm:p-5 bg-[var(--modal-scrim-bg)] isolate animate-backdrop-fade no-print"
       onClick={onClose}
     >
       <div

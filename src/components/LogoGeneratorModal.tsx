@@ -170,7 +170,7 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
     <div
       data-state="idle"
       aria-busy={false}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[oklch(0.14_0.02_252/0.56)] isolate animate-tab-fade"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[var(--modal-scrim-bg)] isolate animate-backdrop-fade"
       role="dialog"
       aria-modal="true"
       aria-labelledby="logo-modal-title"
@@ -181,7 +181,7 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
     >
       <div
         ref={modalContainerRef}
-        className="w-full max-w-4xl tactile-modal modal-content text-[var(--ink-primary)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] animate-tab-fade shadow-[var(--elevation-high)]"
+        className="w-full max-w-4xl tactile-modal modal-content text-[var(--ink-primary)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}

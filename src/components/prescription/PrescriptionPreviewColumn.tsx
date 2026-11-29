@@ -154,7 +154,7 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
           role="dialog"
           aria-modal="true"
           aria-label="Calculadora pediátrica por peso"
-          className="fixed inset-0 z-50 flex justify-end bg-[oklch(0.14_0.02_252/0.56)] animate-backdrop-fade"
+          className="fixed inset-0 z-50 flex justify-end bg-[var(--modal-scrim-bg)] animate-backdrop-fade"
           onClick={onClosePediatricDrawer}
         >
           <div
@@ -172,7 +172,7 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
               <button
                 type="button"
                 onClick={onClosePediatricDrawer}
-                className="min-h-[44px] min-w-[44px] p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer inline-flex items-center justify-center"
+                className="btn-tactile-icon touch-target text-[var(--ink-muted)] hover:text-[var(--ink-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
                 title="Fechar calculadora (Esc)"
                 aria-label="Fechar calculadora"
               >
