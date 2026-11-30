@@ -1,32 +1,33 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
-import type { Editor } from '@tiptap/react';
+import type { Editor } from "@tiptap/react";
+import type React from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Patient,
-  PrescriptionItem,
-  MedicalCertificate,
-  MedicalReferral,
-  WatermarkType,
+  buildActiveCertificatePayload,
+  buildActivePrescriptionPayload,
+  buildActiveReferralPayload,
+  INITIAL_EDITOR_CONTENT,
+} from "../components/editor/editorConfigAndFormatters";
+import { db } from "../services/db";
+import type {
   DocumentHeaderConfig,
   DocumentLogoConfig,
   DocumentOrientation,
   DocumentViaLayout,
-  PrescriptionStyle,
-  WorkContext,
   EditorSheetOverrides,
-} from '../types';
-import { db } from '../services/db';
-import type { RegimeReceita } from '../utils/isSpecialControlOrAntibiotic';
-import {
-  INITIAL_EDITOR_CONTENT,
-  buildActivePrescriptionPayload,
-  buildActiveReferralPayload,
-  buildActiveCertificatePayload,
-} from '../components/editor/editorConfigAndFormatters';
+  MedicalCertificate,
+  MedicalReferral,
+  Patient,
+  PrescriptionItem,
+  PrescriptionStyle,
+  WatermarkType,
+  WorkContext,
+} from "../types";
+import type { RegimeReceita } from "../utils/isSpecialControlOrAntibiotic";
 import {
   normalizeBaseFontSize,
   normalizeFontFamilyId,
   resolveEffectiveSheetConfig,
-} from '../utils/prescriptionConfig';
+} from "../utils/prescriptionConfig";
 
 export interface ActiveEditorModelMeta {
   id: string | null;
@@ -37,14 +38,14 @@ export interface ActiveEditorModelMeta {
 export interface InitialDocumentToLoadPayload {
   html: string;
   title: string;
-  type?: 'prescription' | 'referral' | 'certificate' | 'sus' | 'custom';
+  type?: "prescription" | "referral" | "certificate" | "sus" | "custom";
 }
 
 export function resolveDraftRecipeType(badgeText?: string | null): RegimeReceita | null {
   if (!badgeText || !badgeText.trim()) return null;
-  if (/controle especial/i.test(badgeText)) return 'controle_especial';
-  if (/antimicrobiano/i.test(badgeText)) return 'antimicrobiano';
-  if (/receitu[áa]rio/i.test(badgeText)) return 'simples';
+  if (/controle especial/i.test(badgeText)) return "controle_especial";
+  if (/antimicrobiano/i.test(badgeText)) return "antimicrobiano";
+  if (/receitu[áa]rio/i.test(badgeText)) return "simples";
   return null;
 }
 
@@ -56,10 +57,10 @@ export function resolveLegacyTypographyId(typography?: string | null): string | 
 export function hasEmbeddedInstitutionalHeader(html?: string | null): boolean {
   if (!html || !html.trim()) return false;
   return (
-    html.includes('border-bottom: 2px solid') ||
-    html.includes('UNIDADE DE SAÚDE') ||
-    html.includes('POLICLÍNICA') ||
-    html.includes('RECEITUÁRIO DE CONTROLE ESPECIAL')
+    html.includes("border-bottom: 2px solid") ||
+    html.includes("UNIDADE DE SAÚDE") ||
+    html.includes("POLICLÍNICA") ||
+    html.includes("RECEITUÁRIO DE CONTROLE ESPECIAL")
   );
 }
 
@@ -67,7 +68,7 @@ export function isEditorReady(editor: Editor | null | undefined): editor is Edit
   return Boolean(
     editor &&
       !editor.isDestroyed &&
-      (editor as unknown as { commandManager?: unknown }).commandManager
+      (editor as unknown as { commandManager?: unknown }).commandManager,
   );
 }
 
@@ -101,7 +102,10 @@ export interface UseDocumentActiveLoadersAndDraftParams {
     title: string;
   }>;
   triggerAutoSave: (
-    editorInstance: { getJSON?: () => Record<string, unknown> | null; getHTML?: () => string } | null | undefined,
+    editorInstance:
+      | { getJSON?: () => Record<string, unknown> | null; getHTML?: () => string }
+      | null
+      | undefined,
     updatedHeader?: DocumentHeaderConfig,
     updatedLogo?: DocumentLogoConfig,
     overrides?: Partial<{
@@ -110,9 +114,9 @@ export interface UseDocumentActiveLoadersAndDraftParams {
       orientation: DocumentOrientation;
       viaLayout: DocumentViaLayout;
       sheetOverrides: EditorSheetOverrides;
-    }>
+    }>,
   ) => void;
-  setSaveStatus: React.Dispatch<React.SetStateAction<'idle' | 'saving' | 'saved'>>;
+  setSaveStatus: React.Dispatch<React.SetStateAction<"idle" | "saving" | "saved">>;
   setLastSavedTime: React.Dispatch<React.SetStateAction<string | null>>;
   showToast: (msg: string) => void;
 }
@@ -148,7 +152,7 @@ export function useDocumentActiveLoadersAndDraft({
       const nextOverrides: EditorSheetOverrides = {
         fontFamilyId: normalizeFontFamilyId(st.fontFamilyId),
         baseFontSize: normalizeBaseFontSize(st.baseFontSize),
-        orientation: st.viaLayout === '2-vias' ? 'landscape' : st.pageOrientation,
+        orientation: st.viaLayout === "2-vias" ? "landscape" : st.pageOrientation,
         viaLayout: st.viaLayout,
         showHeader: st.showHeader,
         showFooter: st.showFooter,
@@ -171,32 +175,25 @@ export function useDocumentActiveLoadersAndDraft({
       }
       showToast(`Estilo "${st.name}" aplicado a este documento.`);
     },
-    [editor, handleWatermarkChange, setHeaderConfig, setSheetOverrides, showToast, triggerAutoSave]
+    [editor, handleWatermarkChange, setHeaderConfig, setSheetOverrides, showToast, triggerAutoSave],
   );
 
   const handleLoadActivePrescription = useCallback(
-    (showToastMsg = true, targetMode: 'auto' | RegimeReceita = 'auto') => {
+    (showToastMsg = true, targetMode: "auto" | RegimeReceita = "auto") => {
       if (!isEditorReady(editor)) return;
 
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
       }
 
-      const {
-        regime,
-        receita,
-        newHtml,
-        nextHeader,
-        nextViaLayout,
-        nextOrientation,
-        nextFontSize,
-      } = buildActivePrescriptionPayload(
-        prescriptionItems || [],
-        patient,
-        draftMetaRef.current.headerConfig,
-        targetMode,
-        activeContext
-      );
+      const { regime, receita, newHtml, nextHeader, nextViaLayout, nextOrientation, nextFontSize } =
+        buildActivePrescriptionPayload(
+          prescriptionItems || [],
+          patient,
+          draftMetaRef.current.headerConfig,
+          targetMode,
+          activeContext,
+        );
 
       setActiveLoadedRecipeType(regime);
       const nextOverrides: EditorSheetOverrides = {
@@ -242,7 +239,7 @@ export function useDocumentActiveLoadersAndDraft({
       isDraftRestoredRef,
       saveTimerRef,
       draftMetaRef,
-    ]
+    ],
   );
 
   const handleLoadActiveReferral = useCallback(
@@ -252,13 +249,13 @@ export function useDocumentActiveLoadersAndDraft({
       const { specialty, referralHtml, nextHeader } = buildActiveReferralPayload(
         patient,
         referral,
-        draftMetaRef.current.headerConfig
+        draftMetaRef.current.headerConfig,
       );
 
       setActiveLoadedRecipeType(null);
       const nextOverrides: EditorSheetOverrides = {
-        orientation: 'portrait',
-        viaLayout: '1-via',
+        orientation: "portrait",
+        viaLayout: "1-via",
         baseFontSize: 11,
       };
       setSheetOverrides(nextOverrides);
@@ -274,15 +271,27 @@ export function useDocumentActiveLoadersAndDraft({
       triggerAutoSave(editor, nextHeader, undefined, {
         title: `Encaminhamento - ${specialty}`,
         fontSize: 11,
-        orientation: 'portrait',
-        viaLayout: '1-via',
+        orientation: "portrait",
+        viaLayout: "1-via",
         sheetOverrides: nextOverrides,
       });
       if (showToastMsg) {
-        showToast('Encaminhamento carregado no editor com formatação limpa!');
+        showToast("Encaminhamento carregado no editor com formatação limpa!");
       }
     },
-    [editor, patient, referral, triggerAutoSave, showToast, setSheetOverrides, setEditorHtml, setHeaderConfig, setCurrentModel, isDraftRestoredRef, draftMetaRef]
+    [
+      editor,
+      patient,
+      referral,
+      triggerAutoSave,
+      showToast,
+      setSheetOverrides,
+      setEditorHtml,
+      setHeaderConfig,
+      setCurrentModel,
+      isDraftRestoredRef,
+      draftMetaRef,
+    ],
   );
 
   const handleLoadActiveCertificate = useCallback(
@@ -292,13 +301,13 @@ export function useDocumentActiveLoadersAndDraft({
       const { certHtml, nextHeader } = buildActiveCertificatePayload(
         patient,
         certificate,
-        draftMetaRef.current.headerConfig
+        draftMetaRef.current.headerConfig,
       );
 
       setActiveLoadedRecipeType(null);
       const nextOverrides: EditorSheetOverrides = {
-        orientation: 'portrait',
-        viaLayout: '1-via',
+        orientation: "portrait",
+        viaLayout: "1-via",
         baseFontSize: 12,
       };
       setSheetOverrides(nextOverrides);
@@ -307,27 +316,43 @@ export function useDocumentActiveLoadersAndDraft({
       setHeaderConfig(nextHeader);
       setCurrentModel({
         id: null,
-        title: 'Atestado Médico',
+        title: "Atestado Médico",
         isPreset: false,
       });
       isDraftRestoredRef.current = true;
       triggerAutoSave(editor, nextHeader, undefined, {
-        title: 'Atestado Médico',
+        title: "Atestado Médico",
         fontSize: 12,
-        orientation: 'portrait',
-        viaLayout: '1-via',
+        orientation: "portrait",
+        viaLayout: "1-via",
         sheetOverrides: nextOverrides,
       });
       if (showToastMsg) {
-        showToast('Atestado médico carregado no editor com formatação limpa!');
+        showToast("Atestado médico carregado no editor com formatação limpa!");
       }
     },
-    [editor, patient, certificate, triggerAutoSave, showToast, setSheetOverrides, setEditorHtml, setHeaderConfig, setCurrentModel, isDraftRestoredRef, draftMetaRef]
+    [
+      editor,
+      patient,
+      certificate,
+      triggerAutoSave,
+      showToast,
+      setSheetOverrides,
+      setEditorHtml,
+      setHeaderConfig,
+      setCurrentModel,
+      isDraftRestoredRef,
+      draftMetaRef,
+    ],
   );
 
   const lastTriggerRef = useRef(0);
   useEffect(() => {
-    if (isEditorReady(editor) && editorInitialSyncTrigger && editorInitialSyncTrigger !== lastTriggerRef.current) {
+    if (
+      isEditorReady(editor) &&
+      editorInitialSyncTrigger &&
+      editorInitialSyncTrigger !== lastTriggerRef.current
+    ) {
       lastTriggerRef.current = editorInitialSyncTrigger;
       handleLoadActivePrescription(true);
     }
@@ -335,52 +360,61 @@ export function useDocumentActiveLoadersAndDraft({
 
   const applyInitialDocumentLayout = useCallback(
     (doc: InitialDocumentToLoadPayload) => {
-      if (doc.type !== 'prescription') {
+      if (doc.type !== "prescription") {
         setActiveLoadedRecipeType(null);
-        setSheetOverrides({ orientation: 'portrait', viaLayout: '1-via' });
+        setSheetOverrides({ orientation: "portrait", viaLayout: "1-via" });
       }
-      if (doc.type === 'sus') {
-        setSheetOverrides({ orientation: 'portrait', viaLayout: '1-via', showHeader: false, showFooter: false });
+      if (doc.type === "sus") {
+        setSheetOverrides({
+          orientation: "portrait",
+          viaLayout: "1-via",
+          showHeader: false,
+          showFooter: false,
+        });
         setHeaderConfig((prev) => ({
           ...prev,
           showHeader: false,
           showFooter: false,
           showPatientBanner: false,
         }));
-      } else if (doc.type === 'referral') {
+      } else if (doc.type === "referral") {
         setHeaderConfig((prev) => ({
           ...prev,
           showHeader: true,
           showFooter: true,
           showPatientBanner: false,
-          badgeText: 'ENCAMINHAMENTO MÉDICO',
+          badgeText: "ENCAMINHAMENTO MÉDICO",
         }));
-      } else if (doc.type === 'certificate') {
+      } else if (doc.type === "certificate") {
         setHeaderConfig((prev) => ({
           ...prev,
           showHeader: true,
           showFooter: true,
           showPatientBanner: false,
-          badgeText: 'ATESTADO MÉDICO',
+          badgeText: "ATESTADO MÉDICO",
         }));
-      } else if (doc.type === 'prescription') {
-        const eff = resolveEffectiveSheetConfig(activeContext, 'receita_simples');
+      } else if (doc.type === "prescription") {
+        const eff = resolveEffectiveSheetConfig(activeContext, "receita_simples");
         setSheetOverrides({ orientation: eff.orientation, viaLayout: eff.viaLayout });
         setHeaderConfig((prev) => ({
           ...prev,
           showHeader: eff.showHeader,
           showFooter: eff.showFooter,
           showPatientBanner: true,
-          badgeText: 'RECEITUÁRIO MÉDICO',
+          badgeText: "RECEITUÁRIO MÉDICO",
         }));
       }
     },
-    [activeContext, setSheetOverrides, setHeaderConfig]
+    [activeContext, setSheetOverrides, setHeaderConfig],
   );
 
   const lastInitialDocRef = useRef<InitialDocumentToLoadPayload | null | undefined>(null);
   useEffect(() => {
-    if (isEditorReady(editor) && initialDocumentToLoad && initialDocumentToLoad !== lastInitialDocRef.current) {
+    if (
+      isEditorReady(editor) &&
+      initialDocumentToLoad &&
+      initialDocumentToLoad !== lastInitialDocRef.current
+    ) {
       lastInitialDocRef.current = initialDocumentToLoad;
       isDraftRestoredRef.current = true;
       editor.commands.setContent(initialDocumentToLoad.html);
@@ -388,13 +422,22 @@ export function useDocumentActiveLoadersAndDraft({
       applyInitialDocumentLayout(initialDocumentToLoad);
       setCurrentModel({
         id: null,
-        title: initialDocumentToLoad.title || 'Documento Clínico',
+        title: initialDocumentToLoad.title || "Documento Clínico",
         isPreset: false,
       });
       triggerAutoSave(editor);
       showToast(`Documento "${initialDocumentToLoad.title}" carregado no editor!`);
     }
-  }, [editor, initialDocumentToLoad, applyInitialDocumentLayout, triggerAutoSave, showToast, isDraftRestoredRef, setEditorHtml, setCurrentModel]);
+  }, [
+    editor,
+    initialDocumentToLoad,
+    applyInitialDocumentLayout,
+    triggerAutoSave,
+    showToast,
+    isDraftRestoredRef,
+    setEditorHtml,
+    setCurrentModel,
+  ]);
 
   useEffect(() => {
     if (!isEditorReady(editor) || isDraftRestoredRef.current) return;
@@ -410,14 +453,18 @@ export function useDocumentActiveLoadersAndDraft({
           applyInitialDocumentLayout(initialDocumentToLoad);
           setCurrentModel({
             id: null,
-            title: initialDocumentToLoad.title || 'Documento Clínico',
+            title: initialDocumentToLoad.title || "Documento Clínico",
             isPreset: false,
           });
         }
         return;
       }
 
-      if (editorInitialSyncTrigger && editorInitialSyncTrigger > 0 && editorInitialSyncTrigger !== lastTriggerRef.current) {
+      if (
+        editorInitialSyncTrigger &&
+        editorInitialSyncTrigger > 0 &&
+        editorInitialSyncTrigger !== lastTriggerRef.current
+      ) {
         lastTriggerRef.current = editorInitialSyncTrigger;
         if (isMounted && isEditorReady(editor)) {
           isDraftRestoredRef.current = true;
@@ -427,16 +474,16 @@ export function useDocumentActiveLoadersAndDraft({
       }
 
       try {
-        const draft = await db.savedDocuments.get('draft-current');
+        const draft = await db.savedDocuments.get("draft-current");
         if (isMounted && isEditorReady(editor)) {
           isDraftRestoredRef.current = true;
           if (draft && (draft.contentJson || draft.contentHtml)) {
             if (draft.contentJson) {
               editor.commands.setContent(draft.contentJson);
-              setEditorHtml(draft.contentHtml || '');
+              setEditorHtml(draft.contentHtml || "");
             } else {
               editor.commands.setContent(draft.contentHtml);
-              setEditorHtml(draft.contentHtml || '');
+              setEditorHtml(draft.contentHtml || "");
             }
             if (draft.headerConfig) {
               const freshHeader = buildDefaultHeader();
@@ -464,13 +511,15 @@ export function useDocumentActiveLoadersAndDraft({
             } else {
               // Compatibilidade com rascunhos legados: restaura apenas deltas se presentes
               const legacyOverrides: EditorSheetOverrides = {};
-              if (draft.typography) legacyOverrides.fontFamilyId = normalizeFontFamilyId(draft.typography);
-              if (draft.fontSize) legacyOverrides.baseFontSize = normalizeBaseFontSize(draft.fontSize);
+              if (draft.typography)
+                legacyOverrides.fontFamilyId = normalizeFontFamilyId(draft.typography);
+              if (draft.fontSize)
+                legacyOverrides.baseFontSize = normalizeBaseFontSize(draft.fontSize);
               if (draft.orientation) legacyOverrides.orientation = draft.orientation;
               if (draft.viaLayout) legacyOverrides.viaLayout = draft.viaLayout;
               setSheetOverrides(legacyOverrides);
             }
-            if (draft.title && draft.title !== 'Rascunho Automático') {
+            if (draft.title && draft.title !== "Rascunho Automático") {
               setCurrentModel({
                 id: null,
                 title: draft.title,
@@ -478,9 +527,12 @@ export function useDocumentActiveLoadersAndDraft({
               });
             }
             setLastSavedTime(
-              new Date(draft.updatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+              new Date(draft.updatedAt).toLocaleTimeString("pt-BR", {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
             );
-            setSaveStatus('saved');
+            setSaveStatus("saved");
           } else {
             if (prescriptionItems && prescriptionItems.length > 0) {
               handleLoadActivePrescription(false);
@@ -488,12 +540,12 @@ export function useDocumentActiveLoadersAndDraft({
               editor.commands.setContent(INITIAL_EDITOR_CONTENT);
               setEditorHtml(INITIAL_EDITOR_CONTENT);
               setHeaderConfig(buildDefaultHeader());
-              setSaveStatus('idle');
+              setSaveStatus("idle");
             }
           }
         }
       } catch (err) {
-        console.error('Erro ao ler rascunho do IndexedDB:', err);
+        console.error("Erro ao ler rascunho do IndexedDB:", err);
         if (isMounted && isEditorReady(editor)) {
           isDraftRestoredRef.current = true;
           editor.commands.setContent(INITIAL_EDITOR_CONTENT);

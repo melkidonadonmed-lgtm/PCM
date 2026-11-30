@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
-import { Icon } from '../Icon';
-import { Badge } from '../ui/Badge';
+import type React from "react";
+import { useState } from "react";
 import type {
   HospitalBedPatientRecord,
   HospitalSpecialtyTemplate,
-} from '../../core/domain/clinicalEntities';
-import { calculatePatientAgeYearsFromDate } from '../../utils/hospital/hospitalEvolutionFormatter';
-import { HOSPITAL_SPECIALTY_OPTIONS } from './HospitalQuickAdmissionModal';
+} from "../../core/domain/clinicalEntities";
+import { calculatePatientAgeYearsFromDate } from "../../utils/hospital/hospitalEvolutionFormatter";
+import { Icon } from "../Icon";
+import { Badge } from "../ui/Badge";
+import { HOSPITAL_SPECIALTY_OPTIONS } from "./HospitalQuickAdmissionModal";
 
 export interface HospitalAdmissionIdentitySectionProps {
   bedRecord: HospitalBedPatientRecord;
@@ -15,9 +16,7 @@ export interface HospitalAdmissionIdentitySectionProps {
   onOpenMultimodalModal: () => void;
 }
 
-export const HospitalAdmissionIdentitySection: React.FC<
-  HospitalAdmissionIdentitySectionProps
-> = ({
+export const HospitalAdmissionIdentitySection: React.FC<HospitalAdmissionIdentitySectionProps> = ({
   bedRecord,
   stayDays,
   onUpdateBedRecord,
@@ -27,7 +26,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
 
   const updateField = <K extends keyof HospitalBedPatientRecord>(
     key: K,
-    value: HospitalBedPatientRecord[K]
+    value: HospitalBedPatientRecord[K],
   ) => {
     onUpdateBedRecord({ ...bedRecord, [key]: value, updatedAt: Date.now() });
   };
@@ -43,8 +42,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
   };
 
   const primaryHdSummary =
-    bedRecord.diagnosticHypotheses[0]?.diseaseAndDate ||
-    'Sem HD principal registrada';
+    bedRecord.diagnosticHypotheses[0]?.diseaseAndDate || "Sem HD principal registrada";
 
   return (
     <section className="card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
@@ -56,7 +54,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
           className="flex items-center gap-2 text-left cursor-pointer"
         >
           <Icon
-            name={isAdmissionSectionOpen ? 'expand_less' : 'expand_more'}
+            name={isAdmissionSectionOpen ? "expand_less" : "expand_more"}
             size={18}
             className="text-[var(--ink-clinical)]"
           />
@@ -66,8 +64,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
             </h3>
             {!isAdmissionSectionOpen && (
               <p className="text-[11px] text-[var(--text-muted)] clinical-tabular-nums truncate max-w-md">
-                EF/LT {bedRecord.wardAndBed} •{' '}
-                {bedRecord.patientNameOrInitials || 'Sem ID'} •{' '}
+                EF/LT {bedRecord.wardAndBed} • {bedRecord.patientNameOrInitials || "Sem ID"} •{" "}
                 {primaryHdSummary}
               </p>
             )}
@@ -85,11 +82,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
             onClick={onOpenMultimodalModal}
             className="touch-target btn-tactile-secondary min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
-            <Icon
-              name="upload"
-              size={14}
-              className="text-[var(--ink-clinical)]"
-            />
+            <Icon name="upload" size={14} className="text-[var(--ink-clinical)]" />
             <span>Importar via IA / Documento</span>
           </button>
           <button
@@ -97,7 +90,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
             onClick={() => setIsAdmissionSectionOpen((prev) => !prev)}
             className="touch-target btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-[11px] font-bold cursor-pointer"
           >
-            {isAdmissionSectionOpen ? 'Recolher' : 'Expandir'}
+            {isAdmissionSectionOpen ? "Recolher" : "Expandir"}
           </button>
         </div>
       </div>
@@ -117,7 +110,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 id="hosp-ef-lt"
                 type="text"
                 value={bedRecord.wardAndBed}
-                onChange={(e) => updateField('wardAndBed', e.target.value)}
+                onChange={(e) => updateField("wardAndBed", e.target.value)}
                 placeholder="Ex.: 110-15"
                 className="w-full h-11 min-h-[44px] px-3 rounded-xl border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs font-bold clinical-tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
               />
@@ -133,10 +126,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 id="hosp-specialty"
                 value={bedRecord.specialtyTemplate}
                 onChange={(e) =>
-                  updateField(
-                    'specialtyTemplate',
-                    e.target.value as HospitalSpecialtyTemplate
-                  )
+                  updateField("specialtyTemplate", e.target.value as HospitalSpecialtyTemplate)
                 }
                 className="w-full h-11 min-h-[44px] px-2.5 rounded-xl border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
               >
@@ -158,7 +148,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 id="hosp-dih"
                 type="text"
                 value={bedRecord.dihDateBr}
-                onChange={(e) => updateField('dihDateBr', e.target.value)}
+                onChange={(e) => updateField("dihDateBr", e.target.value)}
                 placeholder="Ex.: 20/10/2026"
                 className="w-full h-11 min-h-[44px] px-3 rounded-xl border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs clinical-tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
               />
@@ -174,9 +164,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 id="hosp-patient-id"
                 type="text"
                 value={bedRecord.patientNameOrInitials}
-                onChange={(e) =>
-                  updateField('patientNameOrInitials', e.target.value)
-                }
+                onChange={(e) => updateField("patientNameOrInitials", e.target.value)}
                 placeholder="Ex.: M. A. S. (Pront. 48291)"
                 className="w-full h-11 min-h-[44px] px-3 rounded-xl border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
               />
@@ -186,7 +174,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 htmlFor="hosp-dn"
                 className="block text-[11px] font-bold text-[var(--text-muted)] mb-1"
               >
-                DN ({bedRecord.ageYearsText || 'Idade'})
+                DN ({bedRecord.ageYearsText || "Idade"})
               </label>
               <input
                 id="hosp-dn"
@@ -208,7 +196,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 id="hosp-cns"
                 type="text"
                 value={bedRecord.cns}
-                onChange={(e) => updateField('cns', e.target.value)}
+                onChange={(e) => updateField("cns", e.target.value)}
                 placeholder="Ex.: 704801239481029"
                 className="w-full h-11 min-h-[44px] px-3 rounded-xl border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs clinical-tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
               />
@@ -228,9 +216,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 id="hosp-qp"
                 type="text"
                 value={bedRecord.chiefComplaintQp}
-                onChange={(e) =>
-                  updateField('chiefComplaintQp', e.target.value)
-                }
+                onChange={(e) => updateField("chiefComplaintQp", e.target.value)}
                 placeholder="Ex.: Falta de ar aos pequenos esforços e tosse produtiva há 4 dias"
                 className="w-full h-11 min-h-[44px] px-3 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
               />
@@ -244,14 +230,12 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 <button
                   type="button"
                   onClick={() =>
-                    updateField('diagnosticHypotheses', [
+                    updateField("diagnosticHypotheses", [
                       ...bedRecord.diagnosticHypotheses,
                       {
                         id: `hd-${Date.now()}`,
-                        codeNumber: String(
-                          bedRecord.diagnosticHypotheses.length + 1
-                        ),
-                        diseaseAndDate: '',
+                        codeNumber: String(bedRecord.diagnosticHypotheses.length + 1),
+                        diseaseAndDate: "",
                         subItems: [],
                       },
                     ])
@@ -273,7 +257,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                     onChange={(e) => {
                       const next = [...bedRecord.diagnosticHypotheses];
                       next[idx] = { ...hd, diseaseAndDate: e.target.value };
-                      updateField('diagnosticHypotheses', next);
+                      updateField("diagnosticHypotheses", next);
                     }}
                     placeholder="Ex.: Pneumonia Adquirida na Comunidade (20/10/2026)"
                     aria-label={`Hipótese diagnóstica ${hd.codeNumber}`}
@@ -289,7 +273,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                             ...item,
                             codeNumber: String(i + 1),
                           }));
-                        updateField('diagnosticHypotheses', next);
+                        updateField("diagnosticHypotheses", next);
                       }}
                       aria-label={`Remover hipótese diagnóstica ${hd.codeNumber}`}
                       className="touch-target btn-tactile-danger min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2.5 rounded-xl cursor-pointer"
@@ -312,9 +296,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 id="hosp-hda"
                 rows={3}
                 value={bedRecord.historyPresentIllnessHda}
-                onChange={(e) =>
-                  updateField('historyPresentIllnessHda', e.target.value)
-                }
+                onChange={(e) => updateField("historyPresentIllnessHda", e.target.value)}
                 placeholder="Ex.: 20/10/2026: Admitido com febre... 22/10/2026: Afebril..."
                 className="w-full p-2.5 rounded-xl border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
               />
@@ -331,7 +313,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 id="hosp-allergies"
                 type="text"
                 value={bedRecord.allergiesText}
-                onChange={(e) => updateField('allergiesText', e.target.value)}
+                onChange={(e) => updateField("allergiesText", e.target.value)}
                 placeholder="Ex.: Dipirona ou Nega alergias"
                 aria-label="Alergias"
                 className="w-full h-11 min-h-[44px] px-3 rounded-lg border border-[var(--border-control)] border-l-[3px] border-l-[var(--status-danger)] bg-[var(--surface-inset)] text-xs font-semibold text-[var(--ink-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
@@ -349,7 +331,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 id="hosp-serologies"
                 type="text"
                 value={bedRecord.serologiesText}
-                onChange={(e) => updateField('serologiesText', e.target.value)}
+                onChange={(e) => updateField("serologiesText", e.target.value)}
                 placeholder="Ex.: HIV NR | VDRL NR | HBsAg NR"
                 aria-label="Sorologias"
                 className="w-full h-11 min-h-[44px] px-3 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
@@ -367,9 +349,7 @@ export const HospitalAdmissionIdentitySection: React.FC<
                 id="hosp-hpp"
                 type="text"
                 value={bedRecord.pastMedicalHistoryHpp}
-                onChange={(e) =>
-                  updateField('pastMedicalHistoryHpp', e.target.value)
-                }
+                onChange={(e) => updateField("pastMedicalHistoryHpp", e.target.value)}
                 placeholder="Ex.: HAS há 12 anos, DM2"
                 aria-label="História Patológica Pregressa"
                 className="w-full h-11 min-h-[44px] px-3 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
@@ -386,14 +366,14 @@ export const HospitalAdmissionIdentitySection: React.FC<
               <input
                 id="hosp-hf-social"
                 type="text"
-                value={bedRecord.familyAndSocialHistory.join('; ')}
+                value={bedRecord.familyAndSocialHistory.join("; ")}
                 onChange={(e) =>
                   updateField(
-                    'familyAndSocialHistory',
+                    "familyAndSocialHistory",
                     e.target.value
-                      .split(';')
+                      .split(";")
                       .map((s) => s.trim())
-                      .filter(Boolean)
+                      .filter(Boolean),
                   )
                 }
                 placeholder="Ex.: Nega tabagismo; Mora com esposa"

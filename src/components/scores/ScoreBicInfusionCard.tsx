@@ -1,12 +1,10 @@
-import React, { useState } from 'react';
-import { Icon } from '../Icon';
-import { escapeHtml } from '../../utils/sanitizeHtml';
-import type { PrescriptionItem } from '../../types';
-import type { InfusionProtocol } from '../../utils/scores/scoreTypes';
-import {
-  calculateInfusionRate,
-  generateTitrationMatrix,
-} from '../../utils/scores/infusionEngine';
+import type React from "react";
+import { useState } from "react";
+import type { PrescriptionItem } from "../../types";
+import { escapeHtml } from "../../utils/sanitizeHtml";
+import { calculateInfusionRate, generateTitrationMatrix } from "../../utils/scores/infusionEngine";
+import type { InfusionProtocol } from "../../utils/scores/scoreTypes";
+import { Icon } from "../Icon";
 
 interface ScoreBicInfusionCardProps {
   protocol: InfusionProtocol;
@@ -49,16 +47,16 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
   });
 
   const stepSize =
-    protocol.doseUnit === 'UI/min'
+    protocol.doseUnit === "UI/min"
       ? 0.005
-      : protocol.doseUnit === 'mcg/min'
+      : protocol.doseUnit === "mcg/min"
         ? 5
-        : protocol.drugName.toLowerCase().includes('dobutamina')
+        : protocol.drugName.toLowerCase().includes("dobutamina")
           ? 0.5
           : 0.02;
 
   const handleCopyBicSummary = async () => {
-    const text = `[BIC — ${protocol.drugName}] Preparo: ${calculation.recommendedVehicle} (${calculation.concentrationFormatted}) | Dose Alvo: ${calculation.formattedDose}${!protocol.isFixedDose ? ` (Peso: ${safeWeight} kg)` : ''} => Vazão em Bomba: ${calculation.rateMlPerHour} mL/h. Via: ${protocol.administrationRoute}.`;
+    const text = `[BIC — ${protocol.drugName}] Preparo: ${calculation.recommendedVehicle} (${calculation.concentrationFormatted}) | Dose Alvo: ${calculation.formattedDose}${!protocol.isFixedDose ? ` (Peso: ${safeWeight} kg)` : ""} => Vazão em Bomba: ${calculation.rateMlPerHour} mL/h. Via: ${protocol.administrationRoute}.`;
     try {
       await navigator.clipboard.writeText(text);
       setCopiedFeedback(true);
@@ -72,14 +70,14 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
   const handlePrescribeBic = () => {
     if (!onAddPrescriptionItem) return;
     const item: PrescriptionItem = {
-      id: `bic-${protocol.drugId ?? 'dva'}-${Date.now()}`,
+      id: `bic-${protocol.drugId ?? "dva"}-${Date.now()}`,
       name: `${protocol.drugName} — Infusão Contínua em BIC`,
       presentation: `${activeSolution.ampoules} + ${activeSolution.diluent} (${calculation.concentrationFormatted})`,
-      route: 'EV contínuo em BIC',
-      quantity: '1 bolsa preparada (250 mL / 100 mL)',
+      route: "EV contínuo em BIC",
+      quantity: "1 bolsa preparada (250 mL / 100 mL)",
       doseCalculatedText: `${calculation.formattedDose} (Vazão em BIC: ${calculation.rateMlPerHour} mL/h)`,
-      frequencyText: 'Infusão contínua guiada por meta hemodinâmica',
-      scheduleInterval: 'Uso Contínuo',
+      frequencyText: "Infusão contínua guiada por meta hemodinâmica",
+      scheduleInterval: "Uso Contínuo",
       scheduleTimes: [],
       instructions: `Preparo: ${calculation.recommendedVehicle} [Concentração: ${calculation.concentrationFormatted}]. Via: ${protocol.administrationRoute}. ${protocol.nursingPrecautions}`,
       isContinuous: true,
@@ -92,18 +90,18 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
     if (!onSendToA4Editor) return;
     const html = [
       `<h2>PRESCRIÇÃO DE INFUSÃO CONTÍNUA EM BOMBA (BIC) — ${escapeHtml(protocol.drugName)}</h2>`,
-      `<p><strong>Fármaco:</strong> ${escapeHtml(protocol.drugName)} (${escapeHtml(useConcentrated ? 'Solução Concentrada 2x' : 'Solução Padrão')})</p>`,
-      `<p><strong>Preparo e Diluição:</strong> ${escapeHtml(calculation.recommendedVehicle)} — Concentração Final: <strong>${escapeHtml(calculation.concentrationFormatted ?? '')}</strong></p>`,
-      `<p><strong>Dose Alvo Selecionada:</strong> ${escapeHtml(calculation.formattedDose)}${!protocol.isFixedDose ? ` (Peso de cálculo: ${escapeHtml(String(safeWeight))} kg)` : ' (Dose fixa independente do peso)'}</p>`,
+      `<p><strong>Fármaco:</strong> ${escapeHtml(protocol.drugName)} (${escapeHtml(useConcentrated ? "Solução Concentrada 2x" : "Solução Padrão")})</p>`,
+      `<p><strong>Preparo e Diluição:</strong> ${escapeHtml(calculation.recommendedVehicle)} — Concentração Final: <strong>${escapeHtml(calculation.concentrationFormatted ?? "")}</strong></p>`,
+      `<p><strong>Dose Alvo Selecionada:</strong> ${escapeHtml(calculation.formattedDose)}${!protocol.isFixedDose ? ` (Peso de cálculo: ${escapeHtml(String(safeWeight))} kg)` : " (Dose fixa independente do peso)"}</p>`,
       `<p><strong>Vazão Calculada na Bomba de Infusão:</strong> <strong>${escapeHtml(String(calculation.rateMlPerHour))} mL/h</strong></p>`,
       `<p><strong>Via de Administração:</strong> ${escapeHtml(protocol.administrationRoute)}</p>`,
       `<p><strong>Cuidados de Enfermagem e Estabilidade:</strong> ${escapeHtml(protocol.nursingPrecautions)}</p>`,
       calculation.safetyAlerts.length > 0
-        ? `<h3>Alertas de Segurança Farmacotécnica</h3><ul>${calculation.safetyAlerts.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`
-        : '',
+        ? `<h3>Alertas de Segurança Farmacotécnica</h3><ul>${calculation.safetyAlerts.map((a) => `<li>${escapeHtml(a)}</li>`).join("")}</ul>`
+        : "",
     ]
       .filter(Boolean)
-      .join('');
+      .join("");
     onSendToA4Editor(html, `BIC — ${protocol.drugName}`);
   };
 
@@ -119,9 +117,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
             <Icon name="Vaccines" className="text-lg" />
           </span>
           <div>
-            <h4 className="text-sm font-bold text-[var(--ink-primary)]">
-              {protocol.drugName}
-            </h4>
+            <h4 className="text-sm font-bold text-[var(--ink-primary)]">{protocol.drugName}</h4>
             <p className="text-[11px] text-[var(--ink-muted)]">
               Calculadora de Vazão em Bomba de Infusão Contínua (mL/h)
             </p>
@@ -135,14 +131,12 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
               aria-pressed={!useConcentrated}
               onClick={() => setUseConcentrated(false)}
               className={`touch-target min-h-[44px] rounded-[10px] px-3 py-1.5 font-semibold cursor-pointer ${
-                !useConcentrated
-                  ? 'btn-tactile-primary'
-                  : 'btn-tactile-secondary'
+                !useConcentrated ? "btn-tactile-primary" : "btn-tactile-secondary"
               }`}
             >
-              Padrão ({protocol.standardSolution.concentrationMcgMl}{' '}
+              Padrão ({protocol.standardSolution.concentrationMcgMl}{" "}
               <span className="clinical-unit">
-                {protocol.doseUnit === 'UI/min' ? 'UI/mL' : 'mcg/mL'}
+                {protocol.doseUnit === "UI/min" ? "UI/mL" : "mcg/mL"}
               </span>
               )
             </button>
@@ -151,16 +145,17 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
               aria-pressed={useConcentrated}
               onClick={() => setUseConcentrated(true)}
               className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 font-semibold cursor-pointer ${
-                useConcentrated
-                  ? 'btn-tactile-primary'
-                  : 'btn-tactile-secondary'
+                useConcentrated ? "btn-tactile-primary" : "btn-tactile-secondary"
               }`}
             >
-              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--accent-amber)] shrink-0" />
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 rounded-full bg-[var(--accent-amber)] shrink-0"
+              />
               <span>
-                Concentrada 2x ({protocol.concentratedSolution.concentrationMcgMl}{' '}
+                Concentrada 2x ({protocol.concentratedSolution.concentrationMcgMl}{" "}
                 <span className="clinical-unit">
-                  {protocol.doseUnit === 'UI/min' ? 'UI/mL' : 'mcg/mL'}
+                  {protocol.doseUnit === "UI/min" ? "UI/mL" : "mcg/mL"}
                 </span>
                 )
               </span>
@@ -172,15 +167,17 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
       <div className="mt-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-[var(--ink-secondary)]">
-            Preparo Magistral:{' '}
+            Preparo Magistral:{" "}
             <span className="font-mono text-[var(--ink-clinical)]">
               {activeSolution.ampoules} + {activeSolution.diluent}
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--ink-primary)] clinical-tabular-nums">
-            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" />
-            Volume Total: {activeSolution.totalVolumeMl} mL (
-            {calculation.concentrationFormatted})
+            <span
+              aria-hidden="true"
+              className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+            />
+            Volume Total: {activeSolution.totalVolumeMl} mL ({calculation.concentrationFormatted})
           </span>
         </div>
         {activeSolution.mandatoryVehicleNotice ? (
@@ -208,16 +205,10 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
                 max={300}
                 placeholder="Ex.: 70"
                 value={safeWeight}
-                onChange={(e) =>
-                  onWeightChange?.(
-                    Math.max(1, parseFloat(e.target.value) || 70)
-                  )
-                }
+                onChange={(e) => onWeightChange?.(Math.max(1, parseFloat(e.target.value) || 70))}
                 className="tactile-input w-full h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-2.5 py-1.5 font-mono text-sm font-bold text-[var(--ink-primary)] clinical-tabular-nums"
               />
-              <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">
-                kg
-              </span>
+              <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">kg</span>
             </div>
           </div>
         ) : (
@@ -237,8 +228,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
               htmlFor={`bic-dose-${protocol.drugId ?? protocol.drugName}`}
               className="text-[11px] font-medium text-[var(--ink-muted)]"
             >
-              Dose Alvo (
-              <span className="clinical-unit">{protocol.doseUnit}</span>)
+              Dose Alvo (<span className="clinical-unit">{protocol.doseUnit}</span>)
             </label>
             <span className="font-mono text-xs font-bold text-[var(--ink-clinical)] clinical-tabular-nums">
               {dose} <span className="clinical-unit">{protocol.doseUnit}</span>
@@ -311,10 +301,10 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
                 onClick={() => setDose(step.dose)}
                 className={`touch-target min-h-[44px] flex flex-col items-center justify-center rounded-[10px] px-2 py-1.5 text-center font-mono cursor-pointer clinical-tabular-nums ${
                   isActiveStep
-                    ? 'btn-tactile-primary'
+                    ? "btn-tactile-primary"
                     : step.isWarning
-                      ? 'btn-tactile-secondary border-l-[3px] border-l-[var(--status-danger)]'
-                      : 'btn-tactile-secondary'
+                      ? "btn-tactile-secondary border-l-[3px] border-l-[var(--status-danger)]"
+                      : "btn-tactile-secondary"
                 }`}
               >
                 <span className="text-[11px] opacity-80">{step.dose}</span>
@@ -335,8 +325,11 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
             onClick={handleCopyBicSummary}
             className="touch-target btn-tactile-secondary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
           >
-            <Icon name={copiedFeedback ? 'check' : 'content_copy'} className="text-sm text-[var(--ink-clinical)]" />
-            {copiedFeedback ? 'Copiado!' : 'Copiar Vazão PEP'}
+            <Icon
+              name={copiedFeedback ? "check" : "content_copy"}
+              className="text-sm text-[var(--ink-clinical)]"
+            />
+            {copiedFeedback ? "Copiado!" : "Copiar Vazão PEP"}
           </button>
           {onAddPrescriptionItem ? (
             <button

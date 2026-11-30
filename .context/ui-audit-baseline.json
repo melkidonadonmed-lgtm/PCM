@@ -2,12 +2,7 @@
   "verdict": "[FAIL]",
   "target": "src",
   "files_scanned": 178,
-  "detected_stack": [
-    "React",
-    "Tailwind CSS",
-    "Tailwind v4 @theme",
-    "CSS @layer"
-  ],
+  "detected_stack": ["React", "Tailwind CSS", "Tailwind v4 @theme", "CSS @layer"],
   "tokens_defined_count": 255,
   "tokens_sample": [
     "--a4-bench-bg",
@@ -188,9 +183,7 @@
     "components/hospital/HospitalQuickAdmissionModal.tsx:533 [FITTS-TARGET-SIZE-WARN] <button                   type=\"button\"                 ",
     "components/hospital/HospitalQuickAdmissionModal.tsx:540 [FITTS-TARGET-SIZE-WARN] <button                   type=\"button\"                 "
   ],
-  "root_hygiene_warnings": [
-    "tsconfig.json lacks strict: true (or references/extends)"
-  ],
+  "root_hygiene_warnings": ["tsconfig.json lacks strict: true (or references/extends)"],
   "menu_label_audit": [
     "components/Header.tsx:334 [A11Y-NAV-REDUNDANT-LABEL] <nav aria-label='Navegação rápida entre áreas clínicas'> repeats implicit navigation role",
     "components/MobileBottomNav.tsx:62 [A11Y-NAV-REDUNDANT-LABEL] <nav aria-label='Navegação Inferior Mobile'> repeats implicit navigation role",

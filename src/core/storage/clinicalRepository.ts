@@ -1,12 +1,12 @@
+import { db } from "../../services/db";
+import { storageService } from "../../services/storageService";
 import type {
   DoctorProfile,
   Patient,
   PrescriptionItem,
   SavedDocument,
   WorkContext,
-} from '../../types';
-import { db } from '../../services/db';
-import { storageService } from '../../services/storageService';
+} from "../../types";
 import {
   CLINICAL_MODULES_REGISTRY,
   type ClinicalEncounterEntity,
@@ -15,7 +15,7 @@ import {
   type EvolutionSoapEntity,
   type HospitalAdmissionEntity,
   type HospitalBedPatientRecord,
-} from '../domain/clinicalEntities';
+} from "../domain/clinicalEntities";
 
 /**
  * Contrato de Persistência Clínica Desacoplada (Repository Pattern).
@@ -27,7 +27,7 @@ import {
  * sem alterar os componentes React de prescrição e documentos.
  */
 export interface IClinicalRepository {
-  readonly driverName: 'local-dexie-v2' | 'encrypted-indexeddb' | 'remote-secure-db';
+  readonly driverName: "local-dexie-v2" | "encrypted-indexeddb" | "remote-secure-db";
 
   listModules(): readonly ClinicalModuleDescriptor[];
   getActiveModule(): ClinicalModuleId;
@@ -59,14 +59,14 @@ export interface IClinicalRepository {
 }
 
 export const CLINICAL_STORAGE_KEYS = {
-  DOCTOR: 'prescmed_doctor',
-  PATIENT: 'prescmed_patient',
-  PRESCRIPTION: 'prescmed_prescription',
-  HOSPITAL_BEDS_FALLBACK: 'prescmed_hospital_beds_v3',
+  DOCTOR: "prescmed_doctor",
+  PATIENT: "prescmed_patient",
+  PRESCRIPTION: "prescmed_prescription",
+  HOSPITAL_BEDS_FALLBACK: "prescmed_hospital_beds_v3",
 } as const;
 
 class LocalDexieClinicalRepository implements IClinicalRepository {
-  public readonly driverName = 'local-dexie-v2' as const;
+  public readonly driverName = "local-dexie-v2" as const;
   private memoryBedsFallback: HospitalBedPatientRecord[] = [];
   private fallbackWriteTimer: ReturnType<typeof setTimeout> | null = null;
   private hasDeletedBedExplicitly = false;
@@ -78,7 +78,10 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
     }
     this.fallbackWriteTimer = setTimeout(() => {
       this.fallbackWriteTimer = null;
-      storageService.saveItem(CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK, this.memoryBedsFallback);
+      storageService.saveItem(
+        CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK,
+        this.memoryBedsFallback,
+      );
     }, 350);
   }
 
@@ -87,7 +90,7 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
   }
 
   public getActiveModule(): ClinicalModuleId {
-    return 'prescription';
+    return "prescription";
   }
 
   public loadDoctorProfile(fallback: DoctorProfile): DoctorProfile {
@@ -115,7 +118,7 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
   }
 
   public async listWorkContexts(): Promise<WorkContext[]> {
-    return db.workContexts.orderBy('updatedAt').toArray();
+    return db.workContexts.orderBy("updatedAt").toArray();
   }
 
   public async saveWorkContext(context: WorkContext): Promise<void> {
@@ -124,9 +127,9 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
 
   public async listSavedDocuments(contextId?: string): Promise<SavedDocument[]> {
     if (contextId) {
-      return db.savedDocuments.where('contextId').equals(contextId).reverse().sortBy('updatedAt');
+      return db.savedDocuments.where("contextId").equals(contextId).reverse().sortBy("updatedAt");
     }
-    return db.savedDocuments.orderBy('updatedAt').reverse().toArray();
+    return db.savedDocuments.orderBy("updatedAt").reverse().toArray();
   }
 
   public async saveDocument(doc: SavedDocument): Promise<void> {
@@ -135,7 +138,7 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
 
   public async listHospitalBeds(wardFilter?: string): Promise<HospitalBedPatientRecord[]> {
     try {
-      const all = await db.hospitalBeds.orderBy('wardAndBed').toArray();
+      const all = await db.hospitalBeds.orderBy("wardAndBed").toArray();
       if (all.length > 0 || this.hasDeletedBedExplicitly) {
         this.memoryBedsFallback = all;
         return wardFilter
@@ -150,7 +153,7 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
         ? this.memoryBedsFallback
         : storageService.loadItem<HospitalBedPatientRecord[]>(
             CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK,
-            this.memoryBedsFallback
+            this.memoryBedsFallback,
           );
     return wardFilter
       ? local.filter((b) => b.wardName.toLowerCase().includes(wardFilter.toLowerCase()))
@@ -163,7 +166,7 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
         ? this.memoryBedsFallback
         : storageService.loadItem<HospitalBedPatientRecord[]>(
             CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK,
-            this.memoryBedsFallback
+            this.memoryBedsFallback,
           );
     const next = current.some((item) => item.id === record.id)
       ? current.map((item) => (item.id === record.id ? record : item))
@@ -184,7 +187,7 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
         ? this.memoryBedsFallback
         : storageService.loadItem<HospitalBedPatientRecord[]>(
             CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK,
-            this.memoryBedsFallback
+            this.memoryBedsFallback,
           );
     const next = current.filter((item) => item.id !== bedId);
     this.memoryBedsFallback = next;

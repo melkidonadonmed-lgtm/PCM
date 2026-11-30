@@ -1,18 +1,19 @@
-import React, { useState, useRef } from 'react';
-import { Icon } from '../Icon';
-import { Badge } from '../ui/Badge';
+import type React from "react";
+import { useRef, useState } from "react";
 import type {
   HospitalBedChatMessage,
   HospitalBedPatientRecord,
-} from '../../core/domain/clinicalEntities';
+} from "../../core/domain/clinicalEntities";
 import {
-  SCIENCE_CLINICAL_GUIDELINES,
   generateBedCopilotResponse,
-} from '../../utils/hospital/hospitalAiAssistantService';
+  SCIENCE_CLINICAL_GUIDELINES,
+} from "../../utils/hospital/hospitalAiAssistantService";
 import {
   extractStructuredHospitalDataFromRawInput,
   mergeExtractedHospitalDataIntoBed,
-} from '../../utils/hospital/hospitalMultimodalIngestor';
+} from "../../utils/hospital/hospitalMultimodalIngestor";
+import { Icon } from "../Icon";
+import { Badge } from "../ui/Badge";
 
 export interface HospitalBedChatAndSciencePanelProps {
   allBeds: HospitalBedPatientRecord[];
@@ -27,8 +28,10 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
   onSelectBed,
   onUpdateBed,
 }) => {
-  const [channel, setChannel] = useState<'bed_copilot' | 'science_protocol' | 'live_voice'>('bed_copilot');
-  const [promptInput, setPromptInput] = useState('');
+  const [channel, setChannel] = useState<"bed_copilot" | "science_protocol" | "live_voice">(
+    "bed_copilot",
+  );
+  const [promptInput, setPromptInput] = useState("");
   const [attachedFileName, setAttachedFileName] = useState<string | null>(null);
   const [isLiveListening, setIsLiveListening] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -39,7 +42,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
 
     const userMsg: HospitalBedChatMessage = {
       id: `usr-${Date.now()}`,
-      role: 'user',
+      role: "user",
       channel,
       content: text,
       attachedFileName: attachedFileName || undefined,
@@ -53,7 +56,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
       chatMessages: [...activeBed.chatMessages, userMsg, replyMsg],
       updatedAt: Date.now(),
     });
-    setPromptInput('');
+    setPromptInput("");
     setAttachedFileName(null);
   };
 
@@ -64,13 +67,16 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
 
     try {
       const textContent = await file.text();
-      const extracted = extractStructuredHospitalDataFromRawInput(textContent, `Anexo Chat: ${file.name}`);
+      const extracted = extractStructuredHospitalDataFromRawInput(
+        textContent,
+        `Anexo Chat: ${file.name}`,
+      );
       if (extracted.extractedFieldsCount > 0) {
         const merged = mergeExtractedHospitalDataIntoBed(activeBed, extracted);
         const sysMsg: HospitalBedChatMessage = {
           id: `sys-${Date.now()}`,
-          role: 'assistant',
-          channel: 'bed_copilot',
+          role: "assistant",
+          channel: "bed_copilot",
           content: `Arquivo "${file.name}" processado sob Diretriz de Rigor Terapêutico: ${extracted.extractedFieldsCount} campos verificados e integrados em ordem cronológica ao Leito ${activeBed.wardAndBed}.`,
           attachedFileName: file.name,
           createdAtIso: new Date().toISOString(),
@@ -86,8 +92,8 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
   };
 
   const handleToggleLiveVoiceSession = () => {
-    if (typeof window === 'undefined') return;
-    setChannel('live_voice');
+    if (typeof window === "undefined") return;
+    setChannel("live_voice");
     const winWithSpeech = window as Window & {
       SpeechRecognition?: new () => {
         lang: string;
@@ -104,7 +110,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
     };
     const SpeechCtor = winWithSpeech.SpeechRecognition || winWithSpeech.webkitSpeechRecognition;
     if (!SpeechCtor) {
-      handleSendMessage('Resumo executivo em tempo real (Live API) do leito ativo e pendências.');
+      handleSendMessage("Resumo executivo em tempo real (Live API) do leito ativo e pendências.");
       return;
     }
 
@@ -115,10 +121,10 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
 
     try {
       const rec = new SpeechCtor();
-      rec.lang = 'pt-BR';
+      rec.lang = "pt-BR";
       setIsLiveListening(true);
       rec.onresult = (ev) => {
-        const transcript = ev.results?.[0]?.[0]?.transcript || '';
+        const transcript = ev.results?.[0]?.[0]?.transcript || "";
         if (transcript) {
           handleSendMessage(transcript);
         }
@@ -137,7 +143,10 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
         {/* Topo com Seletor Instantâneo de Leito e Modos do Agente */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
           <div className="flex items-center gap-2">
-            <label htmlFor="chat-instant-bed-selector" className="text-xs font-bold text-[var(--text-muted)]">
+            <label
+              htmlFor="chat-instant-bed-selector"
+              className="text-xs font-bold text-[var(--text-muted)]"
+            >
               Leito Ativo:
             </label>
             <select
@@ -148,7 +157,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
             >
               {allBeds.map((b) => (
                 <option key={b.id} value={b.id}>
-                  EF/LT {b.wardAndBed} — {b.patientNameOrInitials || 'Sem ID'}
+                  EF/LT {b.wardAndBed} — {b.patientNameOrInitials || "Sem ID"}
                 </option>
               ))}
             </select>
@@ -157,22 +166,18 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setChannel('bed_copilot')}
+              onClick={() => setChannel("bed_copilot")}
               className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                channel === 'bed_copilot'
-                  ? 'btn-tactile-primary'
-                  : 'btn-tactile-secondary'
+                channel === "bed_copilot" ? "btn-tactile-primary" : "btn-tactile-secondary"
               }`}
             >
               Assistente do Leito
             </button>
             <button
               type="button"
-              onClick={() => setChannel('science_protocol')}
+              onClick={() => setChannel("science_protocol")}
               className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                channel === 'science_protocol'
-                  ? 'btn-tactile-primary'
-                  : 'btn-tactile-secondary'
+                channel === "science_protocol" ? "btn-tactile-primary" : "btn-tactile-secondary"
               }`}
             >
               Agente Science (Literatura)
@@ -181,16 +186,19 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
               type="button"
               onClick={handleToggleLiveVoiceSession}
               className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                isLiveListening || channel === 'live_voice'
-                  ? 'btn-tactile-primary'
-                  : 'btn-tactile-secondary'
+                isLiveListening || channel === "live_voice"
+                  ? "btn-tactile-primary"
+                  : "btn-tactile-secondary"
               }`}
             >
               {isLiveListening && (
-                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0" />
+                <span
+                  aria-hidden="true"
+                  className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0"
+                />
               )}
               <Icon name="call" size={13} />
-              <span>{isLiveListening ? 'Live Ativo...' : 'Live API (Voz)'}</span>
+              <span>{isLiveListening ? "Live Ativo..." : "Live API (Voz)"}</span>
             </button>
           </div>
         </div>
@@ -200,10 +208,12 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
           {activeBed.chatMessages.length === 0 ? (
             <div className="p-6 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-subtle)] text-center space-y-2">
               <p className="text-xs font-bold text-[var(--text-main)]">
-                Memória Clínica Persistente — Leito {activeBed.wardAndBed} ({activeBed.patientNameOrInitials || 'Novo Paciente'})
+                Memória Clínica Persistente — Leito {activeBed.wardAndBed} (
+                {activeBed.patientNameOrInitials || "Novo Paciente"})
               </p>
               <p className="text-xs text-[var(--text-muted)]">
-                Discuta a evolução das 24h, envie exames em anexo, acione a Live API por voz ou consulte diretrizes mundiais no modo <strong>Agente Science</strong>.
+                Discuta a evolução das 24h, envie exames em anexo, acione a Live API por voz ou
+                consulte diretrizes mundiais no modo <strong>Agente Science</strong>.
               </p>
             </div>
           ) : (
@@ -211,31 +221,29 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
               <div
                 key={msg.id}
                 className={`p-4 rounded-xl border text-xs leading-relaxed space-y-1.5 ${
-                  msg.role === 'user'
-                    ? 'bg-[var(--surface-card-lit)] border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-accent)] ml-6'
-                    : msg.role === 'science'
-                      ? 'bg-[var(--surface-card-lit)] border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] mr-4'
-                      : 'bg-[var(--surface-card)] border-[var(--hairline)] mr-4'
+                  msg.role === "user"
+                    ? "bg-[var(--surface-card-lit)] border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-accent)] ml-6"
+                    : msg.role === "science"
+                      ? "bg-[var(--surface-card-lit)] border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] mr-4"
+                      : "bg-[var(--surface-card)] border-[var(--hairline)] mr-4"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-extrabold uppercase tracking-wider text-[11px] text-[var(--ink-clinical)]">
-                    {msg.role === 'user'
-                      ? 'Médico Assistente'
-                      : msg.role === 'science'
-                        ? 'Agente Science — Diretrizes & Evidências'
-                        : 'Assistente Clínico do Leito'}
+                    {msg.role === "user"
+                      ? "Médico Assistente"
+                      : msg.role === "science"
+                        ? "Agente Science — Diretrizes & Evidências"
+                        : "Assistente Clínico do Leito"}
                   </span>
-                  {msg.attachedFileName && (
-                    <Badge tone="info">Anexo: {msg.attachedFileName}</Badge>
-                  )}
+                  {msg.attachedFileName && <Badge tone="info">Anexo: {msg.attachedFileName}</Badge>}
                 </div>
                 <p className="whitespace-pre-line text-[var(--text-main)] clinical-tabular-nums">
                   {msg.content}
                 </p>
                 {msg.evidenceCitations && msg.evidenceCitations.length > 0 && (
                   <div className="pt-1.5 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
-                    <strong>Fontes / Diretrizes:</strong> {msg.evidenceCitations.join(' • ')}
+                    <strong>Fontes / Diretrizes:</strong> {msg.evidenceCitations.join(" • ")}
                   </div>
                 )}
               </div>
@@ -272,7 +280,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
               value={promptInput}
               onChange={(e) => setPromptInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                if (e.key === "Enter") {
                   e.preventDefault();
                   handleSendMessage();
                 }
@@ -298,8 +306,12 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
         <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
           <Icon name="science" size={18} className="text-[var(--ink-clinical)]" />
           <div>
-            <h3 className="text-sm font-bold text-[var(--text-main)]">Agente Science — Diretrizes</h3>
-            <p className="text-[11px] text-[var(--text-muted)]">Toque para discutir a conduta do leito sob evidência</p>
+            <h3 className="text-sm font-bold text-[var(--text-main)]">
+              Agente Science — Diretrizes
+            </h3>
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Toque para discutir a conduta do leito sob evidência
+            </p>
           </div>
         </div>
 
@@ -309,7 +321,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
               key={g.id}
               type="button"
               onClick={() => {
-                setChannel('science_protocol');
+                setChannel("science_protocol");
                 handleSendMessage(`Discutir conduta segundo: ${g.title} (${g.societyAndYear})`);
               }}
               className="tactile-card-interactive w-full text-left p-3 rounded-xl space-y-1 cursor-pointer"

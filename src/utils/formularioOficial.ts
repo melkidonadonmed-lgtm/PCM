@@ -20,16 +20,16 @@ export interface TextoAjustado {
 }
 
 const ENTRELINHA = 1.14;
-const MARCA_DE_CORTE = '[…]';
+const MARCA_DE_CORTE = "[…]";
 
 /** Largura aproximada de um caractere em Arial, em frações do tamanho da fonte (estimativa folgada). */
 function larguraDoCaractere(c: string): number {
-  if (c === ' ') return 0.28;
-  if ('iljI.,;:\'!|'.includes(c)) return 0.27;
-  if ('ftr()-/'.includes(c)) return 0.36;
-  if ('mw'.includes(c)) return 0.84;
-  if ('MW'.includes(c)) return 0.92;
-  if (c >= '0' && c <= '9') return 0.56;
+  if (c === " ") return 0.28;
+  if ("iljI.,;:'!|".includes(c)) return 0.27;
+  if ("ftr()-/".includes(c)) return 0.36;
+  if ("mw".includes(c)) return 0.84;
+  if ("MW".includes(c)) return 0.92;
+  if (c >= "0" && c <= "9") return 0.56;
   if (c !== c.toLowerCase()) return 0.7;
   return 0.54;
 }
@@ -44,28 +44,31 @@ export function larguraEstimada(texto: string, tamanho: number): number {
 export function quebrarEmLinhas(texto: string, largura: number, tamanho: number): string[] {
   const linhas: string[] = [];
   texto.split(/\r?\n/).forEach((paragrafo) => {
-    let atual = '';
-    paragrafo.split(/\s+/).filter(Boolean).forEach((palavra) => {
-      let resto = palavra;
-      // Palavra maior que a linha inteira (código sem espaços): parte no limite.
-      while (larguraEstimada(resto, tamanho) > largura && resto.length > 1) {
-        let corte = resto.length - 1;
-        while (corte > 1 && larguraEstimada(resto.slice(0, corte), tamanho) > largura) corte -= 1;
-        if (atual) {
-          linhas.push(atual);
-          atual = '';
+    let atual = "";
+    paragrafo
+      .split(/\s+/)
+      .filter(Boolean)
+      .forEach((palavra) => {
+        let resto = palavra;
+        // Palavra maior que a linha inteira (código sem espaços): parte no limite.
+        while (larguraEstimada(resto, tamanho) > largura && resto.length > 1) {
+          let corte = resto.length - 1;
+          while (corte > 1 && larguraEstimada(resto.slice(0, corte), tamanho) > largura) corte -= 1;
+          if (atual) {
+            linhas.push(atual);
+            atual = "";
+          }
+          linhas.push(resto.slice(0, corte));
+          resto = resto.slice(corte);
         }
-        linhas.push(resto.slice(0, corte));
-        resto = resto.slice(corte);
-      }
-      const candidata = atual ? `${atual} ${resto}` : resto;
-      if (larguraEstimada(candidata, tamanho) <= largura) {
-        atual = candidata;
-      } else {
-        linhas.push(atual);
-        atual = resto;
-      }
-    });
+        const candidata = atual ? `${atual} ${resto}` : resto;
+        if (larguraEstimada(candidata, tamanho) <= largura) {
+          atual = candidata;
+        } else {
+          linhas.push(atual);
+          atual = resto;
+        }
+      });
     if (atual) linhas.push(atual);
   });
   return linhas;
@@ -80,14 +83,15 @@ export function ajustarTexto(
   texto: string,
   largura: number,
   altura: number,
-  { max = 9, min = 5.5 }: { max?: number; min?: number } = {}
+  { max = 9, min = 5.5 }: { max?: number; min?: number } = {},
 ): TextoAjustado {
   const valor = texto.trim();
   if (!valor) return { tamanho: max, linhas: [], cabe: true };
 
   for (let tamanho = max; tamanho >= min - 0.01; tamanho -= 0.5) {
     const linhas = quebrarEmLinhas(valor, largura, tamanho);
-    if (linhas.length * tamanho * ENTRELINHA <= altura + 0.01) return { tamanho, linhas, cabe: true };
+    if (linhas.length * tamanho * ENTRELINHA <= altura + 0.01)
+      return { tamanho, linhas, cabe: true };
   }
 
   const linhas = quebrarEmLinhas(valor, largura, min);
@@ -104,24 +108,24 @@ export function ajustarTexto(
 export const ENTRELINHA_DO_FORMULARIO = ENTRELINHA;
 
 export function soDigitos(valor?: string | null): string {
-  return (valor || '').replace(/\D/g, '');
+  return (valor || "").replace(/\D/g, "");
 }
 
 /** [dd, mm, aaaa] a partir de "aaaa-mm-dd" ou "dd/mm/aaaa"; `null` se não for uma data nesses formatos. */
 export function partesDaData(valor?: string | null): [string, string, string] | null {
-  const v = (valor || '').trim();
+  const v = (valor || "").trim();
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
   if (iso) return [iso[3], iso[2], iso[1]];
   const br = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v);
-  if (br) return [br[1].padStart(2, '0'), br[2].padStart(2, '0'), br[3]];
+  if (br) return [br[1].padStart(2, "0"), br[2].padStart(2, "0"), br[3]];
   return null;
 }
 
 /** DDD e número de um telefone brasileiro digitado em qualquer formato. */
 export function partesDoTelefone(valor?: string | null): { ddd: string; numero: string } {
   let digitos = soDigitos(valor);
-  if (digitos.length > 11 && digitos.startsWith('55')) digitos = digitos.slice(2);
-  if (digitos.length === 11 && digitos.startsWith('0')) digitos = digitos.slice(1);
+  if (digitos.length > 11 && digitos.startsWith("55")) digitos = digitos.slice(2);
+  if (digitos.length === 11 && digitos.startsWith("0")) digitos = digitos.slice(1);
   if (digitos.length >= 10) return { ddd: digitos.slice(0, 2), numero: digitos.slice(2) };
-  return { ddd: '', numero: digitos };
+  return { ddd: "", numero: digitos };
 }

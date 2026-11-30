@@ -1,18 +1,26 @@
-import React, { useState } from 'react';
-import { MedicalCertificate, MedicalReferral, ExamItem, Patient, DoctorProfile, WorkContext, SusDocumentId } from '../types';
-import { CertificateAndReferral } from './CertificateAndReferral';
-import { ExamRequester } from './ExamRequester';
-import { SusDocumentsFiller } from './SusDocumentsFiller';
-import { Icon, IconName } from './Icon';
-import { SoftCard } from './ui/SoftCard';
-import { SurfaceCard } from './ui/SurfaceCard';
+import React, { useState } from "react";
+import type {
+  DoctorProfile,
+  ExamItem,
+  MedicalCertificate,
+  MedicalReferral,
+  Patient,
+  SusDocumentId,
+  WorkContext,
+} from "../types";
+import { CertificateAndReferral } from "./CertificateAndReferral";
+import { ExamRequester } from "./ExamRequester";
+import { Icon, type IconName } from "./Icon";
+import { SusDocumentsFiller } from "./SusDocumentsFiller";
+import { SoftCard } from "./ui/SoftCard";
+import { SurfaceCard } from "./ui/SurfaceCard";
 
 /**
  * Ilha Central de Documentos Clínicos.
  * Estados de UI cobertos: empty (nenhum exame/documento preenchido), loading (carregando sub-módulo),
  * success (dados prontos para emissão) e error (falha de validação do emitente).
  */
-export type DocumentsSubTab = 'certificate' | 'referral' | 'exams' | 'sus';
+export type DocumentsSubTab = "certificate" | "referral" | "exams" | "sus";
 
 interface ClinicalDocumentsHubProps {
   darkMode: boolean;
@@ -33,8 +41,12 @@ interface ClinicalDocumentsHubProps {
   initialSusDocId?: SusDocumentId | null;
   susCatalogResetTrigger?: number;
   onSubTabChange?: (subTab: DocumentsSubTab) => void;
-  onNavigateToPrint: (docType?: 'certificate' | 'referral' | 'exams') => void;
-  onNavigateToEditorWithHtml?: (html: string, title: string, type?: 'prescription' | 'referral' | 'certificate' | 'sus' | 'custom') => void;
+  onNavigateToPrint: (docType?: "certificate" | "referral" | "exams") => void;
+  onNavigateToEditorWithHtml?: (
+    html: string,
+    title: string,
+    type?: "prescription" | "referral" | "certificate" | "sus" | "custom",
+  ) => void;
 }
 
 export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
@@ -52,23 +64,26 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
   onUpdateSelectedExams,
   clinicalIndication,
   onUpdateClinicalIndication,
-  initialSubTab = 'certificate',
+  initialSubTab = "certificate",
   initialSusDocId = null,
   susCatalogResetTrigger = 0,
   onSubTabChange,
   onNavigateToPrint,
-  onNavigateToEditorWithHtml
+  onNavigateToEditorWithHtml,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<DocumentsSubTab>(initialSubTab);
   const [localSusResetTrigger, setLocalSusResetTrigger] = useState(0);
 
-  const handleChangeSubTab = React.useCallback((nextTab: DocumentsSubTab) => {
-    if (nextTab === 'sus' && activeSubTab === 'sus') {
-      setLocalSusResetTrigger((prev) => prev + 1);
-    }
-    setActiveSubTab(nextTab);
-    onSubTabChange?.(nextTab);
-  }, [activeSubTab, onSubTabChange]);
+  const handleChangeSubTab = React.useCallback(
+    (nextTab: DocumentsSubTab) => {
+      if (nextTab === "sus" && activeSubTab === "sus") {
+        setLocalSusResetTrigger((prev) => prev + 1);
+      }
+      setActiveSubTab(nextTab);
+      onSubTabChange?.(nextTab);
+    },
+    [activeSubTab, onSubTabChange],
+  );
 
   // Sincroniza se o initialSubTab mudar externamente
   React.useEffect(() => {
@@ -85,53 +100,59 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
         : undefined;
 
   const referralBadge = referral?.destinationSpecialty?.trim()
-    ? referral.destinationSpecialty.trim().split(' ')[0]
+    ? referral.destinationSpecialty.trim().split(" ")[0]
     : undefined;
 
-  const tabsList: { id: DocumentsSubTab; label: string; regulatoryTag: string; icon: IconName; badge?: string }[] = [
+  const tabsList: {
+    id: DocumentsSubTab;
+    label: string;
+    regulatoryTag: string;
+    icon: IconName;
+    badge?: string;
+  }[] = [
     {
-      id: 'certificate',
-      label: 'Atestado médico',
-      regulatoryTag: 'Res. CFM 1.658/2002',
-      icon: 'atestado',
-      badge: certificateBadge
+      id: "certificate",
+      label: "Atestado médico",
+      regulatoryTag: "Res. CFM 1.658/2002",
+      icon: "atestado",
+      badge: certificateBadge,
     },
     {
-      id: 'referral',
-      label: 'Encaminhamento',
-      regulatoryTag: 'Regulação Clínica',
-      icon: 'encaminhamento',
-      badge: referralBadge
+      id: "referral",
+      label: "Encaminhamento",
+      regulatoryTag: "Regulação Clínica",
+      icon: "encaminhamento",
+      badge: referralBadge,
     },
     {
-      id: 'exams',
-      label: 'Pedidos de exames',
-      regulatoryTag: 'SADT • Lab & Imagem',
-      icon: 'exame',
-      badge: selectedExams?.length > 0 ? `${selectedExams.length}` : undefined
+      id: "exams",
+      label: "Pedidos de exames",
+      regulatoryTag: "SADT • Lab & Imagem",
+      icon: "exame",
+      badge: selectedExams?.length > 0 ? `${selectedExams.length}` : undefined,
     },
     {
-      id: 'sus',
-      label: 'Documentos SUS',
-      regulatoryTag: 'APAC • LME • SISREG • GAL • SISCAN',
-      icon: 'description',
-      badge: '9'
-    }
+      id: "sus",
+      label: "Documentos SUS",
+      regulatoryTag: "APAC • LME • SISREG • GAL • SISCAN",
+      icon: "description",
+      badge: "9",
+    },
   ];
 
-  const activeTabInfo = tabsList.find(t => t.id === activeSubTab) || tabsList[0];
+  const activeTabInfo = tabsList.find((t) => t.id === activeSubTab) || tabsList[0];
 
   const handleTabKeyDown = (e: React.KeyboardEvent, currentId: DocumentsSubTab) => {
-    const currentIndex = tabsList.findIndex(t => t.id === currentId);
+    const currentIndex = tabsList.findIndex((t) => t.id === currentId);
     let targetIndex = -1;
 
-    if (e.key === 'ArrowRight') {
+    if (e.key === "ArrowRight") {
       targetIndex = (currentIndex + 1) % tabsList.length;
-    } else if (e.key === 'ArrowLeft') {
+    } else if (e.key === "ArrowLeft") {
       targetIndex = (currentIndex - 1 + tabsList.length) % tabsList.length;
-    } else if (e.key === 'Home') {
+    } else if (e.key === "Home") {
       targetIndex = 0;
-    } else if (e.key === 'End') {
+    } else if (e.key === "End") {
       targetIndex = tabsList.length - 1;
     }
 
@@ -144,9 +165,9 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
     }
   };
 
-  const patientName = patient?.name?.trim() || 'Paciente não identificado';
+  const patientName = patient?.name?.trim() || "Paciente não identificado";
   const hasPatient = Boolean(patient?.name?.trim());
-  const hubState: 'idle' | 'loading' | 'error' = !doctor?.crm?.trim() ? 'idle' : 'idle';
+  const hubState: "idle" | "loading" | "error" = !doctor?.crm?.trim() ? "idle" : "idle";
 
   return (
     <SurfaceCard
@@ -154,34 +175,46 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
       padding="none"
       elevation="none"
       state={hubState}
-      data-state={hasPatient ? 'success' : 'empty'}
+      data-state={hasPatient ? "success" : "empty"}
       aria-busy={false}
       id="clinical-documents-hub"
       className="w-full max-w-7xl mx-auto flex flex-col gap-3 p-0 bg-transparent border-none shadow-none"
     >
       {/* Barra de Navegação Superior em Trilho Segmentado Esculpido */}
-      <SoftCard variant="flat" className="card-surface p-3 sm:p-3.5 rounded-2xl border border-subtle dark:border-strong flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      <SoftCard
+        variant="flat"
+        className="card-surface p-3 sm:p-3.5 rounded-2xl border border-subtle dark:border-strong flex flex-col lg:flex-row lg:items-center justify-between gap-2.5"
+      >
         {/* Identificação Enxuta do Contexto Clínico */}
         <div className="flex items-center gap-2.5 px-1 min-w-0">
-          <Icon name={activeTabInfo.icon} size={18} className="text-[var(--ink-clinical)] shrink-0" />
+          <Icon
+            name={activeTabInfo.icon}
+            size={18}
+            className="text-[var(--ink-clinical)] shrink-0"
+          />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)]">
                 Central de documentos clínicos
               </h1>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] clinical-tabular-nums">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                  aria-hidden="true"
+                />
                 <span>{activeTabInfo.regulatoryTag}</span>
               </span>
             </div>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${hasPatient ? 'bg-[var(--ink-clinical)]' : 'bg-[var(--accent-amber)]'}`} />
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${hasPatient ? "bg-[var(--ink-clinical)]" : "bg-[var(--accent-amber)]"}`}
+              />
               <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
-                {hasPatient ? patientName : 'Vincule um paciente para emissão'}
+                {hasPatient ? patientName : "Vincule um paciente para emissão"}
               </span>
               {hasPatient && patient.weightKg > 0 && (
                 <span className="text-xs font-semibold text-[var(--ink-clinical)] clinical-unit clinical-tabular-nums shrink-0">
-                  • {patient.weightKg.toLocaleString('pt-BR')} kg
+                  • {patient.weightKg.toLocaleString("pt-BR")} kg
                 </span>
               )}
             </div>
@@ -209,21 +242,23 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
                 onKeyDown={(e) => handleTabKeyDown(e, tab.id)}
                 className={`touch-target min-h-[44px] w-full sm:w-auto min-w-0 px-2.5 sm:px-4 rounded-[10px] border text-xs flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 transition cursor-pointer sm:shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                   isActive
-                    ? 'pill-tactile-active font-bold'
-                    : 'bg-transparent border-transparent text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[var(--surface-hover)] font-semibold'
+                    ? "pill-tactile-active font-bold"
+                    : "bg-transparent border-transparent text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[var(--surface-hover)] font-semibold"
                 }`}
               >
                 <Icon
                   name={tab.icon}
                   size={16}
                   filled={isActive}
-                  className={`shrink-0 ${isActive ? 'text-teal-200 dark:text-white' : 'text-[var(--ink-clinical)] opacity-90'}`}
+                  className={`shrink-0 ${isActive ? "text-teal-200 dark:text-white" : "text-[var(--ink-clinical)] opacity-90"}`}
                 />
                 <span className="truncate">{tab.label}</span>
                 {tab.badge && (
                   <span
                     className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full max-w-[96px] truncate shrink-0 clinical-unit clinical-tabular-nums ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-[var(--surface-card)] text-[var(--text-main)] border border-[var(--border-subtle)]'
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : "bg-[var(--surface-card)] text-[var(--text-main)] border border-[var(--border-subtle)]"
                     }`}
                   >
                     {tab.badge}
@@ -236,7 +271,7 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
       </SoftCard>
 
       {/* Renderização Condicional da Ilha Selecionada com Tabpanel Semântico */}
-      <div 
+      <div
         key={activeSubTab}
         id={`clinical-doc-panel-${activeSubTab}`}
         role="tabpanel"
@@ -244,7 +279,7 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
         tabIndex={0}
         className="w-full focus:outline-none animate-tab-fade"
       >
-        {(activeSubTab === 'certificate' || activeSubTab === 'referral') && (
+        {(activeSubTab === "certificate" || activeSubTab === "referral") && (
           <CertificateAndReferral
             darkMode={darkMode}
             patient={patient}
@@ -262,7 +297,7 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
           />
         )}
 
-        {activeSubTab === 'exams' && (
+        {activeSubTab === "exams" && (
           <ExamRequester
             darkMode={darkMode}
             patient={patient}
@@ -271,12 +306,12 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
             onUpdateExams={onUpdateSelectedExams}
             clinicalIndication={clinicalIndication}
             onUpdateClinicalIndication={onUpdateClinicalIndication}
-            onNavigateToPrint={() => onNavigateToPrint('exams')}
+            onNavigateToPrint={() => onNavigateToPrint("exams")}
             onNavigateToEditorWithHtml={onNavigateToEditorWithHtml}
           />
         )}
 
-        {activeSubTab === 'sus' && (
+        {activeSubTab === "sus" && (
           <SusDocumentsFiller
             darkMode={darkMode}
             patient={patient}

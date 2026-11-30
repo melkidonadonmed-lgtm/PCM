@@ -1,30 +1,30 @@
-import React, { useRef } from 'react';
-import { Icon, type IconName } from '../Icon';
-import {
+import type React from "react";
+import { useRef } from "react";
+import { SUS_DOCUMENTS_CATALOG, type timbreDoDocumentoSus } from "../../data/susDocumentsCatalog";
+import type {
   LmeMedicationRow,
   SusDocumentId,
   SusDocumentItem,
   SusFilledFormData,
-} from '../../types';
-import {
-  SUS_DOCUMENTS_CATALOG,
-  timbreDoDocumentoSus,
-} from '../../data/susDocumentsCatalog';
-import { exportarFolhaPdf, prepararRaizDeImpressao } from '../../utils/folhaA4';
-import { DOMPurify } from '../../utils/sanitizeHtml';
-import { FolhaA4 } from '../documento/FolhaA4';
-import { SusInteractiveVectorSheet } from './SusInteractiveVectorSheet';
+} from "../../types";
+import { exportarFolhaPdf, prepararRaizDeImpressao } from "../../utils/folhaA4";
+import { DOMPurify } from "../../utils/sanitizeHtml";
+import { FolhaA4 } from "../documento/FolhaA4";
+import { Icon, type IconName } from "../Icon";
+import { SusInteractiveVectorSheet } from "./SusInteractiveVectorSheet";
 
-const makeIcon = (name: IconName) => ({ className = '', size }: { className?: string; size?: number }) => (
-  <Icon name={name} size={size} className={className} />
-);
+const makeIcon =
+  (name: IconName) =>
+  ({ className = "", size }: { className?: string; size?: number }) => (
+    <Icon name={name} size={size} className={className} />
+  );
 
-const ArrowLeft = makeIcon('arrow_back');
-const Download = makeIcon('download');
-const Printer = makeIcon('print');
-const Copy = makeIcon('content_copy');
-const Layers = makeIcon('layers');
-const Edit3 = makeIcon('edit_document');
+const ArrowLeft = makeIcon("arrow_back");
+const Download = makeIcon("download");
+const Printer = makeIcon("print");
+const Copy = makeIcon("content_copy");
+const Layers = makeIcon("layers");
+const Edit3 = makeIcon("edit_document");
 
 interface SusFormHeaderBarProps {
   currentDocItem: SusDocumentItem;
@@ -63,9 +63,7 @@ export const SusFormHeaderBar: React.FC<SusFormHeaderBarProps> = ({
 
     {selectedDocIds.length > 1 && (
       <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1">
-        <span className="text-xs font-bold text-slate-500 whitespace-nowrap mr-1">
-          Documento:
-        </span>
+        <span className="text-xs font-bold text-slate-500 whitespace-nowrap mr-1">Documento:</span>
         {selectedDocIds.map((id) => {
           const doc = SUS_DOCUMENTS_CATALOG.find((d) => d.id === id);
           const isActive = activeFormDocId === id;
@@ -76,7 +74,7 @@ export const SusFormHeaderBar: React.FC<SusFormHeaderBarProps> = ({
               aria-pressed={isActive}
               onClick={() => onSelectActiveDocId(id)}
               className={`touch-target min-h-[44px] text-xs font-semibold px-3 py-1 rounded-[10px] whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                isActive ? 'pill-tactile-active' : 'chip-neutral'
+                isActive ? "pill-tactile-active" : "chip-neutral"
               }`}
             >
               {doc?.shortTitle || id}
@@ -98,7 +96,7 @@ interface SusSheetPreviewAndActionsColumnProps {
   timbreDe: (doc: SusDocumentItem) => ReturnType<typeof timbreDoDocumentoSus>;
   onFieldChange: <K extends keyof SusFilledFormData>(
     field: K,
-    value: SusFilledFormData[K] | string
+    value: SusFilledFormData[K] | string,
   ) => void;
   onUpdateLmeRow?: (index: number, nextRow: LmeMedicationRow) => void;
   onOpenInEditor: () => void;
@@ -125,24 +123,24 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
   const folhaSusRef = useRef<HTMLDivElement>(null);
 
   const pendenciasClinicas = [
-    currentDocItem.id !== 'lme_medicamentos' &&
+    currentDocItem.id !== "lme_medicamentos" &&
       !(formData.sigtapCode?.trim() && formData.procedureName?.trim()) &&
-      'procedimento (código e nome)',
-    currentDocItem.id === 'lme_medicamentos' &&
+      "procedimento (código e nome)",
+    currentDocItem.id === "lme_medicamentos" &&
       !formData.lmeMedications?.some((m) => m.name?.trim()) &&
-      'medicamento',
-    !formData.cid10Code?.trim() && 'CID-10',
-    !formData.clinicalJustification?.trim() && 'justificativa clínica',
-    currentDocItem.id === 'apac_complementar' &&
+      "medicamento",
+    !formData.cid10Code?.trim() && "CID-10",
+    !formData.clinicalJustification?.trim() && "justificativa clínica",
+    currentDocItem.id === "apac_complementar" &&
       !(formData.renalCreatinine?.trim() && formData.renalEtfg?.trim()) &&
-      'função renal',
+      "função renal",
   ].filter(Boolean) as string[];
 
   const nomeArquivo = (prefixo: string) =>
-    `${prefixo}_${(formData.patientName || 'Paciente').trim().replace(/\s+/g, '_')}.pdf`;
+    `${prefixo}_${(formData.patientName || "Paciente").trim().replace(/\s+/g, "_")}.pdf`;
 
   const handlePrintSheet = () => {
-    prepararRaizDeImpressao(folhaSusRef.current, 'portrait');
+    prepararRaizDeImpressao(folhaSusRef.current, "portrait");
     window.print();
   };
 
@@ -157,20 +155,20 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
       if (!downloadAll || selectedDocIds.length <= 1) {
         await exportarFolhaPdf(
           folhaAtual,
-          nomeArquivo(currentDocItem.shortTitle.replace(/\s+/g, '_'))
+          nomeArquivo(currentDocItem.shortTitle.replace(/\s+/g, "_")),
         );
-        showToast('PDF editável de alta definição gerado.');
+        showToast("PDF editável de alta definição gerado.");
         return;
       }
 
-      bancadaOculta = document.createElement('div');
-      bancadaOculta.style.cssText = 'position:fixed;left:-10000px;top:0;';
-      const { renderToStaticMarkup } = await import('react-dom/server');
+      bancadaOculta = document.createElement("div");
+      bancadaOculta.style.cssText = "position:fixed;left:-10000px;top:0;";
+      const { renderToStaticMarkup } = await import("react-dom/server");
       const folhas = selectedDocIds.flatMap((docId) => {
         const docItem = SUS_DOCUMENTS_CATALOG.find((d) => d.id === docId);
         if (!docItem) return [];
-        const folha = document.createElement('div');
-        folha.className = 'folha-a4 select-text';
+        const folha = document.createElement("div");
+        folha.className = "folha-a4 select-text";
         folha.style.width = `${folhaAtual.offsetWidth}px`;
         folha.innerHTML = DOMPurify.sanitize(
           renderToStaticMarkup(
@@ -180,19 +178,19 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
               timbre={timbreDe(docItem)}
               staticPrintMode
               onFieldChange={() => {}}
-            />
-          )
+            />,
+          ),
         );
         bancadaOculta!.appendChild(folha);
         return [folha];
       });
       document.body.appendChild(bancadaOculta);
 
-      await exportarFolhaPdf(folhas, nomeArquivo('Documentos_SUS'));
+      await exportarFolhaPdf(folhas, nomeArquivo("Documentos_SUS"));
       showToast(`PDF com ${folhas.length} documentos vetoriais gerado.`);
     } catch (err) {
-      console.error('Erro ao gerar PDF do documento SUS:', err);
-      showToast('Não foi possível gerar o PDF. Tente novamente ou use Imprimir.');
+      console.error("Erro ao gerar PDF do documento SUS:", err);
+      showToast("Não foi possível gerar o PDF. Tente novamente ou use Imprimir.");
     } finally {
       bancadaOculta?.remove();
       setIsExportingPdf(false);
@@ -208,7 +206,7 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
             role="status"
             className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--surface-chip-muted)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
           >
-            Em branco: {pendenciasClinicas.join(', ')}.
+            Em branco: {pendenciasClinicas.join(", ")}.
           </p>
         )}
 
@@ -233,7 +231,7 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
             className="btn-tactile-secondary h-11 min-h-[44px] px-3 text-xs font-bold flex-1 flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
           >
             <Download className="w-4 h-4" />
-            <span>{isExportingPdf ? 'Gerando...' : 'PDF'}</span>
+            <span>{isExportingPdf ? "Gerando..." : "PDF"}</span>
           </button>
 
           {selectedDocIds.length > 1 && (
@@ -246,7 +244,7 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
               className="btn-tactile-secondary h-11 min-h-[44px] px-3 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Layers className="w-4 h-4 text-[var(--ink-clinical)]" />
-              <span>{isExportingPdf ? '...' : `Todos (${selectedDocIds.length})`}</span>
+              <span>{isExportingPdf ? "..." : `Todos (${selectedDocIds.length})`}</span>
             </button>
           )}
 
@@ -257,7 +255,7 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
             title={
               selectedDocIds.length > 1
                 ? `Abrir todos (${selectedDocIds.length}) no Editor A4`
-                : 'Abrir no Editor A4'
+                : "Abrir no Editor A4"
             }
             className="btn-tactile-icon touch-target shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           >
@@ -288,12 +286,7 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
           </span>
         </div>
 
-        <FolhaA4
-          ref={folhaSusRef}
-          id="sus-document-print-sheet"
-          imprimivel
-          className="select-text"
-        >
+        <FolhaA4 ref={folhaSusRef} id="sus-document-print-sheet" imprimivel className="select-text">
           <SusInteractiveVectorSheet
             docItem={currentDocItem}
             formData={formData}

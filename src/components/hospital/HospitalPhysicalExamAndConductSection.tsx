@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Icon } from '../Icon';
-import type { HospitalBedPatientRecord } from '../../core/domain/clinicalEntities';
+import type React from "react";
+import { useState } from "react";
+import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
+import { Icon } from "../Icon";
 
 export interface HospitalPhysicalExamAndConductSectionProps {
   bedRecord: HospitalBedPatientRecord;
@@ -10,11 +11,11 @@ export interface HospitalPhysicalExamAndConductSectionProps {
 export const HospitalPhysicalExamAndConductSection: React.FC<
   HospitalPhysicalExamAndConductSectionProps
 > = ({ bedRecord, onUpdateBedRecord }) => {
-  const [newFreeCategoryTitle, setNewFreeCategoryTitle] = useState('');
+  const [newFreeCategoryTitle, setNewFreeCategoryTitle] = useState("");
 
   const updateField = <K extends keyof HospitalBedPatientRecord>(
     key: K,
-    value: HospitalBedPatientRecord[K]
+    value: HospitalBedPatientRecord[K],
   ) => {
     onUpdateBedRecord({ ...bedRecord, [key]: value, updatedAt: Date.now() });
   };
@@ -23,21 +24,21 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
     if (!newFreeCategoryTitle.trim()) return;
     const customSections = [
       ...(bedRecord.physicalExam.customSections || []),
-      { id: `custom-${Date.now()}`, title: newFreeCategoryTitle.trim(), content: '' },
+      { id: `custom-${Date.now()}`, title: newFreeCategoryTitle.trim(), content: "" },
     ];
-    updateField('physicalExam', { ...bedRecord.physicalExam, customSections });
-    setNewFreeCategoryTitle('');
+    updateField("physicalExam", { ...bedRecord.physicalExam, customSections });
+    setNewFreeCategoryTitle("");
   };
 
   const handleRemoveFreeCategory = (sectionId: string) => {
     const customSections = (bedRecord.physicalExam.customSections || []).filter(
-      (s) => s.id !== sectionId
+      (s) => s.id !== sectionId,
     );
-    updateField('physicalExam', { ...bedRecord.physicalExam, customSections });
+    updateField("physicalExam", { ...bedRecord.physicalExam, customSections });
   };
 
   const handleClear24hEvolution = () => {
-    updateField('evolution24h', '');
+    updateField("evolution24h", "");
   };
 
   return (
@@ -73,7 +74,7 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
           id="hosp-evol-24h"
           rows={2}
           value={bedRecord.evolution24h}
-          onChange={(e) => updateField('evolution24h', e.target.value)}
+          onChange={(e) => updateField("evolution24h", e.target.value)}
           placeholder="Ex.: Paciente permaneceu afebril nas últimas 24h, SSVV estáveis, boa aceitação da dieta..."
           aria-label="Evolução 24 horas"
           className="w-full p-2.5 rounded-xl border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
@@ -93,7 +94,7 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
             type="text"
             value={bedRecord.physicalExam.geral}
             onChange={(e) =>
-              updateField('physicalExam', { ...bedRecord.physicalExam, geral: e.target.value })
+              updateField("physicalExam", { ...bedRecord.physicalExam, geral: e.target.value })
             }
             placeholder="Ex.: BEG, LOTE, corado, hidratado"
             aria-label="Exame físico geral"
@@ -113,7 +114,7 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
             type="text"
             value={bedRecord.physicalExam.ssvv}
             onChange={(e) =>
-              updateField('physicalExam', { ...bedRecord.physicalExam, ssvv: e.target.value })
+              updateField("physicalExam", { ...bedRecord.physicalExam, ssvv: e.target.value })
             }
             placeholder="Ex.: PA 120/80 mmHg | FC 76 bpm | SpO2 97%"
             aria-label="Sinais vitais"
@@ -133,7 +134,7 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
             type="text"
             value={bedRecord.physicalExam.ar}
             onChange={(e) =>
-              updateField('physicalExam', { ...bedRecord.physicalExam, ar: e.target.value })
+              updateField("physicalExam", { ...bedRecord.physicalExam, ar: e.target.value })
             }
             placeholder="Ex.: MV+ bilateral sem ruídos adventícios"
             aria-label="Aparelho respiratório"
@@ -153,7 +154,7 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
             type="text"
             value={bedRecord.physicalExam.ac}
             onChange={(e) =>
-              updateField('physicalExam', { ...bedRecord.physicalExam, ac: e.target.value })
+              updateField("physicalExam", { ...bedRecord.physicalExam, ac: e.target.value })
             }
             placeholder="Ex.: RCR 2T BNF sem sopros"
             aria-label="Aparelho cardiovascular"
@@ -173,7 +174,7 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
             type="text"
             value={bedRecord.physicalExam.abd}
             onChange={(e) =>
-              updateField('physicalExam', { ...bedRecord.physicalExam, abd: e.target.value })
+              updateField("physicalExam", { ...bedRecord.physicalExam, abd: e.target.value })
             }
             placeholder="Ex.: Plano, flácido, RHA+, indolor"
             aria-label="Abdome"
@@ -193,7 +194,7 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
             type="text"
             value={bedRecord.physicalExam.membrosEAnexos}
             onChange={(e) =>
-              updateField('physicalExam', {
+              updateField("physicalExam", {
                 ...bedRecord.physicalExam,
                 membrosEAnexos: e.target.value,
               })
@@ -229,7 +230,7 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
               onChange={(e) => {
                 const next = [...bedRecord.physicalExam.customSections];
                 next[idx] = { ...sec, content: e.target.value };
-                updateField('physicalExam', { ...bedRecord.physicalExam, customSections: next });
+                updateField("physicalExam", { ...bedRecord.physicalExam, customSections: next });
               }}
               placeholder={`Ex.: ${sec.title} — achados detalhados`}
               aria-label={sec.title}
@@ -272,7 +273,7 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
             id="hosp-diet"
             type="text"
             value={bedRecord.dietDescription}
-            onChange={(e) => updateField('dietDescription', e.target.value)}
+            onChange={(e) => updateField("dietDescription", e.target.value)}
             placeholder="Ex.: Dieta branda hipossódica via oral"
             aria-label="Dieta"
             className="w-full h-11 min-h-[44px] px-3 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
@@ -314,14 +315,14 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
           <input
             id="hosp-pendings"
             type="text"
-            value={bedRecord.pendingItemsList.join('; ')}
+            value={bedRecord.pendingItemsList.join("; ")}
             onChange={(e) =>
               updateField(
-                'pendingItemsList',
+                "pendingItemsList",
                 e.target.value
-                  .split(';')
+                  .split(";")
                   .map((s) => s.trim())
-                  .filter(Boolean)
+                  .filter(Boolean),
               )
             }
             placeholder="Ex.: Avaliar switch oral; Checar cultura"
@@ -340,14 +341,14 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
           <input
             id="hosp-conduct"
             type="text"
-            value={bedRecord.conductList.join('; ')}
+            value={bedRecord.conductList.join("; ")}
             onChange={(e) =>
               updateField(
-                'conductList',
+                "conductList",
                 e.target.value
-                  .split(';')
+                  .split(";")
                   .map((s) => s.trim())
-                  .filter(Boolean)
+                  .filter(Boolean),
               )
             }
             placeholder="Ex.: Manter ATB D4/D7; Manter profilaxia TEV"

@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Icon } from './Icon';
-import { WatermarkType } from '../types';
-import { PRESET_WATERMARKS } from '../data/presetAssets';
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
+import { PRESET_WATERMARKS } from "../data/presetAssets";
+import type { WatermarkType } from "../types";
+import { Icon } from "./Icon";
 
 /**
  * Seletor de Marca d'Água.
@@ -18,8 +19,8 @@ interface WatermarkSelectorProps {
 export const WatermarkSelector: React.FC<WatermarkSelectorProps> = ({
   currentType,
   onChange,
-  className = '',
-  compact = false
+  className = "",
+  compact = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -31,12 +32,12 @@ export const WatermarkSelector: React.FC<WatermarkSelectorProps> = ({
       }
     };
     if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside);
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
 
-  const currentPreset = PRESET_WATERMARKS.find(w => w.id === currentType) || PRESET_WATERMARKS[0];
+  const currentPreset = PRESET_WATERMARKS.find((w) => w.id === currentType) || PRESET_WATERMARKS[0];
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
@@ -48,13 +49,19 @@ export const WatermarkSelector: React.FC<WatermarkSelectorProps> = ({
       >
         <Icon name="layers" className="text-[15px] text-[var(--ink-clinical)]" />
         <span className="hidden sm:inline font-sans">
-          {compact ? currentPreset.name.split('—')[0].trim() : `Marca d'água: ${currentPreset.name.split('—')[0].trim()}`}
+          {compact
+            ? currentPreset.name.split("—")[0].trim()
+            : `Marca d'água: ${currentPreset.name.split("—")[0].trim()}`}
         </span>
         <Icon name="expand_more" className="text-[14px] text-[var(--ink-muted)] ml-0.5" />
       </button>
 
       {isOpen && (
-        <div data-state="idle" aria-busy={false} className="absolute right-0 top-full mt-1.5 w-72 rounded-2xl bg-[var(--surface-card)] border border-[var(--hairline)] shadow-[var(--elevation-high)] p-2 z-50 animate-tab-fade font-sans surface-raised">
+        <div
+          data-state="idle"
+          aria-busy={false}
+          className="absolute right-0 top-full mt-1.5 w-72 rounded-2xl bg-[var(--surface-card)] border border-[var(--hairline)] shadow-[var(--elevation-high)] p-2 z-50 animate-tab-fade font-sans surface-raised"
+        >
           <div className="px-2.5 py-1.5 mb-1 border-b border-[var(--hairline)]">
             <p className="text-xs font-bold text-[var(--ink-primary)] uppercase tracking-wider">
               Marca d'Água no Papel A4
@@ -65,7 +72,7 @@ export const WatermarkSelector: React.FC<WatermarkSelectorProps> = ({
           </div>
 
           <div className="space-y-1">
-            {PRESET_WATERMARKS.map(item => {
+            {PRESET_WATERMARKS.map((item) => {
               const isSelected = item.id === currentType;
               return (
                 <button
@@ -77,8 +84,8 @@ export const WatermarkSelector: React.FC<WatermarkSelectorProps> = ({
                   }}
                   className={`touch-target min-h-[44px] w-full text-left p-2 rounded-xl text-xs flex items-center justify-between gap-2.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none border ${
                     isSelected
-                      ? 'bg-[var(--surface-card-lit)] text-[var(--ink-primary)] font-semibold border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30'
-                      : 'border-transparent hover:bg-[var(--surface-hover)] text-[var(--ink-secondary)] font-medium'
+                      ? "bg-[var(--surface-card-lit)] text-[var(--ink-primary)] font-semibold border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30"
+                      : "border-transparent hover:bg-[var(--surface-hover)] text-[var(--ink-secondary)] font-medium"
                   }`}
                 >
                   <div className="flex-1 min-w-0">
@@ -88,7 +95,10 @@ export const WatermarkSelector: React.FC<WatermarkSelectorProps> = ({
                     </p>
                   </div>
                   {isSelected && (
-                    <Icon name="check" className="text-[16px] text-[var(--ink-clinical)] shrink-0" />
+                    <Icon
+                      name="check"
+                      className="text-[16px] text-[var(--ink-clinical)] shrink-0"
+                    />
                   )}
                 </button>
               );

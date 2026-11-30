@@ -1,26 +1,27 @@
-import React, { useState, useRef, useEffect } from 'react';
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
+import type { DoctorProfile, SavedDocument } from "../../types";
+import { medicoConfigurado } from "../../utils/medicoConfigurado";
 import {
-  ChevronLeft,
-  LayoutTemplate,
+  Award,
+  BookmarkPlus,
   Check,
-  X,
-  Pencil,
-  Loader2,
+  ChevronLeft,
   Clock,
-  Printer,
   Download,
   FileText,
-  Pill,
-  Stethoscope,
-  Award,
-  Plus,
-  Save,
-  BookmarkPlus,
   FolderOpen,
   Icon,
-} from '../Icon';
-import { DoctorProfile, SavedDocument } from '../../types';
-import { medicoConfigurado } from '../../utils/medicoConfigurado';
+  LayoutTemplate,
+  Loader2,
+  Pencil,
+  Pill,
+  Plus,
+  Printer,
+  Save,
+  Stethoscope,
+  X,
+} from "../Icon";
 
 export interface EditorTopActionsBarProps {
   doctor: DoctorProfile;
@@ -34,7 +35,7 @@ export interface EditorTopActionsBarProps {
   tempModelTitle: string;
   setTempModelTitle: React.Dispatch<React.SetStateAction<string>>;
   handleSaveCurrentModelTitle: () => void;
-  saveStatus: 'idle' | 'saving' | 'saved';
+  saveStatus: "idle" | "saving" | "saved";
   lastSavedTime: string | null;
   isExportingPdf: boolean;
   savedTemplates: SavedDocument[];
@@ -88,15 +89,15 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setIsActionsMenuOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isActionsMenuOpen]);
 
@@ -124,16 +125,16 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
         <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] text-xs min-w-0 max-w-full">
           <LayoutTemplate className="w-3.5 h-3.5 text-[var(--ink-clinical)] shrink-0 hidden sm:inline" />
           {isEditingModelTitle ? (
-            <div className="flex items-center gap-1 min-w-0" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-1 min-w-0" onClick={(e) => e.stopPropagation()}>
               <input
                 id="editor-model-title-input"
                 name="editorModelTitle"
                 type="text"
                 value={tempModelTitle}
-                onChange={e => setTempModelTitle(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') handleSaveCurrentModelTitle();
-                  if (e.key === 'Escape') setIsEditingModelTitle(false);
+                onChange={(e) => setTempModelTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleSaveCurrentModelTitle();
+                  if (e.key === "Escape") setIsEditingModelTitle(false);
                 }}
                 placeholder="Ex.: Receituário Clínico..."
                 autoFocus
@@ -178,26 +179,26 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
           <span
             className="pl-1.5 border-l border-[var(--hairline)] flex items-center gap-1 text-[11px] text-[var(--ink-muted)] shrink-0"
             title={
-              saveStatus === 'saving'
-                ? 'Salvando alterações...'
-                : saveStatus === 'saved'
-                  ? `Salvo localmente${lastSavedTime ? ` às ${lastSavedTime}` : ''}`
-                  : 'Edição em tempo real'
+              saveStatus === "saving"
+                ? "Salvando alterações..."
+                : saveStatus === "saved"
+                  ? `Salvo localmente${lastSavedTime ? ` às ${lastSavedTime}` : ""}`
+                  : "Edição em tempo real"
             }
           >
-            {saveStatus === 'saving' ? (
+            {saveStatus === "saving" ? (
               <Loader2 className="w-3 h-3 animate-spin text-[var(--ink-muted)]" />
-            ) : saveStatus === 'saved' ? (
+            ) : saveStatus === "saved" ? (
               <Check className="w-3 h-3 text-[var(--ink-clinical)]" />
             ) : (
               <Clock className="w-3 h-3 text-[var(--ink-muted)]" />
             )}
             <span className="hidden xl:inline">
-              {saveStatus === 'saving'
-                ? 'Salvando...'
-                : saveStatus === 'saved'
-                  ? `Salvo ${lastSavedTime ? `(${lastSavedTime})` : ''}`
-                  : 'Salvo'}
+              {saveStatus === "saving"
+                ? "Salvando..."
+                : saveStatus === "saved"
+                  ? `Salvo ${lastSavedTime ? `(${lastSavedTime})` : ""}`
+                  : "Salvo"}
             </span>
           </span>
         </div>
@@ -221,7 +222,7 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
             <Icon
               name="expand_more"
               size={14}
-              className={`text-[var(--ink-muted)] transition-transform duration-150 ${isActionsMenuOpen ? 'rotate-180' : ''}`}
+              className={`text-[var(--ink-muted)] transition-transform duration-150 ${isActionsMenuOpen ? "rotate-180" : ""}`}
             />
           </button>
 
@@ -292,7 +293,11 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
                 type="button"
                 role="menuitem"
                 onClick={() => {
-                  setNewModelTitle(currentModel.title !== 'Documento Livre (Rascunho)' ? `${currentModel.title} (Cópia)` : '');
+                  setNewModelTitle(
+                    currentModel.title !== "Documento Livre (Rascunho)"
+                      ? `${currentModel.title} (Cópia)`
+                      : "",
+                  );
                   setIsSaveModelModalOpen(true);
                   setIsActionsMenuOpen(false);
                 }}
@@ -350,7 +355,7 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
           ) : (
             <Download className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
           )}
-          <span>{isExportingPdf ? '...' : 'PDF'}</span>
+          <span>{isExportingPdf ? "..." : "PDF"}</span>
         </button>
 
         {/* Botão Primário Imprimir Folha A4 */}
@@ -359,9 +364,13 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
           onClick={handlePrint}
           aria-label="Imprimir folha A4"
           className={`touch-target btn-tactile-primary min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-[var(--shadow-control)] transition active:scale-95 shrink-0 whitespace-nowrap ${
-            !medicoConfigurado(doctor) ? 'ring-1 ring-amber-400/50' : ''
+            !medicoConfigurado(doctor) ? "ring-1 ring-amber-400/50" : ""
           }`}
-          title={medicoConfigurado(doctor) ? 'Imprimir folha A4 milimétrica (Ctrl+P)' : 'Clique para configurar o médico emitente e imprimir'}
+          title={
+            medicoConfigurado(doctor)
+              ? "Imprimir folha A4 milimétrica (Ctrl+P)"
+              : "Clique para configurar o médico emitente e imprimir"
+          }
         >
           <Printer className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden sm:inline">Imprimir</span>

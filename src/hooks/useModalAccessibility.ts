@@ -1,13 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from "react";
 
 const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
+  "a[href]",
+  "button:not([disabled])",
   'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
+  "select:not([disabled])",
+  "textarea:not([disabled])",
   '[tabindex]:not([tabindex="-1"])',
-].join(', ');
+].join(", ");
 
 /**
  * Pilha global de modais abertos para garantir que apenas o modal do topo
@@ -23,8 +23,8 @@ export interface ModalStackRegistrationCallbacks {
   getOnClose: () => (() => void) | undefined;
   getContainer: () => HTMLElement | null | undefined;
   getInitialFocus: () => HTMLElement | null | undefined;
-  doc?: Pick<Document, 'activeElement'>;
-  win?: Pick<Window, 'addEventListener' | 'removeEventListener'>;
+  doc?: Pick<Document, "activeElement">;
+  win?: Pick<Window, "addEventListener" | "removeEventListener">;
 }
 
 /**
@@ -34,12 +34,12 @@ export function registerModalInStack({
   getOnClose,
   getContainer,
   getInitialFocus,
-  doc = typeof document !== 'undefined' ? document : undefined,
-  win = typeof window !== 'undefined' ? window : undefined,
+  doc = typeof document !== "undefined" ? document : undefined,
+  win = typeof window !== "undefined" ? window : undefined,
 }: ModalStackRegistrationCallbacks): () => void {
   if (!doc || !win) return () => {};
 
-  const modalId = Symbol('prescmed-modal');
+  const modalId = Symbol("prescmed-modal");
   activeModalStack.push(modalId);
   const previousFocusEl = doc.activeElement as HTMLElement | null;
 
@@ -60,9 +60,9 @@ export function registerModalInStack({
   const handleKeyDown = (e: KeyboardEvent) => {
     if (activeModalStack[activeModalStack.length - 1] !== modalId) return;
 
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       e.stopPropagation();
-      if (typeof e.stopImmediatePropagation === 'function') {
+      if (typeof e.stopImmediatePropagation === "function") {
         e.stopImmediatePropagation();
       }
       getOnClose()?.();
@@ -70,13 +70,14 @@ export function registerModalInStack({
     }
 
     const currentContainer = getContainer();
-    if (e.key === 'Tab' && currentContainer) {
+    if (e.key === "Tab" && currentContainer) {
       const allNodes = Array.from(
-        currentContainer.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-      ).filter((el) => !el.hasAttribute('hidden') && el.getAttribute('aria-hidden') !== 'true');
+        currentContainer.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      ).filter((el) => !el.hasAttribute("hidden") && el.getAttribute("aria-hidden") !== "true");
 
       const visibleNodes = allNodes.filter(
-        (el) => el.offsetParent !== null || el === doc.activeElement || el.getClientRects().length > 0
+        (el) =>
+          el.offsetParent !== null || el === doc.activeElement || el.getClientRects().length > 0,
       );
       const focusableNodes = visibleNodes.length > 0 ? visibleNodes : allNodes;
 
@@ -99,15 +100,15 @@ export function registerModalInStack({
     }
   };
 
-  win.addEventListener('keydown', handleKeyDown);
+  win.addEventListener("keydown", handleKeyDown);
   return () => {
     clearTimeout(focusTimer);
-    win.removeEventListener('keydown', handleKeyDown);
+    win.removeEventListener("keydown", handleKeyDown);
     const idx = activeModalStack.lastIndexOf(modalId);
     if (idx !== -1) {
       activeModalStack.splice(idx, 1);
     }
-    if (previousFocusEl && typeof previousFocusEl.focus === 'function') {
+    if (previousFocusEl && typeof previousFocusEl.focus === "function") {
       try {
         previousFocusEl.focus();
       } catch {
@@ -133,12 +134,14 @@ export function useModalAccessibility(
   isOpenOrOptions: boolean | UseModalAccessibilityOptions,
   onCloseArg?: () => void,
   containerRefArg?: React.RefObject<HTMLElement | null>,
-  initialFocusRefArg?: React.RefObject<HTMLElement | null>
+  initialFocusRefArg?: React.RefObject<HTMLElement | null>,
 ) {
-  const isOpen = typeof isOpenOrOptions === 'boolean' ? isOpenOrOptions : isOpenOrOptions.isOpen;
-  const onClose = typeof isOpenOrOptions === 'boolean' ? onCloseArg : isOpenOrOptions.onClose;
-  const containerRef = typeof isOpenOrOptions === 'boolean' ? containerRefArg : isOpenOrOptions.containerRef;
-  const initialFocusRef = typeof isOpenOrOptions === 'boolean' ? initialFocusRefArg : isOpenOrOptions.initialFocusRef;
+  const isOpen = typeof isOpenOrOptions === "boolean" ? isOpenOrOptions : isOpenOrOptions.isOpen;
+  const onClose = typeof isOpenOrOptions === "boolean" ? onCloseArg : isOpenOrOptions.onClose;
+  const containerRef =
+    typeof isOpenOrOptions === "boolean" ? containerRefArg : isOpenOrOptions.containerRef;
+  const initialFocusRef =
+    typeof isOpenOrOptions === "boolean" ? initialFocusRefArg : isOpenOrOptions.initialFocusRef;
 
   const onCloseRef = useRef(onClose);
   const containerRefHolder = useRef(containerRef);
@@ -149,7 +152,7 @@ export function useModalAccessibility(
   initialFocusRefHolder.current = initialFocusRef;
 
   useEffect(() => {
-    if (!isOpen || typeof document === 'undefined') return;
+    if (!isOpen || typeof document === "undefined") return;
     return registerModalInStack({
       getOnClose: () => onCloseRef.current,
       getContainer: () => containerRefHolder.current?.current,
@@ -157,5 +160,3 @@ export function useModalAccessibility(
     });
   }, [isOpen]);
 }
-
-

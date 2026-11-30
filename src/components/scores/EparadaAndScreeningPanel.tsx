@@ -1,13 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { Icon } from '../Icon';
-import { OncologyScreeningSubPanel } from './OncologyScreeningSubPanel';
+import type React from "react";
+import { useEffect, useState } from "react";
 import {
-  type PcrRhythmType,
-  REVERSIBLE_CAUSES_5H5T,
   buildPcrSummaryHtmlForA4,
   calculateEparadaDoses,
   formatPcrSummaryNote,
-} from '../../utils/scores/eparadaAndScreeningEngine';
+  type PcrRhythmType,
+  REVERSIBLE_CAUSES_5H5T,
+} from "../../utils/scores/eparadaAndScreeningEngine";
+import { Icon } from "../Icon";
+import { OncologyScreeningSubPanel } from "./OncologyScreeningSubPanel";
 
 interface EparadaAndScreeningPanelProps {
   patientWeightKg: number;
@@ -17,21 +18,17 @@ interface EparadaAndScreeningPanelProps {
   onSendToA4Editor?: (html: string, title?: string) => void;
 }
 
-export const EparadaAndScreeningPanel: React.FC<
-  EparadaAndScreeningPanelProps
-> = ({
+export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> = ({
   patientWeightKg,
   patientAgeYears,
   onWeightChange,
   onAddExamById,
   onSendToA4Editor,
 }) => {
-  const [subMode, setSubMode] = useState<'EPARADA' | 'ONCO_SCREENING'>(
-    'EPARADA'
-  );
+  const [subMode, setSubMode] = useState<"EPARADA" | "ONCO_SCREENING">("EPARADA");
 
   // Estado EPARADA
-  const [rhythm, setRhythm] = useState<PcrRhythmType>('FV');
+  const [rhythm, setRhythm] = useState<PcrRhythmType>("FV");
   const [isPediatricMode, setIsPediatricMode] = useState<boolean>(false);
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
@@ -40,8 +37,8 @@ export const EparadaAndScreeningPanel: React.FC<
   const [amiodaroneCount, setAmiodaroneCount] = useState<number>(0);
   const [checkedCausesIds, setCheckedCausesIds] = useState<string[]>([]);
   const [pcrOutcome, setPcrOutcome] = useState<
-    'EM_ANDAMENTO' | 'RCE_ATINGIDO' | 'OBITO_CONSTATADO'
-  >('EM_ANDAMENTO');
+    "EM_ANDAMENTO" | "RCE_ATINGIDO" | "OBITO_CONSTATADO"
+  >("EM_ANDAMENTO");
   const [copiedFeedback, setCopiedFeedback] = useState<string | null>(null);
 
   useEffect(() => {
@@ -58,7 +55,7 @@ export const EparadaAndScreeningPanel: React.FC<
 
   const toggleCause = (id: string) => {
     setCheckedCausesIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
@@ -86,7 +83,7 @@ export const EparadaAndScreeningPanel: React.FC<
       checkedCausesIds,
       outcome: pcrOutcome,
     });
-    onSendToA4Editor(html, 'Registro de PCR (EPARADA)');
+    onSendToA4Editor(html, "Registro de PCR (EPARADA)");
   };
 
   return (
@@ -96,28 +93,24 @@ export const EparadaAndScreeningPanel: React.FC<
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            aria-pressed={subMode === 'EPARADA'}
-            onClick={() => setSubMode('EPARADA')}
+            aria-pressed={subMode === "EPARADA"}
+            onClick={() => setSubMode("EPARADA")}
             className={`touch-target min-h-[44px] inline-flex items-center gap-2 rounded-[10px] px-4 py-2 text-xs font-bold cursor-pointer ${
-              subMode === 'EPARADA'
-                ? 'btn-tactile-primary'
-                : 'btn-tactile-secondary'
+              subMode === "EPARADA" ? "btn-tactile-primary" : "btn-tactile-secondary"
             }`}
           >
             <Icon
               name="emergency"
-              className={`text-base ${subMode === 'EPARADA' ? 'text-white' : 'text-[var(--status-danger)]'}`}
+              className={`text-base ${subMode === "EPARADA" ? "text-white" : "text-[var(--status-danger)]"}`}
             />
             Painel EPARADA (PCR ACLS / PALS & 5H/5T)
           </button>
           <button
             type="button"
-            aria-pressed={subMode === 'ONCO_SCREENING'}
-            onClick={() => setSubMode('ONCO_SCREENING')}
+            aria-pressed={subMode === "ONCO_SCREENING"}
+            onClick={() => setSubMode("ONCO_SCREENING")}
             className={`touch-target min-h-[44px] inline-flex items-center gap-2 rounded-[10px] px-4 py-2 text-xs font-bold cursor-pointer ${
-              subMode === 'ONCO_SCREENING'
-                ? 'btn-tactile-primary'
-                : 'btn-tactile-secondary'
+              subMode === "ONCO_SCREENING" ? "btn-tactile-primary" : "btn-tactile-secondary"
             }`}
           >
             <Icon name="fact_check" className="text-base" />
@@ -130,7 +123,7 @@ export const EparadaAndScreeningPanel: React.FC<
         </span>
       </div>
 
-      {subMode === 'EPARADA' ? (
+      {subMode === "EPARADA" ? (
         <div className="space-y-4">
           {/* Painel Superior: Cronômetro de Ciclo 2:00 + Contadores + Ritmo + Peso */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -140,7 +133,10 @@ export const EparadaAndScreeningPanel: React.FC<
                   Cronômetro de Ciclo RCP (2:00 min)
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--ink-primary)] clinical-tabular-nums">
-                  <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0" />
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0"
+                  />
                   Ciclo #{cyclesCount}
                 </span>
               </div>
@@ -151,8 +147,8 @@ export const EparadaAndScreeningPanel: React.FC<
                     Tempo Total
                   </span>
                   <span className="font-mono text-2xl font-black text-[var(--ink-primary)] clinical-tabular-nums">
-                    {String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}:
-                    {String(elapsedSeconds % 60).padStart(2, '0')}
+                    {String(Math.floor(elapsedSeconds / 60)).padStart(2, "0")}:
+                    {String(elapsedSeconds % 60).padStart(2, "0")}
                   </span>
                 </div>
                 <div className="text-right">
@@ -160,11 +156,8 @@ export const EparadaAndScreeningPanel: React.FC<
                     Próx. Checagem Ritmo
                   </span>
                   <span className="font-mono text-xl font-bold text-[var(--accent-amber)] clinical-tabular-nums">
-                    {String(Math.floor(cycleRemainingSecs / 60)).padStart(
-                      2,
-                      '0'
-                    )}
-                    :{String(cycleRemainingSecs % 60).padStart(2, '0')}
+                    {String(Math.floor(cycleRemainingSecs / 60)).padStart(2, "0")}:
+                    {String(cycleRemainingSecs % 60).padStart(2, "0")}
                   </span>
                 </div>
               </div>
@@ -178,10 +171,10 @@ export const EparadaAndScreeningPanel: React.FC<
                   <span
                     aria-hidden="true"
                     className={`w-2 h-2 rounded-full shrink-0 ${
-                      isTimerRunning ? 'bg-[var(--accent-amber)]' : 'bg-[var(--status-danger)]'
+                      isTimerRunning ? "bg-[var(--accent-amber)]" : "bg-[var(--status-danger)]"
                     }`}
                   />
-                  <span>{isTimerRunning ? 'Pausar RCP' : 'Iniciar / Retomar RCP'}</span>
+                  <span>{isTimerRunning ? "Pausar RCP" : "Iniciar / Retomar RCP"}</span>
                 </button>
                 <button
                   type="button"
@@ -191,7 +184,7 @@ export const EparadaAndScreeningPanel: React.FC<
                     setShocksCount(0);
                     setEpinephrineCount(0);
                     setAmiodaroneCount(0);
-                    setPcrOutcome('EM_ANDAMENTO');
+                    setPcrOutcome("EM_ANDAMENTO");
                   }}
                   className="touch-target btn-tactile-danger min-h-[44px] px-3 py-2 text-xs font-semibold cursor-pointer"
                 >
@@ -212,9 +205,7 @@ export const EparadaAndScreeningPanel: React.FC<
                   <span className="font-mono text-lg font-black text-[var(--ink-primary)] clinical-tabular-nums">
                     {shocksCount}
                   </span>
-                  <span className="text-[11px] text-[var(--ink-muted)]">
-                    +1 Choque
-                  </span>
+                  <span className="text-[11px] text-[var(--ink-muted)]">+1 Choque</span>
                 </button>
                 <button
                   type="button"
@@ -227,9 +218,7 @@ export const EparadaAndScreeningPanel: React.FC<
                   <span className="font-mono text-lg font-black text-[var(--ink-primary)] clinical-tabular-nums">
                     {epinephrineCount}
                   </span>
-                  <span className="text-[11px] text-[var(--ink-muted)]">
-                    +1 Dose (3-5m)
-                  </span>
+                  <span className="text-[11px] text-[var(--ink-muted)]">+1 Dose (3-5m)</span>
                 </button>
                 <button
                   type="button"
@@ -242,9 +231,7 @@ export const EparadaAndScreeningPanel: React.FC<
                   <span className="font-mono text-lg font-black text-[var(--ink-primary)] clinical-tabular-nums">
                     {amiodaroneCount}
                   </span>
-                  <span className="text-[11px] text-[var(--ink-muted)]">
-                    +1 Bolus
-                  </span>
+                  <span className="text-[11px] text-[var(--ink-muted)]">+1 Bolus</span>
                 </button>
               </div>
             </div>
@@ -261,9 +248,7 @@ export const EparadaAndScreeningPanel: React.FC<
                     aria-pressed={!isPediatricMode}
                     onClick={() => setIsPediatricMode(false)}
                     className={`touch-target min-h-[44px] rounded-[10px] px-3 py-1.5 font-semibold cursor-pointer ${
-                      !isPediatricMode
-                        ? 'btn-tactile-primary'
-                        : 'btn-tactile-secondary'
+                      !isPediatricMode ? "btn-tactile-primary" : "btn-tactile-secondary"
                     }`}
                   >
                     Adulto (ACLS)
@@ -273,9 +258,7 @@ export const EparadaAndScreeningPanel: React.FC<
                     aria-pressed={isPediatricMode}
                     onClick={() => setIsPediatricMode(true)}
                     className={`touch-target min-h-[44px] rounded-[10px] px-3 py-1.5 font-semibold cursor-pointer ${
-                      isPediatricMode
-                        ? 'btn-tactile-primary'
-                        : 'btn-tactile-secondary'
+                      isPediatricMode ? "btn-tactile-primary" : "btn-tactile-secondary"
                     }`}
                   >
                     Pediátrico (PALS)
@@ -298,9 +281,7 @@ export const EparadaAndScreeningPanel: React.FC<
                     max={250}
                     placeholder="Ex.: 70"
                     value={patientWeightKg}
-                    onChange={(e) =>
-                      onWeightChange(parseFloat(e.target.value) || 0)
-                    }
+                    onChange={(e) => onWeightChange(parseFloat(e.target.value) || 0)}
                     className="tactile-input mt-1 w-full h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-3 py-1.5 font-mono text-sm font-bold text-[var(--ink-primary)] clinical-tabular-nums"
                   />
                 </div>
@@ -339,10 +320,7 @@ export const EparadaAndScreeningPanel: React.FC<
                     value={pcrOutcome}
                     onChange={(e) =>
                       setPcrOutcome(
-                        e.target.value as
-                          | 'EM_ANDAMENTO'
-                          | 'RCE_ATINGIDO'
-                          | 'OBITO_CONSTATADO'
+                        e.target.value as "EM_ANDAMENTO" | "RCE_ATINGIDO" | "OBITO_CONSTATADO",
                       )
                     }
                     className="tactile-input mt-1 w-full h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)]"
@@ -360,7 +338,11 @@ export const EparadaAndScreeningPanel: React.FC<
                   role="alert"
                   className="flex items-start gap-2 rounded-xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--status-danger)] bg-[var(--surface-card-lit)] p-3 text-xs font-semibold text-[var(--ink-primary)]"
                 >
-                  <Icon name="warning" size={16} className="shrink-0 mt-0.5 text-[var(--status-danger)]" />
+                  <Icon
+                    name="warning"
+                    size={16}
+                    className="shrink-0 mt-0.5 text-[var(--status-danger)]"
+                  />
                   <span>{eparadaCalc.validationMessage}</span>
                 </div>
               ) : (
@@ -376,7 +358,10 @@ export const EparadaAndScreeningPanel: React.FC<
                         </span>
                         {d.ceilingApplied ? (
                           <span className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--ink-primary)]">
-                            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--accent-amber)] shrink-0" />
+                            <span
+                              aria-hidden="true"
+                              className="w-1.5 h-1.5 rounded-full bg-[var(--accent-amber)] shrink-0"
+                            />
                             Teto Máx
                           </span>
                         ) : null}
@@ -408,20 +393,16 @@ export const EparadaAndScreeningPanel: React.FC<
                         checkedCausesIds,
                         outcome: pcrOutcome,
                       }),
-                      'PCR_SOAP'
+                      "PCR_SOAP",
                     )
                   }
                   className="touch-target btn-tactile-secondary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold cursor-pointer"
                 >
                   <Icon
-                    name={
-                      copiedFeedback === 'PCR_SOAP' ? 'check' : 'content_copy'
-                    }
+                    name={copiedFeedback === "PCR_SOAP" ? "check" : "content_copy"}
                     className="text-sm text-[var(--ink-clinical)]"
                   />
-                  {copiedFeedback === 'PCR_SOAP'
-                    ? 'Resumo Copiado!'
-                    : 'Copiar Resumo PCR (PEP)'}
+                  {copiedFeedback === "PCR_SOAP" ? "Resumo Copiado!" : "Copiar Resumo PCR (PEP)"}
                 </button>
                 {onSendToA4Editor ? (
                   <button
@@ -453,22 +434,18 @@ export const EparadaAndScreeningPanel: React.FC<
                     onClick={() => toggleCause(cause.id)}
                     className={`touch-target min-h-[44px] flex items-start gap-2.5 rounded-xl border p-2.5 text-left text-xs transition-colors cursor-pointer ${
                       checked
-                        ? 'border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)]'
-                        : 'border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:border-[var(--border-control)]'
+                        ? "border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)]"
+                        : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:border-[var(--border-control)]"
                     }`}
                   >
                     <span
                       className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border font-mono text-[11px] font-bold ${
                         checked
-                          ? 'border-[var(--ink-clinical)] bg-[var(--clinical)] text-white'
-                          : 'border-[var(--border-control)] text-[var(--ink-muted)]'
+                          ? "border-[var(--ink-clinical)] bg-[var(--clinical)] text-white"
+                          : "border-[var(--border-control)] text-[var(--ink-muted)]"
                       }`}
                     >
-                      {checked ? (
-                        <Icon name="check" className="text-[11px]" />
-                      ) : (
-                        cause.group
-                      )}
+                      {checked ? <Icon name="check" className="text-[11px]" /> : cause.group}
                     </span>
                     <div>
                       <div className="font-bold text-[var(--ink-primary)]">

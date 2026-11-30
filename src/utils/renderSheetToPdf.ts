@@ -1,16 +1,16 @@
-import type { jsPDF } from 'jspdf';
-import { downloadPdfDoc } from './downloadPdf';
+import type { jsPDF } from "jspdf";
+import { downloadPdfDoc } from "./downloadPdf";
 import {
   alturaFolhaPx,
   converterCamposEditaveisEmTexto,
   larguraFolhaPx,
   type OpcoesExportacao,
-  type OrientacaoFolha
-} from './folhaA4';
+  type OrientacaoFolha,
+} from "./folhaA4";
 
 export interface PdfCanvasEngines {
-  jsPDF: typeof import('jspdf').default;
-  html2canvas: typeof import('html2canvas-pro').default;
+  jsPDF: typeof import("jspdf").default;
+  html2canvas: typeof import("html2canvas-pro").default;
 }
 
 let enginesPromise: Promise<PdfCanvasEngines> | null = null;
@@ -21,13 +21,12 @@ let enginesPromise: Promise<PdfCanvasEngines> | null = null;
  */
 export function loadPdfCanvasEngines(): Promise<PdfCanvasEngines> {
   if (!enginesPromise) {
-    enginesPromise = Promise.all([
-      import('jspdf'),
-      import('html2canvas-pro'),
-    ]).then(([jspdfMod, html2canvasMod]) => ({
-      jsPDF: jspdfMod.default,
-      html2canvas: html2canvasMod.default,
-    }));
+    enginesPromise = Promise.all([import("jspdf"), import("html2canvas-pro")]).then(
+      ([jspdfMod, html2canvasMod]) => ({
+        jsPDF: jspdfMod.default,
+        html2canvas: html2canvasMod.default,
+      }),
+    );
   }
   return enginesPromise;
 }
@@ -62,24 +61,24 @@ async function aguardarRecursos(el: HTMLElement): Promise<void> {
   if (fontes?.ready) {
     await fontes.ready;
   }
-  const imagens = Array.from(el.querySelectorAll('img'));
+  const imagens = Array.from(el.querySelectorAll("img"));
   await Promise.all(
     imagens.map((img) =>
       img.complete
         ? Promise.resolve()
         : new Promise<void>((resolve) => {
-            img.addEventListener('load', () => resolve(), { once: true });
-            img.addEventListener('error', () => resolve(), { once: true });
-          })
-    )
+            img.addEventListener("load", () => resolve(), { once: true });
+            img.addEventListener("error", () => resolve(), { once: true });
+          }),
+    ),
   );
 }
 
 async function capturarFolha(
-  html2canvas: PdfCanvasEngines['html2canvas'],
+  html2canvas: PdfCanvasEngines["html2canvas"],
   el: HTMLElement,
   orientation: OrientacaoFolha,
-  scale: number
+  scale: number,
 ): Promise<HTMLCanvasElement> {
   const largura = larguraFolhaPx(orientation);
   const alturaMinima = alturaFolhaPx(orientation);
@@ -88,46 +87,46 @@ async function capturarFolha(
     scale,
     useCORS: true,
     logging: false,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     windowWidth: LARGURA_JANELA_VIRTUAL_PX,
     windowHeight: alturaMinima,
     scrollX: 0,
     scrollY: 0,
     // Controles de edição marcados como .no-print ficam fora do PDF, como na impressão.
-    ignoreElements: (el) => el.classList.contains('no-print'),
+    ignoreElements: (el) => el.classList.contains("no-print"),
     onclone: (clonedDoc, folha) => {
       converterCamposEditaveisEmTexto(clonedDoc, folha, el);
 
       // Papel é sempre claro: o tema escuro do app nunca entra no documento.
-      clonedDoc.documentElement.classList.remove('dark');
-      clonedDoc.documentElement.style.background = '#FFFFFF';
+      clonedDoc.documentElement.classList.remove("dark");
+      clonedDoc.documentElement.style.background = "#FFFFFF";
 
       // Isola a folha: vira o único conteúdo do body clonado, para que nenhum
       // contêiner da tela (rolagem, largura do celular, zoom da prévia) a corte.
       const body = clonedDoc.body;
       body.appendChild(folha);
       Array.from(body.children).forEach((filho) => {
-        if (filho !== folha) (filho as HTMLElement).style.display = 'none';
+        if (filho !== folha) (filho as HTMLElement).style.display = "none";
       });
-      body.style.cssText = 'margin:0;padding:0;background:#FFFFFF;overflow:visible;';
+      body.style.cssText = "margin:0;padding:0;background:#FFFFFF;overflow:visible;";
 
       const estilo = folha.style;
-      estilo.setProperty('zoom', '1');
-      estilo.transform = 'none';
+      estilo.setProperty("zoom", "1");
+      estilo.transform = "none";
       // "relative" (e não "static"): a folha continua sendo a referência das
       // camadas absolutas internas, como a marca d'água.
-      estilo.position = 'relative';
-      estilo.inset = 'auto';
-      estilo.margin = '0';
+      estilo.position = "relative";
+      estilo.inset = "auto";
+      estilo.margin = "0";
       estilo.width = `${largura}px`;
       estilo.minWidth = `${largura}px`;
-      estilo.maxWidth = 'none';
+      estilo.maxWidth = "none";
       estilo.minHeight = `${alturaMinima}px`;
-      estilo.boxSizing = 'border-box';
-      estilo.boxShadow = 'none';
-      estilo.borderRadius = '0';
-      estilo.backgroundColor = '#FFFFFF';
-    }
+      estilo.boxSizing = "border-box";
+      estilo.boxShadow = "none";
+      estilo.borderRadius = "0";
+      estilo.backgroundColor = "#FFFFFF";
+    },
   });
 }
 
@@ -144,7 +143,12 @@ function linhaEmBranco(ctx: CanvasRenderingContext2D, y: number, width: number):
  * Procura, a partir do corte ideal para cima, uma linha em branco para quebrar
  * a página sem partir uma linha de texto. Se não achar na faixa, usa o corte ideal.
  */
-function ajustarCorte(ctx: CanvasRenderingContext2D, corteIdeal: number, inicio: number, width: number): number {
+function ajustarCorte(
+  ctx: CanvasRenderingContext2D,
+  corteIdeal: number,
+  inicio: number,
+  width: number,
+): number {
   const limite = Math.max(inicio + 1, Math.floor(corteIdeal - (corteIdeal - inicio) * 0.2));
   for (let y = corteIdeal; y > limite; y -= 1) {
     if (linhaEmBranco(ctx, y, width)) return y;
@@ -155,7 +159,7 @@ function ajustarCorte(ctx: CanvasRenderingContext2D, corteIdeal: number, inicio:
 function canvasPossuiDimensoesValidas(canvas: HTMLCanvasElement): boolean {
   if (!canvas || canvas.width <= 0 || canvas.height <= 0) return false;
   try {
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return false;
     const sample = ctx.getImageData(0, 0, 1, 1);
     return sample.data.length === 4;
@@ -174,22 +178,36 @@ function liberarMemoriaCanvas(canvas: HTMLCanvasElement | null | undefined): voi
   }
 }
 
-function adicionarCanvasAoPdf(pdf: jsPDF, canvas: HTMLCanvasElement, orientation: OrientacaoFolha, primeiraPagina: boolean): void {
-  const pageWmm = orientation === 'landscape' ? A4_H_MM : A4_W_MM;
-  const pageHmm = orientation === 'landscape' ? A4_W_MM : A4_H_MM;
+function adicionarCanvasAoPdf(
+  pdf: jsPDF,
+  canvas: HTMLCanvasElement,
+  orientation: OrientacaoFolha,
+  primeiraPagina: boolean,
+): void {
+  const pageWmm = orientation === "landscape" ? A4_H_MM : A4_W_MM;
+  const pageHmm = orientation === "landscape" ? A4_W_MM : A4_H_MM;
   const pxPorMm = canvas.width / pageWmm;
   const alturaNaturalMm = canvas.height / pxPorMm;
 
-  if (!primeiraPagina) pdf.addPage('a4', orientation);
+  if (!primeiraPagina) pdf.addPage("a4", orientation);
 
   if (alturaNaturalMm <= pageHmm + 0.5) {
-    pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, pageWmm, alturaNaturalMm, undefined, 'FAST');
+    pdf.addImage(
+      canvas.toDataURL("image/jpeg", 0.94),
+      "JPEG",
+      0,
+      0,
+      pageWmm,
+      alturaNaturalMm,
+      undefined,
+      "FAST",
+    );
     liberarMemoriaCanvas(canvas);
     return;
   }
 
   // Estourou uma página: fatia em páginas A4 consecutivas, cortando em linhas em branco.
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   let y = 0;
   let indice = 0;
   while (y < canvas.height) {
@@ -198,16 +216,25 @@ function adicionarCanvasAoPdf(pdf: jsPDF, canvas: HTMLCanvasElement, orientation
     let fim = Math.min(y + areaUtilPx, canvas.height);
     if (fim < canvas.height) fim = ajustarCorte(ctx, fim, y, canvas.width);
 
-    const fatia = document.createElement('canvas');
+    const fatia = document.createElement("canvas");
     fatia.width = canvas.width;
     fatia.height = fim - y;
-    const fatiaCtx = fatia.getContext('2d')!;
-    fatiaCtx.fillStyle = '#FFFFFF';
+    const fatiaCtx = fatia.getContext("2d")!;
+    fatiaCtx.fillStyle = "#FFFFFF";
     fatiaCtx.fillRect(0, 0, fatia.width, fatia.height);
     fatiaCtx.drawImage(canvas, 0, y, canvas.width, fatia.height, 0, 0, canvas.width, fatia.height);
 
-    if (indice > 0) pdf.addPage('a4', orientation);
-    pdf.addImage(fatia.toDataURL('image/jpeg', 0.94), 'JPEG', 0, topoMm, pageWmm, fatia.height / pxPorMm, undefined, 'FAST');
+    if (indice > 0) pdf.addPage("a4", orientation);
+    pdf.addImage(
+      fatia.toDataURL("image/jpeg", 0.94),
+      "JPEG",
+      0,
+      topoMm,
+      pageWmm,
+      fatia.height / pxPorMm,
+      undefined,
+      "FAST",
+    );
     liberarMemoriaCanvas(fatia);
 
     y = fim;
@@ -224,15 +251,15 @@ export async function sheetsToPdf(
   sheets: HTMLElement | HTMLElement[],
   opts: OpcoesExportacao = {},
 ): Promise<jsPDF> {
-  const folhas = (Array.isArray(sheets) ? sheets : [sheets]).filter(
-    (el): el is HTMLElement => Boolean(el && typeof el === 'object' && 'querySelectorAll' in el)
+  const folhas = (Array.isArray(sheets) ? sheets : [sheets]).filter((el): el is HTMLElement =>
+    Boolean(el && typeof el === "object" && "querySelectorAll" in el),
   );
   if (folhas.length === 0) {
-    throw new Error('Nenhuma folha para exportar.');
+    throw new Error("Nenhuma folha para exportar.");
   }
   const { jsPDF: JsPdfCtor, html2canvas } = await loadPdfCanvasEngines();
-  const orientation = opts.orientation ?? 'portrait';
-  const pdf = new JsPdfCtor({ orientation, unit: 'mm', format: 'a4', compress: true });
+  const orientation = opts.orientation ?? "portrait";
+  const pdf = new JsPdfCtor({ orientation, unit: "mm", format: "a4", compress: true });
 
   for (let i = 0; i < folhas.length; i += 1) {
     await aguardarRecursos(folhas[i]);

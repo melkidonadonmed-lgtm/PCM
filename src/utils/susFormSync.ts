@@ -1,17 +1,17 @@
-import {
+import { storageService } from "../services/storageService";
+import type {
   DoctorProfile,
   Patient,
   SusDocumentId,
   SusFilledFormData,
   WorkContext,
-} from '../types';
-import { storageService } from '../services/storageService';
+} from "../types";
 
-export const SUS_SESSION_DRAFT_STORAGE_KEY = 'prescmed_sus_draft';
+export const SUS_SESSION_DRAFT_STORAGE_KEY = "prescmed_sus_draft";
 
 export interface SusSessionDraftState {
   patientId: string;
-  viewMode: 'list' | 'form';
+  viewMode: "list" | "form";
   selectedDocIds: SusDocumentId[];
   activeFormDocId: SusDocumentId;
   docsSpecificData: Record<string, Partial<SusFilledFormData>>;
@@ -21,13 +21,13 @@ export interface SusSessionDraftState {
 
 export function loadSusSessionDraft(
   currentPatientId: string,
-  hasPatientData: boolean
+  hasPatientData: boolean,
 ): SusSessionDraftState | null {
   const draft = storageService.loadItem<SusSessionDraftState | null>(
     SUS_SESSION_DRAFT_STORAGE_KEY,
-    null
+    null,
   );
-  if (!draft || typeof draft !== 'object') {
+  if (!draft || typeof draft !== "object") {
     return null;
   }
   if (!hasPatientData && draft.patientId && draft.patientId !== currentPatientId) {
@@ -35,32 +35,30 @@ export function loadSusSessionDraft(
     return null;
   }
   return {
-    patientId: typeof draft.patientId === 'string' ? draft.patientId : '',
-    viewMode: draft.viewMode === 'form' ? 'form' : 'list',
+    patientId: typeof draft.patientId === "string" ? draft.patientId : "",
+    viewMode: draft.viewMode === "form" ? "form" : "list",
     selectedDocIds: Array.isArray(draft.selectedDocIds) ? draft.selectedDocIds : [],
-    activeFormDocId: draft.activeFormDocId || 'apac_principal',
+    activeFormDocId: draft.activeFormDocId || "apac_principal",
     docsSpecificData:
-      draft.docsSpecificData && typeof draft.docsSpecificData === 'object'
+      draft.docsSpecificData && typeof draft.docsSpecificData === "object"
         ? draft.docsSpecificData
         : {},
     susPatientExtras:
-      draft.susPatientExtras && typeof draft.susPatientExtras === 'object'
+      draft.susPatientExtras && typeof draft.susPatientExtras === "object"
         ? {
-            patientRaceColor: draft.susPatientExtras.patientRaceColor || '',
-            patientEthnicity: draft.susPatientExtras.patientEthnicity || '',
-            patientHeightCm: draft.susPatientExtras.patientHeightCm || '',
-            patientEmail: draft.susPatientExtras.patientEmail || '',
+            patientRaceColor: draft.susPatientExtras.patientRaceColor || "",
+            patientEthnicity: draft.susPatientExtras.patientEthnicity || "",
+            patientHeightCm: draft.susPatientExtras.patientHeightCm || "",
+            patientEmail: draft.susPatientExtras.patientEmail || "",
           }
         : {
-            patientRaceColor: '',
-            patientEthnicity: '',
-            patientHeightCm: '',
-            patientEmail: '',
+            patientRaceColor: "",
+            patientEthnicity: "",
+            patientHeightCm: "",
+            patientEmail: "",
           },
     clinicOverride:
-      draft.clinicOverride && typeof draft.clinicOverride === 'object'
-        ? draft.clinicOverride
-        : {},
+      draft.clinicOverride && typeof draft.clinicOverride === "object" ? draft.clinicOverride : {},
   };
 }
 
@@ -73,7 +71,7 @@ export function clearSusSessionDraft(): void {
 }
 
 export interface SusPatientExtras {
-  patientRaceColor: SusFilledFormData['patientRaceColor'];
+  patientRaceColor: SusFilledFormData["patientRaceColor"];
   patientEthnicity: string;
   patientHeightCm: string;
   patientEmail: string;
@@ -86,64 +84,60 @@ export interface SusClinicOverride {
 
 export type SusRoutedFieldUpdate =
   | {
-      kind: 'doctor';
+      kind: "doctor";
       patch: Partial<DoctorProfile>;
       clinicOverride?: SusClinicOverride;
     }
   | {
-      kind: 'patient';
+      kind: "patient";
       patch: Partial<Patient>;
       weightDraft?: string;
     }
   | {
-      kind: 'susExtra';
+      kind: "susExtra";
       key: keyof SusPatientExtras;
       value: string;
     }
   | {
-      kind: 'specific';
+      kind: "specific";
     };
 
-const DOCTOR_STRING_FIELD_MAP: Partial<
-  Record<keyof SusFilledFormData, keyof DoctorProfile>
-> = {
-  doctorName: 'name',
-  doctorCrm: 'crm',
-  doctorCrmState: 'crmState',
-  doctorSpecialty: 'specialty',
-  doctorCpf: 'cpf',
-  doctorCns: 'cns',
+const DOCTOR_STRING_FIELD_MAP: Partial<Record<keyof SusFilledFormData, keyof DoctorProfile>> = {
+  doctorName: "name",
+  doctorCrm: "crm",
+  doctorCrmState: "crmState",
+  doctorSpecialty: "specialty",
+  doctorCpf: "cpf",
+  doctorCns: "cns",
 };
 
-const PATIENT_STRING_FIELD_MAP: Partial<
-  Record<keyof SusFilledFormData, keyof Patient>
-> = {
-  patientName: 'name',
-  patientCpf: 'documentNumber',
-  patientCns: 'cns',
-  patientMotherName: 'motherName',
-  patientPhone: 'phone',
-  patientAddress: 'address',
-  patientNeighborhood: 'neighborhood',
-  patientCity: 'city',
-  patientState: 'state',
-  patientCep: 'cep',
-  patientBirthDate: 'birthDate',
-  patientAge: 'ageText',
+const PATIENT_STRING_FIELD_MAP: Partial<Record<keyof SusFilledFormData, keyof Patient>> = {
+  patientName: "name",
+  patientCpf: "documentNumber",
+  patientCns: "cns",
+  patientMotherName: "motherName",
+  patientPhone: "phone",
+  patientAddress: "address",
+  patientNeighborhood: "neighborhood",
+  patientCity: "city",
+  patientState: "state",
+  patientCep: "cep",
+  patientBirthDate: "birthDate",
+  patientAge: "ageText",
 };
 
 export function resolveSusWeightString(
   propWeightKg: number | undefined,
-  weightDraft: string | null
+  weightDraft: string | null,
 ): string {
   const propWeight = propWeightKg || 0;
   if (weightDraft !== null) {
-    const parsedDraft = parseFloat(weightDraft.replace(',', '.')) || 0;
+    const parsedDraft = parseFloat(weightDraft.replace(",", ".")) || 0;
     if (parsedDraft === propWeight) {
       return weightDraft;
     }
   }
-  return propWeight > 0 ? String(propWeight) : '';
+  return propWeight > 0 ? String(propWeight) : "";
 }
 
 export function resolveSusCommonData(
@@ -152,114 +146,111 @@ export function resolveSusCommonData(
   activeContext: WorkContext | null | undefined,
   clinicOverride: SusClinicOverride,
   susPatientExtras: SusPatientExtras,
-  weightDraft: string | null
+  weightDraft: string | null,
 ) {
   const resolvedClinicName =
     clinicOverride.clinicName ??
-    (activeContext?.clinicName || doctor?.clinicName || 'Unidade Básica de Saúde');
+    (activeContext?.clinicName || doctor?.clinicName || "Unidade Básica de Saúde");
   const resolvedCnes =
     clinicOverride.cnes ??
     (activeContext
-      ? activeContext.sphere === 'private'
-        ? activeContext.cnes || ''
-        : activeContext.cnes || doctor?.cnes || ''
-      : doctor?.cnes || '');
+      ? activeContext.sphere === "private"
+        ? activeContext.cnes || ""
+        : activeContext.cnes || doctor?.cnes || ""
+      : doctor?.cnes || "");
 
   return {
-    doctorName: doctor?.name ?? '',
-    doctorCrm: doctor?.crm ?? '',
-    doctorCrmState: doctor?.crmState || 'SP',
-    doctorSpecialty: doctor?.specialty || 'Clínica Médica',
+    doctorName: doctor?.name ?? "",
+    doctorCrm: doctor?.crm ?? "",
+    doctorCrmState: doctor?.crmState || "SP",
+    doctorSpecialty: doctor?.specialty || "Clínica Médica",
     doctorCnes: resolvedCnes,
     doctorClinicName: resolvedClinicName,
-    doctorCpf: doctor?.cpf ?? '',
-    doctorCns: doctor?.cns ?? '',
+    doctorCpf: doctor?.cpf ?? "",
+    doctorCns: doctor?.cns ?? "",
 
-    patientSex: (patient?.sex || '') as SusFilledFormData['patientSex'],
+    patientSex: (patient?.sex || "") as SusFilledFormData["patientSex"],
     patientRaceColor: susPatientExtras.patientRaceColor,
     patientEthnicity: susPatientExtras.patientEthnicity,
     patientWeightKg: resolveSusWeightString(patient?.weightKg, weightDraft),
     patientHeightCm: susPatientExtras.patientHeightCm,
     patientEmail: susPatientExtras.patientEmail,
 
-    patientName: patient?.name ?? '',
-    patientCns: patient?.cns ?? '',
-    patientCpf: patient?.documentNumber ?? '',
-    patientBirthDate: patient?.birthDate ?? '',
-    patientAge: patient?.ageText ?? '',
-    patientGender: patient?.gender || 'female',
-    patientMotherName: patient?.motherName ?? '',
-    patientPhone: patient?.phone ?? '',
-    patientAddress: patient?.address ?? '',
-    patientNeighborhood: patient?.neighborhood ?? '',
-    patientCity: patient?.city ?? '',
-    patientState: patient?.state ?? '',
-    patientCep: patient?.cep ?? '',
+    patientName: patient?.name ?? "",
+    patientCns: patient?.cns ?? "",
+    patientCpf: patient?.documentNumber ?? "",
+    patientBirthDate: patient?.birthDate ?? "",
+    patientAge: patient?.ageText ?? "",
+    patientGender: patient?.gender || "female",
+    patientMotherName: patient?.motherName ?? "",
+    patientPhone: patient?.phone ?? "",
+    patientAddress: patient?.address ?? "",
+    patientNeighborhood: patient?.neighborhood ?? "",
+    patientCity: patient?.city ?? "",
+    patientState: patient?.state ?? "",
+    patientCep: patient?.cep ?? "",
   };
 }
 
 export function routeSusFieldUpdate<K extends keyof SusFilledFormData>(
   field: K,
-  value: SusFilledFormData[K] | string
+  value: SusFilledFormData[K] | string,
 ): SusRoutedFieldUpdate {
-  const strVal = typeof value === 'string' ? value : '';
+  const strVal = typeof value === "string" ? value : "";
 
   const mappedDoctorKey = DOCTOR_STRING_FIELD_MAP[field];
   if (mappedDoctorKey) {
-    return { kind: 'doctor', patch: { [mappedDoctorKey]: strVal } };
+    return { kind: "doctor", patch: { [mappedDoctorKey]: strVal } };
   }
-  if (field === 'doctorClinicName') {
+  if (field === "doctorClinicName") {
     return {
-      kind: 'doctor',
+      kind: "doctor",
       patch: { clinicName: strVal },
       clinicOverride: { clinicName: strVal },
     };
   }
-  if (field === 'doctorCnes') {
+  if (field === "doctorCnes") {
     return {
-      kind: 'doctor',
+      kind: "doctor",
       patch: { cnes: strVal },
       clinicOverride: { cnes: strVal },
     };
   }
 
   if (
-    field === 'patientRaceColor' ||
-    field === 'patientEthnicity' ||
-    field === 'patientHeightCm' ||
-    field === 'patientEmail'
+    field === "patientRaceColor" ||
+    field === "patientEthnicity" ||
+    field === "patientHeightCm" ||
+    field === "patientEmail"
   ) {
-    return { kind: 'susExtra', key: field, value: strVal };
+    return { kind: "susExtra", key: field, value: strVal };
   }
 
   const mappedPatientKey = PATIENT_STRING_FIELD_MAP[field];
   if (mappedPatientKey) {
-    return { kind: 'patient', patch: { [mappedPatientKey]: strVal } };
+    return { kind: "patient", patch: { [mappedPatientKey]: strVal } };
   }
-  if (field === 'patientGender') {
+  if (field === "patientGender") {
     return {
-      kind: 'patient',
+      kind: "patient",
       patch: {
-        gender:
-          strVal === 'male' || strVal === 'female' || strVal === 'other'
-            ? strVal
-            : 'female',
+        gender: strVal === "male" || strVal === "female" || strVal === "other" ? strVal : "female",
       },
     };
   }
-  if (field === 'patientSex') {
+  if (field === "patientSex") {
     return {
-      kind: 'patient',
-      patch: { sex: strVal === 'M' || strVal === 'F' ? strVal : '' },
+      kind: "patient",
+      patch: { sex: strVal === "M" || strVal === "F" ? strVal : "" },
     };
   }
-  if (field === 'patientWeightKg') {
+  if (field === "patientWeightKg") {
     return {
-      kind: 'patient',
-      patch: { weightKg: parseFloat(strVal.replace(',', '.')) || 0 },
+      kind: "patient",
+      patch: { weightKg: parseFloat(strVal.replace(",", ".")) || 0 },
       weightDraft: strVal,
     };
   }
 
-  return { kind: 'specific' };
+  return { kind: "specific" };
 }

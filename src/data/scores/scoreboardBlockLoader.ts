@@ -1,18 +1,18 @@
-import type { BlockData, Calculator } from '../../utils/scores/scoreTypes';
-import { getManifestItemByIdOrSlug } from './scoreboardManifest';
-import block01Json from './blocks/block_01.json';
+import type { BlockData, Calculator } from "../../utils/scores/scoreTypes";
+import block01Json from "./blocks/block_01.json";
+import { getManifestItemByIdOrSlug } from "./scoreboardManifest";
 
 type DynamicBlockImporter = () => Promise<{ default: unknown }>;
 
 const DYNAMIC_BLOCK_IMPORTERS = new Map<string, DynamicBlockImporter>([
-  ['block_02', () => import('./blocks/block_02.json')],
-  ['block_03', () => import('./blocks/block_03.json')],
-  ['block_04', () => import('./blocks/block_04.json')],
-  ['block_05', () => import('./blocks/block_05.json')],
-  ['block_06', () => import('./blocks/block_06.json')],
-  ['block_07', () => import('./blocks/block_07.json')],
-  ['block_08', () => import('./blocks/block_08.json')],
-  ['block_09', () => import('./blocks/block_09.json')],
+  ["block_02", () => import("./blocks/block_02.json")],
+  ["block_03", () => import("./blocks/block_03.json")],
+  ["block_04", () => import("./blocks/block_04.json")],
+  ["block_05", () => import("./blocks/block_05.json")],
+  ["block_06", () => import("./blocks/block_06.json")],
+  ["block_07", () => import("./blocks/block_07.json")],
+  ["block_08", () => import("./blocks/block_08.json")],
+  ["block_09", () => import("./blocks/block_09.json")],
 ]);
 
 const LOADED_BLOCKS_CACHE = new Map<string, BlockData>();
@@ -31,39 +31,32 @@ function registerBlockInCache(blockId: string, blockData: BlockData): BlockData 
 
 // Bloco 01 (Emergência, Choque e UTI — inclui qSOFA e SOFA) é registrado sincronamente
 // para garantir renderização instantânea (0ms / SSR) na abertura do Scoreboard CDSS.
-const INITIAL_BLOCK_01 = registerBlockInCache('block_01', block01Json as BlockData);
+const INITIAL_BLOCK_01 = registerBlockInCache("block_01", block01Json as BlockData);
 
 export const DEFAULT_SCOREBOARD_CALCULATOR: Calculator =
-  LOADED_CALCULATOR_BY_ID.get('calc_qsofa') ?? INITIAL_BLOCK_01.calculators[0];
+  LOADED_CALCULATOR_BY_ID.get("calc_qsofa") ?? INITIAL_BLOCK_01.calculators[0];
 
 export function isScoreBlockLoaded(blockId: string): boolean {
-  if (typeof blockId !== 'string') {
+  if (typeof blockId !== "string") {
     return false;
   }
   const normalized = blockId.trim();
   return Boolean(normalized) && LOADED_BLOCKS_CACHE.has(normalized);
 }
 
-export function getLoadedCalculatorByIdOrSlug(
-  idOrSlug: string
-): Calculator | undefined {
-  if (typeof idOrSlug !== 'string') {
+export function getLoadedCalculatorByIdOrSlug(idOrSlug: string): Calculator | undefined {
+  if (typeof idOrSlug !== "string") {
     return undefined;
   }
   const normalized = idOrSlug.trim();
   if (!normalized) {
     return undefined;
   }
-  return (
-    LOADED_CALCULATOR_BY_ID.get(normalized) ??
-    LOADED_CALCULATOR_BY_SLUG.get(normalized)
-  );
+  return LOADED_CALCULATOR_BY_ID.get(normalized) ?? LOADED_CALCULATOR_BY_SLUG.get(normalized);
 }
 
-export async function loadScoreBlock(
-  blockId: string
-): Promise<BlockData | undefined> {
-  if (typeof blockId !== 'string') {
+export async function loadScoreBlock(blockId: string): Promise<BlockData | undefined> {
+  if (typeof blockId !== "string") {
     return undefined;
   }
   const normalized = blockId.trim();
@@ -102,9 +95,7 @@ export async function loadScoreBlock(
   return loadPromise;
 }
 
-export async function loadCalculatorByIdOrSlug(
-  idOrSlug: string
-): Promise<Calculator | undefined> {
+export async function loadCalculatorByIdOrSlug(idOrSlug: string): Promise<Calculator | undefined> {
   const alreadyLoaded = getLoadedCalculatorByIdOrSlug(idOrSlug);
   if (alreadyLoaded) {
     return alreadyLoaded;
@@ -115,8 +106,7 @@ export async function loadCalculatorByIdOrSlug(
     return undefined;
   }
 
-  const targetBlockId =
-    manifestEntry.blockId ?? manifestEntry.blockFile.replace('.json', '');
+  const targetBlockId = manifestEntry.blockId ?? manifestEntry.blockFile.replace(".json", "");
   await loadScoreBlock(targetBlockId);
   return getLoadedCalculatorByIdOrSlug(manifestEntry.id);
 }

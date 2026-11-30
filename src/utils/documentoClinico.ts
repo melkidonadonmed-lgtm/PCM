@@ -1,12 +1,12 @@
-import type { DoctorProfile, Patient, PrescriptionItem, WorkContext } from '../types';
-import { medicoConfigurado } from './medicoConfigurado';
-import { classificarReceita, type RegimeReceita } from './isSpecialControlOrAntibiotic';
-import { LOGO_DO_SUS } from '../data/presetAssets';
+import { LOGO_DO_SUS } from "../data/presetAssets";
+import type { DoctorProfile, Patient, PrescriptionItem, WorkContext } from "../types";
+import { classificarReceita, type RegimeReceita } from "./isSpecialControlOrAntibiotic";
+import { medicoConfigurado } from "./medicoConfigurado";
 import {
-  resolveEffectiveSheetConfig,
   type EffectiveSheetConfig,
   type EffectiveSheetDocumentTarget,
-} from './prescriptionConfig';
+  resolveEffectiveSheetConfig,
+} from "./prescriptionConfig";
 
 /**
  * Regras de conteúdo dos documentos emitidos (sem JSX): quem aparece no
@@ -15,29 +15,29 @@ import {
  */
 
 export type TipoDocumento =
-  | 'prescription'
-  | 'antimicrobial_prescription'
-  | 'special_prescription'
-  | 'exams'
-  | 'certificate'
-  | 'referral';
+  | "prescription"
+  | "antimicrobial_prescription"
+  | "special_prescription"
+  | "exams"
+  | "certificate"
+  | "referral";
 
-export type OrientacaoDocumento = 'portrait' | 'landscape';
+export type OrientacaoDocumento = "portrait" | "landscape";
 
 function mapTipoToSheetTarget(tipo: TipoDocumento): EffectiveSheetDocumentTarget {
   switch (tipo) {
-    case 'prescription':
-      return 'receita_simples';
-    case 'antimicrobial_prescription':
-      return 'receita_antimicrobiano';
-    case 'special_prescription':
-      return 'receita_controle_especial';
-    case 'exams':
-      return 'exames';
-    case 'certificate':
-      return 'atestado';
-    case 'referral':
-      return 'encaminhamento';
+    case "prescription":
+      return "receita_simples";
+    case "antimicrobial_prescription":
+      return "receita_antimicrobiano";
+    case "special_prescription":
+      return "receita_controle_especial";
+    case "exams":
+      return "exames";
+    case "certificate":
+      return "atestado";
+    case "referral":
+      return "encaminhamento";
   }
 }
 
@@ -49,26 +49,34 @@ function mapTipoToSheetTarget(tipo: TipoDocumento): EffectiveSheetDocumentTarget
  */
 export function orientacaoDoDocumento(
   tipo: TipoDocumento,
-  activeContext?: WorkContext | null
+  activeContext?: WorkContext | null,
 ): OrientacaoDocumento {
   if (!activeContext) {
-    return tipo === 'prescription' || tipo === 'special_prescription' || tipo === 'antimicrobial_prescription'
-      ? 'landscape'
-      : 'portrait';
+    return tipo === "prescription" ||
+      tipo === "special_prescription" ||
+      tipo === "antimicrobial_prescription"
+      ? "landscape"
+      : "portrait";
   }
   return resolveEffectiveSheetConfig(activeContext, mapTipoToSheetTarget(tipo)).orientation;
 }
 
 /** Tipo de documento em que cada regime de receita é emitido. */
 export const DOCUMENTO_DO_REGIME: Record<RegimeReceita, TipoDocumento> = {
-  simples: 'prescription',
-  antimicrobiano: 'antimicrobial_prescription',
-  controle_especial: 'special_prescription',
+  simples: "prescription",
+  antimicrobiano: "antimicrobial_prescription",
+  controle_especial: "special_prescription",
 };
 
 /** Separa os itens da prescrição pelo documento em que cada um deve sair. */
-export function separarPorRegime(items: PrescriptionItem[]): Record<RegimeReceita, PrescriptionItem[]> {
-  const grupos: Record<RegimeReceita, PrescriptionItem[]> = { simples: [], antimicrobiano: [], controle_especial: [] };
+export function separarPorRegime(
+  items: PrescriptionItem[],
+): Record<RegimeReceita, PrescriptionItem[]> {
+  const grupos: Record<RegimeReceita, PrescriptionItem[]> = {
+    simples: [],
+    antimicrobiano: [],
+    controle_especial: [],
+  };
   items.forEach((item) => grupos[classificarReceita(item)].push(item));
   return grupos;
 }
@@ -84,7 +92,7 @@ export interface IdentidadeDocumento {
     linhas: string[];
     logo?: string;
     logoSecundario?: string;
-    alinhamentoLogo: 'left' | 'center' | 'right';
+    alinhamentoLogo: "left" | "center" | "right";
   };
   /** Identificação do médico: usada no bloco de assinatura e no emitente da receita especial. */
   medico: {
@@ -102,31 +110,36 @@ export interface IdentidadeDocumento {
 export function resolverIdentidade(
   doctor: DoctorProfile | null | undefined,
   activeContext?: WorkContext | null,
-  tipo: TipoDocumento = 'prescription'
+  tipo: TipoDocumento = "prescription",
 ): IdentidadeDocumento {
   const configurado = medicoConfigurado(doctor);
 
-  const nome = configurado ? doctor!.name.trim() : '';
-  const crm = configurado ? (doctor!.crm || activeContext?.doctorCredentials?.crm || '').trim() : '';
-  const uf = (doctor?.crmState || activeContext?.doctorCredentials?.uf || 'SP').trim();
-  const rqe = configurado ? (doctor!.rqe || activeContext?.doctorCredentials?.rqe || '').trim() : '';
+  const nome = configurado ? doctor!.name.trim() : "";
+  const crm = configurado
+    ? (doctor!.crm || activeContext?.doctorCredentials?.crm || "").trim()
+    : "";
+  const uf = (doctor?.crmState || activeContext?.doctorCredentials?.uf || "SP").trim();
+  const rqe = configurado
+    ? (doctor!.rqe || activeContext?.doctorCredentials?.rqe || "").trim()
+    : "";
   const especialidade = configurado
-    ? (doctor!.specialty || activeContext?.doctorCredentials?.specialty || '').trim()
-    : '';
+    ? (doctor!.specialty || activeContext?.doctorCredentials?.specialty || "").trim()
+    : "";
 
-  const local = activeContext?.clinicName?.trim() || doctor?.clinicName?.trim() || '';
-  const endereco = activeContext?.clinicAddress?.trim() || doctor?.address?.trim() || '';
-  const telefone = activeContext?.clinicPhone?.trim() || doctor?.phone?.trim() || '';
-  const cidadeUf = activeContext?.cityState?.trim() || doctor?.cityState?.trim() || '';
+  const local = activeContext?.clinicName?.trim() || doctor?.clinicName?.trim() || "";
+  const endereco = activeContext?.clinicAddress?.trim() || doctor?.address?.trim() || "";
+  const telefone = activeContext?.clinicPhone?.trim() || doctor?.phone?.trim() || "";
+  const cidadeUf = activeContext?.cityState?.trim() || doctor?.cityState?.trim() || "";
   const mostrarCnes =
     activeContext?.showCnesOnHeader ?? activeContext?.documentFormatting?.showCnesOnHeader ?? false;
-  const cnes = activeContext?.cnes?.trim() && mostrarCnes ? `CNES ${activeContext.cnes.trim()}` : '';
+  const cnes =
+    activeContext?.cnes?.trim() && mostrarCnes ? `CNES ${activeContext.cnes.trim()}` : "";
 
-  const contato = [cnes, telefone ? `Tel. ${telefone}` : ''].filter(Boolean).join(' • ');
+  const contato = [cnes, telefone ? `Tel. ${telefone}` : ""].filter(Boolean).join(" • ");
 
   // Timbre: se `secondaryLogoDataUrl === null`, o usuário ocultou explicitamente o segundo logo.
   const logo = activeContext?.logoDataUrl || undefined;
-  const localPublico = Boolean(activeContext) && activeContext!.sphere !== 'private';
+  const localPublico = Boolean(activeContext) && activeContext!.sphere !== "private";
   let logoSecundario: string | undefined;
   if (activeContext?.secondaryLogoDataUrl === null) {
     logoSecundario = undefined;
@@ -136,7 +149,7 @@ export function resolverIdentidade(
     logoSecundario = LOGO_DO_SUS;
   }
 
-  const registro = crm ? `CRM-${uf} ${crm}${rqe ? ` • RQE ${rqe}` : ''}` : '';
+  const registro = crm ? `CRM-${uf} ${crm}${rqe ? ` • RQE ${rqe}` : ""}` : "";
   const folha = resolveEffectiveSheetConfig(activeContext, mapTipoToSheetTarget(tipo));
 
   return {
@@ -147,7 +160,7 @@ export function resolverIdentidade(
       linhas: [endereco, contato].filter(Boolean),
       logo,
       logoSecundario,
-      alinhamentoLogo: activeContext?.logoAlignment || 'left',
+      alinhamentoLogo: activeContext?.logoAlignment || "left",
     },
     medico: {
       nome,
@@ -163,21 +176,21 @@ export function resolverIdentidade(
 
 export function tituloDoDocumento(tipo: TipoDocumento, activeContext?: WorkContext | null): string {
   switch (tipo) {
-    case 'prescription':
-    case 'antimicrobial_prescription':
-      return 'Receituário Médico';
-    case 'special_prescription':
-      return 'Receituário de Controle Especial';
-    case 'exams':
+    case "prescription":
+    case "antimicrobial_prescription":
+      return "Receituário Médico";
+    case "special_prescription":
+      return "Receituário de Controle Especial";
+    case "exams":
       return (
         activeContext?.examHeaderTitle?.trim() ||
         activeContext?.documentFormatting?.examHeaderTitle?.trim() ||
-        'Solicitação de Exames'
+        "Solicitação de Exames"
       );
-    case 'certificate':
-      return 'Atestado Médico';
-    case 'referral':
-      return 'Encaminhamento Médico';
+    case "certificate":
+      return "Atestado Médico";
+    case "referral":
+      return "Encaminhamento Médico";
   }
 }
 
@@ -185,24 +198,24 @@ export function tituloDoDocumento(tipo: TipoDocumento, activeContext?: WorkConte
 export function nomeDoPaciente(
   patient: Patient | null | undefined,
   _exemplo?: boolean,
-  alternativas: Array<string | undefined> = []
+  alternativas: Array<string | undefined> = [],
 ): string {
   const candidato = [patient?.name, ...alternativas].map((n) => n?.trim()).find(Boolean);
-  return candidato || '';
+  return candidato || "";
 }
 
 /** Endereço completo do paciente em uma linha (exigido na receita de controle especial). */
 export function enderecoDoPaciente(patient: Patient | null | undefined): string {
-  if (!patient) return '';
-  const cidadeUf = [patient.city?.trim(), patient.state?.trim()].filter(Boolean).join(' - ');
+  if (!patient) return "";
+  const cidadeUf = [patient.city?.trim(), patient.state?.trim()].filter(Boolean).join(" - ");
   return [
     patient.address?.trim(),
     patient.neighborhood?.trim(),
     cidadeUf,
-    patient.cep?.trim() ? `CEP ${patient.cep.trim()}` : '',
+    patient.cep?.trim() ? `CEP ${patient.cep.trim()}` : "",
   ]
     .filter(Boolean)
-    .join(', ');
+    .join(", ");
 }
 
 /**
@@ -210,12 +223,15 @@ export function enderecoDoPaciente(patient: Patient | null | undefined): string 
  * só repetiria a quantidade ou a via (ex.: quantidade "20 comprimidos" e
  * apresentação "comprimidos").
  */
-export function rotuloApresentacao(item: Pick<PrescriptionItem, 'presentation' | 'quantity'>): string {
-  const apresentacao = (item.presentation || '').trim();
-  if (!apresentacao) return '';
+export function rotuloApresentacao(
+  item: Pick<PrescriptionItem, "presentation" | "quantity">,
+): string {
+  const apresentacao = (item.presentation || "").trim();
+  if (!apresentacao) return "";
   const pres = apresentacao.toLowerCase();
-  const qtd = (item.quantity || '').toLowerCase();
-  if (pres === qtd || pres === 'uso oral' || pres.includes('caixa') || qtd.includes(pres)) return '';
+  const qtd = (item.quantity || "").toLowerCase();
+  if (pres === qtd || pres === "uso oral" || pres.includes("caixa") || qtd.includes(pres))
+    return "";
   return apresentacao;
 }
 
@@ -228,8 +244,8 @@ export interface GrupoPorVia {
 export function agruparPorVia(items: PrescriptionItem[]): GrupoPorVia[] {
   const grupos: GrupoPorVia[] = [];
   items.forEach((item) => {
-    const bruta = (item.route || 'Oral').trim().toUpperCase();
-    const via = bruta.startsWith('USO ') ? bruta : `USO ${bruta}`;
+    const bruta = (item.route || "Oral").trim().toUpperCase();
+    const via = bruta.startsWith("USO ") ? bruta : `USO ${bruta}`;
     const existente = grupos.find((g) => g.via === via);
     if (existente) existente.itens.push(item);
     else grupos.push({ via, itens: [item] });
@@ -238,10 +254,33 @@ export function agruparPorVia(items: PrescriptionItem[]): GrupoPorVia[] {
 }
 
 const NUMEROS_POR_EXTENSO: Record<number, string> = {
-  1: 'um', 2: 'dois', 3: 'três', 4: 'quatro', 5: 'cinco', 6: 'seis', 7: 'sete', 8: 'oito', 9: 'nove',
-  10: 'dez', 11: 'onze', 12: 'doze', 13: 'treze', 14: 'quatorze', 15: 'quinze', 16: 'dezesseis',
-  17: 'dezessete', 18: 'dezoito', 19: 'dezenove', 20: 'vinte', 30: 'trinta', 40: 'quarenta',
-  50: 'cinquenta', 60: 'sessenta', 70: 'setenta', 80: 'oitenta', 90: 'noventa',
+  1: "um",
+  2: "dois",
+  3: "três",
+  4: "quatro",
+  5: "cinco",
+  6: "seis",
+  7: "sete",
+  8: "oito",
+  9: "nove",
+  10: "dez",
+  11: "onze",
+  12: "doze",
+  13: "treze",
+  14: "quatorze",
+  15: "quinze",
+  16: "dezesseis",
+  17: "dezessete",
+  18: "dezoito",
+  19: "dezenove",
+  20: "vinte",
+  30: "trinta",
+  40: "quarenta",
+  50: "cinquenta",
+  60: "sessenta",
+  70: "setenta",
+  80: "oitenta",
+  90: "noventa",
 };
 
 /** Número de dias por extenso (1 a 99); fora da faixa devolve os próprios algarismos. */
@@ -259,41 +298,49 @@ export function numeroPorExtenso(num: number): string {
 export function dataLocalISO(data: Date = new Date()): string {
   return [
     data.getFullYear(),
-    String(data.getMonth() + 1).padStart(2, '0'),
-    String(data.getDate()).padStart(2, '0'),
-  ].join('-');
+    String(data.getMonth() + 1).padStart(2, "0"),
+    String(data.getDate()).padStart(2, "0"),
+  ].join("-");
 }
 
 /** Data ISO (aaaa-mm-dd) em dd/mm/aaaa; vazia ou inválida cai na data de emissão. */
 export function dataCurta(iso: string | undefined, emissao: Date): string {
   if (iso) {
     const data = new Date(`${iso}T00:00:00`);
-    if (!Number.isNaN(data.getTime())) return data.toLocaleDateString('pt-BR');
+    if (!Number.isNaN(data.getTime())) return data.toLocaleDateString("pt-BR");
   }
-  return emissao.toLocaleDateString('pt-BR');
+  return emissao.toLocaleDateString("pt-BR");
 }
 
 /** "Cidade - UF, 10 de outubro de 2026" — sem cidade cadastrada, apenas a data (nunca uma cidade inventada). */
 export function localEData(cidadeUf: string, emissao: Date): string {
-  const data = emissao.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const data = emissao.toLocaleDateString("pt-BR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
   return cidadeUf ? `${cidadeUf}, ${data}` : data;
 }
 
 const PREFIXO_ARQUIVO: Record<TipoDocumento, string> = {
-  prescription: 'Receita_Medica',
-  antimicrobial_prescription: 'Receita_Antimicrobiano',
-  special_prescription: 'Receita_Controle_Especial',
-  exams: 'Pedido_Exames',
-  certificate: 'Atestado_Medico',
-  referral: 'Encaminhamento_Medico',
+  prescription: "Receita_Medica",
+  antimicrobial_prescription: "Receita_Antimicrobiano",
+  special_prescription: "Receita_Controle_Especial",
+  exams: "Pedido_Exames",
+  certificate: "Atestado_Medico",
+  referral: "Encaminhamento_Medico",
 };
 
-export function nomeArquivoDocumento(tipo: TipoDocumento, nomePaciente: string, emissao: Date): string {
+export function nomeArquivoDocumento(
+  tipo: TipoDocumento,
+  nomePaciente: string,
+  emissao: Date,
+): string {
   const paciente =
-    (nomePaciente || 'Paciente')
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/[^a-zA-Z0-9]+/g, '_')
-      .replace(/^_+|_+$/g, '') || 'Paciente';
+    (nomePaciente || "Paciente")
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-zA-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "Paciente";
   return `${PREFIXO_ARQUIVO[tipo]}_${paciente}_${dataLocalISO(emissao)}.pdf`;
 }

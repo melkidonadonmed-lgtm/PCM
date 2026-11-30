@@ -1,28 +1,29 @@
-import React, { useMemo, useState } from 'react';
-import { Icon } from '../Icon';
-import type { PrescriptionItem } from '../../types';
+import type React from "react";
+import { useMemo, useState } from "react";
 import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
-} from '../../core/domain/clinicalEntities';
-import type {
-  Calculator,
-  RiskSeverityLevel,
-  ScoreInputRecord,
-} from '../../utils/scores/scoreTypes';
-import { calculateScore } from '../../utils/scores/calculationEngine';
-import { calculateInfusionRate } from '../../utils/scores/infusionEngine';
+} from "../../core/domain/clinicalEntities";
+import type { PrescriptionItem } from "../../types";
+import { calculateScore } from "../../utils/scores/calculationEngine";
+import { calculateInfusionRate } from "../../utils/scores/infusionEngine";
 import {
   buildScoreHtmlForA4,
   convertPharmacologicalActionToPrescriptionItem,
   generatePepNote,
   generateSbarNote,
   summarizePositiveFindings,
-} from '../../utils/scores/pepExportEngine';
-import { ScoreParameterGroupInput } from './ScoreParameterGroupInput';
-import { ScorePhysiologicalRadar } from './ScorePhysiologicalRadar';
-import { ScoreBicInfusionCard } from './ScoreBicInfusionCard';
-import { ScoreExportAndBedBridgeCard } from './ScoreExportAndBedBridgeCard';
+} from "../../utils/scores/pepExportEngine";
+import type {
+  Calculator,
+  RiskSeverityLevel,
+  ScoreInputRecord,
+} from "../../utils/scores/scoreTypes";
+import { Icon } from "../Icon";
+import { ScoreBicInfusionCard } from "./ScoreBicInfusionCard";
+import { ScoreExportAndBedBridgeCard } from "./ScoreExportAndBedBridgeCard";
+import { ScoreParameterGroupInput } from "./ScoreParameterGroupInput";
+import { ScorePhysiologicalRadar } from "./ScorePhysiologicalRadar";
 
 interface ScoreCalculatorDetailViewProps {
   calculator: Calculator;
@@ -41,23 +42,21 @@ interface ScoreCalculatorDetailViewProps {
   onRecordScoreToBed?: (
     bedId: string,
     entry: HospitalBedScoreEntry,
-    options?: { appendConductToBed?: boolean }
+    options?: { appendConductToBed?: boolean },
   ) => void;
   onNavigateToHospitalDashboard?: (bedId: string, scoreAcronym: string) => void;
 }
 
 const SEVERITY_BADGE_CLASSES: Record<RiskSeverityLevel, string> = {
-  low: 'border-[var(--border-clinical-subtle)] bg-[var(--surface-clinical-subtle)] text-[var(--ink-clinical)]',
+  low: "border-[var(--border-clinical-subtle)] bg-[var(--surface-clinical-subtle)] text-[var(--ink-clinical)]",
   intermediate:
-    'border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] text-amber-800 dark:text-amber-200',
-  high: 'border-orange-600/35 bg-orange-50 dark:bg-orange-950/35 text-orange-900 dark:text-orange-200',
+    "border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] text-amber-800 dark:text-amber-200",
+  high: "border-orange-600/35 bg-orange-50 dark:bg-orange-950/35 text-orange-900 dark:text-orange-200",
   critical:
-    'border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] text-rose-800 dark:text-rose-200',
+    "border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] text-rose-800 dark:text-rose-200",
 };
 
-export const ScoreCalculatorDetailView: React.FC<
-  ScoreCalculatorDetailViewProps
-> = ({
+export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps> = ({
   calculator,
   isFavorite,
   onToggleFavorite,
@@ -85,20 +84,22 @@ export const ScoreCalculatorDetailView: React.FC<
 
   const [inputs, setInputs] = useState<ScoreInputRecord>(buildBaselineInputs);
   const [openBicDrugId, setOpenBicDrugId] = useState<string | null>(null);
-  const [copyFeedback, setCopyFeedback] = useState<'PEP' | 'SBAR' | 'A4' | 'BED_RECORDED' | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<"PEP" | "SBAR" | "A4" | "BED_RECORDED" | null>(
+    null,
+  );
   const [appendConductToBed, setAppendConductToBed] = useState<boolean>(true);
   const [prescribedIds, setPrescribedIds] = useState<Record<string, boolean>>({});
 
   const selectedHospitalBed = useMemo(
     () => hospitalBeds.find((b) => b.id === activeHospitalBedId) ?? hospitalBeds[0],
-    [hospitalBeds, activeHospitalBedId]
+    [hospitalBeds, activeHospitalBedId],
   );
 
   const result = useMemo(() => calculateScore(calculator, inputs), [calculator, inputs]);
   const activeTier = result.activeRiskTier;
   const sortedGroups = useMemo(
     () => [...calculator.parameterGroups].sort((a, b) => a.sortOrder - b.sortOrder),
-    [calculator.parameterGroups]
+    [calculator.parameterGroups],
   );
 
   const handleInputChange = (groupId: string, value: string | number | boolean) => {
@@ -130,10 +131,9 @@ export const ScoreCalculatorDetailView: React.FC<
     };
   };
 
-  const handleCopyText = async (mode: 'PEP' | 'SBAR') => {
+  const handleCopyText = async (mode: "PEP" | "SBAR") => {
     const ctx = buildExportContext();
-    const noteText =
-      mode === 'PEP' ? generatePepNote(ctx) : generateSbarNote(ctx);
+    const noteText = mode === "PEP" ? generatePepNote(ctx) : generateSbarNote(ctx);
     try {
       await navigator.clipboard.writeText(noteText);
       setCopyFeedback(mode);
@@ -147,9 +147,9 @@ export const ScoreCalculatorDetailView: React.FC<
   const handleSendScoreToA4 = () => {
     if (!onSendToA4Editor) return;
     const ctx = buildExportContext();
-    const html = buildScoreHtmlForA4(ctx, 'SOAP');
+    const html = buildScoreHtmlForA4(ctx, "SOAP");
     onSendToA4Editor(html, `Escore ${calculator.acronym}`);
-    setCopyFeedback('A4');
+    setCopyFeedback("A4");
     setTimeout(() => setCopyFeedback(null), 2200);
   };
 
@@ -157,11 +157,11 @@ export const ScoreCalculatorDetailView: React.FC<
     if (!onRecordScoreToBed || !selectedHospitalBed) return;
     const now = new Date();
     const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-    const hh = String(now.getHours()).padStart(2, '0');
-    const min = String(now.getMinutes()).padStart(2, '0');
-    const sec = String(now.getSeconds()).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const hh = String(now.getHours()).padStart(2, "0");
+    const min = String(now.getMinutes()).padStart(2, "0");
+    const sec = String(now.getSeconds()).padStart(2, "0");
 
     const dateIso = `${yyyy}-${mm}-${dd}`;
     const dateBr = `${dd}/${mm}/${yyyy}`;
@@ -171,11 +171,11 @@ export const ScoreCalculatorDetailView: React.FC<
     const recommendedConducts: string[] = [
       ...activeTier.nonPharmacologicalActions.map(
         (a) =>
-          `[${calculator.acronym} -> ${a.dispositionTarget}] ${a.recommendationTitle}: ${a.monitoringPlan}`
+          `[${calculator.acronym} -> ${a.dispositionTarget}] ${a.recommendationTitle}: ${a.monitoringPlan}`,
       ),
       ...activeTier.pharmacologicalActions.map(
         (rx) =>
-          `[${calculator.acronym}] ${rx.drugName} ${rx.dosage} (${rx.route}, ${rx.frequency})`
+          `[${calculator.acronym}] ${rx.drugName} ${rx.dosage} (${rx.route}, ${rx.frequency})`,
       ),
     ];
 
@@ -194,25 +194,20 @@ export const ScoreCalculatorDetailView: React.FC<
       maxPossibleScore: calculator.maxPossibleScore,
       severityLevel: activeTier.severityLevel,
       riskLabel: activeTier.label,
-      findingsSummary: findings.slice(0, 4).join(' | '),
+      findingsSummary: findings.slice(0, 4).join(" | "),
       recommendedConducts,
     };
 
     onRecordScoreToBed(selectedHospitalBed.id, entry, {
       appendConductToBed,
     });
-    setCopyFeedback('BED_RECORDED');
+    setCopyFeedback("BED_RECORDED");
     setTimeout(() => setCopyFeedback(null), 2800);
   };
 
-  const handlePrescribeDrug = (
-    rx: (typeof activeTier.pharmacologicalActions)[number]
-  ) => {
+  const handlePrescribeDrug = (rx: (typeof activeTier.pharmacologicalActions)[number]) => {
     if (!onAddPrescriptionItem) return;
-    const item = convertPharmacologicalActionToPrescriptionItem(
-      rx,
-      calculator.acronym
-    );
+    const item = convertPharmacologicalActionToPrescriptionItem(rx, calculator.acronym);
     onAddPrescriptionItem(item);
     setPrescribedIds((prev) => ({ ...prev, [rx.id]: true }));
   };
@@ -225,25 +220,34 @@ export const ScoreCalculatorDetailView: React.FC<
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--ink-primary)]">
-                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" />
+                <span
+                  aria-hidden="true"
+                  className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                />
                 {calculator.acronym}
               </span>
               <span className="text-[11px] font-medium text-[var(--text-muted)] leading-snug">
-                {calculator.categoryName ?? calculator.category} •{' '}
+                {calculator.categoryName ?? calculator.category} •{" "}
                 {calculator.moduleName ?? calculator.subcategory}
               </span>
               <div className="inline-flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => onToggleFavorite(calculator.id)}
-                  title={isFavorite ? 'Remover dos Favoritos Rápidos' : 'Fixar nos Favoritos Rápidos'}
-                  aria-label={isFavorite ? `Remover ${calculator.acronym} dos favoritos` : `Fixar ${calculator.acronym} nos favoritos`}
+                  title={
+                    isFavorite ? "Remover dos Favoritos Rápidos" : "Fixar nos Favoritos Rápidos"
+                  }
+                  aria-label={
+                    isFavorite
+                      ? `Remover ${calculator.acronym} dos favoritos`
+                      : `Fixar ${calculator.acronym} nos favoritos`
+                  }
                   className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1 text-xs font-semibold cursor-pointer ${
-                    isFavorite ? 'btn-tactile-primary' : 'btn-tactile-secondary'
+                    isFavorite ? "btn-tactile-primary" : "btn-tactile-secondary"
                   }`}
                 >
                   <Icon name="bookmark_add" size={13} filled={isFavorite} />
-                  <span>{isFavorite ? 'Fixado' : 'Fixar'}</span>
+                  <span>{isFavorite ? "Fixado" : "Fixar"}</span>
                 </button>
                 <button
                   type="button"
@@ -257,11 +261,7 @@ export const ScoreCalculatorDetailView: React.FC<
             </div>
 
             <div className="mt-1 flex items-center gap-2">
-              <Icon
-                name="calculate"
-                size={18}
-                className="text-[var(--ink-clinical)] shrink-0"
-              />
+              <Icon name="calculate" size={18} className="text-[var(--ink-clinical)] shrink-0" />
               <h2 className="text-sm font-semibold tracking-tight text-[var(--text-main)]">
                 {calculator.name}
               </h2>
@@ -279,17 +279,14 @@ export const ScoreCalculatorDetailView: React.FC<
                 Escore Calculado
               </span>
               <span className="rounded bg-[oklch(0.20_0.02_255/0.10)] dark:bg-white/10 px-1.5 py-0.5 font-mono text-[10px] uppercase clinical-tabular-nums">
-                Faixa: {calculator.minPossibleScore} a{' '}
-                {calculator.maxPossibleScore}
+                Faixa: {calculator.minPossibleScore} a {calculator.maxPossibleScore}
               </span>
             </div>
             <div className="my-0.5 flex items-baseline gap-1">
               <span className="font-mono text-2xl font-extrabold tracking-tight clinical-tabular-nums">
                 {result.scoreFormatted}
               </span>
-              <span className="font-mono text-[11px] opacity-80 clinical-unit">
-                pts
-              </span>
+              <span className="font-mono text-[11px] opacity-80 clinical-unit">pts</span>
             </div>
             <div className="text-right text-[11px] font-semibold leading-tight">
               {activeTier.label}
@@ -307,15 +304,15 @@ export const ScoreCalculatorDetailView: React.FC<
               />
               <div className="leading-relaxed">
                 <span className="font-semibold text-[var(--ink-primary)]">
-                  Diretriz Surviving Sepsis Campaign (SSC 2021):{' '}
+                  Diretriz Surviving Sepsis Campaign (SSC 2021):{" "}
                 </span>
                 {result.sscWarning}
               </div>
             </div>
-            {onOpenScoreBySlug && calculator.slug === 'qsofa' ? (
+            {onOpenScoreBySlug && calculator.slug === "qsofa" ? (
               <button
                 type="button"
-                onClick={() => onOpenScoreBySlug('sofa')}
+                onClick={() => onOpenScoreBySlug("sofa")}
                 className="touch-target btn-tactile-secondary shrink-0 px-3 py-1.5 text-xs whitespace-nowrap"
               >
                 Abrir SOFA Completo
@@ -332,8 +329,7 @@ export const ScoreCalculatorDetailView: React.FC<
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between px-1">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-                1. Parâmetros Clínicos à Beira do Leito ({sortedGroups.length}{' '}
-                domínios)
+                1. Parâmetros Clínicos à Beira do Leito ({sortedGroups.length} domínios)
               </h3>
               <span className="text-[11px] text-[var(--ink-muted)]">
                 Cálculo determinístico instantâneo
@@ -371,7 +367,7 @@ export const ScoreCalculatorDetailView: React.FC<
                 </span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                <strong className="text-[var(--ink-primary)]">Desfecho / Evidência:</strong>{' '}
+                <strong className="text-[var(--ink-primary)]">Desfecho / Evidência:</strong>{" "}
                 {activeTier.statisticalOutcome}
               </p>
             </div>
@@ -393,18 +389,20 @@ export const ScoreCalculatorDetailView: React.FC<
                         {act.recommendationTitle}
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--ink-primary)]">
-                        <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" />
+                        <span
+                          aria-hidden="true"
+                          className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                        />
                         Destino: {act.dispositionTarget}
                       </span>
                     </div>
                     <p className="text-[var(--ink-secondary)] leading-relaxed">
-                      <strong className="text-[var(--ink-primary)]">Plano de Monitorização:</strong>{' '}
+                      <strong className="text-[var(--ink-primary)]">Plano de Monitorização:</strong>{" "}
                       {act.monitoringPlan}
                     </p>
                     {act.ventilatorySupport ? (
                       <p className="text-[var(--ink-muted)]">
-                        <strong>Suporte Ventilatório:</strong>{' '}
-                        {act.ventilatorySupport}
+                        <strong>Suporte Ventilatório:</strong> {act.ventilatorySupport}
                       </p>
                     ) : null}
                     {act.vascularAccess ? (
@@ -414,14 +412,12 @@ export const ScoreCalculatorDetailView: React.FC<
                     ) : null}
                     {act.interventionalProcedure ? (
                       <p className="text-[var(--ink-muted)]">
-                        <strong>Procedimento / Intervenção:</strong>{' '}
-                        {act.interventionalProcedure}
+                        <strong>Procedimento / Intervenção:</strong> {act.interventionalProcedure}
                       </p>
                     ) : null}
                     {act.laboratoryPanel ? (
                       <p className="text-[var(--ink-muted)]">
-                        <strong>Painel Laboratorial:</strong>{' '}
-                        {act.laboratoryPanel}
+                        <strong>Painel Laboratorial:</strong> {act.laboratoryPanel}
                       </p>
                     ) : null}
                   </div>
@@ -462,11 +458,14 @@ export const ScoreCalculatorDetailView: React.FC<
                               type="button"
                               onClick={() => handlePrescribeDrug(rx)}
                               className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1 text-xs font-semibold cursor-pointer ${
-                                alreadyPrescribed ? 'btn-tactile-clinical' : 'btn-tactile-primary'
+                                alreadyPrescribed ? "btn-tactile-clinical" : "btn-tactile-primary"
                               }`}
                             >
-                              <Icon name={alreadyPrescribed ? 'check' : 'add_circle'} className="text-sm" />
-                              {alreadyPrescribed ? 'Adicionado à Receita' : 'Prescrever na Receita'}
+                              <Icon
+                                name={alreadyPrescribed ? "check" : "add_circle"}
+                                className="text-sm"
+                              />
+                              {alreadyPrescribed ? "Adicionado à Receita" : "Prescrever na Receita"}
                             </button>
                           ) : null}
 
@@ -475,21 +474,19 @@ export const ScoreCalculatorDetailView: React.FC<
                               type="button"
                               onClick={() => setOpenBicDrugId(isBicOpen ? null : rx.id)}
                               className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1 text-xs font-semibold cursor-pointer ${
-                                isBicOpen ? 'btn-tactile-primary' : 'btn-tactile-secondary'
+                                isBicOpen ? "btn-tactile-primary" : "btn-tactile-secondary"
                               }`}
                             >
                               <Icon name="calculate" className="text-sm" />
-                              {isBicOpen ? 'Ocultar BIC' : 'Calcular BIC (mL/h)'}
+                              {isBicOpen ? "Ocultar BIC" : "Calcular BIC (mL/h)"}
                             </button>
                           ) : null}
                         </div>
                       </div>
 
-                      {rx.dilutionInstructions &&
-                      rx.dilutionInstructions !== 'Não aplicável' ? (
+                      {rx.dilutionInstructions && rx.dilutionInstructions !== "Não aplicável" ? (
                         <p className="text-[var(--ink-secondary)]">
-                          <strong>Preparo / Diluição:</strong>{' '}
-                          {rx.dilutionInstructions}
+                          <strong>Preparo / Diluição:</strong> {rx.dilutionInstructions}
                         </p>
                       ) : null}
                       {rx.renalAdjustment ? (
@@ -499,8 +496,7 @@ export const ScoreCalculatorDetailView: React.FC<
                       ) : null}
                       {rx.contraindications ? (
                         <p className="text-[var(--accent-amber)]">
-                          <strong>Cautelas / Contraindicações:</strong>{' '}
-                          {rx.contraindications}
+                          <strong>Cautelas / Contraindicações:</strong> {rx.contraindications}
                         </p>
                       ) : null}
 

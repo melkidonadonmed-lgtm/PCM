@@ -1,21 +1,22 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { Icon } from '../Icon';
-import { Badge } from '../ui/Badge';
-import { useModalAccessibility } from '../../hooks/useModalAccessibility';
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type {
   HospitalBedPatientRecord,
   HospitalSpecialtyTemplate,
-} from '../../core/domain/clinicalEntities';
+} from "../../core/domain/clinicalEntities";
+import { useModalAccessibility } from "../../hooks/useModalAccessibility";
+import { calculatePatientAgeYearsFromDate } from "../../utils/hospital/hospitalEvolutionFormatter";
 import {
   createEmptyHospitalBedRecord,
   extractStructuredHospitalDataFromRawInput,
-  mergeExtractedHospitalDataIntoBed,
   type MultimodalExtractionResult,
-} from '../../utils/hospital/hospitalMultimodalIngestor';
-import { calculatePatientAgeYearsFromDate } from '../../utils/hospital/hospitalEvolutionFormatter';
+  mergeExtractedHospitalDataIntoBed,
+} from "../../utils/hospital/hospitalMultimodalIngestor";
+import { Icon } from "../Icon";
+import { Badge } from "../ui/Badge";
 
-export type QuickAdmissionMode = 'manual' | 'multimodal';
+export type QuickAdmissionMode = "manual" | "multimodal";
 
 export interface HospitalQuickAdmissionModalProps {
   isOpen: boolean;
@@ -29,18 +30,18 @@ export const HOSPITAL_SPECIALTY_OPTIONS: ReadonlyArray<{
   id: HospitalSpecialtyTemplate;
   label: string;
 }> = [
-  { id: 'enfermaria_clinica', label: 'Enfermaria Clínica' },
-  { id: 'uti', label: 'UTI Adulto / Intensiva' },
-  { id: 'ortopedia', label: 'Ortopedia e Traumatologia' },
-  { id: 'cirurgia_geral', label: 'Cirurgia Geral' },
-  { id: 'pediatria', label: 'Pediatria' },
-  { id: 'gineco_obstetricia', label: 'Ginecologia e Obstetrícia' },
+  { id: "enfermaria_clinica", label: "Enfermaria Clínica" },
+  { id: "uti", label: "UTI Adulto / Intensiva" },
+  { id: "ortopedia", label: "Ortopedia e Traumatologia" },
+  { id: "cirurgia_geral", label: "Cirurgia Geral" },
+  { id: "pediatria", label: "Pediatria" },
+  { id: "gineco_obstetricia", label: "Ginecologia e Obstetrícia" },
 ];
 
 function getTodayDateBrLocal(): string {
   const now = new Date();
-  const dd = String(now.getDate()).padStart(2, '0');
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, "0");
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
   const yyyy = String(now.getFullYear());
   return `${dd}/${mm}/${yyyy}`;
 }
@@ -60,27 +61,27 @@ DIETA: Dieta oral branda hipossódica`;
 
 export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalProps> = ({
   isOpen,
-  initialMode = 'manual',
-  suggestedBedCode = '110-18',
+  initialMode = "manual",
+  suggestedBedCode = "110-18",
   onClose,
   onConfirmNewBed,
 }) => {
   const [mode, setMode] = useState<QuickAdmissionMode>(initialMode);
   const [wardAndBed, setWardAndBed] = useState(suggestedBedCode);
-  const [specialty, setSpecialty] = useState<HospitalSpecialtyTemplate>('enfermaria_clinica');
-  const [patientNameOrInitials, setPatientNameOrInitials] = useState('');
-  const [birthDateBr, setBirthDateBr] = useState('');
-  const [ageYearsText, setAgeYearsText] = useState('');
+  const [specialty, setSpecialty] = useState<HospitalSpecialtyTemplate>("enfermaria_clinica");
+  const [patientNameOrInitials, setPatientNameOrInitials] = useState("");
+  const [birthDateBr, setBirthDateBr] = useState("");
+  const [ageYearsText, setAgeYearsText] = useState("");
   const [dihDateBr, setDihDateBr] = useState(() => getTodayDateBrLocal());
-  const [cns, setCns] = useState('');
-  const [primaryHd, setPrimaryHd] = useState('');
-  const [chiefComplaintQp, setChiefComplaintQp] = useState('');
-  const [allergiesText, setAllergiesText] = useState('');
+  const [cns, setCns] = useState("");
+  const [primaryHd, setPrimaryHd] = useState("");
+  const [chiefComplaintQp, setChiefComplaintQp] = useState("");
+  const [allergiesText, setAllergiesText] = useState("");
 
   // Estado da aba Multimodal para Novo Leito
-  const [rawClinicalText, setRawClinicalText] = useState('');
+  const [rawClinicalText, setRawClinicalText] = useState("");
   const [extractionPreview, setExtractionPreview] = useState<MultimodalExtractionResult | null>(
-    null
+    null,
   );
 
   const modalRef = useRef<HTMLDivElement | null>(null);
@@ -108,16 +109,16 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
 
   const handleConfirmManualAdmission = (e: React.FormEvent) => {
     e.preventDefault();
-    const code = wardAndBed.trim() || suggestedBedCode || '110-18';
+    const code = wardAndBed.trim() || suggestedBedCode || "110-18";
     const baseRecord = createEmptyHospitalBedRecord(code, specialty);
     const dih = dihDateBr.trim() || getTodayDateBrLocal();
     const hdFormatted = primaryHd.trim()
-      ? `${primaryHd.trim()}${primaryHd.includes('(') ? '' : ` (${dih})`}`
-      : '';
+      ? `${primaryHd.trim()}${primaryHd.includes("(") ? "" : ` (${dih})`}`
+      : "";
 
     const newBed: HospitalBedPatientRecord = {
       ...baseRecord,
-      id: `bed-${code.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`,
+      id: `bed-${code.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`,
       wardAndBed: code,
       specialtyTemplate: specialty,
       patientNameOrInitials: patientNameOrInitials.trim(),
@@ -130,7 +131,7 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
       diagnosticHypotheses: [
         {
           id: `hd-${Date.now()}`,
-          codeNumber: '1',
+          codeNumber: "1",
           diseaseAndDate: hdFormatted,
           subItems: [],
         },
@@ -150,7 +151,7 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
     }
     const result = extractStructuredHospitalDataFromRawInput(
       target,
-      'Admissão Estruturada de Novo Leito'
+      "Admissão Estruturada de Novo Leito",
     );
     setExtractionPreview(result);
     if (result.partialRecord.wardAndBed) {
@@ -163,17 +164,17 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
       extractionPreview ||
       extractStructuredHospitalDataFromRawInput(
         rawClinicalText,
-        'Admissão Estruturada de Novo Leito'
+        "Admissão Estruturada de Novo Leito",
       );
     const targetCode =
-      extraction.partialRecord.wardAndBed || wardAndBed.trim() || suggestedBedCode || '110-18';
+      extraction.partialRecord.wardAndBed || wardAndBed.trim() || suggestedBedCode || "110-18";
     const emptyBed = createEmptyHospitalBedRecord(targetCode, specialty);
     const merged = mergeExtractedHospitalDataIntoBed(
       {
         ...emptyBed,
-        id: `bed-${targetCode.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`,
+        id: `bed-${targetCode.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`,
       },
-      extraction
+      extraction,
     );
     onConfirmNewBed(merged);
     onClose();
@@ -202,7 +203,10 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
               <Icon name="person_add" size={18} />
             </span>
             <div className="min-w-0">
-              <h2 id="hospital-quick-admission-title" className="text-sm sm:text-base font-bold leading-snug">
+              <h2
+                id="hospital-quick-admission-title"
+                className="text-sm sm:text-base font-bold leading-snug"
+              >
                 Nova Admissão de Paciente no Mapa de Leitos
               </h2>
               <p className="text-xs text-[var(--text-muted)] leading-snug">
@@ -225,11 +229,11 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
           <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl nav-segmented-track">
             <button
               type="button"
-              onClick={() => setMode('manual')}
+              onClick={() => setMode("manual")}
               className={`touch-target min-h-[44px] px-3 py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                mode === 'manual'
-                  ? 'nav-segmented-pill-active font-bold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold'
+                mode === "manual"
+                  ? "nav-segmented-pill-active font-bold"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
               }`}
             >
               <Icon name="edit_document" size={15} />
@@ -237,11 +241,11 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
             </button>
             <button
               type="button"
-              onClick={() => setMode('multimodal')}
+              onClick={() => setMode("multimodal")}
               className={`touch-target min-h-[44px] px-3 py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                mode === 'multimodal'
-                  ? 'nav-segmented-pill-active font-bold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold'
+                mode === "multimodal"
+                  ? "nav-segmented-pill-active font-bold"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
               }`}
             >
               <Icon name="upload" size={15} />
@@ -252,7 +256,7 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
 
         {/* Corpo do Modal */}
         <div className="flex-1 overflow-y-auto p-5">
-          {mode === 'manual' ? (
+          {mode === "manual" ? (
             <form onSubmit={handleConfirmManualAdmission} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div className="sm:col-span-4">
@@ -335,7 +339,7 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
                     htmlFor="quick-adm-dn"
                     className="block text-[11px] font-bold text-[var(--text-muted)] mb-1"
                   >
-                    DN {ageYearsText ? `(${ageYearsText})` : '(Data Nasc.)'}
+                    DN {ageYearsText ? `(${ageYearsText})` : "(Data Nasc.)"}
                   </label>
                   <input
                     id="quick-adm-dn"
@@ -517,14 +521,14 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
                     </Badge>
                   </div>
                   <p className="text-xs text-[var(--text-secondary)] clinical-tabular-nums">
-                    Leito detectado:{' '}
+                    Leito detectado:{" "}
                     <strong>{extractionPreview.partialRecord.wardAndBed || wardAndBed}</strong> •
-                    Paciente:{' '}
+                    Paciente:{" "}
                     <strong>
-                      {extractionPreview.partialRecord.patientNameOrInitials || 'Não informado'}
-                    </strong>{' '}
-                    • Datas ordenadas:{' '}
-                    {extractionPreview.chronologicalDatesFound.join(' → ') || 'Nenhuma data'}
+                      {extractionPreview.partialRecord.patientNameOrInitials || "Não informado"}
+                    </strong>{" "}
+                    • Datas ordenadas:{" "}
+                    {extractionPreview.chronologicalDatesFound.join(" → ") || "Nenhuma data"}
                   </p>
                 </div>
               )}
@@ -554,5 +558,5 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
     </div>
   );
 
-  return typeof document !== 'undefined' ? createPortal(modalMarkup, document.body) : modalMarkup;
+  return typeof document !== "undefined" ? createPortal(modalMarkup, document.body) : modalMarkup;
 };

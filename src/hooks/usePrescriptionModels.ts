@@ -1,12 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
-import { PrescriptionItem } from '../types';
-import { db, SavedDocument } from '../services/db';
-import { ensureBootMigration } from '../services/configMigrationService';
-import { searchUnifiedMedicationsFuzzy } from '../utils/fuzzySearch';
-import { UNIFIED_MEDICATIONS, UnifiedMedication } from '../data/medicationDatabase';
-import { parsePrescriptionHtmlToItems } from '../utils/parsePrescriptionHtml';
-import { classificarReceita } from '../utils/isSpecialControlOrAntibiotic';
-import { inferSavedDocumentKind } from '../utils/prescriptionConfig';
+import { useCallback, useEffect, useState } from "react";
+import { UNIFIED_MEDICATIONS, type UnifiedMedication } from "../data/medicationDatabase";
+import { ensureBootMigration } from "../services/configMigrationService";
+import { db, type SavedDocument } from "../services/db";
+import type { PrescriptionItem } from "../types";
+import { searchUnifiedMedicationsFuzzy } from "../utils/fuzzySearch";
+import { classificarReceita } from "../utils/isSpecialControlOrAntibiotic";
+import { parsePrescriptionHtmlToItems } from "../utils/parsePrescriptionHtml";
+import { inferSavedDocumentKind } from "../utils/prescriptionConfig";
 
 export interface ConfirmActionState {
   title: string;
@@ -22,7 +22,7 @@ interface UsePrescriptionModelsParams {
 }
 
 function generateFreshItemId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `rx-${crypto.randomUUID()}`;
   }
   return `rx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -39,7 +39,7 @@ export function clonePrescriptionModelItems(sourceItems: PrescriptionItem[]): Pr
       ...item,
       id: generateFreshItemId(),
       regimeReceita,
-      isSpecialControl: regimeReceita !== 'simples',
+      isSpecialControl: regimeReceita !== "simples",
     };
   });
 }
@@ -51,7 +51,7 @@ export function usePrescriptionModels({
 }: UsePrescriptionModelsParams) {
   const [isSaveModelModalOpen, setIsSaveModelModalOpen] = useState(false);
   const [isLoadModelModalOpen, setIsLoadModelModalOpen] = useState(false);
-  const [newModelName, setNewModelName] = useState('');
+  const [newModelName, setNewModelName] = useState("");
   const [savedPrescriptionModels, setSavedPrescriptionModels] = useState<SavedDocument[]>([]);
   const [prescriptionModelToast, setPrescriptionModelToast] = useState<string | null>(null);
 
@@ -61,9 +61,9 @@ export function usePrescriptionModels({
   }, []);
 
   const [isCreatingCustomModel, setIsCreatingCustomModel] = useState(false);
-  const [customModelDraftTitle, setCustomModelDraftTitle] = useState('');
+  const [customModelDraftTitle, setCustomModelDraftTitle] = useState("");
   const [customModelDraftItems, setCustomModelDraftItems] = useState<PrescriptionItem[]>([]);
-  const [customModelSearchTerm, setCustomModelSearchTerm] = useState('');
+  const [customModelSearchTerm, setCustomModelSearchTerm] = useState("");
   const [customModelSuggestions, setCustomModelSuggestions] = useState<UnifiedMedication[]>([]);
 
   const handleCustomModelSearchChange = (term: string) => {
@@ -71,7 +71,7 @@ export function usePrescriptionModels({
     if (!term || term.trim().length < 2) {
       setCustomModelSuggestions([]);
     } else {
-      const matches = searchUnifiedMedicationsFuzzy(UNIFIED_MEDICATIONS, term, 'all').slice(0, 6);
+      const matches = searchUnifiedMedicationsFuzzy(UNIFIED_MEDICATIONS, term, "all").slice(0, 6);
       setCustomModelSuggestions(matches);
     }
   };
@@ -81,20 +81,20 @@ export function usePrescriptionModels({
     const newItem: PrescriptionItem = {
       id: generateFreshItemId(),
       name: med.name,
-      presentation: med.route || 'Uso Oral',
-      quantity: med.defaultQuantity || '1 caixa',
-      doseCalculatedText: '1 dose',
-      frequencyText: 'Conforme posologia',
-      instructions: med.defaultPosology || 'Tomar conforme orientação médica.',
-      route: med.route || 'Uso Oral',
-      scheduleInterval: 'Conforme posologia',
+      presentation: med.route || "Uso Oral",
+      quantity: med.defaultQuantity || "1 caixa",
+      doseCalculatedText: "1 dose",
+      frequencyText: "Conforme posologia",
+      instructions: med.defaultPosology || "Tomar conforme orientação médica.",
+      route: med.route || "Uso Oral",
+      scheduleInterval: "Conforme posologia",
       scheduleTimes: [],
       isContinuous: false,
       regimeReceita,
-      isSpecialControl: regimeReceita !== 'simples',
+      isSpecialControl: regimeReceita !== "simples",
     };
     setCustomModelDraftItems((prev) => [...prev, newItem]);
-    setCustomModelSearchTerm('');
+    setCustomModelSearchTerm("");
     setCustomModelSuggestions([]);
   };
 
@@ -108,8 +108,8 @@ export function usePrescriptionModels({
         if (i.id !== id) return i;
         const next = { ...i, ...updates };
         const regimeReceita = classificarReceita(next);
-        return { ...next, regimeReceita, isSpecialControl: regimeReceita !== 'simples' };
-      })
+        return { ...next, regimeReceita, isSpecialControl: regimeReceita !== "simples" };
+      }),
     );
   };
 
@@ -120,7 +120,7 @@ export function usePrescriptionModels({
       const models = allDocs.filter((d) => {
         if (!d.isTemplate) return false;
         const kind = inferSavedDocumentKind(d);
-        if (kind === 'prescription_model') {
+        if (kind === "prescription_model") {
           if (d.prescriptionItems && d.prescriptionItems.length > 0) return true;
           if (d.contentHtml) {
             const parsed = parsePrescriptionHtmlToItems(d.contentHtml);
@@ -136,7 +136,7 @@ export function usePrescriptionModels({
 
       setSavedPrescriptionModels(models.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)));
     } catch (err) {
-      console.error('Erro ao carregar modelos de receita:', err);
+      console.error("Erro ao carregar modelos de receita:", err);
     }
   }, []);
 
@@ -152,10 +152,10 @@ export function usePrescriptionModels({
       id: docId,
       title: customModelDraftTitle.trim(),
       contentJson: null,
-      contentHtml: '',
-      contextId: 'global',
+      contentHtml: "",
+      contextId: "global",
       isTemplate: true,
-      documentKind: 'prescription_model',
+      documentKind: "prescription_model",
       prescriptionItems: clonePrescriptionModelItems(customModelDraftItems),
       createdAt: now,
       updatedAt: now,
@@ -164,12 +164,12 @@ export function usePrescriptionModels({
       await db.savedDocuments.put(newDoc);
       await loadPrescriptionModels();
       setIsCreatingCustomModel(false);
-      setCustomModelDraftTitle('');
+      setCustomModelDraftTitle("");
       setCustomModelDraftItems([]);
       showNotice(`Modelo "${newDoc.title}" criado e salvo com sucesso!`);
     } catch (err) {
-      console.error('Erro ao salvar modelo criado:', err);
-      showNotice('Falha ao salvar modelo no banco local.');
+      console.error("Erro ao salvar modelo criado:", err);
+      showNotice("Falha ao salvar modelo no banco local.");
     }
   };
 
@@ -181,25 +181,25 @@ export function usePrescriptionModels({
       id: docId,
       title: newModelName.trim(),
       contentJson: null,
-      contentHtml: '',
-      contextId: 'global',
+      contentHtml: "",
+      contextId: "global",
       isTemplate: true,
-      documentKind: 'prescription_model',
+      documentKind: "prescription_model",
       prescriptionItems: clonePrescriptionModelItems(items),
       createdAt: now,
       updatedAt: now,
     };
     await db.savedDocuments.put(newDoc);
     setIsSaveModelModalOpen(false);
-    setNewModelName('');
+    setNewModelName("");
     showNotice(`Modelo "${newDoc.title}" salvo com sucesso!`);
     loadPrescriptionModels();
   };
 
-  const handleApplyPrescriptionModel = (model: SavedDocument, mode: 'replace' | 'append') => {
+  const handleApplyPrescriptionModel = (model: SavedDocument, mode: "replace" | "append") => {
     if (!model.prescriptionItems || model.prescriptionItems.length === 0) return;
     const cloned = clonePrescriptionModelItems(model.prescriptionItems);
-    if (mode === 'replace') {
+    if (mode === "replace") {
       onUpdateItems(cloned);
       showNotice(`Modelo "${model.title}" aplicado na receita!`);
     } else {
@@ -211,9 +211,9 @@ export function usePrescriptionModels({
 
   const handleDeletePrescriptionModel = (modelId: string, modelTitle: string) => {
     setConfirmAction({
-      title: 'Excluir modelo de receita?',
+      title: "Excluir modelo de receita?",
       description: `Deseja realmente excluir o modelo "${modelTitle}" do banco local?`,
-      confirmLabel: 'Excluir modelo',
+      confirmLabel: "Excluir modelo",
       onConfirm: async () => {
         setConfirmAction(null);
         await db.savedDocuments.delete(modelId);

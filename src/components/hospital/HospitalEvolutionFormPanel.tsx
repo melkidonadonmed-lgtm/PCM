@@ -1,18 +1,19 @@
-import React, { useState } from 'react';
-import { Icon } from '../Icon';
-import { HospitalAdmissionIdentitySection } from './HospitalAdmissionIdentitySection';
-import { HospitalPhysicalExamAndConductSection } from './HospitalPhysicalExamAndConductSection';
+import type React from "react";
+import { useState } from "react";
 import type {
   HospitalBedPatientRecord,
   HospitalEvolutionSnapshot,
   MedicationOrDeviceEntry,
-} from '../../core/domain/clinicalEntities';
-import type { DoctorProfile } from '../../types';
+} from "../../core/domain/clinicalEntities";
+import type { DoctorProfile } from "../../types";
 import {
   buildHospitalEvolutionHtmlForA4,
   calculateHospitalStayDays,
   formatStandardHospitalEvolutionText,
-} from '../../utils/hospital/hospitalEvolutionFormatter';
+} from "../../utils/hospital/hospitalEvolutionFormatter";
+import { Icon } from "../Icon";
+import { HospitalAdmissionIdentitySection } from "./HospitalAdmissionIdentitySection";
+import { HospitalPhysicalExamAndConductSection } from "./HospitalPhysicalExamAndConductSection";
 
 export interface HospitalEvolutionFormPanelProps {
   bedRecord: HospitalBedPatientRecord;
@@ -29,9 +30,9 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
   onOpenMultimodalModal,
   onSendToA4Editor,
 }) => {
-  const [newMedName, setNewMedName] = useState('');
-  const [newMedDuration, setNewMedDuration] = useState('');
-  const [newMedStatus, setNewMedStatus] = useState<'em_uso' | 'fez_uso'>('em_uso');
+  const [newMedName, setNewMedName] = useState("");
+  const [newMedDuration, setNewMedDuration] = useState("");
+  const [newMedStatus, setNewMedStatus] = useState<"em_uso" | "fez_uso">("em_uso");
   const [copiedFeedback, setCopiedFeedback] = useState(false);
 
   const formattedStandardText = formatStandardHospitalEvolutionText(bedRecord);
@@ -39,7 +40,7 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
 
   const updateField = <K extends keyof HospitalBedPatientRecord>(
     key: K,
-    value: HospitalBedPatientRecord[K]
+    value: HospitalBedPatientRecord[K],
   ) => {
     onUpdateBedRecord({ ...bedRecord, [key]: value, updatedAt: Date.now() });
   };
@@ -49,20 +50,23 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
     const item: MedicationOrDeviceEntry = {
       id: `med-dev-${Date.now()}`,
       nameAndDetails: newMedName.trim(),
-      kind: /cateter|acesso|sonda|dreno|tubo|cânula/i.test(newMedName) ? 'device' : 'medication',
+      kind: /cateter|acesso|sonda|dreno|tubo|cânula/i.test(newMedName) ? "device" : "medication",
       durationAndDates: newMedDuration.trim(),
       status: newMedStatus,
     };
-    if (newMedStatus === 'em_uso') {
-      updateField('currentMedicationsAndDevices', [...bedRecord.currentMedicationsAndDevices, item]);
+    if (newMedStatus === "em_uso") {
+      updateField("currentMedicationsAndDevices", [
+        ...bedRecord.currentMedicationsAndDevices,
+        item,
+      ]);
     } else {
-      updateField('previousMedicationsAndDevices', [
+      updateField("previousMedicationsAndDevices", [
         ...bedRecord.previousMedicationsAndDevices,
         item,
       ]);
     }
-    setNewMedName('');
-    setNewMedDuration('');
+    setNewMedName("");
+    setNewMedDuration("");
   };
 
   const handleMoveMedToPrevious = (medId: string) => {
@@ -71,7 +75,7 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
     const nextCurrent = bedRecord.currentMedicationsAndDevices.filter((m) => m.id !== medId);
     const nextPrev: MedicationOrDeviceEntry[] = [
       ...bedRecord.previousMedicationsAndDevices,
-      { ...target, status: 'fez_uso' },
+      { ...target, status: "fez_uso" },
     ];
     onUpdateBedRecord({
       ...bedRecord,
@@ -81,23 +85,23 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
     });
   };
 
-  const handleRemoveMedication = (medId: string, listType: 'em_uso' | 'fez_uso') => {
-    if (listType === 'em_uso') {
+  const handleRemoveMedication = (medId: string, listType: "em_uso" | "fez_uso") => {
+    if (listType === "em_uso") {
       updateField(
-        'currentMedicationsAndDevices',
-        bedRecord.currentMedicationsAndDevices.filter((m) => m.id !== medId)
+        "currentMedicationsAndDevices",
+        bedRecord.currentMedicationsAndDevices.filter((m) => m.id !== medId),
       );
     } else {
       updateField(
-        'previousMedicationsAndDevices',
-        bedRecord.previousMedicationsAndDevices.filter((m) => m.id !== medId)
+        "previousMedicationsAndDevices",
+        bedRecord.previousMedicationsAndDevices.filter((m) => m.id !== medId),
       );
     }
   };
 
   const handleCopyEvolutionText = async () => {
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(formattedStandardText);
       }
       setCopiedFeedback(true);
@@ -109,25 +113,29 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
 
   const handleSaveSnapshotToTimeline = () => {
     const now = new Date();
-    const dd = String(now.getDate()).padStart(2, '0');
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, "0");
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
     const yyyy = String(now.getFullYear());
     const snap: HospitalEvolutionSnapshot = {
       id: `snap-${Date.now()}`,
-      recordedAtIso: `${yyyy}-${mm}-${dd}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:00`,
+      recordedAtIso: `${yyyy}-${mm}-${dd}T${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`,
       dateBr: `${dd}/${mm}/${yyyy}`,
       dayNumber: stayDays || 1,
-      authorDoctorName: doctor.name || 'Médico Assistente',
-      authorCrm: doctor.crm ? `${doctor.crm}/${doctor.crmState}` : '',
+      authorDoctorName: doctor.name || "Médico Assistente",
+      authorCrm: doctor.crm ? `${doctor.crm}/${doctor.crmState}` : "",
       formattedText: formattedStandardText,
-      evolution24hSummary: bedRecord.evolution24h || 'Evolução registrada no leito.',
+      evolution24hSummary: bedRecord.evolution24h || "Evolução registrada no leito.",
       conductSummary: bedRecord.conductList,
     };
-    updateField('evolutionHistoryTimeline', [snap, ...bedRecord.evolutionHistoryTimeline]);
+    updateField("evolutionHistoryTimeline", [snap, ...bedRecord.evolutionHistoryTimeline]);
   };
 
   return (
-    <div data-state="idle" aria-busy={false} className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
+    <div
+      data-state="idle"
+      aria-busy={false}
+      className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start"
+    >
       <div className="xl:col-span-7 flex flex-col gap-3">
         {/* Seção 1 (Acordeão Inteligente): Dados de Admissão, Identificação, HDA e Antecedentes */}
         <HospitalAdmissionIdentitySection
@@ -148,15 +156,15 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
             </div>
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold text-[var(--text-muted)] clinical-tabular-nums">
-                {bedRecord.currentMedicationsAndDevices.length} em uso •{' '}
+                {bedRecord.currentMedicationsAndDevices.length} em uso •{" "}
                 {bedRecord.previousMedicationsAndDevices.length} prévios
               </span>
               {(newMedName || newMedDuration) && (
                 <button
                   type="button"
                   onClick={() => {
-                    setNewMedName('');
-                    setNewMedDuration('');
+                    setNewMedName("");
+                    setNewMedDuration("");
                   }}
                   className="touch-target btn-tactile-danger px-3 text-xs inline-flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
                   title="Limpar campos de nova medicação"
@@ -179,7 +187,7 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
               <select
                 id="hosp-med-status"
                 value={newMedStatus}
-                onChange={(e) => setNewMedStatus(e.target.value as 'em_uso' | 'fez_uso')}
+                onChange={(e) => setNewMedStatus(e.target.value as "em_uso" | "fez_uso")}
                 aria-label="Status de uso"
                 className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400"
               >
@@ -267,7 +275,7 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleRemoveMedication(med.id, 'em_uso')}
+                            onClick={() => handleRemoveMedication(med.id, "em_uso")}
                             aria-label={`Remover ${med.nameAndDetails}`}
                             className="p-1 text-[var(--text-muted)] hover:text-rose-600 cursor-pointer"
                           >
@@ -301,7 +309,7 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
                         </div>
                         <button
                           type="button"
-                          onClick={() => handleRemoveMedication(med.id, 'fez_uso')}
+                          onClick={() => handleRemoveMedication(med.id, "fez_uso")}
                           aria-label={`Remover ${med.nameAndDetails}`}
                           className="p-1 text-[var(--text-muted)] hover:text-rose-600 cursor-pointer"
                         >
@@ -343,15 +351,15 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
               onClick={handleCopyEvolutionText}
               className="touch-target btn-tactile-primary min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
             >
-              <Icon name={copiedFeedback ? 'check' : 'content_copy'} size={14} />
-              <span>{copiedFeedback ? 'Copiado!' : 'Copiar Evolução'}</span>
+              <Icon name={copiedFeedback ? "check" : "content_copy"} size={14} />
+              <span>{copiedFeedback ? "Copiado!" : "Copiar Evolução"}</span>
             </button>
             <button
               type="button"
               onClick={() =>
                 onSendToA4Editor(
                   buildHospitalEvolutionHtmlForA4(bedRecord),
-                  `Evolução Hospitalar — Leito ${bedRecord.wardAndBed}`
+                  `Evolução Hospitalar — Leito ${bedRecord.wardAndBed}`,
                 )
               }
               className="touch-target btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"

@@ -1,24 +1,24 @@
-import React from 'react';
-import type { Editor } from '@tiptap/react';
+import type { Editor } from "@tiptap/react";
+import type React from "react";
+import type { DocumentViaLayout, PrescriptionItem } from "../../types";
+import type { RegimeReceita } from "../../utils/isSpecialControlOrAntibiotic";
+import { AvisoNotificacaoReceita } from "../AvisoNotificacaoReceita";
 import {
-  Bold,
-  Italic,
-  Underline as UnderlineIcon,
-  AlignLeft,
   AlignCenter,
-  AlignRight,
   AlignJustify,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Icon,
+  Italic,
   List,
   ListOrdered,
-  Undo,
   Redo,
   ShieldCheck,
-  Icon,
-} from '../Icon';
-import { DocumentViaLayout, PrescriptionItem } from '../../types';
-import type { RegimeReceita } from '../../utils/isSpecialControlOrAntibiotic';
-import { AvisoNotificacaoReceita } from '../AvisoNotificacaoReceita';
-import { RECEITA_NO_EDITOR } from './editorConfigAndFormatters';
+  Underline as UnderlineIcon,
+  Undo,
+} from "../Icon";
+import { RECEITA_NO_EDITOR } from "./editorConfigAndFormatters";
 
 export interface EditorTextFormattingToolbarProps {
   editor: Editor | null;
@@ -27,7 +27,10 @@ export interface EditorTextFormattingToolbarProps {
   regimesNaConsulta: RegimeReceita[];
   activeLoadedRecipeType: RegimeReceita | null;
   itensPorRegime: Record<RegimeReceita, PrescriptionItem[]>;
-  handleLoadActivePrescription: (showToastMsg?: boolean, targetMode?: 'auto' | RegimeReceita) => void;
+  handleLoadActivePrescription: (
+    showToastMsg?: boolean,
+    targetMode?: "auto" | RegimeReceita,
+  ) => void;
   viaLayout?: DocumentViaLayout;
   isSheetConfigOpen?: boolean;
   onToggleSheetConfig?: () => void;
@@ -41,7 +44,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
   activeLoadedRecipeType,
   itensPorRegime,
   handleLoadActivePrescription,
-  viaLayout = '1-via',
+  viaLayout = "1-via",
   isSheetConfigOpen = false,
   onToggleSheetConfig,
 }) => {
@@ -58,27 +61,29 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
               aria-expanded={isSheetConfigOpen}
               onClick={onToggleSheetConfig}
               className={`touch-target min-h-[44px] px-2.5 text-xs flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                isSheetConfigOpen
-                  ? 'btn-tactile-primary'
-                  : 'btn-tactile-secondary'
+                isSheetConfigOpen ? "btn-tactile-primary" : "btn-tactile-secondary"
               }`}
               title="Abrir ou recolher ajustes de página, orientação, 1/2 vias, cabeçalho, logotipos e marca d'água"
             >
-              <Icon name="tune" size={15} className={`shrink-0 ${isSheetConfigOpen ? 'text-white' : 'text-[var(--ink-muted)]'}`} />
+              <Icon
+                name="tune"
+                size={15}
+                className={`shrink-0 ${isSheetConfigOpen ? "text-white" : "text-[var(--ink-muted)]"}`}
+              />
               <span>Folha & Timbrado</span>
               <span
                 className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-[6px] clinical-tabular-nums ${
                   isSheetConfigOpen
-                    ? 'bg-white/20 text-white'
-                    : 'bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border border-[var(--hairline)]'
+                    ? "bg-white/20 text-white"
+                    : "bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border border-[var(--hairline)]"
                 }`}
               >
-                {viaLayout === '2-vias' ? '2 Vias' : '1 Via'}
+                {viaLayout === "2-vias" ? "2 Vias" : "1 Via"}
               </span>
               <Icon
                 name="expand_more"
                 size={15}
-                className={`transition-transform duration-150 ${isSheetConfigOpen ? 'rotate-180' : ''}`}
+                className={`transition-transform duration-150 ${isSheetConfigOpen ? "rotate-180" : ""}`}
               />
             </button>
             <div className="h-5 w-px bg-[var(--hairline)] mx-0.5 shrink-0" />
@@ -114,16 +119,20 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
         <div className="relative inline-flex items-center shrink-0">
           <select
             value={
-              editor?.isActive('heading', { level: 1 }) ? 'h1' :
-              editor?.isActive('heading', { level: 2 }) ? 'h2' :
-              editor?.isActive('heading', { level: 3 }) ? 'h3' : 'p'
+              editor?.isActive("heading", { level: 1 })
+                ? "h1"
+                : editor?.isActive("heading", { level: 2 })
+                  ? "h2"
+                  : editor?.isActive("heading", { level: 3 })
+                    ? "h3"
+                    : "p"
             }
             onChange={(e) => {
               const val = e.target.value;
-              if (val === 'p') editor?.chain().focus().setParagraph().run();
-              else if (val === 'h1') editor?.chain().focus().toggleHeading({ level: 1 }).run();
-              else if (val === 'h2') editor?.chain().focus().toggleHeading({ level: 2 }).run();
-              else if (val === 'h3') editor?.chain().focus().toggleHeading({ level: 3 }).run();
+              if (val === "p") editor?.chain().focus().setParagraph().run();
+              else if (val === "h1") editor?.chain().focus().toggleHeading({ level: 1 }).run();
+              else if (val === "h2") editor?.chain().focus().toggleHeading({ level: 2 }).run();
+              else if (val === "h3") editor?.chain().focus().toggleHeading({ level: 3 }).run();
             }}
             className="tactile-input pcm-select appearance-none h-11 min-h-[44px] pl-3 pr-7 rounded-[10px] border border-[var(--border-control)] text-xs font-semibold text-[var(--ink-primary)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] leading-none"
             title="Estilo de texto (Parágrafo ou Título)"
@@ -131,19 +140,31 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
             name="editorBlockStyle"
             aria-label="Estilo de texto"
           >
-            <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" value="p">Normal</option>
-            <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" value="h1">Título 1</option>
-            <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" value="h2">Título 2</option>
-            <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" value="h3">Título 3</option>
+            <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" value="p">
+              Normal
+            </option>
+            <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" value="h1">
+              Título 1
+            </option>
+            <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" value="h2">
+              Título 2
+            </option>
+            <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" value="h3">
+              Título 3
+            </option>
           </select>
-          <Icon name="expand_more" size={15} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]" />
+          <Icon
+            name="expand_more"
+            size={15}
+            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+          />
         </div>
 
         {/* Ajuste Fino do Tamanho da Fonte (Docs Style: [-] 11 pt [+]) */}
         <div className="flex items-center h-11 rounded-[10px] bg-[var(--surface-card-lit)] border border-[var(--border-control)] px-0.5 text-xs shrink-0">
           <button
             type="button"
-            onClick={() => setBaseFontSize(prev => Math.max(8, prev - 1))}
+            onClick={() => setBaseFontSize((prev) => Math.max(8, prev - 1))}
             className="touch-target btn-tactile-toolbar h-10 min-h-[44px] min-w-[44px] flex items-center justify-center font-bold text-sm focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none text-[var(--ink-primary)]"
             title="Diminuir tamanho da fonte da folha (A-)"
             aria-label="Diminuir fonte"
@@ -159,13 +180,19 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
             name="editorFontSize"
             aria-label="Tamanho da fonte em pontos (pt)"
           >
-            {[8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28].map(sz => (
-              <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" key={sz} value={sz}>{sz} pt</option>
+            {[8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28].map((sz) => (
+              <option
+                className="bg-[var(--surface-card)] text-[var(--ink-primary)]"
+                key={sz}
+                value={sz}
+              >
+                {sz} pt
+              </option>
             ))}
           </select>
           <button
             type="button"
-            onClick={() => setBaseFontSize(prev => Math.min(32, prev + 1))}
+            onClick={() => setBaseFontSize((prev) => Math.min(32, prev + 1))}
             className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] flex items-center justify-center font-bold text-sm focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none text-[var(--ink-primary)]"
             title="Aumentar tamanho da fonte da folha (A+)"
             aria-label="Aumentar fonte"
@@ -179,7 +206,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
         {/* Formatação básica: Negrito, Itálico, Sublinhado */}
         <button
           type="button"
-          aria-pressed={Boolean(editor?.isActive('bold'))}
+          aria-pressed={Boolean(editor?.isActive("bold"))}
           onClick={() => editor?.chain().focus().toggleBold().run()}
           disabled={!editor}
           className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
@@ -191,7 +218,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
-          aria-pressed={Boolean(editor?.isActive('italic'))}
+          aria-pressed={Boolean(editor?.isActive("italic"))}
           onClick={() => editor?.chain().focus().toggleItalic().run()}
           disabled={!editor}
           className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
@@ -203,8 +230,8 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
-          aria-pressed={Boolean(editor?.isActive('underline'))}
-          onClick={() => editor?.chain().focus().toggleMark('underline').run()}
+          aria-pressed={Boolean(editor?.isActive("underline"))}
+          onClick={() => editor?.chain().focus().toggleMark("underline").run()}
           disabled={!editor}
           className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Sublinhado (Ctrl+U)"
@@ -218,8 +245,8 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
         {/* Alinhamento de Texto */}
         <button
           type="button"
-          aria-pressed={Boolean(editor?.isActive({ textAlign: 'left' }))}
-          onClick={() => editor?.chain().focus().setTextAlign('left').run()}
+          aria-pressed={Boolean(editor?.isActive({ textAlign: "left" }))}
+          onClick={() => editor?.chain().focus().setTextAlign("left").run()}
           className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Alinhar à Esquerda"
           aria-label="Alinhar à Esquerda"
@@ -229,8 +256,8 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
-          aria-pressed={Boolean(editor?.isActive({ textAlign: 'center' }))}
-          onClick={() => editor?.chain().focus().setTextAlign('center').run()}
+          aria-pressed={Boolean(editor?.isActive({ textAlign: "center" }))}
+          onClick={() => editor?.chain().focus().setTextAlign("center").run()}
           className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Centralizar"
           aria-label="Centralizar"
@@ -240,8 +267,8 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
-          aria-pressed={Boolean(editor?.isActive({ textAlign: 'right' }))}
-          onClick={() => editor?.chain().focus().setTextAlign('right').run()}
+          aria-pressed={Boolean(editor?.isActive({ textAlign: "right" }))}
+          onClick={() => editor?.chain().focus().setTextAlign("right").run()}
           className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Alinhar à Direita"
           aria-label="Alinhar à Direita"
@@ -251,8 +278,8 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
-          aria-pressed={Boolean(editor?.isActive({ textAlign: 'justify' }))}
-          onClick={() => editor?.chain().focus().setTextAlign('justify').run()}
+          aria-pressed={Boolean(editor?.isActive({ textAlign: "justify" }))}
+          onClick={() => editor?.chain().focus().setTextAlign("justify").run()}
           className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Justificar"
           aria-label="Justificar"
@@ -265,7 +292,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
         {/* Listas */}
         <button
           type="button"
-          aria-pressed={Boolean(editor?.isActive('bulletList'))}
+          aria-pressed={Boolean(editor?.isActive("bulletList"))}
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
           className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Lista com Marcadores"
@@ -276,7 +303,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
 
         <button
           type="button"
-          aria-pressed={Boolean(editor?.isActive('orderedList'))}
+          aria-pressed={Boolean(editor?.isActive("orderedList"))}
           onClick={() => editor?.chain().focus().toggleOrderedList().run()}
           className="touch-target btn-tactile-toolbar min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Lista Numerada"
@@ -307,11 +334,13 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
                 aria-pressed={activeLoadedRecipeType === regime}
                 className={`touch-target flex-1 sm:flex-initial min-h-[44px] px-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   activeLoadedRecipeType === regime
-                    ? 'btn-tactile-primary'
-                    : 'btn-tactile-secondary'
+                    ? "btn-tactile-primary"
+                    : "btn-tactile-secondary"
                 }`}
               >
-                <span>{RECEITA_NO_EDITOR[regime].botao} ({itensPorRegime[regime].length})</span>
+                <span>
+                  {RECEITA_NO_EDITOR[regime].botao} ({itensPorRegime[regime].length})
+                </span>
               </button>
             ))}
           </div>
@@ -319,7 +348,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
       )}
 
       {/* Controlados que exigem Notificação de Receita em talonário específico (aviso de tela, fora da folha) */}
-      {activeLoadedRecipeType === 'controle_especial' && (
+      {activeLoadedRecipeType === "controle_especial" && (
         <AvisoNotificacaoReceita items={itensPorRegime.controle_especial} />
       )}
     </>

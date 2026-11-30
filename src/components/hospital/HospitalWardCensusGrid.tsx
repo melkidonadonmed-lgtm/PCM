@@ -1,34 +1,32 @@
-import React, { useState, useMemo } from 'react';
-import { Icon } from '../Icon';
-import { Badge } from '../ui/Badge';
+import type React from "react";
+import { useMemo, useState } from "react";
 import type {
   HospitalBedPatientRecord,
   HospitalSpecialtyTemplate,
-} from '../../core/domain/clinicalEntities';
-import { calculateHospitalStayDays } from '../../utils/hospital/hospitalEvolutionFormatter';
-import {
-  HOSPITAL_SPECIALTY_OPTIONS,
-  type QuickAdmissionMode,
-} from './HospitalQuickAdmissionModal';
+} from "../../core/domain/clinicalEntities";
+import { calculateHospitalStayDays } from "../../utils/hospital/hospitalEvolutionFormatter";
+import { Icon } from "../Icon";
+import { Badge } from "../ui/Badge";
+import { HOSPITAL_SPECIALTY_OPTIONS, type QuickAdmissionMode } from "./HospitalQuickAdmissionModal";
 
 export interface HospitalWardCensusGridProps {
   beds: HospitalBedPatientRecord[];
   activeBedId: string;
   onOpenBedSubView: (
     bedId: string,
-    targetView: 'evolution_form' | 'longitudinal_labs' | 'analytics_dashboard' | 'science_and_chat'
+    targetView: "evolution_form" | "longitudinal_labs" | "analytics_dashboard" | "science_and_chat",
   ) => void;
   onOpenQuickAdmissionModal: (mode?: QuickAdmissionMode) => void;
   onDeleteBed?: (bedId: string) => void;
 }
 
 const SPECIALTY_LABELS_MAP: Record<HospitalSpecialtyTemplate, string> = {
-  enfermaria_clinica: 'Enfermaria Clínica',
-  uti: 'UTI Adulto / Intensiva',
-  ortopedia: 'Ortopedia e Traumatologia',
-  cirurgia_geral: 'Cirurgia Geral',
-  pediatria: 'Pediatria',
-  gineco_obstetricia: 'Ginecologia e Obstetrícia',
+  enfermaria_clinica: "Enfermaria Clínica",
+  uti: "UTI Adulto / Intensiva",
+  ortopedia: "Ortopedia e Traumatologia",
+  cirurgia_geral: "Cirurgia Geral",
+  pediatria: "Pediatria",
+  gineco_obstetricia: "Ginecologia e Obstetrícia",
 };
 
 export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
@@ -38,21 +36,21 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
   onOpenQuickAdmissionModal,
   onDeleteBed,
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSpecialty, setSelectedSpecialty] = useState<HospitalSpecialtyTemplate | 'all'>(
-    'all'
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedSpecialty, setSelectedSpecialty] = useState<HospitalSpecialtyTemplate | "all">(
+    "all",
   );
 
   const filteredBeds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return beds.filter((bed) => {
-      if (selectedSpecialty !== 'all' && bed.specialtyTemplate !== selectedSpecialty) {
+      if (selectedSpecialty !== "all" && bed.specialtyTemplate !== selectedSpecialty) {
         return false;
       }
       if (!q) return true;
       const hdText = bed.diagnosticHypotheses
         .map((h) => h.diseaseAndDate)
-        .join(' ')
+        .join(" ")
         .toLowerCase();
       return (
         bed.wardAndBed.toLowerCase().includes(q) ||
@@ -89,12 +87,12 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
               className="w-full h-11 min-h-[44px] pl-9 pr-3 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs font-medium text-[var(--text-main)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
             />
           </div>
-          {(searchQuery || selectedSpecialty !== 'all') && (
+          {(searchQuery || selectedSpecialty !== "all") && (
             <button
               type="button"
               onClick={() => {
-                setSearchQuery('');
-                setSelectedSpecialty('all');
+                setSearchQuery("");
+                setSelectedSpecialty("all");
               }}
               className="touch-target btn-tactile-danger min-h-[44px] min-w-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
               title="Limpar busca e filtro de setor"
@@ -112,12 +110,10 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
         >
           <button
             type="button"
-            aria-pressed={selectedSpecialty === 'all'}
-            onClick={() => setSelectedSpecialty('all')}
+            aria-pressed={selectedSpecialty === "all"}
+            onClick={() => setSelectedSpecialty("all")}
             className={`touch-target min-h-[44px] px-3 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer clinical-tabular-nums ${
-              selectedSpecialty === 'all'
-                ? 'btn-tactile-primary'
-                : 'btn-tactile-secondary'
+              selectedSpecialty === "all" ? "btn-tactile-primary" : "btn-tactile-secondary"
             }`}
           >
             Todos ({beds.length})
@@ -133,9 +129,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
                 aria-pressed={isActive}
                 onClick={() => setSelectedSpecialty(spec.id)}
                 className={`touch-target min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer clinical-tabular-nums ${
-                  isActive
-                    ? 'btn-tactile-primary font-bold'
-                    : 'btn-tactile-secondary font-semibold'
+                  isActive ? "btn-tactile-primary font-bold" : "btn-tactile-secondary font-semibold"
                 }`}
               >
                 {spec.label} ({count})
@@ -146,16 +140,17 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
       </div>
 
       {/* Grade de Cards de Leitos + Card de Nova Admissão */}
-      <div className={`grid grid-cols-1 md:grid-cols-2 ${filteredBeds.length >= 3 ? 'xl:grid-cols-3' : ''} gap-3 items-stretch`}>
+      <div
+        className={`grid grid-cols-1 md:grid-cols-2 ${filteredBeds.length >= 3 ? "xl:grid-cols-3" : ""} gap-3 items-stretch`}
+      >
         {/* Cards Clínicos dos Leitos Ocupados */}
         {filteredBeds.map((bed) => {
           const stayDays = calculateHospitalStayDays(bed.dihDateBr);
           const isSelected = bed.id === activeBedId;
           const mainHd =
-            bed.diagnosticHypotheses[0]?.diseaseAndDate || 'Sem hipótese diagnóstica informada';
+            bed.diagnosticHypotheses[0]?.diseaseAndDate || "Sem hipótese diagnóstica informada";
           const hasDocumentedAllergy =
-            Boolean(bed.allergiesText.trim()) &&
-            !/^nega\b/i.test(bed.allergiesText.trim());
+            Boolean(bed.allergiesText.trim()) && !/^nega\b/i.test(bed.allergiesText.trim());
           const latestScore =
             bed.scoreEntries && bed.scoreEntries.length > 0
               ? bed.scoreEntries[bed.scoreEntries.length - 1]
@@ -164,11 +159,11 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
           return (
             <article
               key={bed.id}
-              aria-label={`Leito ${bed.wardAndBed} — ${bed.patientNameOrInitials || 'Sem identificação'}`}
+              aria-label={`Leito ${bed.wardAndBed} — ${bed.patientNameOrInitials || "Sem identificação"}`}
               className={`cq-card card-surface surface-card-minimal rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition ${
                 isSelected
-                  ? 'border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] shadow-elevation-medium'
-                  : 'border-subtle dark:border-strong'
+                  ? "border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] shadow-elevation-medium"
+                  : "border-subtle dark:border-strong"
               }`}
             >
               <div className="space-y-2.5">
@@ -192,12 +187,12 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
                 {/* Identificação do Paciente */}
                 <div>
                   <h3 className="text-sm sm:text-base font-extrabold text-[var(--text-main)] truncate">
-                    {bed.patientNameOrInitials || 'Leito sem identificação'}
+                    {bed.patientNameOrInitials || "Leito sem identificação"}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)] clinical-tabular-nums mt-0.5">
-                    {bed.ageYearsText ? `${bed.ageYearsText}` : 'Idade não informada'}
-                    {bed.birthDateBr ? ` (DN ${bed.birthDateBr})` : ''}
-                    {bed.dihDateBr ? ` • DIH ${bed.dihDateBr}` : ''}
+                    {bed.ageYearsText ? `${bed.ageYearsText}` : "Idade não informada"}
+                    {bed.birthDateBr ? ` (DN ${bed.birthDateBr})` : ""}
+                    {bed.dihDateBr ? ` • DIH ${bed.dihDateBr}` : ""}
                   </p>
                 </div>
 
@@ -215,14 +210,19 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                   {hasDocumentedAllergy ? (
                     <span className="w-full flex items-start gap-2 px-2.5 py-1.5 rounded-[8px] bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--status-danger)] text-[11px] font-semibold text-[var(--ink-primary)] leading-snug">
-                      <Icon name="warning" size={14} className="shrink-0 mt-0.5 text-[var(--status-danger)]" />
+                      <Icon
+                        name="warning"
+                        size={14}
+                        className="shrink-0 mt-0.5 text-[var(--status-danger)]"
+                      />
                       <span className="break-words">
-                        <strong className="font-bold text-[var(--status-danger)]">Alergia:</strong> {bed.allergiesText}
+                        <strong className="font-bold text-[var(--status-danger)]">Alergia:</strong>{" "}
+                        {bed.allergiesText}
                       </span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[11px] font-medium text-[var(--ink-muted)]">
-                      {bed.allergiesText || 'Alergias não registradas'}
+                      {bed.allergiesText || "Alergias não registradas"}
                     </span>
                   )}
 
@@ -233,7 +233,10 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
 
                   {latestScore && (
                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[11px] font-semibold text-[var(--ink-primary)] clinical-tabular-nums">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                        aria-hidden="true"
+                      />
                       <span>
                         {latestScore.acronym}: {latestScore.scoreFormatted} pts
                       </span>
@@ -242,7 +245,10 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
 
                   {bed.pendingItemsList.length > 0 && (
                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[11px] font-semibold text-[var(--ink-primary)] clinical-tabular-nums">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-amber)] shrink-0" aria-hidden="true" />
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-[var(--accent-amber)] shrink-0"
+                        aria-hidden="true"
+                      />
                       <span>{bed.pendingItemsList.length} pendência(s)</span>
                     </span>
                   )}
@@ -251,46 +257,46 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
 
               {/* Ações Rápidas do Card */}
               <div className="pt-2.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-1.5">
-              <button
-                type="button"
-                onClick={() => onOpenBedSubView(bed.id, 'evolution_form')}
-                className={`touch-target ${isSelected ? 'btn-tactile-primary' : 'btn-tactile-secondary'} flex-1 min-h-[44px] px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0`}
-              >
-                <Icon name="clinical_notes" size={15} />
-                <span>Evoluir Leito</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onOpenBedSubView(bed.id, 'longitudinal_labs')}
-                title="Ver curva de exames laboratoriais"
-                className="touch-target btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer clinical-tabular-nums whitespace-nowrap shrink-0"
-              >
-                <Icon name="biotech" size={14} />
-                <span>Exames ({bed.labPanels.length})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onOpenBedSubView(bed.id, 'analytics_dashboard')}
-                title="Abrir Dashboard e Conduta × Evolução"
-                aria-label={`Abrir Dashboard do leito ${bed.wardAndBed}`}
-                className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <Icon name="monitor_heart" size={14} />
-              </button>
-
-              {onDeleteBed && (
                 <button
                   type="button"
-                  onClick={() => onDeleteBed(bed.id)}
-                  title="Dar alta ou remover este leito do mapa"
-                  aria-label={`Dar alta ou remover leito ${bed.wardAndBed}`}
-                  className="touch-target btn-tactile-danger min-h-[44px] min-w-[44px] px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                  onClick={() => onOpenBedSubView(bed.id, "evolution_form")}
+                  className={`touch-target ${isSelected ? "btn-tactile-primary" : "btn-tactile-secondary"} flex-1 min-h-[44px] px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0`}
                 >
-                  <Icon name="delete" size={14} />
+                  <Icon name="clinical_notes" size={15} />
+                  <span>Evoluir Leito</span>
                 </button>
-              )}
+
+                <button
+                  type="button"
+                  onClick={() => onOpenBedSubView(bed.id, "longitudinal_labs")}
+                  title="Ver curva de exames laboratoriais"
+                  className="touch-target btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer clinical-tabular-nums whitespace-nowrap shrink-0"
+                >
+                  <Icon name="biotech" size={14} />
+                  <span>Exames ({bed.labPanels.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onOpenBedSubView(bed.id, "analytics_dashboard")}
+                  title="Abrir Dashboard e Conduta × Evolução"
+                  aria-label={`Abrir Dashboard do leito ${bed.wardAndBed}`}
+                  className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Icon name="monitor_heart" size={14} />
+                </button>
+
+                {onDeleteBed && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteBed(bed.id)}
+                    title="Dar alta ou remover este leito do mapa"
+                    aria-label={`Dar alta ou remover leito ${bed.wardAndBed}`}
+                    className="touch-target btn-tactile-danger min-h-[44px] min-w-[44px] px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <Icon name="delete" size={14} />
+                  </button>
+                )}
               </div>
             </article>
           );
@@ -318,7 +324,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => onOpenQuickAdmissionModal('manual')}
+                onClick={() => onOpenQuickAdmissionModal("manual")}
                 className="touch-target btn-tactile-secondary min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Icon name="add" size={16} />
@@ -326,7 +332,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => onOpenQuickAdmissionModal('multimodal')}
+                onClick={() => onOpenQuickAdmissionModal("multimodal")}
                 className="touch-target btn-tactile-secondary min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Icon name="upload" size={15} className="text-[var(--text-muted)]" />
@@ -350,7 +356,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => onOpenQuickAdmissionModal('manual')}
+              onClick={() => onOpenQuickAdmissionModal("manual")}
               className="touch-target btn-tactile-secondary min-h-[44px] px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Icon name="add" size={15} />
@@ -358,7 +364,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onOpenQuickAdmissionModal('multimodal')}
+              onClick={() => onOpenQuickAdmissionModal("multimodal")}
               className="touch-target btn-tactile-secondary min-h-[44px] px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Icon name="upload" size={14} className="text-[var(--text-muted)]" />

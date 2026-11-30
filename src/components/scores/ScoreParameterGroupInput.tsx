@@ -1,6 +1,6 @@
-import React from 'react';
-import { Icon } from '../Icon';
-import type { ParameterGroup, ScoreInputValue } from '../../utils/scores/scoreTypes';
+import type React from "react";
+import type { ParameterGroup, ScoreInputValue } from "../../utils/scores/scoreTypes";
+import { Icon } from "../Icon";
 
 interface ScoreParameterGroupInputProps {
   group: ParameterGroup;
@@ -13,10 +13,8 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
   selectedValue,
   onChange,
 }) => {
-  const baselineOption =
-    group.options.find((o) => o.isNormalBaseline) ?? group.options[0];
-  const currentOptionId =
-    typeof selectedValue === 'string' ? selectedValue : baselineOption?.id;
+  const baselineOption = group.options.find((o) => o.isNormalBaseline) ?? group.options[0];
+  const currentOptionId = typeof selectedValue === "string" ? selectedValue : baselineOption?.id;
 
   return (
     <div
@@ -35,14 +33,12 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
             ) : null}
           </span>
           {group.helpText ? (
-            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-              {group.helpText}
-            </p>
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">{group.helpText}</p>
           ) : null}
         </div>
       </div>
 
-      {group.inputType === 'numeric_input' && group.options.length === 0 ? (
+      {group.inputType === "numeric_input" && group.options.length === 0 ? (
         <div className="mt-2 flex items-center gap-2">
           <input
             id={`score-param-${group.id}`}
@@ -51,17 +47,9 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
             aria-label={group.name}
             min={group.minValue}
             max={group.maxValue}
-            placeholder={
-              group.placeholder ?? `Ex.: ${group.normalBaselineValue}`
-            }
-            value={
-              typeof selectedValue === 'number'
-                ? selectedValue
-                : group.normalBaselineValue
-            }
-            onChange={(e) =>
-              onChange(group.id, parseFloat(e.target.value) || 0)
-            }
+            placeholder={group.placeholder ?? `Ex.: ${group.normalBaselineValue}`}
+            value={typeof selectedValue === "number" ? selectedValue : group.normalBaselineValue}
+            onChange={(e) => onChange(group.id, parseFloat(e.target.value) || 0)}
             className="tactile-input w-full min-h-[44px] px-3 py-2 font-mono text-sm text-[var(--ink-primary)] focus:outline-none clinical-tabular-nums"
           />
           {group.unit ? (
@@ -71,21 +59,17 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
           ) : null}
         </div>
       ) : (
-        <div
-          className="mt-2 grid grid-cols-1 gap-1.5"
-          role="radiogroup"
-          aria-label={group.name}
-        >
+        <div className="mt-2 grid grid-cols-1 gap-1.5" role="radiogroup" aria-label={group.name}>
           {group.options.map((opt) => {
             const isSelected = currentOptionId === opt.id;
-            const isSubtraction = group.inputType === 'pupil_reactivity';
+            const isSubtraction = group.inputType === "pupil_reactivity";
             const pointPrefix = isSubtraction
               ? opt.pointValue > 0
-                ? '-'
-                : ''
+                ? "-"
+                : ""
               : opt.pointValue > 0
-                ? '+'
-                : '';
+                ? "+"
+                : "";
 
             return (
               <button
@@ -97,9 +81,9 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                 className={`group flex w-full min-h-[44px] items-center justify-between gap-3 rounded-[10px] border px-3 py-2 text-left text-xs transition cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                   isSelected
                     ? opt.isNormalBaseline
-                      ? 'nav-segmented-pill-active border-l-[3px] border-l-[var(--ink-clinical)] text-[var(--ink-primary)]'
-                      : 'nav-segmented-pill-active border-l-[3px] border-l-[var(--ink-accent)] text-[var(--ink-primary)]'
-                    : 'border-[var(--hairline)] bg-[var(--surface-card-lit)] text-[var(--ink-secondary)] hover:border-[var(--border-control)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
+                      ? "nav-segmented-pill-active border-l-[3px] border-l-[var(--ink-clinical)] text-[var(--ink-primary)]"
+                      : "nav-segmented-pill-active border-l-[3px] border-l-[var(--ink-accent)] text-[var(--ink-primary)]"
+                    : "border-[var(--hairline)] bg-[var(--surface-card-lit)] text-[var(--ink-secondary)] hover:border-[var(--border-control)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
                 }`}
               >
                 <div className="flex items-start gap-2.5">
@@ -107,14 +91,12 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                     className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
                       isSelected
                         ? opt.isNormalBaseline
-                          ? 'border-[var(--clinical)] bg-[var(--clinical)] text-white'
-                          : 'border-[var(--primary)] bg-[var(--primary)] text-white'
-                        : 'border-[var(--border-control)] bg-transparent'
+                          ? "border-[var(--clinical)] bg-[var(--clinical)] text-white"
+                          : "border-[var(--primary)] bg-[var(--primary)] text-white"
+                        : "border-[var(--border-control)] bg-transparent"
                     }`}
                   >
-                    {isSelected ? (
-                      <Icon name="check" className="text-[11px]" />
-                    ) : null}
+                    {isSelected ? <Icon name="check" className="text-[11px]" /> : null}
                   </span>
                   <div>
                     <div className="font-semibold leading-snug">{opt.label}</div>
@@ -130,13 +112,13 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                   className={`shrink-0 rounded-[6px] px-2 py-0.5 font-mono text-[11px] font-bold clinical-tabular-nums border ${
                     isSelected
                       ? opt.isNormalBaseline
-                        ? 'bg-[var(--accent-emerald-subtle)] border-[var(--accent-emerald-border)] text-[var(--ink-clinical)]'
-                        : 'bg-[var(--surface-info-subtle)] border-[var(--border-info-subtle)] text-[var(--ink-accent)]'
-                      : 'bg-[var(--surface-chip-muted)] border-[var(--hairline)] text-[var(--ink-muted)]'
+                        ? "bg-[var(--accent-emerald-subtle)] border-[var(--accent-emerald-border)] text-[var(--ink-clinical)]"
+                        : "bg-[var(--surface-info-subtle)] border-[var(--border-info-subtle)] text-[var(--ink-accent)]"
+                      : "bg-[var(--surface-chip-muted)] border-[var(--hairline)] text-[var(--ink-muted)]"
                   }`}
                 >
                   {pointPrefix}
-                  {opt.pointValue} pt{Math.abs(opt.pointValue) !== 1 ? 's' : ''}
+                  {opt.pointValue} pt{Math.abs(opt.pointValue) !== 1 ? "s" : ""}
                 </span>
               </button>
             );

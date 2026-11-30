@@ -1,16 +1,16 @@
-import React from 'react';
-import type { Patient, PrescriptionItem } from '../../types';
+import type React from "react";
+import type { Patient, PrescriptionItem } from "../../types";
 import {
   agruparPorVia,
-  rotuloApresentacao,
   type IdentidadeDocumento,
-} from '../../utils/documentoClinico';
-import { Icon } from '../Icon';
-import { ReceitaViaShell } from './ReceitaViaShell';
-import { resolveEffectiveSheetConfig } from '../../utils/prescriptionConfig';
+  rotuloApresentacao,
+} from "../../utils/documentoClinico";
+import { resolveEffectiveSheetConfig } from "../../utils/prescriptionConfig";
+import { Icon } from "../Icon";
+import { ReceitaViaShell } from "./ReceitaViaShell";
 
 /** Regime da receita em folha A4: simples (PEC meia-folha, retrato inteiro ou 2 vias), antimicrobiano (2 vias) ou controle especial (2 vias Portaria 344/98). */
-export type RegimeDuasVias = 'simples' | 'controle_especial' | 'antimicrobiano';
+export type RegimeDuasVias = "simples" | "controle_especial" | "antimicrobiano";
 
 interface ReceitaDuasViasProps {
   regime: RegimeDuasVias;
@@ -21,17 +21,17 @@ interface ReceitaDuasViasProps {
   emissao: Date;
 }
 
-const TINTA = '#0F172A';
-const TINTA_SUAVE = '#334155';
-const TINTA_APAGADA = '#64748B';
-const FILETE = '#94A3B8';
+const TINTA = "#0F172A";
+const TINTA_SUAVE = "#334155";
+const TINTA_APAGADA = "#64748B";
+const FILETE = "#94A3B8";
 
 const rotulo: React.CSSProperties = {
   margin: 0,
   fontSize: 7.5,
   fontWeight: 700,
-  letterSpacing: '0.08em',
-  textTransform: 'uppercase',
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
   color: TINTA_APAGADA,
 };
 
@@ -63,15 +63,23 @@ const CorpoPrescricao: React.FC<CorpoPrescricaoProps> = ({
         agruparPorVia(items).map((grupo) => (
           <div key={grupo.via} style={{ marginTop: compacto ? 4 : 10 }}>
             <p style={{ ...rotulo, fontSize: compacto ? 8 : 9.5 }}>{grupo.via}</p>
-            <ol style={{ margin: '2px 0 0', padding: 0, listStyle: 'none', fontFamily: 'inherit', color: TINTA }}>
+            <ol
+              style={{
+                margin: "2px 0 0",
+                padding: 0,
+                listStyle: "none",
+                fontFamily: "inherit",
+                color: TINTA,
+              }}
+            >
               {grupo.itens.map((item, idx) => {
                 const apresentacao = rotuloApresentacao(item);
                 return (
                   <li key={item.id} style={{ marginTop: idx === 0 ? 0 : compacto ? 6 : 10 }}>
                     <div
                       style={{
-                        display: 'flex',
-                        alignItems: 'baseline',
+                        display: "flex",
+                        alignItems: "baseline",
                         gap: 6,
                         fontSize: tamanhoTituloItem,
                         lineHeight: 1.35,
@@ -80,7 +88,10 @@ const CorpoPrescricao: React.FC<CorpoPrescricaoProps> = ({
                       <span style={{ fontWeight: 700 }}>
                         {idx + 1}. {item.name}
                         {apresentacao && (
-                          <span style={{ fontWeight: 500, color: TINTA_SUAVE }}> ({apresentacao})</span>
+                          <span style={{ fontWeight: 500, color: TINTA_SUAVE }}>
+                            {" "}
+                            ({apresentacao})
+                          </span>
                         )}
                       </span>
                       <span
@@ -89,26 +100,33 @@ const CorpoPrescricao: React.FC<CorpoPrescricaoProps> = ({
                           flex: 1,
                           minWidth: 14,
                           borderBottom: `1px dotted ${TINTA_APAGADA}`,
-                          transform: 'translateY(-3px)',
+                          transform: "translateY(-3px)",
                         }}
                       />
-                      <span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{item.quantity}</span>
+                      <span style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{item.quantity}</span>
                     </div>
                     <p
                       style={{
-                        margin: '1px 0 0',
+                        margin: "1px 0 0",
                         paddingLeft: 14,
                         fontSize: tamanhoPosologia,
                         lineHeight: 1.45,
                         color: TINTA_SUAVE,
-                        whiteSpace: 'pre-wrap',
+                        whiteSpace: "pre-wrap",
                       }}
                     >
                       {item.instructions}
                     </p>
                     {item.scheduleTimes && item.scheduleTimes.length > 0 && (
-                      <p style={{ margin: 0, paddingLeft: 14, fontSize: compacto ? 8.5 : 10, color: TINTA_SUAVE }}>
-                        Horários sugeridos: {item.scheduleTimes.join(' • ')}
+                      <p
+                        style={{
+                          margin: 0,
+                          paddingLeft: 14,
+                          fontSize: compacto ? 8.5 : 10,
+                          color: TINTA_SUAVE,
+                        }}
+                      >
+                        Horários sugeridos: {item.scheduleTimes.join(" • ")}
                       </p>
                     )}
                   </li>
@@ -137,12 +155,20 @@ export const ReceitaDuasVias: React.FC<ReceitaDuasViasProps> = ({
   emissao,
 }) => {
   const folha = identidade.folha ?? resolveEffectiveSheetConfig(null, regime);
-  const simples = regime === 'simples';
+  const simples = regime === "simples";
 
   // Receita Simples em A4 Retrato folha inteira (sem linha de corte e sem modo compacto)
-  if (simples && folha.orientation === 'portrait' && folha.viaLayout === '1-via') {
+  if (simples && folha.orientation === "portrait" && folha.viaLayout === "1-via") {
     return (
-      <div style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <div
+        style={{
+          position: "relative",
+          zIndex: 1,
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
         <ReceitaViaShell
           via={1}
           regime="simples"
@@ -163,17 +189,17 @@ export const ReceitaDuasVias: React.FC<ReceitaDuasViasProps> = ({
     );
   }
 
-  const renderSegundaVia = !simples || folha.viaLayout === '2-vias';
-  const mostrarRotuloViaSimples = simples && folha.viaLayout === '2-vias';
+  const renderSegundaVia = !simples || folha.viaLayout === "2-vias";
+  const mostrarRotuloViaSimples = simples && folha.viaLayout === "2-vias";
 
   return (
     <div
       style={{
-        position: 'relative',
+        position: "relative",
         zIndex: 1,
         flex: 1,
-        display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+        display: "grid",
+        gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
         columnGap: 16,
       }}
     >
@@ -188,36 +214,32 @@ export const ReceitaDuasVias: React.FC<ReceitaDuasViasProps> = ({
         compacto
         mostrarRotuloViaSimples={mostrarRotuloViaSimples}
       >
-        <CorpoPrescricao
-          items={items}
-          compacto
-          effectiveFontSizePt={folha.effectiveFontSizePt}
-        />
+        <CorpoPrescricao items={items} compacto effectiveFontSizePt={folha.effectiveFontSizePt} />
       </ReceitaViaShell>
 
       <div
         aria-hidden="true"
         style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
           borderLeft: `1px dotted ${FILETE}`,
           width: 0,
         }}
       >
         <span
           style={{
-            backgroundColor: '#FFFFFF',
+            backgroundColor: "#FFFFFF",
             color: TINTA_APAGADA,
-            transform: 'translateX(-0.5px)',
-            padding: '4px 0',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            transform: "translateX(-0.5px)",
+            padding: "4px 0",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          <Icon name="content_cut" size={12} style={{ transform: 'rotate(90deg)' }} />
+          <Icon name="content_cut" size={12} style={{ transform: "rotate(90deg)" }} />
         </span>
       </div>
 
@@ -233,11 +255,7 @@ export const ReceitaDuasVias: React.FC<ReceitaDuasViasProps> = ({
           compacto
           mostrarRotuloViaSimples={mostrarRotuloViaSimples}
         >
-          <CorpoPrescricao
-            items={items}
-            compacto
-            effectiveFontSizePt={folha.effectiveFontSizePt}
-          />
+          <CorpoPrescricao items={items} compacto effectiveFontSizePt={folha.effectiveFontSizePt} />
         </ReceitaViaShell>
       ) : (
         <div aria-hidden="true" />

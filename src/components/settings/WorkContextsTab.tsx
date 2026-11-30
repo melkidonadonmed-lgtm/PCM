@@ -1,11 +1,11 @@
-import React, { useState, useEffect, Suspense } from 'react';
-import { Icon } from '../Icon';
-import { DoctorProfile, InstitutionalSphere, WorkContext } from '../../types';
-import { LOGO_DO_SUS, PRESET_LOGOS } from '../../data/presetAssets';
-import { processLogoImageFile } from '../../utils/logoAssetProcessor';
-import { DEFAULT_SHEET_CONFIG, normalizeWorkContext } from '../../utils/prescriptionConfig';
+import React, { Suspense, useEffect, useState } from "react";
+import { LOGO_DO_SUS, PRESET_LOGOS } from "../../data/presetAssets";
+import type { DoctorProfile, InstitutionalSphere, WorkContext } from "../../types";
+import { processLogoImageFile } from "../../utils/logoAssetProcessor";
+import { DEFAULT_SHEET_CONFIG, normalizeWorkContext } from "../../utils/prescriptionConfig";
+import { Icon } from "../Icon";
 
-const LogoGeneratorModal = React.lazy(() => import('../LogoGeneratorModal'));
+const LogoGeneratorModal = React.lazy(() => import("../LogoGeneratorModal"));
 
 interface WorkContextsTabProps {
   doctor: DoctorProfile;
@@ -14,8 +14,8 @@ interface WorkContextsTabProps {
   onSelectEditingContextId: (id: string) => void;
   onSaveContext: (ctx: WorkContext) => Promise<void>;
   onCreateContext?: (
-    draft: Omit<WorkContext, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
-    options?: { activate?: boolean }
+    draft: Omit<WorkContext, "id" | "createdAt" | "updatedAt"> & { id?: string },
+    options?: { activate?: boolean },
   ) => Promise<WorkContext>;
   onDeleteContext?: (id: string) => Promise<boolean>;
   onSwitchContext?: (id: string) => void;
@@ -23,10 +23,10 @@ interface WorkContextsTabProps {
 }
 
 const SPHERE_OPTIONS: Array<{ value: InstitutionalSphere; label: string }> = [
-  { value: 'municipal', label: 'Municipal (SUS / UBS)' },
-  { value: 'state', label: 'Estadual (Hospital / Policlínica)' },
-  { value: 'federal', label: 'Federal (Hosp. Universitário / Rede)' },
-  { value: 'private', label: 'Consultório / Clínica Particular' },
+  { value: "municipal", label: "Municipal (SUS / UBS)" },
+  { value: "state", label: "Estadual (Hospital / Policlínica)" },
+  { value: "federal", label: "Federal (Hosp. Universitário / Rede)" },
+  { value: "private", label: "Consultório / Clínica Particular" },
 ];
 
 export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
@@ -42,7 +42,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
 }) => {
   const selectedCtx = contexts.find((c) => c.id === editingContextId) || contexts[0] || null;
   const [draft, setDraft] = useState<WorkContext | null>(() =>
-    selectedCtx ? normalizeWorkContext(selectedCtx) : null
+    selectedCtx ? normalizeWorkContext(selectedCtx) : null,
   );
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -64,49 +64,49 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
     setUploadError(null);
     setDraft(
       normalizeWorkContext({
-        id: '',
-        name: 'Novo Local de Atendimento',
-        sphere: 'private',
-        clinicName: '',
-        clinicAddress: '',
-        cityState: doctor.cityState || '',
-        clinicPhone: doctor.phone || '',
-        cnes: '',
+        id: "",
+        name: "Novo Local de Atendimento",
+        sphere: "private",
+        clinicName: "",
+        clinicAddress: "",
+        cityState: doctor.cityState || "",
+        clinicPhone: doctor.phone || "",
+        cnes: "",
         showCnesOnHeader: false,
-        examHeaderTitle: 'SOLICITAÇÃO DE EXAMES COMPLEMENTARES',
-        logoDataUrl: '',
-        logoAlignment: 'left',
+        examHeaderTitle: "SOLICITAÇÃO DE EXAMES COMPLEMENTARES",
+        logoDataUrl: "",
+        logoAlignment: "left",
         secondaryLogoDataUrl: null,
-        watermarkType: 'none',
+        watermarkType: "none",
         watermarkOpacity: 0.08,
-        sheetConfig: { ...DEFAULT_SHEET_CONFIG, simpleRxLayout: 'portrait_full' },
+        sheetConfig: { ...DEFAULT_SHEET_CONFIG, simpleRxLayout: "portrait_full" },
         isDefault: false,
         createdAt: Date.now(),
         updatedAt: Date.now(),
-      })
+      }),
     );
   };
 
-  const handleUploadLogo = async (slot: 'primary' | 'secondary', file?: File | null) => {
+  const handleUploadLogo = async (slot: "primary" | "secondary", file?: File | null) => {
     if (!file) return;
     setUploadError(null);
     try {
       const result = await processLogoImageFile(file);
       setDraft((prev) => {
         if (!prev) return prev;
-        return slot === 'primary'
+        return slot === "primary"
           ? { ...prev, logoDataUrl: result.dataUrl }
           : { ...prev, secondaryLogoDataUrl: result.dataUrl };
       });
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Falha ao processar a imagem.');
+      setUploadError(err instanceof Error ? err.message : "Falha ao processar a imagem.");
     }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft.name.trim()) {
-      setUploadError('Informe o nome do local de atendimento.');
+      setUploadError("Informe o nome do local de atendimento.");
       return;
     }
     setIsSaving(true);
@@ -120,7 +120,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
             name: draft.name.trim(),
             clinicName: draft.clinicName.trim() || draft.name.trim(),
           },
-          { activate: true }
+          { activate: true },
         );
         setIsCreatingNew(false);
         onSelectEditingContextId(created.id);
@@ -144,13 +144,13 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
     if (deleted) {
       const next = contexts.find((c) => c.id !== draft.id);
       if (next) onSelectEditingContextId(next.id);
-      onSavedFeedback('Local excluído.');
+      onSavedFeedback("Local excluído.");
     }
   };
 
   const inputClass =
-    'w-full min-h-[44px] px-3 py-2 text-xs rounded-xl bg-[var(--surface-inset)] border border-[var(--border-control)] text-[var(--ink-primary)] outline-none focus:border-[var(--accent-focus)]';
-  const labelClass = 'block text-xs font-semibold text-[var(--ink-secondary)] mb-1';
+    "w-full min-h-[44px] px-3 py-2 text-xs rounded-xl bg-[var(--surface-inset)] border border-[var(--border-control)] text-[var(--ink-primary)] outline-none focus:border-[var(--accent-focus)]";
+  const labelClass = "block text-xs font-semibold text-[var(--ink-secondary)] mb-1";
 
   return (
     <form onSubmit={handleSave} className="space-y-4">
@@ -167,7 +167,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
                 onSelectEditingContextId(ctx.id);
               }}
               className={`touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-                isSelected ? 'btn-tactile-primary' : 'btn-tactile-secondary'
+                isSelected ? "btn-tactile-primary" : "btn-tactile-secondary"
               }`}
             >
               {ctx.isDefault && <Icon name="star" size={14} />}
@@ -181,7 +181,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
             type="button"
             onClick={handleStartNew}
             className={`touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-              isCreatingNew ? 'btn-tactile-primary' : 'chip-neutral'
+              isCreatingNew ? "btn-tactile-primary" : "chip-neutral"
             }`}
           >
             <Icon name="add" size={16} />
@@ -223,9 +223,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
           <select
             id="cfg-ctx-sphere"
             value={draft.sphere}
-            onChange={(e) =>
-              setDraft({ ...draft, sphere: e.target.value as InstitutionalSphere })
-            }
+            onChange={(e) => setDraft({ ...draft, sphere: e.target.value as InstitutionalSphere })}
             className={inputClass}
           >
             {SPHERE_OPTIONS.map((opt) => (
@@ -257,7 +255,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
           <input
             id="cfg-ctx-city"
             type="text"
-            value={draft.cityState || ''}
+            value={draft.cityState || ""}
             onChange={(e) => setDraft({ ...draft, cityState: e.target.value })}
             placeholder="Sobrescreve cidade do médico"
             className={inputClass}
@@ -285,7 +283,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
           <input
             id="cfg-ctx-phone"
             type="tel"
-            value={draft.clinicPhone || ''}
+            value={draft.clinicPhone || ""}
             onChange={(e) => setDraft({ ...draft, clinicPhone: e.target.value })}
             placeholder="(00) 0000-0000"
             className={inputClass}
@@ -299,7 +297,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
           <input
             id="cfg-ctx-cnes"
             type="text"
-            value={draft.cnes || ''}
+            value={draft.cnes || ""}
             onChange={(e) => setDraft({ ...draft, cnes: e.target.value })}
             placeholder="7 dígitos"
             className={inputClass}
@@ -313,7 +311,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
           <input
             id="cfg-ctx-exam-title"
             type="text"
-            value={draft.examHeaderTitle || ''}
+            value={draft.examHeaderTitle || ""}
             onChange={(e) => setDraft({ ...draft, examHeaderTitle: e.target.value })}
             placeholder="SOLICITAÇÃO DE EXAMES COMPLEMENTARES"
             className={inputClass}
@@ -353,7 +351,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
             {draft.logoDataUrl && (
               <button
                 type="button"
-                onClick={() => setDraft({ ...draft, logoDataUrl: '' })}
+                onClick={() => setDraft({ ...draft, logoDataUrl: "" })}
                 className="chip-neutral px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer"
               >
                 Remover
@@ -363,7 +361,11 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
 
           <div className="h-16 rounded-xl bg-white border border-[var(--hairline)] flex items-center justify-center p-2">
             {draft.logoDataUrl ? (
-              <img src={draft.logoDataUrl} alt="Timbre principal" className="max-h-full max-w-full object-contain" />
+              <img
+                src={draft.logoDataUrl}
+                alt="Timbre principal"
+                className="max-h-full max-w-full object-contain"
+              />
             ) : (
               <span className="text-[11px] text-slate-400">Sem logotipo principal</span>
             )}
@@ -377,7 +379,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/svg+xml"
                 className="hidden"
-                onChange={(e) => handleUploadLogo('primary', e.target.files?.[0])}
+                onChange={(e) => handleUploadLogo("primary", e.target.files?.[0])}
               />
             </label>
             <button
@@ -392,16 +394,16 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
 
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-semibold text-[var(--ink-muted)] mr-1">Posição:</span>
-            {(['left', 'center', 'right'] as const).map((align) => (
+            {(["left", "center", "right"] as const).map((align) => (
               <button
                 key={align}
                 type="button"
                 onClick={() => setDraft({ ...draft, logoAlignment: align })}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
-                  draft.logoAlignment === align ? 'btn-tactile-primary' : 'chip-neutral'
+                  draft.logoAlignment === align ? "btn-tactile-primary" : "chip-neutral"
                 }`}
               >
-                {align === 'left' ? 'Esquerda' : align === 'center' ? 'Centro' : 'Direita'}
+                {align === "left" ? "Esquerda" : align === "center" ? "Centro" : "Direita"}
               </button>
             ))}
           </div>
@@ -425,7 +427,11 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
 
           <div className="h-16 rounded-xl bg-white border border-[var(--hairline)] flex items-center justify-center p-2">
             {draft.secondaryLogoDataUrl ? (
-              <img src={draft.secondaryLogoDataUrl} alt="Timbre secundário" className="max-h-full max-w-full object-contain" />
+              <img
+                src={draft.secondaryLogoDataUrl}
+                alt="Timbre secundário"
+                className="max-h-full max-w-full object-contain"
+              />
             ) : (
               <span className="text-[11px] text-slate-400">Oculto neste local</span>
             )}
@@ -446,7 +452,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/svg+xml"
                 className="hidden"
-                onChange={(e) => handleUploadLogo('secondary', e.target.files?.[0])}
+                onChange={(e) => handleUploadLogo("secondary", e.target.files?.[0])}
               />
             </label>
           </div>
@@ -460,7 +466,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
                 className="chip-neutral px-2 py-1 rounded-lg text-[10px] font-medium cursor-pointer"
                 title={`Aplicar ${preset.name} no logotipo principal`}
               >
-                {preset.name.split('—')[0].trim()}
+                {preset.name.split("—")[0].trim()}
               </button>
             ))}
           </div>
@@ -475,7 +481,11 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
               type="button"
               onClick={handleDelete}
               disabled={contexts.length <= 1}
-              title={contexts.length <= 1 ? 'Mantenha pelo menos 1 local cadastrado' : 'Excluir este local'}
+              title={
+                contexts.length <= 1
+                  ? "Mantenha pelo menos 1 local cadastrado"
+                  : "Excluir este local"
+              }
               className="chip-neutral touch-target min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Icon name="delete" size={16} />
@@ -502,7 +512,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
           className="btn-tactile-primary touch-target min-h-[44px] px-5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <Icon name="check" size={16} />
-          <span>{isCreatingNew ? 'Criar local' : 'Salvar local'}</span>
+          <span>{isCreatingNew ? "Criar local" : "Salvar local"}</span>
         </button>
       </div>
 

@@ -31,9 +31,9 @@ export interface Patient {
   weightCalcEnabled?: boolean;
   birthDate?: string;
   ageText?: string;
-  gender: 'male' | 'female' | 'other';
+  gender: "male" | "female" | "other";
   /** Sexo informado explicitamente pelo médico (RDC Anvisa nº 471/2021 e impressos SUS); em branco quando não informado. */
-  sex?: '' | 'M' | 'F';
+  sex?: "" | "M" | "F";
   documentNumber?: string; // RG or CPF
   allergies: string[];
   motherName?: string;
@@ -55,7 +55,7 @@ export interface PediatricMedication {
   concentrationMgPerMl: number;
   standardDoseMgKg: number;
   maxDoseMg: number;
-  unitType: 'drops' | 'ml' | 'mg' | 'fixed' | 'spray' | 'ampoule';
+  unitType: "drops" | "ml" | "mg" | "fixed" | "spray" | "ampoule";
   frequency: string;
   route: string;
   observations: string;
@@ -85,7 +85,7 @@ export interface AdultMedication {
  * Regime sanitário da receita: simples (1 via), antimicrobiano (2 vias, RDC 471/2021)
  * ou controle especial (2 vias, Portaria 344/98). Cada regime sai em um documento próprio.
  */
-export type RegimeReceita = 'simples' | 'antimicrobiano' | 'controle_especial';
+export type RegimeReceita = "simples" | "antimicrobiano" | "controle_especial";
 
 export interface PrescriptionItem {
   id: string;
@@ -111,14 +111,14 @@ export interface ExamItem {
   name: string;
   description?: string;
   selected: boolean;
-  urgency: 'routine' | 'urgent';
+  urgency: "routine" | "urgent";
   clinicalIndication?: string;
 }
 
 export interface MedicalCertificate {
   id?: string;
   patientName: string;
-  documentType?: 'RG' | 'CPF';
+  documentType?: "RG" | "CPF";
   documentNumber: string;
   birthDate?: string;
   daysOff: number;
@@ -143,7 +143,7 @@ export interface MedicalReferral {
   clinicalSummary: string;
   relevantExams: string;
   hypothesisCID: string;
-  priority: 'eletivo' | 'prioritario' | 'urgente';
+  priority: "eletivo" | "prioritario" | "urgente";
   date?: string;
 }
 
@@ -185,27 +185,33 @@ export interface PathologyProtocol {
   medications: ProtocolMedication[];
 }
 
-export type ActiveTab = 
-  | 'prescription' 
-  | 'pediatric_calc' 
-  | 'documents'
-  | 'exams' 
-  | 'certificate' 
-  | 'referral' 
-  | 'sus'
-  | 'protocols'
-  | 'scores'
-  | 'editor'
-  | 'print_preview' 
-  | 'hospital';
+export type ActiveTab =
+  | "prescription"
+  | "pediatric_calc"
+  | "documents"
+  | "exams"
+  | "certificate"
+  | "referral"
+  | "sus"
+  | "protocols"
+  | "scores"
+  | "editor"
+  | "print_preview"
+  | "hospital";
 
 // Tipagem para os Contextos de Atendimento (Multi-Instituição)
-export type InstitutionalSphere = 'municipal' | 'state' | 'private' | 'federal';
+export type InstitutionalSphere = "municipal" | "state" | "private" | "federal";
 
-export type WatermarkType = 'none' | 'sus_single' | 'sus_double' | 'sus_triple' | 'rondonia' | 'custom';
+export type WatermarkType =
+  | "none"
+  | "sus_single"
+  | "sus_double"
+  | "sus_triple"
+  | "rondonia"
+  | "custom";
 
-export type SimpleRxLayout = 'pec_half_landscape' | 'portrait_full' | 'two_vias_landscape';
-export type CanonicalFontId = 'ibm-plex' | 'arial' | 'georgia' | 'cormorant';
+export type SimpleRxLayout = "pec_half_landscape" | "portrait_full" | "two_vias_landscape";
+export type CanonicalFontId = "ibm-plex" | "arial" | "georgia" | "cormorant";
 export type BaseFontSizePt = 10 | 11 | 12 | 13;
 
 export interface PrescriptionSheetConfig {
@@ -229,7 +235,7 @@ export interface EditorSheetOverrides {
   watermarkOpacity?: number;
 }
 
-export type SavedDocumentKind = 'prescription_model' | 'editor_template' | 'draft';
+export type SavedDocumentKind = "prescription_model" | "editor_template" | "draft";
 
 export interface WorkContext {
   id: string; // ex: 'ctx-ubs', 'ctx-hospital', 'ctx-consultorio'
@@ -243,7 +249,7 @@ export interface WorkContext {
   showCnesOnHeader?: boolean;
   examHeaderTitle?: string;
   logoDataUrl?: string; // Imagem do Brasão/Logo (Base64 otimizado ou /logos/*)
-  logoAlignment: 'left' | 'center' | 'right';
+  logoAlignment: "left" | "center" | "right";
   /** null = explicitamente oculto; undefined = ainda não configurado */
   secondaryLogoDataUrl?: string | null;
   watermarkType?: WatermarkType;
@@ -254,14 +260,14 @@ export interface WorkContext {
   updatedAt: number;
   /** @deprecated Normalizado para sheetConfig/showCnesOnHeader/examHeaderTitle; nunca persistido em novos registros */
   documentFormatting?: {
-    headerType?: 'standard' | 'minimal' | 'custom_logo';
+    headerType?: "standard" | "minimal" | "custom_logo";
     prescriptionViaCount?: 1 | 2;
     showCnesOnHeader?: boolean;
-    referralModel?: 'sus_regulation' | 'direct_ambulatory';
+    referralModel?: "sus_regulation" | "direct_ambulatory";
     examHeaderTitle?: string;
   };
   /** @deprecated Removido da persistência; mantido opcional apenas para leitura legada */
-  secondaryLogoAlignment?: 'left' | 'center' | 'right';
+  secondaryLogoAlignment?: "left" | "center" | "right";
   /** @deprecated Removido da persistência; mantido opcional apenas para leitura legada */
   customHeaderMarkdown?: string;
   /** @deprecated Removido da persistência; mantido opcional apenas para leitura legada */
@@ -275,7 +281,13 @@ export interface WorkContext {
   };
 }
 
-export type LogoPosition = 'top-left' | 'top-center' | 'top-right' | 'header-left' | 'header-right' | 'free';
+export type LogoPosition =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "header-left"
+  | "header-right"
+  | "free";
 
 export interface DocumentHeaderConfig {
   doctorName?: string;
@@ -300,17 +312,17 @@ export interface DocumentLogoConfig {
   position: LogoPosition;
   x?: number; // percentual horizontal 0-100 na folha A4
   y?: number; // percentual vertical 0-100 na folha A4
-  size: 'sm' | 'md' | 'lg' | 'xl' | number;
+  size: "sm" | "md" | "lg" | "xl" | number;
   visible: boolean;
   // Suporte a Timbrado Duplo (Logotipo Secundário / Direito)
   secondaryDataUrl?: string;
   secondaryPosition?: LogoPosition;
-  secondarySize?: 'sm' | 'md' | 'lg' | 'xl' | number;
+  secondarySize?: "sm" | "md" | "lg" | "xl" | number;
   secondaryVisible?: boolean;
 }
 
-export type DocumentOrientation = 'portrait' | 'landscape';
-export type DocumentViaLayout = '1-via' | '2-vias';
+export type DocumentOrientation = "portrait" | "landscape";
+export type DocumentViaLayout = "1-via" | "2-vias";
 
 export interface SavedDocument {
   id: string;
@@ -346,24 +358,28 @@ export interface PrescriptionStyle {
 }
 
 // Tipagem dos Formulários e Requisições Oficiais do SUS (SIA/SISREG, CEAF, SISCAN, GAL/LACEN)
-export type SusDocumentId = 
-  | 'apac_principal'
-  | 'apac_complementar'
-  | 'sisreg_guia'
-  | 'lme_medicamentos'
-  | 'siscan_citopatologico'
-  | 'gal_lacen_geral'
-  | 'siscan_histopatologico'
-  | 'siscan_mamografia'
-  | 'gal_trm_tb';
+export type SusDocumentId =
+  | "apac_principal"
+  | "apac_complementar"
+  | "sisreg_guia"
+  | "lme_medicamentos"
+  | "siscan_citopatologico"
+  | "gal_lacen_geral"
+  | "siscan_histopatologico"
+  | "siscan_mamografia"
+  | "gal_trm_tb";
 
 export interface SusDocumentItem {
   id: SusDocumentId;
   title: string;
   shortTitle: string;
   system: string;
-  complexity: 'Alta Complexidade' | 'Média Complexidade' | 'Atenção Básica' | 'Vigilância Laboratorial';
-  category: 'apac' | 'sisreg' | 'lme' | 'siscan' | 'gal';
+  complexity:
+    | "Alta Complexidade"
+    | "Média Complexidade"
+    | "Atenção Básica"
+    | "Vigilância Laboratorial";
+  category: "apac" | "sisreg" | "lme" | "siscan" | "gal";
   description: string;
   badge: string;
   defaultSigtap?: string;
@@ -388,7 +404,7 @@ export interface SusFilledFormData {
   patientCpf: string;
   patientBirthDate: string;
   patientAge: string;
-  patientGender: 'male' | 'female' | 'other';
+  patientGender: "male" | "female" | "other";
   patientMotherName: string;
   patientPhone: string;
   patientAddress: string;
@@ -419,8 +435,8 @@ export interface SusFilledFormData {
   // Campos que só existem nos formulários oficiais (APAC e LME). Todos abrem
   // em branco: campo vazio fica em branco na folha, para preenchimento à mão.
   doctorCns?: string;
-  patientSex?: '' | 'M' | 'F';
-  patientRaceColor?: '' | 'branca' | 'preta' | 'parda' | 'amarela' | 'indigena';
+  patientSex?: "" | "M" | "F";
+  patientRaceColor?: "" | "branca" | "preta" | "parda" | "amarela" | "indigena";
   patientEthnicity?: string;
   patientWeightKg?: string;
   patientHeightCm?: string;
@@ -434,9 +450,9 @@ export interface SusFilledFormData {
   cid10Secondary?: string; // Campo 38 da APAC (CID-10 Secundário)
   cid10AssociatedCauses?: string; // Campo 39 da APAC (CID-10 Causas Associadas)
   lmeMedications?: LmeMedicationRow[];
-  lmePreviousTreatment?: '' | 'nao' | 'sim';
+  lmePreviousTreatment?: "" | "nao" | "sim";
   lmePreviousTreatmentReport?: string;
-  lmeIncapable?: '' | 'nao' | 'sim';
+  lmeIncapable?: "" | "nao" | "sim";
   lmeResponsibleName?: string;
 }
 
@@ -458,7 +474,7 @@ export interface LmeMedicationRow {
  * (Lei nº 13.709/2018 — Art. 7º, 11, 18 e 46 + Resoluções CFM 1.658/2002 e 1.821/2007).
  */
 export interface LgpdConsentPreferences {
-  version: '1.0';
+  version: "1.0";
   /** Timestamp (ms) de quando o médico registrou a escolha; null no 1º acesso */
   consentedAt: number | null;
   /** Armazenamento estritamente necessário (localStorage clínico + IndexedDB + PWA offline) */
@@ -471,6 +487,4 @@ export interface LgpdConsentPreferences {
   dismissedNoLoginNotice?: boolean;
 }
 
-export type { UnifiedMedication } from './data/medicationDatabase';
-
-
+export type { UnifiedMedication } from "./data/medicationDatabase";

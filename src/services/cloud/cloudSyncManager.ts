@@ -1,33 +1,33 @@
-import type { Table } from 'dexie';
+import type { Table } from "dexie";
 import type {
   Firestore,
   collection as firestoreCollection,
   doc as firestoreDoc,
-  writeBatch as firestoreWriteBatch,
-  getDocs as firestoreGetDocs,
   getDoc as firestoreGetDoc,
+  getDocs as firestoreGetDocs,
   setDoc as firestoreSetDoc,
-} from 'firebase/firestore';
-import { getFirebaseInstances } from './firebaseClient';
-import { cloudAuthService, type DoctorUserProfile } from './cloudAuthService';
-import { db } from '../db';
-import { storageService } from '../storageService';
-import {
-  ensureBootMigration,
-  isBootMigrationRunning,
-  registerMigrationTombstoneRecorder,
-} from '../configMigrationService';
+  writeBatch as firestoreWriteBatch,
+} from "firebase/firestore";
+import type { DoctorProfile, SavedDocument, WorkContext } from "../../types";
 import {
   createDefaultNationalWorkContexts,
   isUntouchedLegacyPresetTemplate,
   normalizeSavedDocument,
   normalizeWorkContext,
-} from '../../utils/prescriptionConfig';
-import type { DoctorProfile, SavedDocument, WorkContext } from '../../types';
+} from "../../utils/prescriptionConfig";
+import {
+  ensureBootMigration,
+  isBootMigrationRunning,
+  registerMigrationTombstoneRecorder,
+} from "../configMigrationService";
+import { db } from "../db";
+import { storageService } from "../storageService";
+import { cloudAuthService, type DoctorUserProfile } from "./cloudAuthService";
+import { getFirebaseInstances } from "./firebaseClient";
 
-export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
+export type SyncStatus = "idle" | "syncing" | "synced" | "offline" | "error";
 export type SyncStatusListener = (status: SyncStatus, pendingCount: number) => void;
-export const DOCTOR_PROFILE_SYNCED_EVENT = 'prescmed:doctor-profile-synced';
+export const DOCTOR_PROFILE_SYNCED_EVENT = "prescmed:doctor-profile-synced";
 
 interface SyncableEntity {
   id: string;
@@ -35,10 +35,10 @@ interface SyncableEntity {
   _deleted?: boolean;
 }
 
-type SyncCollectionKey = 'work_contexts' | 'prescription_models';
+type SyncCollectionKey = "work_contexts" | "prescription_models";
 
-const PENDING_DELETES_STORAGE_KEY = 'prescmed_cloud_pending_deletes';
-const DOCTOR_PROFILE_STORAGE_KEY = 'prescmed_doctor';
+const PENDING_DELETES_STORAGE_KEY = "prescmed_cloud_pending_deletes";
+const DOCTOR_PROFILE_STORAGE_KEY = "prescmed_doctor";
 const MAX_FIRESTORE_BATCH_OPS = 450;
 const MAX_FIRESTORE_DOC_BYTES = 950_000;
 
@@ -50,7 +50,7 @@ export function sanitizeForFirestore<T>(data: T): T {
   if (data === undefined || data === null) {
     return data;
   }
-  if (typeof data !== 'object' || data instanceof Date) {
+  if (typeof data !== "object" || data instanceof Date) {
     return data;
   }
   if (Array.isArray(data)) {
@@ -68,28 +68,33 @@ export function sanitizeForFirestore<T>(data: T): T {
 /**
  * Whitelist estrita de campos profissionais do `DoctorProfile` permitidos na nuvem (LGPD — zero dados de paciente).
  */
-export function buildSyncableDoctorProfilePayload(doctor: Partial<DoctorProfile>): Record<string, unknown> {
+export function buildSyncableDoctorProfilePayload(
+  doctor: Partial<DoctorProfile>,
+): Record<string, unknown> {
   return sanitizeForFirestore({
-    name: String(doctor.name || ''),
-    crm: String(doctor.crm || ''),
-    crmState: String(doctor.crmState || ''),
-    specialty: String(doctor.specialty || ''),
-    rqe: typeof doctor.rqe === 'string' ? doctor.rqe : '',
-    phone: String(doctor.phone || ''),
-    email: String(doctor.email || ''),
-    cpf: typeof doctor.cpf === 'string' ? doctor.cpf : '',
-    cns: typeof doctor.cns === 'string' ? doctor.cns : '',
-    cityState: String(doctor.cityState || ''),
-    updatedAt: typeof doctor.updatedAt === 'number' ? doctor.updatedAt : Date.now(),
+    name: String(doctor.name || ""),
+    crm: String(doctor.crm || ""),
+    crmState: String(doctor.crmState || ""),
+    specialty: String(doctor.specialty || ""),
+    rqe: typeof doctor.rqe === "string" ? doctor.rqe : "",
+    phone: String(doctor.phone || ""),
+    email: String(doctor.email || ""),
+    cpf: typeof doctor.cpf === "string" ? doctor.cpf : "",
+    cns: typeof doctor.cns === "string" ? doctor.cns : "",
+    cityState: String(doctor.cityState || ""),
+    updatedAt: typeof doctor.updatedAt === "number" ? doctor.updatedAt : Date.now(),
   });
 }
 
-function buildCollectionTombstone(collectionKey: SyncCollectionKey, id: string): Record<string, unknown> {
+function buildCollectionTombstone(
+  collectionKey: SyncCollectionKey,
+  id: string,
+): Record<string, unknown> {
   const now = Date.now();
-  if (collectionKey === 'prescription_models') {
+  if (collectionKey === "prescription_models") {
     return {
       id,
-      title: '',
+      title: "",
       isTemplate: true,
       _deleted: true,
       updatedAt: now,
@@ -97,7 +102,7 @@ function buildCollectionTombstone(collectionKey: SyncCollectionKey, id: string):
   }
   return {
     id,
-    name: '',
+    name: "",
     _deleted: true,
     updatedAt: now,
   };
@@ -106,7 +111,7 @@ function buildCollectionTombstone(collectionKey: SyncCollectionKey, id: string):
 class CloudSyncManager {
   private isSyncing = false;
   private isApplyingRemoteChanges = false;
-  private currentStatus: SyncStatus = 'idle';
+  private currentStatus: SyncStatus = "idle";
   private lastSyncWarning: string | null = null;
   private pendingChangesCount = 0;
   private listeners: Set<SyncStatusListener> = new Set();
@@ -121,7 +126,7 @@ class CloudSyncManager {
   constructor() {
     this.loadPendingDeletesFromStorage();
     registerMigrationTombstoneRecorder((ids) => {
-      ids.forEach((id) => this.recordPendingDelete('prescription_models', id));
+      ids.forEach((id) => this.recordPendingDelete("prescription_models", id));
     });
     this.initListeners();
     this.registerDexieHooks();
@@ -130,7 +135,7 @@ class CloudSyncManager {
   private loadPendingDeletesFromStorage(): void {
     const parsed = storageService.loadItem<Partial<Record<SyncCollectionKey, string[]>> | null>(
       PENDING_DELETES_STORAGE_KEY,
-      null
+      null,
     );
     if (!parsed) return;
     if (Array.isArray(parsed.work_contexts)) {
@@ -138,7 +143,7 @@ class CloudSyncManager {
     }
     if (Array.isArray(parsed.prescription_models)) {
       parsed.prescription_models.forEach((id) =>
-        this.pendingDeletedIds.prescription_models.add(String(id))
+        this.pendingDeletedIds.prescription_models.add(String(id)),
       );
     }
     this.recalculatePendingCount();
@@ -154,8 +159,7 @@ class CloudSyncManager {
 
   private recalculatePendingCount(): void {
     this.pendingChangesCount =
-      this.pendingDeletedIds.work_contexts.size +
-      this.pendingDeletedIds.prescription_models.size;
+      this.pendingDeletedIds.work_contexts.size + this.pendingDeletedIds.prescription_models.size;
   }
 
   public recordPendingDelete(collectionKey: SyncCollectionKey, id: string): void {
@@ -173,29 +177,29 @@ class CloudSyncManager {
   }
 
   private initListeners(): void {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     cloudAuthService.subscribe((user) => {
       this.currentUser = user;
       if (user && navigator.onLine) {
         this.triggerSyncDebounced(1500);
       } else if (!navigator.onLine) {
-        this.setStatus('offline');
+        this.setStatus("offline");
       } else {
-        this.setStatus('idle');
+        this.setStatus("idle");
       }
     });
 
-    window.addEventListener('online', () => {
+    window.addEventListener("online", () => {
       if (this.currentUser) {
         this.triggerSyncDebounced(1000);
       } else {
-        this.setStatus('idle');
+        this.setStatus("idle");
       }
     });
 
-    window.addEventListener('offline', () => {
-      this.setStatus('offline');
+    window.addEventListener("offline", () => {
+      this.setStatus("offline");
     });
   }
 
@@ -204,7 +208,7 @@ class CloudSyncManager {
     this.hooksRegistered = true;
 
     try {
-      db.workContexts.hook('creating', (_primKey, obj) => {
+      db.workContexts.hook("creating", (_primKey, obj) => {
         if (this.isApplyingRemoteChanges || isBootMigrationRunning()) return;
         obj.updatedAt = Date.now();
         if (obj?.id) {
@@ -214,19 +218,19 @@ class CloudSyncManager {
         this.triggerSyncDebounced();
       });
 
-      db.workContexts.hook('updating', (modifications) => {
+      db.workContexts.hook("updating", (modifications) => {
         if (this.isApplyingRemoteChanges || isBootMigrationRunning()) return;
         (modifications as Record<string, unknown>).updatedAt = Date.now();
         this.triggerSyncDebounced();
       });
 
-      db.workContexts.hook('deleting', (primKey) => {
+      db.workContexts.hook("deleting", (primKey) => {
         if (this.isApplyingRemoteChanges || isBootMigrationRunning()) return;
-        this.recordPendingDelete('work_contexts', String(primKey));
+        this.recordPendingDelete("work_contexts", String(primKey));
         this.triggerSyncDebounced();
       });
 
-      db.savedDocuments.hook('creating', (_primKey, obj) => {
+      db.savedDocuments.hook("creating", (_primKey, obj) => {
         if (this.isApplyingRemoteChanges || isBootMigrationRunning()) return;
         obj.updatedAt = Date.now();
         if (obj.isTemplate) {
@@ -238,24 +242,24 @@ class CloudSyncManager {
         }
       });
 
-      db.savedDocuments.hook('updating', (modifications, _primKey, obj) => {
+      db.savedDocuments.hook("updating", (modifications, _primKey, obj) => {
         if (this.isApplyingRemoteChanges || isBootMigrationRunning()) return;
         const mods = modifications as Record<string, unknown>;
         mods.updatedAt = Date.now();
-        if (obj.isTemplate || Boolean(mods.isTemplate)) {
+        if (obj.isTemplate || mods.isTemplate) {
           this.triggerSyncDebounced();
         }
       });
 
-      db.savedDocuments.hook('deleting', (primKey, obj) => {
+      db.savedDocuments.hook("deleting", (primKey, obj) => {
         if (this.isApplyingRemoteChanges || isBootMigrationRunning()) return;
         if (obj?.isTemplate) {
-          this.recordPendingDelete('prescription_models', String(primKey));
+          this.recordPendingDelete("prescription_models", String(primKey));
           this.triggerSyncDebounced();
         }
       });
     } catch (err) {
-      console.warn('[CloudSync] Falha ao registrar hooks do Dexie:', err);
+      console.warn("[CloudSync] Falha ao registrar hooks do Dexie:", err);
     }
   }
 
@@ -268,7 +272,7 @@ class CloudSyncManager {
 
     this.debounceTimer = window.setTimeout(() => {
       this.runFullSync().catch((err) => {
-        console.warn('[CloudSync] Falha na sincronização em segundo plano:', err);
+        console.warn("[CloudSync] Falha na sincronização em segundo plano:", err);
       });
     }, delayMs);
   }
@@ -280,19 +284,21 @@ class CloudSyncManager {
 
     this.isSyncing = true;
     this.lastSyncWarning = null;
-    this.setStatus('syncing');
+    this.setStatus("syncing");
 
     try {
       await ensureBootMigration();
 
       const { db: firestore } = await getFirebaseInstances();
-      const { collection, doc, writeBatch, getDocs, getDoc, setDoc } = await import('firebase/firestore');
+      const { collection, doc, writeBatch, getDocs, getDoc, setDoc } = await import(
+        "firebase/firestore"
+      );
       const uid = this.currentUser.uid;
       let skippedOversizedCount = 0;
 
       // 1. WORK CONTEXTS (Postos de Trabalho / Timbrados)
       skippedOversizedCount += await this.syncGenericCollection<WorkContext>({
-        collectionKey: 'work_contexts',
+        collectionKey: "work_contexts",
         firestorePath: `users/${uid}/work_contexts`,
         localTable: db.workContexts,
         firestore,
@@ -300,7 +306,8 @@ class CloudSyncManager {
         doc,
         writeBatch,
         getDocs,
-        getLocalItems: async () => (await db.workContexts.toArray()).map((c) => normalizeWorkContext(c)),
+        getLocalItems: async () =>
+          (await db.workContexts.toArray()).map((c) => normalizeWorkContext(c)),
         normalizeRemoteItem: (item) => normalizeWorkContext(item),
       });
 
@@ -316,7 +323,7 @@ class CloudSyncManager {
 
       // 2. MODELOS DE PRESCRIÇÃO / TEMPLATES (nunca rascunhos/prontuários — LGPD)
       skippedOversizedCount += await this.syncGenericCollection<SavedDocument>({
-        collectionKey: 'prescription_models',
+        collectionKey: "prescription_models",
         firestorePath: `users/${uid}/prescription_models`,
         localTable: db.savedDocuments,
         firestore,
@@ -327,7 +334,9 @@ class CloudSyncManager {
         getLocalItems: async () => {
           const allDocs = await db.savedDocuments.toArray();
           return allDocs
-            .filter((d: SavedDocument) => d.isTemplate === true && !isUntouchedLegacyPresetTemplate(d))
+            .filter(
+              (d: SavedDocument) => d.isTemplate === true && !isUntouchedLegacyPresetTemplate(d),
+            )
             .map((d) => normalizeSavedDocument(d));
         },
         normalizeRemoteItem: (item) =>
@@ -339,13 +348,13 @@ class CloudSyncManager {
 
       if (skippedOversizedCount > 0) {
         this.lastSyncWarning = `${skippedOversizedCount} item(ns) excederam 950 KB e não puderam ser enviados à nuvem. Reduza o tamanho dos logotipos.`;
-        this.setStatus('error');
+        this.setStatus("error");
       } else {
-        this.setStatus('synced');
+        this.setStatus("synced");
       }
     } catch (error) {
-      console.error('[CloudSync] Erro no processamento do lote Firestore:', error);
-      this.setStatus('error');
+      console.error("[CloudSync] Erro no processamento do lote Firestore:", error);
+      this.setStatus("error");
     } finally {
       this.isSyncing = false;
     }
@@ -359,41 +368,44 @@ class CloudSyncManager {
     uid: string;
   }): Promise<void> {
     const { firestore, doc, getDoc, setDoc, uid } = params;
-    const profileRef = doc(firestore, `users/${uid}/profile`, 'doctor');
-    const localProfile = storageService.loadItem<DoctorProfile | null>(DOCTOR_PROFILE_STORAGE_KEY, null);
+    const profileRef = doc(firestore, `users/${uid}/profile`, "doctor");
+    const localProfile = storageService.loadItem<DoctorProfile | null>(
+      DOCTOR_PROFILE_STORAGE_KEY,
+      null,
+    );
 
     const remoteSnap = await getDoc(profileRef);
     const remoteData = remoteSnap.exists() ? (remoteSnap.data() as Partial<DoctorProfile>) : null;
 
-    const localTime = typeof localProfile?.updatedAt === 'number' ? localProfile.updatedAt : 0;
-    const remoteTime = typeof remoteData?.updatedAt === 'number' ? remoteData.updatedAt : 0;
+    const localTime = typeof localProfile?.updatedAt === "number" ? localProfile.updatedAt : 0;
+    const remoteTime = typeof remoteData?.updatedAt === "number" ? remoteData.updatedAt : 0;
     const hasLocalIdentity = Boolean(localProfile?.name?.trim() || localProfile?.crm?.trim());
 
     if (remoteData && (!hasLocalIdentity || remoteTime > localTime)) {
       const merged: DoctorProfile = {
         ...(localProfile || {
-          name: '',
-          crm: '',
-          crmState: 'SP',
-          specialty: '',
-          cityState: '',
-          phone: '',
-          email: '',
+          name: "",
+          crm: "",
+          crmState: "SP",
+          specialty: "",
+          cityState: "",
+          phone: "",
+          email: "",
         }),
-        name: String(remoteData.name || ''),
-        crm: String(remoteData.crm || ''),
-        crmState: String(remoteData.crmState || 'SP'),
-        specialty: String(remoteData.specialty || ''),
-        rqe: typeof remoteData.rqe === 'string' ? remoteData.rqe : '',
-        phone: String(remoteData.phone || ''),
-        email: String(remoteData.email || ''),
-        cpf: typeof remoteData.cpf === 'string' ? remoteData.cpf : '',
-        cns: typeof remoteData.cns === 'string' ? remoteData.cns : '',
-        cityState: String(remoteData.cityState || ''),
+        name: String(remoteData.name || ""),
+        crm: String(remoteData.crm || ""),
+        crmState: String(remoteData.crmState || "SP"),
+        specialty: String(remoteData.specialty || ""),
+        rqe: typeof remoteData.rqe === "string" ? remoteData.rqe : "",
+        phone: String(remoteData.phone || ""),
+        email: String(remoteData.email || ""),
+        cpf: typeof remoteData.cpf === "string" ? remoteData.cpf : "",
+        cns: typeof remoteData.cns === "string" ? remoteData.cns : "",
+        cityState: String(remoteData.cityState || ""),
         updatedAt: remoteTime || Date.now(),
       };
       storageService.saveItem(DOCTOR_PROFILE_STORAGE_KEY, merged);
-      if (typeof window !== 'undefined') {
+      if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent(DOCTOR_PROFILE_SYNCED_EVENT, { detail: merged }));
       }
       return;
@@ -489,7 +501,7 @@ class CloudSyncManager {
         if (approxBytes > MAX_FIRESTORE_DOC_BYTES) {
           skippedOversizedCount += 1;
           console.warn(
-            `[CloudSync] Documento ${firestorePath}/${localId} excede limite seguro de 1 MiB (${approxBytes} bytes).`
+            `[CloudSync] Documento ${firestorePath}/${localId} excede limite seguro de 1 MiB (${approxBytes} bytes).`,
           );
           continue;
         }

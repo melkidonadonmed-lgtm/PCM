@@ -1,6 +1,6 @@
-import React from 'react';
-import { Icon, IconName } from './Icon';
-import { ActiveTab } from '../types';
+import type React from "react";
+import type { ActiveTab } from "../types";
+import { Icon, type IconName } from "./Icon";
 
 /**
  * Mobile Bottom Navigation Bar (5 primary clinical shortcuts).
@@ -24,39 +24,39 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   onSelectTab,
   prescriptionCount,
   selectedExamsCount,
-  onOpenMenu
+  onOpenMenu,
 }) => {
   const items: Array<{ id: ActiveTab; label: string; iconName: IconName; badge?: string }> = [
     {
-      id: 'prescription',
-      label: 'Receitas',
-      iconName: 'receita',
-      badge: prescriptionCount > 0 ? `${prescriptionCount}` : undefined
+      id: "prescription",
+      label: "Receitas",
+      iconName: "receita",
+      badge: prescriptionCount > 0 ? `${prescriptionCount}` : undefined,
     },
     {
-      id: 'documents',
-      label: 'Documentos',
-      iconName: 'documentos',
-      badge: selectedExamsCount > 0 ? `${selectedExamsCount}` : undefined
+      id: "documents",
+      label: "Documentos",
+      iconName: "documentos",
+      badge: selectedExamsCount > 0 ? `${selectedExamsCount}` : undefined,
     },
     {
-      id: 'hospital',
-      label: 'Hospitalar',
-      iconName: 'local_hospital'
+      id: "hospital",
+      label: "Hospitalar",
+      iconName: "local_hospital",
     },
     {
-      id: 'editor',
-      label: 'Editor',
-      iconName: 'editor'
-    }
+      id: "editor",
+      label: "Editor",
+      iconName: "editor",
+    },
   ];
 
   // Itens secundários (Doses, Protocolos, Escores e Exportar) acessíveis via "Mais"
   const isMoreActive =
-    activeTab === 'pediatric_calc' ||
-    activeTab === 'protocols' ||
-    activeTab === 'scores' ||
-    activeTab === 'print_preview';
+    activeTab === "pediatric_calc" ||
+    activeTab === "protocols" ||
+    activeTab === "scores" ||
+    activeTab === "print_preview";
 
   return (
     <nav
@@ -67,9 +67,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       className="lg:hidden fixed bottom-0 left-0 right-0 min-h-16 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] z-50 flex items-center justify-between gap-1 px-2 sm:px-3 border-t border-[var(--surface-panel-border)] no-print isolate panel-navy panel-projected-top overflow-x-hidden surface-raised"
     >
       {items.map((item) => {
-        const isActive = item.id === 'documents'
-          ? (activeTab === 'documents' || activeTab === 'certificate' || activeTab === 'referral' || activeTab === 'exams' || activeTab === 'sus')
-          : activeTab === item.id;
+        const isActive =
+          item.id === "documents"
+            ? activeTab === "documents" ||
+              activeTab === "certificate" ||
+              activeTab === "referral" ||
+              activeTab === "exams" ||
+              activeTab === "sus"
+            : activeTab === item.id;
 
         return (
           <button
@@ -77,9 +82,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             id={`mobile-nav-${item.id}`}
             type="button"
             onClick={() => onSelectTab(item.id)}
-            aria-current={isActive ? 'page' : undefined}
+            aria-current={isActive ? "page" : undefined}
             className={`mobile-nav-item flex flex-col items-center justify-center flex-1 min-w-0 min-h-[48px] h-12 px-1 py-1.5 relative focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none ${
-              isActive ? 'mobile-nav-item-active' : ''
+              isActive ? "mobile-nav-item-active" : ""
             }`}
           >
             {isActive && (
@@ -93,7 +98,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 name={item.iconName}
                 filled={isActive}
                 className={`text-[20px] transition-colors duration-150 ${
-                  isActive ? 'text-[oklch(0.840_0.110_180)]' : 'text-[var(--sidebar-text-muted)]'
+                  isActive ? "text-[oklch(0.840_0.110_180)]" : "text-[var(--sidebar-text-muted)]"
                 }`}
               />
               {item.badge && (
@@ -104,7 +109,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             </div>
             <span
               className={`text-[11px] sm:text-xs font-semibold mt-0.5 tracking-tight transition-colors duration-150 whitespace-nowrap text-center leading-none ${
-                isActive ? 'text-[var(--sidebar-text-primary)]' : 'text-[var(--sidebar-text-muted)]'
+                isActive ? "text-[var(--sidebar-text-primary)]" : "text-[var(--sidebar-text-muted)]"
               }`}
             >
               {item.label}
@@ -121,10 +126,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         aria-haspopup="dialog"
         aria-expanded={sidebarOpen}
         aria-controls="prescmed-sidebar"
-        aria-current={isMoreActive ? 'page' : undefined}
+        aria-current={isMoreActive ? "page" : undefined}
         aria-label="Mais opções"
         className={`mobile-nav-item flex flex-col items-center justify-center flex-1 min-w-0 min-h-[48px] h-12 px-1 py-1.5 relative focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none ${
-          isMoreActive ? 'mobile-nav-item-active' : ''
+          isMoreActive ? "mobile-nav-item-active" : ""
         }`}
       >
         {isMoreActive && (
@@ -137,13 +142,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <Icon
             name="menu"
             className={`text-[20px] transition-colors duration-150 ${
-              isMoreActive ? 'text-[oklch(0.840_0.110_180)]' : 'text-[var(--sidebar-text-muted)]'
+              isMoreActive ? "text-[oklch(0.840_0.110_180)]" : "text-[var(--sidebar-text-muted)]"
             }`}
           />
         </div>
         <span
           className={`text-[11px] sm:text-xs font-semibold mt-0.5 tracking-tight transition-colors duration-150 whitespace-nowrap text-center leading-none ${
-            isMoreActive ? 'text-[var(--sidebar-text-primary)]' : 'text-[var(--sidebar-text-muted)]'
+            isMoreActive ? "text-[var(--sidebar-text-primary)]" : "text-[var(--sidebar-text-muted)]"
           }`}
         >
           Mais

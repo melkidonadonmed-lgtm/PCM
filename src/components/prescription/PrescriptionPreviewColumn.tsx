@@ -1,21 +1,21 @@
-import React, { Suspense } from 'react';
-import { PrescriptionItem, Patient, DoctorProfile, WorkContext } from '../../types';
-import { type RegimeReceita } from '../../utils/isSpecialControlOrAntibiotic';
-import { DOCUMENTO_DO_REGIME, orientacaoDoDocumento } from '../../utils/documentoClinico';
-import { notificacaoExigida } from '../../utils/notificacaoDeReceita';
-import { FolhaA4 } from '../documento/FolhaA4';
-import { DocumentoClinico } from '../documento/DocumentoClinico';
-import { Icon } from '../Icon';
-import { AcoesDaReceita } from '../AcoesDaReceita';
-import { AvisoNotificacaoReceita } from '../AvisoNotificacaoReceita';
+import React, { Suspense } from "react";
+import type { DoctorProfile, Patient, PrescriptionItem, WorkContext } from "../../types";
+import { DOCUMENTO_DO_REGIME, orientacaoDoDocumento } from "../../utils/documentoClinico";
+import type { RegimeReceita } from "../../utils/isSpecialControlOrAntibiotic";
+import { notificacaoExigida } from "../../utils/notificacaoDeReceita";
+import { AcoesDaReceita } from "../AcoesDaReceita";
+import { AvisoNotificacaoReceita } from "../AvisoNotificacaoReceita";
+import { DocumentoClinico } from "../documento/DocumentoClinico";
+import { FolhaA4 } from "../documento/FolhaA4";
+import { Icon } from "../Icon";
 
 const PediatricCalculator = React.lazy(() =>
-  import('../PediatricCalculator').then((m) => ({ default: m.PediatricCalculator }))
+  import("../PediatricCalculator").then((m) => ({ default: m.PediatricCalculator })),
 );
 
 interface PrescriptionPreviewColumnProps {
   darkMode: boolean;
-  mobileSection: 'composer' | 'preview';
+  mobileSection: "composer" | "preview";
   isDoctorConfigured: boolean;
   porRegime: Record<RegimeReceita, PrescriptionItem[]>;
   regimesComItens: RegimeReceita[];
@@ -74,7 +74,7 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
       <div
         data-state="idle"
         aria-busy={false}
-        className={`xl:col-span-5 xl:sticky xl:top-20 card-surface border border-[var(--border-subtle)] rounded-2xl p-3.5 sm:p-4 space-y-3 ${mobileSection === 'composer' ? 'hidden md:block' : 'block'}`}
+        className={`xl:col-span-5 xl:sticky xl:top-20 card-surface border border-[var(--border-subtle)] rounded-2xl p-3.5 sm:p-4 space-y-3 ${mobileSection === "composer" ? "hidden md:block" : "block"}`}
       >
         <div className="flex items-center justify-between gap-2 px-0.5">
           <h3 className="text-xs font-semibold text-[var(--text-main)] flex items-center gap-1.5">
@@ -98,7 +98,10 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
         {/* Alternador de regime da folha: visível quando há mais de uma receita ou quando a receita está em branco (para imprimir 1 ou 2 vias em branco) */}
         {(regimesComItens.length > 1 || itemsCount === 0) && (
           <div className="flex items-center gap-1.5 p-1 rounded-xl nav-segmented-track w-full overflow-x-auto">
-            {(regimesComItens.length > 1 ? regimesComItens : (['simples', 'antimicrobiano', 'controle_especial'] as RegimeReceita[])).map((regime) => (
+            {(regimesComItens.length > 1
+              ? regimesComItens
+              : (["simples", "antimicrobiano", "controle_especial"] as RegimeReceita[])
+            ).map((regime) => (
               <button
                 key={regime}
                 type="button"
@@ -106,13 +109,13 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
                 aria-pressed={regimeAtivo === regime}
                 className={`touch-target flex-1 min-h-[44px] py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   regimeAtivo === regime
-                    ? 'nav-segmented-pill-active text-[var(--ink-accent)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] border border-transparent'
+                    ? "nav-segmented-pill-active text-[var(--ink-accent)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-main)] border border-transparent"
                 }`}
               >
                 <span>
                   {regimeLabels[regime].rotulo}
-                  {porRegime[regime].length > 0 ? ` (${porRegime[regime].length})` : ''}
+                  {porRegime[regime].length > 0 ? ` (${porRegime[regime].length})` : ""}
                 </span>
               </button>
             ))}
@@ -169,7 +172,10 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
             {/* Header do Drawer */}
             <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--surface-elevated)] shrink-0">
               <div className="flex items-center gap-2.5">
-                <Icon name="balanca" className="text-emerald-600 dark:text-emerald-400 text-[22px]" />
+                <Icon
+                  name="balanca"
+                  className="text-emerald-600 dark:text-emerald-400 text-[22px]"
+                />
                 <h3 className="font-semibold text-sm text-[var(--text-main)]">
                   Calculadora pediátrica por peso
                 </h3>

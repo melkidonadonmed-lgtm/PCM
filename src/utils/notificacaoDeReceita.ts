@@ -1,4 +1,4 @@
-import { textoDoMedicamento, type MedicamentoClassificavel } from './isSpecialControlOrAntibiotic';
+import { type MedicamentoClassificavel, textoDoMedicamento } from "./isSpecialControlOrAntibiotic";
 
 /**
  * Medicamentos cuja dispensação em farmácia exige Notificação de Receita, em
@@ -26,7 +26,7 @@ import { textoDoMedicamento, type MedicamentoClassificavel } from './isSpecialCo
  * Ausência de aviso não significa que a receita emitida pelo app basta.
  */
 export interface NotificacaoDeReceita {
-  lista: 'A1' | 'A2' | 'A3' | 'B1' | 'B2' | 'C2' | 'C3';
+  lista: "A1" | "A2" | "A3" | "B1" | "B2" | "C2" | "C3";
   /** Nome do documento exigido, com a cor do talonário quando a portaria a define. */
   documento: string;
   /** Forma curta para selos: "Notificação A". */
@@ -35,85 +35,133 @@ export interface NotificacaoDeReceita {
   ressalva?: string;
 }
 
-const NOTIFICACAO_A = { documento: 'Notificação de Receita A (amarela)', rotuloCurto: 'Notificação A' };
-const NOTIFICACAO_B = { documento: 'Notificação de Receita B (azul)', rotuloCurto: 'Notificação B' };
+const NOTIFICACAO_A = {
+  documento: "Notificação de Receita A (amarela)",
+  rotuloCurto: "Notificação A",
+};
+const NOTIFICACAO_B = {
+  documento: "Notificação de Receita B (azul)",
+  rotuloCurto: "Notificação B",
+};
 const NOTIFICACAO_RETINOIDE: NotificacaoDeReceita = {
-  lista: 'C2',
-  documento: 'Notificação de Receita Especial de retinoides (branca)',
-  rotuloCurto: 'Notificação Especial',
-  ressalva: 'no uso sistêmico, com Termo de Consentimento Pós-Informação; o uso tópico não exige notificação'
+  lista: "C2",
+  documento: "Notificação de Receita Especial de retinoides (branca)",
+  rotuloCurto: "Notificação Especial",
+  ressalva:
+    "no uso sistêmico, com Termo de Consentimento Pós-Informação; o uso tópico não exige notificação",
 };
 const NOTIFICACAO_C3: NotificacaoDeReceita = {
-  lista: 'C3',
-  documento: 'Notificação de Receita da Lista C3 (branca)',
-  rotuloCurto: 'Notificação C3',
-  ressalva: 'com Termo de Responsabilidade e Esclarecimento obrigatório'
+  lista: "C3",
+  documento: "Notificação de Receita da Lista C3 (branca)",
+  rotuloCurto: "Notificação C3",
+  ressalva: "com Termo de Responsabilidade e Esclarecimento obrigatório",
 };
 
 // `palavrasInteiras`: termos que só valem como palavra inteira ("morfina" não
 // pode casar dentro de "apomorfina" nem de "etilmorfina").
-const REGRAS: Array<{ termos: string[]; palavrasInteiras?: string[]; notificacao: NotificacaoDeReceita }> = [
+const REGRAS: Array<{
+  termos: string[];
+  palavrasInteiras?: string[];
+  notificacao: NotificacaoDeReceita;
+}> = [
   // Lista A1 — entorpecentes
   {
-    termos: ['dimorf', 'metadona', 'fentanil', 'petidina', 'meperidina', 'hidromorfona', 'tapentadol'],
-    palavrasInteiras: ['morfina'],
-    notificacao: { lista: 'A1', ...NOTIFICACAO_A }
+    termos: [
+      "dimorf",
+      "metadona",
+      "fentanil",
+      "petidina",
+      "meperidina",
+      "hidromorfona",
+      "tapentadol",
+    ],
+    palavrasInteiras: ["morfina"],
+    notificacao: { lista: "A1", ...NOTIFICACAO_A },
   },
   {
-    termos: ['oxicodona'],
+    termos: ["oxicodona"],
     notificacao: {
-      lista: 'A1',
+      lista: "A1",
       ...NOTIFICACAO_A,
-      ressalva: 'exceto comprimido de liberação controlada com até 40 mg por unidade, que sai em Receita de Controle Especial'
-    }
+      ressalva:
+        "exceto comprimido de liberação controlada com até 40 mg por unidade, que sai em Receita de Controle Especial",
+    },
   },
   {
-    termos: ['buprenorfina'],
+    termos: ["buprenorfina"],
     notificacao: {
-      lista: 'A1',
+      lista: "A1",
       ...NOTIFICACAO_A,
-      ressalva: 'exceto adesivo transdérmico de matriz (sem reservatório), que sai em Receita de Controle Especial'
-    }
+      ressalva:
+        "exceto adesivo transdérmico de matriz (sem reservatório), que sai em Receita de Controle Especial",
+    },
   },
   // Lista A3 — psicotrópicos estimulantes
   {
-    termos: ['metilfenidato', 'ritalina', 'concerta', 'lisdexanfetamina', 'venvanse'],
-    notificacao: { lista: 'A3', ...NOTIFICACAO_A }
+    termos: ["metilfenidato", "ritalina", "concerta", "lisdexanfetamina", "venvanse"],
+    notificacao: { lista: "A3", ...NOTIFICACAO_A },
   },
   // Lista B1 — benzodiazepínicos, hipnóticos "Z" (zolpidem, zopiclona e eszopiclona desde 01/08/2024) e modafinila
   {
     termos: [
-      'diazepam', 'valium', 'clonazepam', 'rivotril', 'alprazolam', 'frontin',
-      'lorazepam', 'bromazepam', 'lexotan', 'midazolam', 'dormonid',
-      'clobazam', 'cloxazolam', 'clordiazepoxido', 'clorazepato', 'nitrazepam', 'flunitrazepam',
-      'flurazepam', 'estazolam', 'oxazepam', 'triazolam',
-      'zolpidem', 'stilnox', 'zopiclona', 'zaleplona', 'lemborexant',
-      'modafinila', 'stavigile'
+      "diazepam",
+      "valium",
+      "clonazepam",
+      "rivotril",
+      "alprazolam",
+      "frontin",
+      "lorazepam",
+      "bromazepam",
+      "lexotan",
+      "midazolam",
+      "dormonid",
+      "clobazam",
+      "cloxazolam",
+      "clordiazepoxido",
+      "clorazepato",
+      "nitrazepam",
+      "flunitrazepam",
+      "flurazepam",
+      "estazolam",
+      "oxazepam",
+      "triazolam",
+      "zolpidem",
+      "stilnox",
+      "zopiclona",
+      "zaleplona",
+      "lemborexant",
+      "modafinila",
+      "stavigile",
     ],
-    palavrasInteiras: ['frontal'],
-    notificacao: { lista: 'B1', ...NOTIFICACAO_B }
+    palavrasInteiras: ["frontal"],
+    notificacao: { lista: "B1", ...NOTIFICACAO_B },
   },
   // Lista B2 — anorexígenos
   {
-    termos: ['sibutramina', 'anfepramona', 'femproporex', 'mazindol'],
-    notificacao: { lista: 'B2', documento: 'Notificação de Receita B2', rotuloCurto: 'Notificação B2' }
+    termos: ["sibutramina", "anfepramona", "femproporex", "mazindol"],
+    notificacao: {
+      lista: "B2",
+      documento: "Notificação de Receita B2",
+      rotuloCurto: "Notificação B2",
+    },
   },
   // Lista C2 — retinoides
-  { termos: ['isotretinoina', 'roacutan', 'acitretina'], notificacao: NOTIFICACAO_RETINOIDE },
+  { termos: ["isotretinoina", "roacutan", "acitretina"], notificacao: NOTIFICACAO_RETINOIDE },
   // Lista C3 — imunossupressores
-  { termos: ['talidomida', 'lenalidomida'], notificacao: NOTIFICACAO_C3 }
+  { termos: ["talidomida", "lenalidomida"], notificacao: NOTIFICACAO_C3 },
 ];
 
 const REGRAS_COMPILADAS = REGRAS.map((regra) => ({
   ...regra,
-  palavrasInteirasRegex: (regra.palavrasInteiras || []).map((termo) => new RegExp(`\\b${termo}\\b`))
+  palavrasInteirasRegex: (regra.palavrasInteiras || []).map(
+    (termo) => new RegExp(`\\b${termo}\\b`),
+  ),
 }));
 
 /** Todos os termos que disparam o aviso (os testes conferem cada um contra o regime de controle especial). */
-export const TERMOS_COM_NOTIFICACAO: string[] = REGRAS.flatMap(({ termos, palavrasInteiras = [] }) => [
-  ...termos,
-  ...palavrasInteiras
-]);
+export const TERMOS_COM_NOTIFICACAO: string[] = REGRAS.flatMap(
+  ({ termos, palavrasInteiras = [] }) => [...termos, ...palavrasInteiras],
+);
 
 const TERMOS_ADENDO_A2_REGEX = /\b(?:codeina|tramadol|tramal|sylador)\b/;
 const DOSE_UNITARIA_MG_REGEX = /(\d+(?:[.,]\d+)?)\s*mg\b(?!\s*\/)/;
@@ -135,12 +183,12 @@ function excedeAdendoListaA2(texto: string): NotificacaoDeReceita | null {
   for (const trecho of candidatos) {
     const match = trecho.match(DOSE_UNITARIA_MG_REGEX);
     if (!match) continue;
-    const mg = parseFloat(match[1].replace(',', '.'));
+    const mg = parseFloat(match[1].replace(",", "."));
     if (Number.isFinite(mg) && mg > 100) {
       return {
-        lista: 'A2',
+        lista: "A2",
         ...NOTIFICACAO_A,
-        ressalva: 'acima de 100 mg por unidade posológica (adendo da Lista A2)'
+        ressalva: "acima de 100 mg por unidade posológica (adendo da Lista A2)",
       };
     }
   }
@@ -157,7 +205,7 @@ export function notificacaoExigida(med?: MedicamentoClassificavel): NotificacaoD
   const regra = REGRAS_COMPILADAS.find(
     ({ termos, palavrasInteirasRegex }) =>
       termos.some((termo) => texto.includes(termo)) ||
-      palavrasInteirasRegex.some((re) => re.test(texto))
+      palavrasInteirasRegex.some((re) => re.test(texto)),
   );
   if (regra) return regra.notificacao;
   return excedeAdendoListaA2(texto);
@@ -174,20 +222,21 @@ export function descreverNotificacao(notificacao: NotificacaoDeReceita): string 
  * talonário próprio de Notificação de Receita (Portaria SVS/MS nº 344/98).
  * Retorna string vazia quando nenhum item exige notificação.
  */
-export function avisoTextoNotificacao(items: Array<MedicamentoClassificavel & { name?: string }>): string {
+export function avisoTextoNotificacao(
+  items: Array<MedicamentoClassificavel & { name?: string }>,
+): string {
   const exigencias = (items || [])
     .map((item) => {
       const notif = notificacaoExigida(item);
-      return notif ? { nome: item?.name?.trim() || 'Medicamento controlado', notif } : null;
+      return notif ? { nome: item?.name?.trim() || "Medicamento controlado", notif } : null;
     })
     .filter((x): x is { nome: string; notif: NotificacaoDeReceita } => x !== null);
 
-  if (exigencias.length === 0) return '';
+  if (exigencias.length === 0) return "";
 
   const detalhes = exigencias
     .map(({ nome, notif }) => `${nome} (${descreverNotificacao(notif)})`)
-    .join('; ');
+    .join("; ");
 
   return `Nota sanitária (Portaria SVS/MS nº 344/98): a dispensação de ${detalhes} exige talonário próprio de Notificação de Receita emitido presencialmente pelo médico.`;
 }
-

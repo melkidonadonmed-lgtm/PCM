@@ -1,24 +1,16 @@
-import React, { useRef } from 'react';
-import {
-  X,
-  FileText,
-  BookmarkPlus,
-  Check,
-  Files,
-  Stethoscope,
-  File,
-  Icon,
-} from '../Icon';
-import { PrescriptionStyle } from '../../types';
-import { useModalAccessibility } from '../../hooks/useModalAccessibility';
+import type React from "react";
+import { useRef } from "react";
+import { useModalAccessibility } from "../../hooks/useModalAccessibility";
+import type { PrescriptionStyle } from "../../types";
+import { BookmarkPlus, Check, File, Files, FileText, Icon, Stethoscope, X } from "../Icon";
 import {
   DEFAULT_PRESCRIPTION_STYLES,
   FONT_OPTIONS,
-  PresetQuickTemplateType,
-} from './editorConfigAndFormatters';
+  type PresetQuickTemplateType,
+} from "./editorConfigAndFormatters";
 
 const resolveFontLabel = (fontId: string): string =>
-  FONT_OPTIONS.find((f) => f.id === fontId)?.name.replace(/\s*\(.*\)$/, '') || fontId;
+  FONT_OPTIONS.find((f) => f.id === fontId)?.name.replace(/\s*\(.*\)$/, "") || fontId;
 
 export const PRESET_STANDARD_MODELS: Array<{
   id: PresetQuickTemplateType;
@@ -28,74 +20,74 @@ export const PRESET_STANDARD_MODELS: Array<{
   badgeColor: string;
 }> = [
   {
-    id: 'receita_especial',
-    badge: 'Portaria 344/98 • 2 Vias',
-    title: 'Receituário de Controle Especial (2 Vias)',
-    desc: 'Receita Lista C1 (Portaria 344/98) em 2 vias lado a lado para retenção da farmácia e orientação do paciente.',
-    badgeColor: 'bg-amber-600',
+    id: "receita_especial",
+    badge: "Portaria 344/98 • 2 Vias",
+    title: "Receituário de Controle Especial (2 Vias)",
+    desc: "Receita Lista C1 (Portaria 344/98) em 2 vias lado a lado para retenção da farmácia e orientação do paciente.",
+    badgeColor: "bg-amber-600",
   },
   {
-    id: 'receita',
-    badge: 'Ambulatorial',
-    title: 'Receita Ambulatorial Livre Padrão',
-    desc: 'Prescrição ambulatorial livre em 1 via com espaçamento limpo.',
-    badgeColor: 'bg-[var(--primary)]',
+    id: "receita",
+    badge: "Ambulatorial",
+    title: "Receita Ambulatorial Livre Padrão",
+    desc: "Prescrição ambulatorial livre em 1 via com espaçamento limpo.",
+    badgeColor: "bg-[var(--primary)]",
   },
   {
-    id: 'relatorio_circunstanciado',
-    badge: 'SUS / Perícia / INSS',
-    title: 'Relatório Médico Circunstanciado',
-    desc: 'Para perícia médica, regulação do SUS ou INSS com anamnese dirigida e terapêutica em curso.',
-    badgeColor: 'bg-[var(--clinical)]',
+    id: "relatorio_circunstanciado",
+    badge: "SUS / Perícia / INSS",
+    title: "Relatório Médico Circunstanciado",
+    desc: "Para perícia médica, regulação do SUS ou INSS com anamnese dirigida e terapêutica em curso.",
+    badgeColor: "bg-[var(--clinical)]",
   },
   {
-    id: 'laudo_com_receita',
-    badge: 'Consulta Ativa',
-    title: 'Laudo com Prescrição Anexa',
-    desc: 'Avaliação clínica estruturada acompanhada dos medicamentos prescritos na consulta atual.',
-    badgeColor: 'bg-[var(--primary)]',
+    id: "laudo_com_receita",
+    badge: "Consulta Ativa",
+    title: "Laudo com Prescrição Anexa",
+    desc: "Avaliação clínica estruturada acompanhada dos medicamentos prescritos na consulta atual.",
+    badgeColor: "bg-[var(--primary)]",
   },
   {
-    id: 'declaracao_comparecimento',
-    badge: 'Declaração',
-    title: 'Declaração de Comparecimento com Receita',
-    desc: 'Comprovação de horário de atendimento com prescrição dos fármacos indicados.',
-    badgeColor: 'bg-[var(--primary)]',
+    id: "declaracao_comparecimento",
+    badge: "Declaração",
+    title: "Declaração de Comparecimento com Receita",
+    desc: "Comprovação de horário de atendimento com prescrição dos fármacos indicados.",
+    badgeColor: "bg-[var(--primary)]",
   },
   {
-    id: 'laudo',
-    badge: 'Clínico',
-    title: 'Laudo de Avaliação Clínica',
-    desc: 'Sumário de atendimento, hipótese diagnóstica e conduta terapêutica.',
-    badgeColor: 'bg-slate-600',
+    id: "laudo",
+    badge: "Clínico",
+    title: "Laudo de Avaliação Clínica",
+    desc: "Sumário de atendimento, hipótese diagnóstica e conduta terapêutica.",
+    badgeColor: "bg-slate-600",
   },
   {
-    id: 'risco',
-    badge: 'Cardiológico',
-    title: 'Risco Cirúrgico Pré-Operatório',
-    desc: 'Avaliação pré-anestésica com estratificação ASA e recomendações clínicas.',
-    badgeColor: 'bg-rose-700',
+    id: "risco",
+    badge: "Cardiológico",
+    title: "Risco Cirúrgico Pré-Operatório",
+    desc: "Avaliação pré-anestésica com estratificação ASA e recomendações clínicas.",
+    badgeColor: "bg-rose-700",
   },
   {
-    id: 'parecer',
-    badge: 'Especialista',
-    title: 'Parecer Especializado / Contra-Referência',
-    desc: 'Resposta ao médico da Atenção Básica com plano terapêutico e seguimento.',
-    badgeColor: 'bg-[var(--primary)]',
+    id: "parecer",
+    badge: "Especialista",
+    title: "Parecer Especializado / Contra-Referência",
+    desc: "Resposta ao médico da Atenção Básica com plano terapêutico e seguimento.",
+    badgeColor: "bg-[var(--primary)]",
   },
   {
-    id: 'atestado',
-    badge: 'Aptidão',
-    title: 'Atestado de Aptidão Física',
-    desc: 'Declaração de aptidão para esportes e academia conforme diretrizes do CFM.',
-    badgeColor: 'bg-[var(--clinical)]',
+    id: "atestado",
+    badge: "Aptidão",
+    title: "Atestado de Aptidão Física",
+    desc: "Declaração de aptidão para esportes e academia conforme diretrizes do CFM.",
+    badgeColor: "bg-[var(--clinical)]",
   },
 ];
 
 export interface EditorStylesDrawerTabProps {
   setIsModelsDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
   handleApplyStyle: (style: PrescriptionStyle) => void;
-  onOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
+  onOpenConfigModal?: (tab?: "doctor" | "contexts" | "sheet") => void;
 }
 
 export const EditorStylesDrawerTab: React.FC<EditorStylesDrawerTabProps> = ({
@@ -109,13 +101,15 @@ export const EditorStylesDrawerTab: React.FC<EditorStylesDrawerTabProps> = ({
         <div className="p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] flex items-center justify-between gap-2">
           <div className="text-xs text-[var(--ink-secondary)]">
             <p className="font-bold text-[var(--ink-primary)]">Padrão permanente do local</p>
-            <p className="text-xs text-[var(--ink-muted)]">Ajuste fonte, timbres e vias nas configurações</p>
+            <p className="text-xs text-[var(--ink-muted)]">
+              Ajuste fonte, timbres e vias nas configurações
+            </p>
           </div>
           <button
             type="button"
             onClick={() => {
               setIsModelsDrawerOpen(false);
-              onOpenConfigModal('sheet');
+              onOpenConfigModal("sheet");
             }}
             className="btn-tactile-secondary min-h-[44px] px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           >
@@ -138,9 +132,9 @@ export const EditorStylesDrawerTab: React.FC<EditorStylesDrawerTabProps> = ({
           >
             <div className="flex items-center justify-between mb-1 gap-2">
               <h5 className="text-xs font-bold text-[var(--ink-primary)] flex items-center gap-1.5">
-                {st.viaLayout === '2-vias' ? (
+                {st.viaLayout === "2-vias" ? (
                   <Files className="w-3.5 h-3.5 text-[var(--ink-clinical)]" />
-                ) : st.watermarkType !== 'none' ? (
+                ) : st.watermarkType !== "none" ? (
                   <Stethoscope className="w-3.5 h-3.5 text-[var(--ink-clinical)]" />
                 ) : (
                   <File className="w-3.5 h-3.5 text-[var(--ink-clinical)]" />
@@ -148,18 +142,23 @@ export const EditorStylesDrawerTab: React.FC<EditorStylesDrawerTabProps> = ({
                 <span>{st.name}</span>
               </h5>
               <span className="inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] font-semibold clinical-tabular-nums shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
-                <span>{resolveFontLabel(st.fontFamilyId)} • {st.baseFontSize}pt</span>
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span>
+                  {resolveFontLabel(st.fontFamilyId)} • {st.baseFontSize}pt
+                </span>
               </span>
             </div>
             <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-              {st.id === 'hospital_duas_vias'
-                ? 'Orientação Paisagem (297×210mm) com 2 vias lado a lado e linha de corte central.'
-                : st.id === 'sus_pec'
-                  ? 'Configuração meia-folha PEC em paisagem com tipografia IBM Plex Sans e marca d’água SUS.'
-                  : st.id === 'consultorio_classico'
-                    ? 'Tipografia serifada Cormorant Garamond em A4 retrato inteiro para consultórios.'
-                    : 'Oculta cabeçalho digital e reserva margem superior para papel pré-timbrado.'}
+              {st.id === "hospital_duas_vias"
+                ? "Orientação Paisagem (297×210mm) com 2 vias lado a lado e linha de corte central."
+                : st.id === "sus_pec"
+                  ? "Configuração meia-folha PEC em paisagem com tipografia IBM Plex Sans e marca d’água SUS."
+                  : st.id === "consultorio_classico"
+                    ? "Tipografia serifada Cormorant Garamond em A4 retrato inteiro para consultórios."
+                    : "Oculta cabeçalho digital e reserva margem superior para papel pré-timbrado."}
             </p>
             <button
               type="button"
@@ -235,7 +234,10 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
 
         <form onSubmit={handleSaveAsTemplate} className="mt-3.5 space-y-3">
           <div>
-            <label htmlFor="save-model-title" className="block text-xs font-bold mb-1 text-[var(--ink-secondary)]">
+            <label
+              htmlFor="save-model-title"
+              className="block text-xs font-bold mb-1 text-[var(--ink-secondary)]"
+            >
               Nome do Modelo Clínico
             </label>
             <input
@@ -251,7 +253,8 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
           </div>
 
           <p className="text-xs text-[var(--ink-muted)]">
-            Modelos do editor são salvos globalmente (disponíveis em todos os seus locais de atuação).
+            Modelos do editor são salvos globalmente (disponíveis em todos os seus locais de
+            atuação).
           </p>
 
           <div className="flex items-center justify-end gap-2 pt-1.5">

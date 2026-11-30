@@ -1,42 +1,44 @@
-import {
-  Patient,
-  PrescriptionItem,
-  MedicalCertificate,
-  MedicalReferral,
+import type {
   DocumentHeaderConfig,
   DocumentOrientation,
   DocumentViaLayout,
-} from '../../types';
-import { escapeHtml } from '../../utils/sanitizeHtml';
+  MedicalCertificate,
+  MedicalReferral,
+  Patient,
+  PrescriptionItem,
+} from "../../types";
+import { escapeHtml } from "../../utils/sanitizeHtml";
 import {
-  INITIAL_EDITOR_CONTENT,
-  PresetQuickTemplateType,
   formatPrescriptionItemsList,
-} from './editorConfigAndFormatters';
+  INITIAL_EDITOR_CONTENT,
+  type PresetQuickTemplateType,
+} from "./editorConfigAndFormatters";
 
 export function buildActiveReferralPayload(
   patient: Patient,
   referral: MedicalReferral | undefined,
-  currentHeader: DocumentHeaderConfig
+  currentHeader: DocumentHeaderConfig,
 ) {
   const pName = escapeHtml(
-    patient?.name?.trim() || referral?.patientName?.trim() || '______________________________'
+    patient?.name?.trim() || referral?.patientName?.trim() || "______________________________",
   );
-  const pDoc = escapeHtml(patient?.documentNumber || referral?.documentNumber || '____________________');
-  const pAge = escapeHtml(patient?.ageText || (patient?.birthDate ? patient.birthDate : ''));
+  const pDoc = escapeHtml(
+    patient?.documentNumber || referral?.documentNumber || "____________________",
+  );
+  const pAge = escapeHtml(patient?.ageText || (patient?.birthDate ? patient.birthDate : ""));
   const today =
     referral?.date ||
-    new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
-  const priorityLabel = escapeHtml((referral?.priority || 'eletivo').toUpperCase());
-  const rawSpecialty = referral?.destinationSpecialty || 'Especialidade Médica';
+    new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
+  const priorityLabel = escapeHtml((referral?.priority || "eletivo").toUpperCase());
+  const rawSpecialty = referral?.destinationSpecialty || "Especialidade Médica";
   const specialty = escapeHtml(rawSpecialty);
   const institution = escapeHtml(
-    referral?.destinationInstitution || 'Serviço de Referência / Atenção Especializada'
+    referral?.destinationInstitution || "Serviço de Referência / Atenção Especializada",
   );
-  const reason = escapeHtml(referral?.reason || 'Avaliação e conduta especializada.');
-  const summary = escapeHtml(referral?.clinicalSummary || 'Quadro clínico em investigação.');
-  const exams = escapeHtml(referral?.relevantExams || 'Sem exames complementares anexados.');
-  const cid = escapeHtml(referral?.hypothesisCID || 'A esclarecer.');
+  const reason = escapeHtml(referral?.reason || "Avaliação e conduta especializada.");
+  const summary = escapeHtml(referral?.clinicalSummary || "Quadro clínico em investigação.");
+  const exams = escapeHtml(referral?.relevantExams || "Sem exames complementares anexados.");
+  const cid = escapeHtml(referral?.hypothesisCID || "A esclarecer.");
 
   const referralHtml = `
     <p style="text-align: center;"><strong>GUIA DE ENCAMINHAMENTO MÉDICO</strong></p>
@@ -45,7 +47,7 @@ export function buildActiveReferralPayload(
     <p><strong>Ao Serviço / Colega:</strong> ${specialty}</p>
     <p><strong>Instituição de Destino:</strong> ${institution}</p>
     <p></p>
-    <p><strong>Paciente:</strong> ${pName} &nbsp;|&nbsp; <strong>Doc:</strong> ${pDoc}${pAge ? ` &nbsp;|&nbsp; <strong>Idade:</strong> ${pAge}` : ''}</p>
+    <p><strong>Paciente:</strong> ${pName} &nbsp;|&nbsp; <strong>Doc:</strong> ${pDoc}${pAge ? ` &nbsp;|&nbsp; <strong>Idade:</strong> ${pAge}` : ""}</p>
     <p></p>
     <hr style="border: 0; border-top: 1px solid #cbd5e1; margin: 12px 0;" />
     <p><strong>1. Motivo do Encaminhamento:</strong></p>
@@ -82,25 +84,29 @@ export function buildActiveReferralPayload(
 export function buildActiveCertificatePayload(
   patient: Patient,
   certificate: MedicalCertificate | undefined,
-  currentHeader: DocumentHeaderConfig
+  currentHeader: DocumentHeaderConfig,
 ) {
   const pName = escapeHtml(
-    patient?.name?.trim() || certificate?.patientName?.trim() || '______________________________'
+    patient?.name?.trim() || certificate?.patientName?.trim() || "______________________________",
   );
-  const pDoc = escapeHtml(patient?.documentNumber || certificate?.documentNumber || '____________________');
+  const pDoc = escapeHtml(
+    patient?.documentNumber || certificate?.documentNumber || "____________________",
+  );
   const days = certificate?.daysOff || 1;
-  const daysText = escapeHtml(days === 1 ? '1 (um) dia' : `${days} dias`);
-  const period = escapeHtml(certificate?.periodText || 'por motivo de doença e necessidade de repouso');
+  const daysText = escapeHtml(days === 1 ? "1 (um) dia" : `${days} dias`);
+  const period = escapeHtml(
+    certificate?.periodText || "por motivo de doença e necessidade de repouso",
+  );
   const today =
     certificate?.date ||
-    new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+    new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
   const cidText =
     certificate?.includeCID && certificate?.cid10Code
-      ? `<p><strong>Diagnóstico (CID-10):</strong> ${escapeHtml(certificate.cid10Code)}${certificate.cid10Description ? ` - ${escapeHtml(certificate.cid10Description)}` : ''} <span style="color: #475569;">(Expressamente autorizado pelo paciente)</span></p><p></p>`
-      : '';
+      ? `<p><strong>Diagnóstico (CID-10):</strong> ${escapeHtml(certificate.cid10Code)}${certificate.cid10Description ? ` - ${escapeHtml(certificate.cid10Description)}` : ""} <span style="color: #475569;">(Expressamente autorizado pelo paciente)</span></p><p></p>`
+      : "";
   const obsText = certificate?.observations
     ? `<p><strong>Observações:</strong> ${escapeHtml(certificate.observations)}</p><p></p>`
-    : '';
+    : "";
   const addr = currentHeader.clinicAddress;
 
   const certHtml = `
@@ -112,14 +118,14 @@ export function buildActiveCertificatePayload(
     <p></p>
     ${cidText}
     ${obsText}
-    <p style="text-align: right; margin-top: 24px;">${addr ? `${escapeHtml(addr.split('-')[0].trim())}, ` : ''}${escapeHtml(today)}.</p>
+    <p style="text-align: right; margin-top: 24px;">${addr ? `${escapeHtml(addr.split("-")[0].trim())}, ` : ""}${escapeHtml(today)}.</p>
   `;
 
   const nextHeader: DocumentHeaderConfig = {
     ...currentHeader,
     showHeader: true,
     showFooter: true,
-    badgeText: 'ATESTADO MÉDICO',
+    badgeText: "ATESTADO MÉDICO",
     dateText: today,
   };
 
@@ -132,7 +138,7 @@ export function buildActiveCertificatePayload(
 export function buildPresetQuickTemplatePayload(
   type: PresetQuickTemplateType,
   patient: Patient,
-  prescriptionItems: PrescriptionItem[]
+  prescriptionItems: PrescriptionItem[],
 ): {
   templateHtml: string;
   presetTitle: string;
@@ -141,23 +147,23 @@ export function buildPresetQuickTemplatePayload(
   pageOrientation?: DocumentOrientation;
   baseFontSize?: number;
 } {
-  const patientName = escapeHtml(patient?.name || '__________________________');
-  const patientDoc = escapeHtml(patient?.documentNumber || '________________');
+  const patientName = escapeHtml(patient?.name || "__________________________");
+  const patientDoc = escapeHtml(patient?.documentNumber || "________________");
   const today = escapeHtml(
-    new Date().toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-    })
+    new Date().toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    }),
   );
   const medsList = formatPrescriptionItemsList(prescriptionItems);
 
-  if (type === 'receita_especial') {
+  if (type === "receita_especial") {
     return {
-      presetTitle: 'Receituário de Controle Especial (Portaria 344/98)',
-      badge: 'RECEITUÁRIO DE CONTROLE ESPECIAL',
-      viaLayout: '2-vias',
-      pageOrientation: 'landscape',
+      presetTitle: "Receituário de Controle Especial (Portaria 344/98)",
+      badge: "RECEITUÁRIO DE CONTROLE ESPECIAL",
+      viaLayout: "2-vias",
+      pageOrientation: "landscape",
       baseFontSize: 10,
       templateHtml: `
         <p style="text-align: center;"><strong>RECEITUÁRIO DE CONTROLE ESPECIAL</strong></p>
@@ -175,10 +181,10 @@ export function buildPresetQuickTemplatePayload(
       `,
     };
   }
-  if (type === 'laudo_com_receita') {
+  if (type === "laudo_com_receita") {
     return {
-      presetTitle: 'Laudo Médico com Prescrição Terapêutica',
-      badge: 'LAUDO COM RECEITA',
+      presetTitle: "Laudo Médico com Prescrição Terapêutica",
+      badge: "LAUDO COM RECEITA",
       templateHtml: `
         <p style="text-align: center;"><strong>LAUDO MÉDICO COM PRESCRIÇÃO TERAPÊUTICA</strong></p>
         <p><br></p>
@@ -193,10 +199,10 @@ export function buildPresetQuickTemplatePayload(
       `,
     };
   }
-  if (type === 'relatorio_circunstanciado') {
+  if (type === "relatorio_circunstanciado") {
     return {
-      presetTitle: 'Relatório Médico Circunstanciado',
-      badge: 'RELATÓRIO CIRCUNSTANCIADO',
+      presetTitle: "Relatório Médico Circunstanciado",
+      badge: "RELATÓRIO CIRCUNSTANCIADO",
       templateHtml: `
         <p style="text-align: center;"><strong>RELATÓRIO MÉDICO CIRCUNSTANCIADO</strong></p>
         <p><br></p>
@@ -213,10 +219,10 @@ export function buildPresetQuickTemplatePayload(
       `,
     };
   }
-  if (type === 'declaracao_comparecimento') {
+  if (type === "declaracao_comparecimento") {
     return {
-      presetTitle: 'Declaração de Comparecimento com Receita',
-      badge: 'DECLARAÇÃO DE COMPARECIMENTO',
+      presetTitle: "Declaração de Comparecimento com Receita",
+      badge: "DECLARAÇÃO DE COMPARECIMENTO",
       templateHtml: `
         <p style="text-align: center;"><strong>DECLARAÇÃO DE COMPARECIMENTO E RECEITA MÉDICA</strong></p>
         <p><br></p>
@@ -229,10 +235,10 @@ export function buildPresetQuickTemplatePayload(
       `,
     };
   }
-  if (type === 'laudo') {
+  if (type === "laudo") {
     return {
-      presetTitle: 'Laudo de Avaliação Clínica',
-      badge: 'LAUDO CLÍNICO',
+      presetTitle: "Laudo de Avaliação Clínica",
+      badge: "LAUDO CLÍNICO",
       templateHtml: `
         <p style="text-align: center;"><strong>LAUDO MÉDICO DE AVALIAÇÃO CLÍNICA</strong></p>
         <p><br></p>
@@ -244,10 +250,10 @@ export function buildPresetQuickTemplatePayload(
       `,
     };
   }
-  if (type === 'risco') {
+  if (type === "risco") {
     return {
-      presetTitle: 'Parecer de Risco Cirúrgico Pré-Operatório',
-      badge: 'RISCO CIRÚRGICO',
+      presetTitle: "Parecer de Risco Cirúrgico Pré-Operatório",
+      badge: "RISCO CIRÚRGICO",
       templateHtml: `
         <p style="text-align: center;"><strong>PARECER DE RISCO CIRÚRGICO PRÉ-OPERATÓRIO</strong></p>
         <p><br></p>
@@ -263,10 +269,10 @@ export function buildPresetQuickTemplatePayload(
       `,
     };
   }
-  if (type === 'parecer') {
+  if (type === "parecer") {
     return {
-      presetTitle: 'Parecer Médico Especializado',
-      badge: 'PARECER ESPECIALIZADO',
+      presetTitle: "Parecer Médico Especializado",
+      badge: "PARECER ESPECIALIZADO",
       templateHtml: `
         <p style="text-align: center;"><strong>PARECER MÉDICO ESPECIALIZADO / CONTRA-REFERÊNCIA</strong></p>
         <p><br></p>
@@ -279,10 +285,10 @@ export function buildPresetQuickTemplatePayload(
       `,
     };
   }
-  if (type === 'atestado') {
+  if (type === "atestado") {
     return {
-      presetTitle: 'Atestado Médico de Aptidão Física',
-      badge: 'ATESTADO DE APTIDÃO',
+      presetTitle: "Atestado Médico de Aptidão Física",
+      badge: "ATESTADO DE APTIDÃO",
       templateHtml: `
         <p style="text-align: center;"><strong>ATESTADO MÉDICO DE APTIDÃO FÍSICA</strong></p>
         <p><br></p>
@@ -293,10 +299,10 @@ export function buildPresetQuickTemplatePayload(
     };
   }
   return {
-    presetTitle: 'Receita Ambulatorial Livre',
-    badge: 'RECEITA MÉDICA',
-    viaLayout: '1-via',
-    pageOrientation: 'portrait',
+    presetTitle: "Receita Ambulatorial Livre",
+    badge: "RECEITA MÉDICA",
+    viaLayout: "1-via",
+    pageOrientation: "portrait",
     baseFontSize: 12,
     templateHtml: INITIAL_EDITOR_CONTENT,
   };

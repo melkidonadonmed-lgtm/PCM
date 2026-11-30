@@ -6,29 +6,29 @@
  */
 
 export type FrequenciaHorario =
-  | '4/4h'
-  | '6/6h'
-  | '8/8h'
-  | '12/12h'
-  | '24h'
-  | '1x/dia'
-  | '2x/dia'
-  | '3x/dia'
-  | '4x/dia'
-  | 'manha'
-  | 'noite'
-  | 'DU'
-  | 'SOS';
+  | "4/4h"
+  | "6/6h"
+  | "8/8h"
+  | "12/12h"
+  | "24h"
+  | "1x/dia"
+  | "2x/dia"
+  | "3x/dia"
+  | "4x/dia"
+  | "manha"
+  | "noite"
+  | "DU"
+  | "SOS";
 
 export type UnidadeDose =
-  | 'comprimido'
-  | 'cápsula'
-  | 'gota'
-  | 'mL'
-  | 'sachê'
-  | 'jato'
-  | 'ampola'
-  | 'aplicação';
+  | "comprimido"
+  | "cápsula"
+  | "gota"
+  | "mL"
+  | "sachê"
+  | "jato"
+  | "ampola"
+  | "aplicação";
 
 export interface PrescricaoRapidaParams {
   dose: number;
@@ -51,24 +51,24 @@ export interface PrescricaoRapidaResult {
  */
 export function getTomadasPorDia(frequencia: FrequenciaHorario): number {
   switch (frequencia) {
-    case '4/4h':
+    case "4/4h":
       return 6;
-    case '6/6h':
-    case '4x/dia':
+    case "6/6h":
+    case "4x/dia":
       return 4;
-    case '8/8h':
-    case '3x/dia':
+    case "8/8h":
+    case "3x/dia":
       return 3;
-    case '12/12h':
-    case '2x/dia':
+    case "12/12h":
+    case "2x/dia":
       return 2;
-    case '24h':
-    case '1x/dia':
-    case 'manha':
-    case 'noite':
+    case "24h":
+    case "1x/dia":
+    case "manha":
+    case "noite":
       return 1;
-    case 'DU':
-    case 'SOS':
+    case "DU":
+    case "SOS":
     default:
       return 1;
   }
@@ -78,35 +78,35 @@ export function getTomadasPorDia(frequencia: FrequenciaHorario): number {
  * Pluraliza a unidade da forma farmacêutica respeitando o português brasileiro.
  */
 export function formatarUnidadeDose(unidade: string, quantidade: number): string {
-  const u = (unidade || 'comprimido').toLowerCase().trim();
+  const u = (unidade || "comprimido").toLowerCase().trim();
   const isPlural = quantidade > 1;
 
-  if (u.startsWith('comp')) {
-    return isPlural ? 'comprimidos' : 'comprimido';
+  if (u.startsWith("comp")) {
+    return isPlural ? "comprimidos" : "comprimido";
   }
-  if (u.startsWith('cáps') || u.startsWith('caps')) {
-    return isPlural ? 'cápsulas' : 'cápsula';
+  if (u.startsWith("cáps") || u.startsWith("caps")) {
+    return isPlural ? "cápsulas" : "cápsula";
   }
-  if (u.startsWith('sach') || u.startsWith('envelope')) {
-    return isPlural ? 'sachês' : 'sachê';
+  if (u.startsWith("sach") || u.startsWith("envelope")) {
+    return isPlural ? "sachês" : "sachê";
   }
-  if (u.startsWith('gota')) {
-    return isPlural ? 'gotas' : 'gota';
+  if (u.startsWith("gota")) {
+    return isPlural ? "gotas" : "gota";
   }
-  if (u === 'ml') {
-    return 'mL';
+  if (u === "ml") {
+    return "mL";
   }
-  if (u.startsWith('jato')) {
-    return isPlural ? 'jatos' : 'jato';
+  if (u.startsWith("jato")) {
+    return isPlural ? "jatos" : "jato";
   }
-  if (u.startsWith('ampola')) {
-    return isPlural ? 'ampolas' : 'ampola';
+  if (u.startsWith("ampola")) {
+    return isPlural ? "ampolas" : "ampola";
   }
-  if (u.startsWith('aplica')) {
-    return isPlural ? 'aplicações' : 'aplicação';
+  if (u.startsWith("aplica")) {
+    return isPlural ? "aplicações" : "aplicação";
   }
-  if (u.startsWith('drágea') || u.startsWith('dragea')) {
-    return isPlural ? 'drágeas' : 'drágea';
+  if (u.startsWith("drágea") || u.startsWith("dragea")) {
+    return isPlural ? "drágeas" : "drágea";
   }
 
   return isPlural ? `${u}s` : u;
@@ -117,19 +117,20 @@ export function formatarUnidadeDose(unidade: string, quantidade: number): string
  */
 export function calcularPrescricaoRapida(params: PrescricaoRapidaParams): PrescricaoRapidaResult {
   const dose = Math.max(params.dose || 1, 0.25);
-  const unidade = params.unidade || 'comprimido';
-  const frequencia = params.frequencia || '8/8h';
+  const unidade = params.unidade || "comprimido";
+  const frequencia = params.frequencia || "8/8h";
   const dias = params.diasTratamento && params.diasTratamento > 0 ? params.diasTratamento : 0;
-  const isContinuo = !!params.usoContinuo || (dias === 0 && frequencia !== 'DU' && frequencia !== 'SOS');
-  const via = (params.via || 'Uso Oral').toLowerCase().replace('uso ', '');
+  const isContinuo =
+    !!params.usoContinuo || (dias === 0 && frequencia !== "DU" && frequencia !== "SOS");
+  const via = (params.via || "Uso Oral").toLowerCase().replace("uso ", "");
 
   // 1. Cálculo da quantidade total
   let totalNum = 1;
   const tomadas = getTomadasPorDia(frequencia);
 
-  if (frequencia === 'DU') {
+  if (frequencia === "DU") {
     totalNum = Math.ceil(dose);
-  } else if (frequencia === 'SOS') {
+  } else if (frequencia === "SOS") {
     // Para medicamentos SOS (analgésicos/antitérmicos), prescreve quantidade padrão de segurança (ex: 20 comprimidos)
     totalNum = Math.ceil(dose * (dias > 0 ? tomadas * dias : 20));
   } else if (isContinuo) {
@@ -146,74 +147,75 @@ export function calcularPrescricaoRapida(params: PrescricaoRapidaParams): Prescr
   const quantidadeTotalTexto = `${totalNum} ${unidadePlural}`;
 
   // 3. Montagem da posologia textual
-  const doseStr = dose % 1 === 0 ? dose.toString() : dose.toLocaleString('pt-BR');
+  const doseStr = dose % 1 === 0 ? dose.toString() : dose.toLocaleString("pt-BR");
   const doseUnidadeStr = `${doseStr} ${formatarUnidadeDose(unidade, dose)}`;
 
-  let frequenciaStr = '';
+  let frequenciaStr = "";
   switch (frequencia) {
-    case '4/4h':
-      frequenciaStr = 'de 4 em 4 horas';
+    case "4/4h":
+      frequenciaStr = "de 4 em 4 horas";
       break;
-    case '6/6h':
-      frequenciaStr = 'de 6 em 6 horas';
+    case "6/6h":
+      frequenciaStr = "de 6 em 6 horas";
       break;
-    case '8/8h':
-      frequenciaStr = 'de 8 em 8 horas';
+    case "8/8h":
+      frequenciaStr = "de 8 em 8 horas";
       break;
-    case '12/12h':
-      frequenciaStr = 'de 12 em 12 horas';
+    case "12/12h":
+      frequenciaStr = "de 12 em 12 horas";
       break;
-    case '24h':
-      frequenciaStr = 'a cada 24 horas';
+    case "24h":
+      frequenciaStr = "a cada 24 horas";
       break;
-    case '1x/dia':
-      frequenciaStr = '1 vez ao dia';
+    case "1x/dia":
+      frequenciaStr = "1 vez ao dia";
       break;
-    case '2x/dia':
-      frequenciaStr = '2 vezes ao dia';
+    case "2x/dia":
+      frequenciaStr = "2 vezes ao dia";
       break;
-    case '3x/dia':
-      frequenciaStr = '3 vezes ao dia';
+    case "3x/dia":
+      frequenciaStr = "3 vezes ao dia";
       break;
-    case '4x/dia':
-      frequenciaStr = '4 vezes ao dia';
+    case "4x/dia":
+      frequenciaStr = "4 vezes ao dia";
       break;
-    case 'manha':
-      frequenciaStr = '1 vez ao dia, pela manhã';
+    case "manha":
+      frequenciaStr = "1 vez ao dia, pela manhã";
       break;
-    case 'noite':
-      frequenciaStr = 'à noite, ao deitar';
+    case "noite":
+      frequenciaStr = "à noite, ao deitar";
       break;
-    case 'DU':
-      frequenciaStr = 'em dose única';
+    case "DU":
+      frequenciaStr = "em dose única";
       break;
-    case 'SOS':
-      frequenciaStr = 'em caso de dor ou febre';
+    case "SOS":
+      frequenciaStr = "em caso de dor ou febre";
       break;
     default:
-      frequenciaStr = 'conforme orientação';
+      frequenciaStr = "conforme orientação";
   }
 
-  let duracaoStr = '';
-  if (frequencia === 'DU') {
-    duracaoStr = '';
+  let duracaoStr = "";
+  if (frequencia === "DU") {
+    duracaoStr = "";
   } else if (isContinuo) {
-    duracaoStr = ' em uso contínuo.';
+    duracaoStr = " em uso contínuo.";
   } else if (dias > 0) {
     duracaoStr = ` durante ${dias} dias.`;
-  } else if (frequencia === 'SOS') {
-    duracaoStr = ' se necessário.';
+  } else if (frequencia === "SOS") {
+    duracaoStr = " se necessário.";
   } else {
-    duracaoStr = '.';
+    duracaoStr = ".";
   }
 
-  const complementoStr = params.complemento?.trim() ? ` (${params.complemento.trim()})` : '';
+  const complementoStr = params.complemento?.trim() ? ` (${params.complemento.trim()})` : "";
 
-  const posologiaTexto = `Tomar ${doseUnidadeStr} via ${via} ${frequenciaStr}${complementoStr}${duracaoStr}`.trim();
+  const posologiaTexto =
+    `Tomar ${doseUnidadeStr} via ${via} ${frequenciaStr}${complementoStr}${duracaoStr}`.trim();
 
   return {
     quantidadeTotalTexto,
     quantidadeTotalNumero: totalNum,
-    posologiaTexto
+    posologiaTexto,
   };
 }

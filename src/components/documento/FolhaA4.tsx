@@ -1,11 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   alturaFolhaPx,
   larguraFolhaPx,
   limparRaizDeImpressao,
+  type OrientacaoFolha,
   prepararRaizDeImpressao,
-  type OrientacaoFolha
-} from '../../utils/folhaA4';
+} from "../../utils/folhaA4";
 
 /**
  * Superfície Canônica de Papel A4 (794x1123 px).
@@ -33,13 +34,13 @@ interface FolhaA4Props {
  * A folha é papel: sempre branca com texto escuro, nos dois temas.
  */
 export const FolhaA4: React.FC<FolhaA4Props> = ({
-  orientacao = 'portrait',
+  orientacao = "portrait",
   ajustarALargura = true,
   imprimivel = false,
   id,
-  className = '',
+  className = "",
   children,
-  ref
+  ref,
 }) => {
   const molduraRef = useRef<HTMLDivElement>(null);
   const folhaRef = useRef<HTMLDivElement | null>(null);
@@ -57,7 +58,7 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
       setZoom(1);
       return;
     }
-    if (typeof ResizeObserver === 'undefined') {
+    if (typeof ResizeObserver === "undefined") {
       const disponivel = moldura.clientWidth;
       if (disponivel > 0) {
         setZoom(Math.min(1, Number((disponivel / largura).toFixed(4))));
@@ -95,18 +96,18 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
     const preparar = () => prepararRaizDeImpressao(folhaRef.current, orientacao);
     const limpar = () => limparRaizDeImpressao();
 
-    window.addEventListener('beforeprint', preparar);
-    window.addEventListener('afterprint', limpar);
+    window.addEventListener("beforeprint", preparar);
+    window.addEventListener("afterprint", limpar);
     return () => {
-      window.removeEventListener('beforeprint', preparar);
-      window.removeEventListener('afterprint', limpar);
+      window.removeEventListener("beforeprint", preparar);
+      window.removeEventListener("afterprint", limpar);
       limpar();
     };
   }, [imprimivel, orientacao]);
 
   const atribuirRef = (no: HTMLDivElement | null) => {
     folhaRef.current = no;
-    if (typeof ref === 'function') ref(no);
+    if (typeof ref === "function") ref(no);
     else if (ref) ref.current = no;
   };
 
@@ -128,29 +129,33 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
               type="button"
               onClick={() => setInspecaoReal((v) => !v)}
               className="touch-target btn-tactile-secondary min-w-[44px] min-h-[44px] px-2.5 text-xs text-[var(--ink-clinical)] font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-              title={inspecaoReal ? 'Ajustar folha à largura do painel' : 'Inspecionar folha em tamanho real (100%)'}
+              title={
+                inspecaoReal
+                  ? "Ajustar folha à largura do painel"
+                  : "Inspecionar folha em tamanho real (100%)"
+              }
             >
-              {inspecaoReal ? 'Ajustar' : '100%'}
+              {inspecaoReal ? "Ajustar" : "100%"}
             </button>
           </div>
         </div>
       )}
       <div
         ref={molduraRef}
-        className={`w-full ${ajustarALargura && !inspecaoReal ? 'overflow-hidden' : 'overflow-x-auto custom-scrollbar'}`}
+        className={`w-full ${ajustarALargura && !inspecaoReal ? "overflow-hidden" : "overflow-x-auto custom-scrollbar"}`}
         style={alturaMoldura ? { height: `${alturaMoldura}px` } : undefined}
       >
         <div
           ref={atribuirRef}
           id={id}
-          className={`folha-a4 paper-sheet-floating ${orientacao === 'landscape' ? 'folha-a4--paisagem' : ''} ${className}`}
+          className={`folha-a4 paper-sheet-floating ${orientacao === "landscape" ? "folha-a4--paisagem" : ""} ${className}`}
           style={{
             width: `${largura}px`,
             minHeight: `${altura}px`,
             transform: usandoEscalaReduzida ? `scale(${escalaEfetiva})` : undefined,
-            transformOrigin: usandoEscalaReduzida ? 'top left' : undefined,
-            marginInline: usandoEscalaReduzida ? 0 : 'auto',
-            WebkitFontSmoothing: 'antialiased',
+            transformOrigin: usandoEscalaReduzida ? "top left" : undefined,
+            marginInline: usandoEscalaReduzida ? 0 : "auto",
+            WebkitFontSmoothing: "antialiased",
           }}
         >
           {children}

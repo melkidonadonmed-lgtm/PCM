@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from "react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
 export function usePwaInstall() {
@@ -12,8 +12,8 @@ export function usePwaInstall() {
 
   useEffect(() => {
     // Verificar se já está executando como PWA instalado (Standalone)
-    const isStandalone = 
-      window.matchMedia('(display-mode: standalone)').matches ||
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
 
     if (isStandalone) {
@@ -33,12 +33,12 @@ export function usePwaInstall() {
       setShowInstallHelp(false);
     };
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
     };
   }, []);
 
@@ -47,11 +47,11 @@ export function usePwaInstall() {
       try {
         await deferredPrompt.prompt();
         const choice = await deferredPrompt.userChoice;
-        if (choice.outcome === 'accepted') {
+        if (choice.outcome === "accepted") {
           setIsInstalled(true);
         }
       } catch (err) {
-        console.error('Erro ao acionar prompt de instalação do PWA:', err);
+        console.error("Erro ao acionar prompt de instalação do PWA:", err);
       } finally {
         setDeferredPrompt(null);
       }

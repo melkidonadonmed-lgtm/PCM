@@ -1,24 +1,24 @@
-import React from 'react';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { SUS_DOCUMENTS_CATALOG, buildSusDocumentHtml, buildSusDocumentMarkdown, timbreDoDocumentoSus } from '../data/susDocumentsCatalog';
-import { LOGO_DO_ESTADO, LOGO_DO_SUS } from '../data/presetAssets';
-import { resolverIdentidade } from '../utils/documentoClinico';
-import {
-  FORMULARIOS_OFICIAIS_SUS,
-  MATRIZ_CAMPOS_APAC_55,
-  conferirMatrizApac55Campos,
-  camposSemEspaco,
-  formularioOficialDe,
-  type CampoDoFormulario
-} from '../data/formulariosOficiaisSus';
+import { describe, expect, it, vi } from 'vitest';
 import { FormularioOficialSus } from '../components/documento/FormularioOficialSus';
 import { SusCommonIdentityFields } from '../components/sus/SusCommonIdentityFields';
-import { SusRegulatorySpecificFields, linhaVaziaDaLme } from '../components/sus/SusRegulatorySpecificFields';
-import { ajustarTexto, partesDaData, partesDoTelefone } from '../utils/formularioOficial';
+import { linhaVaziaDaLme, SusRegulatorySpecificFields } from '../components/sus/SusRegulatorySpecificFields';
+import {
+  type CampoDoFormulario, 
+  camposSemEspaco,
+  conferirMatrizApac55Campos,
+  FORMULARIOS_OFICIAIS_SUS,
+  formularioOficialDe,
+  MATRIZ_CAMPOS_APAC_55
+} from '../data/formulariosOficiaisSus';
+import { LOGO_DO_ESTADO, LOGO_DO_SUS } from '../data/presetAssets';
+import { buildSusDocumentHtml, buildSusDocumentMarkdown, SUS_DOCUMENTS_CATALOG, timbreDoDocumentoSus } from '../data/susDocumentsCatalog';
 import type { DoctorProfile, SusFilledFormData, WorkContext } from '../types';
+import { resolverIdentidade } from '../utils/documentoClinico';
+import { ajustarTexto, partesDaData, partesDoTelefone } from '../utils/formularioOficial';
 
 const EMISSAO = new Date(2026, 9, 11);
 

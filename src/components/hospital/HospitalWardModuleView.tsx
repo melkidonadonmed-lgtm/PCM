@@ -1,34 +1,35 @@
-import React, { useState, useEffect } from 'react';
-import { Icon } from '../Icon';
-import { Badge } from '../ui/Badge';
-import type { HospitalBedPatientRecord } from '../../core/domain/clinicalEntities';
-import type { DoctorProfile, Patient } from '../../types';
-import { clinicalRepository } from '../../core/storage/clinicalRepository';
+import type React from "react";
+import { useEffect, useState } from "react";
+import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
+import { clinicalRepository } from "../../core/storage/clinicalRepository";
+import type { DoctorProfile, Patient } from "../../types";
+import { calculateHospitalStayDays } from "../../utils/hospital/hospitalEvolutionFormatter";
 import {
   DEFAULT_HOSPITAL_BEDS_SEED,
-  mergeExtractedHospitalDataIntoBed,
   type MultimodalExtractionResult,
-} from '../../utils/hospital/hospitalMultimodalIngestor';
-import { calculateHospitalStayDays } from '../../utils/hospital/hospitalEvolutionFormatter';
-import { HospitalWardCensusGrid } from './HospitalWardCensusGrid';
+  mergeExtractedHospitalDataIntoBed,
+} from "../../utils/hospital/hospitalMultimodalIngestor";
+import { Icon } from "../Icon";
+import { Badge } from "../ui/Badge";
+import { HospitalBedChatAndSciencePanel } from "./HospitalBedChatAndSciencePanel";
+import { HospitalEvolutionFormPanel } from "./HospitalEvolutionFormPanel";
+import {
+  type DashboardMetricSource,
+  HospitalLabsAndAnalyticsPanel,
+} from "./HospitalLabsAndAnalyticsPanel";
+import { HospitalMultimodalImportModal } from "./HospitalMultimodalImportModal";
 import {
   HospitalQuickAdmissionModal,
   type QuickAdmissionMode,
-} from './HospitalQuickAdmissionModal';
-import { HospitalEvolutionFormPanel } from './HospitalEvolutionFormPanel';
-import {
-  HospitalLabsAndAnalyticsPanel,
-  type DashboardMetricSource,
-} from './HospitalLabsAndAnalyticsPanel';
-import { HospitalBedChatAndSciencePanel } from './HospitalBedChatAndSciencePanel';
-import { HospitalMultimodalImportModal } from './HospitalMultimodalImportModal';
+} from "./HospitalQuickAdmissionModal";
+import { HospitalWardCensusGrid } from "./HospitalWardCensusGrid";
 
 export type HospitalSubViewId =
-  | 'ward_map'
-  | 'evolution_form'
-  | 'longitudinal_labs'
-  | 'analytics_dashboard'
-  | 'science_and_chat';
+  | "ward_map"
+  | "evolution_form"
+  | "longitudinal_labs"
+  | "analytics_dashboard"
+  | "science_and_chat";
 
 export interface HospitalWardModuleViewProps {
   darkMode: boolean;
@@ -56,21 +57,21 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
   onUpdateBed,
   onCreateBed,
   onDeleteBed,
-  initialSubView = 'ward_map',
-  initialDashboardMetricSource = 'labs',
+  initialSubView = "ward_map",
+  initialDashboardMetricSource = "labs",
   initialDashboardScoreAcronym = null,
   onOpenScoreboardForBed,
 }) => {
   const [internalBeds, setInternalBeds] = useState<HospitalBedPatientRecord[]>(
-    DEFAULT_HOSPITAL_BEDS_SEED
+    DEFAULT_HOSPITAL_BEDS_SEED,
   );
   const [internalActiveBedId, setInternalActiveBedId] = useState<string>(
-    DEFAULT_HOSPITAL_BEDS_SEED[0].id
+    DEFAULT_HOSPITAL_BEDS_SEED[0].id,
   );
   const [activeSubView, setActiveSubView] = useState<HospitalSubViewId>(initialSubView);
   const [isMultimodalModalOpen, setIsMultimodalModalOpen] = useState(false);
   const [isQuickAdmissionOpen, setIsQuickAdmissionOpen] = useState(false);
-  const [quickAdmissionMode, setQuickAdmissionMode] = useState<QuickAdmissionMode>('manual');
+  const [quickAdmissionMode, setQuickAdmissionMode] = useState<QuickAdmissionMode>("manual");
 
   const beds = externalBeds && externalBeds.length > 0 ? externalBeds : internalBeds;
   const activeBedId = externalActiveBedId || internalActiveBedId;
@@ -114,7 +115,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
 
   const handleOpenBedSubView = (
     bedId: string,
-    targetView: 'evolution_form' | 'longitudinal_labs' | 'analytics_dashboard' | 'science_and_chat'
+    targetView: "evolution_form" | "longitudinal_labs" | "analytics_dashboard" | "science_and_chat",
   ) => {
     handleSelectBed(bedId);
     setActiveSubView(targetView);
@@ -138,7 +139,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       clinicalRepository.saveHospitalBed?.(created);
     }
     handleSelectBed(created.id);
-    setActiveSubView('evolution_form');
+    setActiveSubView("evolution_form");
   };
 
   const handleDeleteBedRecord = (bedId: string) => {
@@ -153,7 +154,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
     }
   };
 
-  const handleOpenQuickAdmissionModal = (mode: QuickAdmissionMode = 'manual') => {
+  const handleOpenQuickAdmissionModal = (mode: QuickAdmissionMode = "manual") => {
     setQuickAdmissionMode(mode);
     setIsQuickAdmissionOpen(true);
   };
@@ -164,17 +165,22 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
   };
 
   const subNavItems: ReadonlyArray<{ id: HospitalSubViewId; label: string; icon: string }> = [
-    { id: 'ward_map', label: `Leitos (${beds.length})`, icon: 'local_hospital' },
-    { id: 'evolution_form', label: 'Evolução (EF/LT)', icon: 'clinical_notes' },
-    { id: 'longitudinal_labs', label: 'Exames', icon: 'biotech' },
-    { id: 'analytics_dashboard', label: 'Conduta × Evolução', icon: 'monitor_heart' },
-    { id: 'science_and_chat', label: 'Assistente IA', icon: 'science' },
+    { id: "ward_map", label: `Leitos (${beds.length})`, icon: "local_hospital" },
+    { id: "evolution_form", label: "Evolução (EF/LT)", icon: "clinical_notes" },
+    { id: "longitudinal_labs", label: "Exames", icon: "biotech" },
+    { id: "analytics_dashboard", label: "Conduta × Evolução", icon: "monitor_heart" },
+    { id: "science_and_chat", label: "Assistente IA", icon: "science" },
   ];
 
   const suggestedNextBedCode = `110-${beds.length + 15}`;
 
   return (
-    <div id="hospital-ward-module-root" data-state="idle" aria-busy={false} className="w-full max-w-7xl mx-auto flex flex-col gap-3">
+    <div
+      id="hospital-ward-module-root"
+      data-state="idle"
+      aria-busy={false}
+      className="w-full max-w-7xl mx-auto flex flex-col gap-3"
+    >
       {/* Cabeçalho Principal Enxuto do Módulo Hospitalar */}
       <section className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -195,7 +201,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() => handleOpenQuickAdmissionModal('manual')}
+              onClick={() => handleOpenQuickAdmissionModal("manual")}
               className="btn-tactile-primary touch-target min-h-[44px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Icon name="person_add" size={14} />
@@ -233,18 +239,18 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveSubView(tab.id)}
-                aria-current={isActive ? 'page' : undefined}
+                aria-current={isActive ? "page" : undefined}
                 className={`touch-target shrink-0 whitespace-nowrap lg:flex-1 min-h-[44px] px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   isActive
-                    ? 'nav-segmented-pill-active font-bold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold'
+                    ? "nav-segmented-pill-active font-bold"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
                 }`}
               >
                 <Icon
                   name={tab.icon}
                   size={14}
                   filled={isActive}
-                  className={isActive ? 'text-[var(--ink-clinical)]' : 'opacity-75'}
+                  className={isActive ? "text-[var(--ink-clinical)]" : "opacity-75"}
                 />
                 <span>{tab.label}</span>
               </button>
@@ -253,7 +259,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
         </div>
 
         {/* Barra de Contexto do Paciente Ativo e Troca Rápida (exibida ao entrar em um leito) */}
-        {activeSubView !== 'ward_map' && (
+        {activeSubView !== "ward_map" && (
           <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
             <div aria-label="Caminho de navegação">
               <ol role="list" className="breadcrumbsList">
@@ -262,7 +268,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                     href="#hospital-ward-module-root"
                     onClick={(e) => {
                       e.preventDefault();
-                      setActiveSubView('ward_map');
+                      setActiveSubView("ward_map");
                     }}
                   >
                     Hospitalar (MOD-03)
@@ -273,7 +279,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                     href="#hospital-ward-module-root"
                     onClick={(e) => {
                       e.preventDefault();
-                      setActiveSubView('ward_map');
+                      setActiveSubView("ward_map");
                     }}
                   >
                     Enfermaria Clínica
@@ -285,7 +291,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                     aria-current="page"
                     onClick={(e) => e.preventDefault()}
                   >
-                    Leito {activeBed.wardAndBed} ({activeBed.patientNameOrInitials || 'Sem ID'})
+                    Leito {activeBed.wardAndBed} ({activeBed.patientNameOrInitials || "Sem ID"})
                   </a>
                 </li>
               </ol>
@@ -295,7 +301,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setActiveSubView('ward_map')}
+                  onClick={() => setActiveSubView("ward_map")}
                   className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <Icon name="arrow_back" size={14} />
@@ -307,7 +313,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                     Leito Ativo: EF/LT {activeBed.wardAndBed}
                   </span>
                   <span className="text-xs font-semibold text-[var(--text-main)] ml-1.5">
-                    — {activeBed.patientNameOrInitials || 'Sem identificação'}
+                    — {activeBed.patientNameOrInitials || "Sem identificação"}
                   </span>
                 </div>
               </div>
@@ -329,26 +335,26 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                       onClick={() => handleSelectBed(bed.id)}
                       className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-left cursor-pointer shrink-0 ${
                         isSelected
-                          ? 'btn-tactile-primary font-bold'
-                          : 'btn-tactile-secondary font-medium'
+                          ? "btn-tactile-primary font-bold"
+                          : "btn-tactile-secondary font-medium"
                       }`}
                     >
                       <span
                         className={`text-xs font-extrabold clinical-tabular-nums ${
-                          isSelected ? 'text-white' : 'text-[var(--ink-clinical)]'
+                          isSelected ? "text-white" : "text-[var(--ink-clinical)]"
                         }`}
                       >
                         EF/LT {bed.wardAndBed}
                       </span>
                       <span className="text-xs ml-1.5 truncate max-w-44 inline-block align-bottom">
-                        {bed.patientNameOrInitials || 'Sem ID'}
+                        {bed.patientNameOrInitials || "Sem ID"}
                       </span>
                       {stayDays > 0 && (
                         <span
                           className={`ml-1.5 text-[11px] font-bold px-1.5 py-0.5 rounded-[6px] border clinical-tabular-nums ${
                             isSelected
-                              ? 'bg-white/15 border-white/20 text-white'
-                              : 'bg-[var(--surface-chip-muted)] border-[var(--hairline)] text-[var(--ink-primary)]'
+                              ? "bg-white/15 border-white/20 text-white"
+                              : "bg-[var(--surface-chip-muted)] border-[var(--hairline)] text-[var(--ink-primary)]"
                           }`}
                         >
                           D{stayDays}
@@ -364,7 +370,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       </section>
 
       {/* Visão 1 (Padrão): Mapa de Leitos / Censo da Enfermaria */}
-      {activeSubView === 'ward_map' && (
+      {activeSubView === "ward_map" && (
         <HospitalWardCensusGrid
           beds={beds}
           activeBedId={activeBed.id}
@@ -375,7 +381,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       )}
 
       {/* Visão 2: Prontuário de Evolução e Admissão do Leito */}
-      {activeSubView === 'evolution_form' && (
+      {activeSubView === "evolution_form" && (
         <HospitalEvolutionFormPanel
           bedRecord={activeBed}
           doctor={doctor}
@@ -386,7 +392,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       )}
 
       {/* Visão 3 e 4: Monitoramento Longitudinal de Exames e Dashboard Conduta x Evolução */}
-      {(activeSubView === 'longitudinal_labs' || activeSubView === 'analytics_dashboard') && (
+      {(activeSubView === "longitudinal_labs" || activeSubView === "analytics_dashboard") && (
         <HospitalLabsAndAnalyticsPanel
           mode={activeSubView}
           bedRecord={activeBed}
@@ -402,7 +408,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       )}
 
       {/* Visão 5: Assistente Live e Agente Science */}
-      {activeSubView === 'science_and_chat' && (
+      {activeSubView === "science_and_chat" && (
         <HospitalBedChatAndSciencePanel
           allBeds={beds}
           activeBed={activeBed}

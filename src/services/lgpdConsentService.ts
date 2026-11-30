@@ -1,47 +1,47 @@
-import type { LgpdConsentPreferences } from '../types';
-import { storageService } from './storageService';
-import { db } from './db';
+import type { LgpdConsentPreferences } from "../types";
+import { db } from "./db";
+import { storageService } from "./storageService";
 
-export const LGPD_CONSENT_STORAGE_KEY = 'prescmed_lgpd_consent';
+export const LGPD_CONSENT_STORAGE_KEY = "prescmed_lgpd_consent";
 
 /**
  * Chaves do localStorage que contêm dados clínicos ou rascunhos da consulta ativa
  * (higienizáveis em 1 clique ao encerrar o plantão em computador compartilhado).
  */
 export const CLINICAL_SESSION_STORAGE_KEYS = [
-  'prescmed_patient',
-  'prescmed_prescription',
-  'prescmed_exams',
-  'prescmed_exam_indication',
-  'prescmed_certificate',
-  'prescmed_referral',
-  'prescmed_sus_draft',
-  'prescmed_draft_referral',
-  'prescmed_draft_certificate',
+  "prescmed_patient",
+  "prescmed_prescription",
+  "prescmed_exams",
+  "prescmed_exam_indication",
+  "prescmed_certificate",
+  "prescmed_referral",
+  "prescmed_sus_draft",
+  "prescmed_draft_referral",
+  "prescmed_draft_certificate",
 ] as const;
 
-export const LGPD_CANCEL_AUTOSAVE_EVENT = 'prescmed:cancel-pending-autosaves';
+export const LGPD_CANCEL_AUTOSAVE_EVENT = "prescmed:cancel-pending-autosaves";
 
 /**
  * Todas as chaves de aplicativo no localStorage sujeitas ao Direito de Eliminação (Art. 18, VI da LGPD).
  */
 export const ALL_PRESCMED_STORAGE_KEYS = [
   ...CLINICAL_SESSION_STORAGE_KEYS,
-  'prescmed_doctor',
-  'prescmed_active_context_id',
-  'pcm_active_context_id',
-  'prescmed_show_kits',
-  'prescmed_custom_styles',
-  'prescmed_cloud_auth_active',
-  'prescmed_cloud_pending_deletes',
-  'prescmed_prescription_models',
-  'prescmed_logo_left',
-  'prescmed_logo_right',
+  "prescmed_doctor",
+  "prescmed_active_context_id",
+  "pcm_active_context_id",
+  "prescmed_show_kits",
+  "prescmed_custom_styles",
+  "prescmed_cloud_auth_active",
+  "prescmed_cloud_pending_deletes",
+  "prescmed_prescription_models",
+  "prescmed_logo_left",
+  "prescmed_logo_right",
   LGPD_CONSENT_STORAGE_KEY,
 ] as const;
 
 export const DEFAULT_LGPD_CONSENT: LgpdConsentPreferences = {
-  version: '1.0',
+  version: "1.0",
   consentedAt: null,
   essentialStorage: true,
   cloudAuthCookies: false,
@@ -66,13 +66,13 @@ class LgpdConsentService {
 
     try {
       const parsed = JSON.parse(raw) as Partial<LgpdConsentPreferences>;
-      if (!parsed || typeof parsed !== 'object') {
+      if (!parsed || typeof parsed !== "object") {
         return { ...DEFAULT_LGPD_CONSENT };
       }
 
       return {
-        version: '1.0',
-        consentedAt: typeof parsed.consentedAt === 'number' ? parsed.consentedAt : null,
+        version: "1.0",
+        consentedAt: typeof parsed.consentedAt === "number" ? parsed.consentedAt : null,
         essentialStorage: true,
         cloudAuthCookies: Boolean(parsed.cloudAuthCookies),
         sharedComputerMode: Boolean(parsed.sharedComputerMode),
@@ -94,19 +94,19 @@ class LgpdConsentService {
    * Salva e propaga as preferências de consentimento LGPD e cookies.
    */
   saveConsent(
-    partial: Partial<Omit<LgpdConsentPreferences, 'version' | 'essentialStorage'>>,
-    options?: { markConsentedNow?: boolean }
+    partial: Partial<Omit<LgpdConsentPreferences, "version" | "essentialStorage">>,
+    options?: { markConsentedNow?: boolean },
   ): LgpdConsentPreferences {
     const current = this.loadConsent();
     const shouldStampTime = options?.markConsentedNow ?? true;
 
     const next: LgpdConsentPreferences = {
-      version: '1.0',
+      version: "1.0",
       consentedAt:
         partial.consentedAt !== undefined
           ? partial.consentedAt
           : shouldStampTime
-            ? current.consentedAt ?? Date.now()
+            ? (current.consentedAt ?? Date.now())
             : current.consentedAt,
       essentialStorage: true,
       cloudAuthCookies:
@@ -138,7 +138,7 @@ class LgpdConsentService {
         cloudAuthCookies: false,
         dismissedNoLoginNotice: true,
       },
-      { markConsentedNow: true }
+      { markConsentedNow: true },
     );
   }
 
@@ -152,7 +152,7 @@ class LgpdConsentService {
         cloudAuthCookies: true,
         dismissedNoLoginNotice: true,
       },
-      { markConsentedNow: true }
+      { markConsentedNow: true },
     );
   }
 
@@ -164,7 +164,7 @@ class LgpdConsentService {
       {
         dismissedNoLoginNotice: dismissed,
       },
-      { markConsentedNow: false }
+      { markConsentedNow: false },
     );
   }
 
@@ -174,14 +174,18 @@ class LgpdConsentService {
    * preservando os timbrados institucionais e o perfil profissional do médico.
    */
   sanitizeSharedShiftClinicalData(): void {
-    if (typeof window !== 'undefined') {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.dispatchEvent === "function" &&
+      typeof Event === "function"
+    ) {
       window.dispatchEvent(new Event(LGPD_CANCEL_AUTOSAVE_EVENT));
     }
     CLINICAL_SESSION_STORAGE_KEYS.forEach((key) => {
       storageService.removeItem(key);
     });
-    if (typeof indexedDB !== 'undefined') {
-      db.savedDocuments.delete('draft-current').catch(() => {});
+    if (typeof indexedDB !== "undefined") {
+      db.savedDocuments.delete("draft-current").catch(() => {});
     }
   }
 
@@ -190,19 +194,23 @@ class LgpdConsentService {
    * Remove todos os dados locais do PresCMed (localStorage + IndexedDB Dexie v3).
    */
   async eraseAllLocalData(): Promise<void> {
-    if (typeof window !== 'undefined') {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.dispatchEvent === "function" &&
+      typeof Event === "function"
+    ) {
       window.dispatchEvent(new Event(LGPD_CANCEL_AUTOSAVE_EVENT));
     }
     ALL_PRESCMED_STORAGE_KEYS.forEach((key) => {
       storageService.removeItem(key);
     });
 
-    if (typeof window !== 'undefined' && window.localStorage) {
+    if (typeof window !== "undefined" && window.localStorage) {
       try {
         const keysToRemove: string[] = [];
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && (k.startsWith('prescmed_') || k.startsWith('pcm_'))) {
+          if (k && (k.startsWith("prescmed_") || k.startsWith("pcm_"))) {
             keysToRemove.push(k);
           }
         }
@@ -212,7 +220,7 @@ class LgpdConsentService {
       }
     }
 
-    if (typeof indexedDB !== 'undefined') {
+    if (typeof indexedDB !== "undefined") {
       try {
         await Promise.all([
           db.workContexts.clear(),
@@ -220,7 +228,7 @@ class LgpdConsentService {
           db.hospitalBeds.clear(),
         ]);
       } catch (err) {
-        console.warn('[LGPD] Aviso ao limpar tabelas do IndexedDB:', err);
+        console.warn("[LGPD] Aviso ao limpar tabelas do IndexedDB:", err);
       }
     }
 

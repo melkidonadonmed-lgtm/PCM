@@ -8,7 +8,7 @@ export const storageService = {
    * Carrega um item do localStorage e faz o parse em JSON com validação de tipo.
    */
   loadItem<T>(key: string, defaultValue: T): T {
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (typeof window === "undefined" || !window.localStorage) {
       return defaultValue;
     }
 
@@ -22,10 +22,10 @@ export const storageService = {
       // Se o defaultValue for um objeto simples, realiza merge para assegurar campos novos
       if (
         defaultValue &&
-        typeof defaultValue === 'object' &&
+        typeof defaultValue === "object" &&
         !Array.isArray(defaultValue) &&
         parsed &&
-        typeof parsed === 'object' &&
+        typeof parsed === "object" &&
         !Array.isArray(parsed)
       ) {
         return { ...defaultValue, ...parsed };
@@ -43,7 +43,7 @@ export const storageService = {
    * Retorna true se a gravação foi bem-sucedida, false se falhou ou estourou a cota.
    */
   saveItem<T>(key: string, value: T): boolean {
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (typeof window === "undefined" || !window.localStorage) {
       return false;
     }
 
@@ -54,13 +54,13 @@ export const storageService = {
     } catch (error: unknown) {
       const domError = error as { name?: string; code?: number } | null;
       if (
-        domError?.name === 'QuotaExceededError' ||
+        domError?.name === "QuotaExceededError" ||
         domError?.code === 22 ||
         domError?.code === 1014
       ) {
         console.error(
           `[storageService] Cota do localStorage excedida ao tentar salvar "${key}".`,
-          error
+          error,
         );
       } else {
         console.error(`[storageService] Erro ao gravar "${key}":`, error);
@@ -73,7 +73,7 @@ export const storageService = {
    * Carrega uma string literal diretamente do localStorage (ex.: tema 'light'/'dark' ou flags).
    */
   loadRawString(key: string, defaultValue: string | null = null): string | null {
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (typeof window === "undefined" || !window.localStorage) {
       return defaultValue;
     }
     try {
@@ -89,7 +89,7 @@ export const storageService = {
    * Salva uma string literal diretamente no localStorage (ex.: tema 'light'/'dark' ou flags).
    */
   saveRawString(key: string, value: string): boolean {
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (typeof window === "undefined" || !window.localStorage) {
       return false;
     }
     try {
@@ -105,7 +105,7 @@ export const storageService = {
    * Remove uma chave do localStorage.
    */
   removeItem(key: string): void {
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (typeof window === "undefined" || !window.localStorage) {
       return;
     }
 
@@ -114,5 +114,5 @@ export const storageService = {
     } catch (error) {
       console.warn(`[storageService] Erro ao remover a chave "${key}":`, error);
     }
-  }
+  },
 };

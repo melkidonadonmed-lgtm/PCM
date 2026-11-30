@@ -1,100 +1,94 @@
-import React from 'react';
-import {
-  Share2,
-  Download,
-  FileText,
-  Sparkles,
-  Send,
-} from './Icon';
-import { MedicalReferral, Patient, DoctorProfile } from '../types';
-import { CidSearchBar } from './CidSearchBar';
-import { medicoConfigurado } from '../utils/medicoConfigurado';
-import { escapeHtml } from '../utils/sanitizeHtml';
-import { formatarEncaminhamentoWhatsAppTexto } from '../utils/compartilhamentoTexto';
+import type React from "react";
+import type { DoctorProfile, MedicalReferral, Patient } from "../types";
+import { formatarEncaminhamentoWhatsAppTexto } from "../utils/compartilhamentoTexto";
+import { medicoConfigurado } from "../utils/medicoConfigurado";
+import { escapeHtml } from "../utils/sanitizeHtml";
+import { CidSearchBar } from "./CidSearchBar";
+import { Download, FileText, Send, Share2, Sparkles } from "./Icon";
 
 export const SPECIALTIES_LIST = [
-  'Cardiologia',
-  'Pediatria Especializada / Alergologia',
-  'Otorrinolaringologia',
-  'Ortopedia & Traumatologia',
-  'Neurologia / Neuropediatria',
-  'Endocrinologia & Metabologia',
-  'Dermatologia',
-  'Gastroenterologia',
-  'Pneumologia',
-  'Psiquiatria / Psicologia',
-  'Cirurgia Geral / Pediátrica',
-  'Oftalmologia',
-  'Nefrologia / Urologia',
+  "Cardiologia",
+  "Pediatria Especializada / Alergologia",
+  "Otorrinolaringologia",
+  "Ortopedia & Traumatologia",
+  "Neurologia / Neuropediatria",
+  "Endocrinologia & Metabologia",
+  "Dermatologia",
+  "Gastroenterologia",
+  "Pneumologia",
+  "Psiquiatria / Psicologia",
+  "Cirurgia Geral / Pediátrica",
+  "Oftalmologia",
+  "Nefrologia / Urologia",
 ];
 
 export const SPECIALTY_CID_SUGGESTIONS: Record<string, { code: string; label: string }[]> = {
-  'Cardiologia': [
-    { code: 'I10', label: 'Hipertensão Arterial (HAS)' },
-    { code: 'I20.9', label: 'Angina Pectoris' },
-    { code: 'I50.9', label: 'Insuficiência Cardíaca' },
-    { code: 'R07.4', label: 'Dor Torácica a Esclarecer' },
+  Cardiologia: [
+    { code: "I10", label: "Hipertensão Arterial (HAS)" },
+    { code: "I20.9", label: "Angina Pectoris" },
+    { code: "I50.9", label: "Insuficiência Cardíaca" },
+    { code: "R07.4", label: "Dor Torácica a Esclarecer" },
   ],
-  'Pediatria Especializada / Alergologia': [
-    { code: 'J45.9', label: 'Asma / Broncoespasmo' },
-    { code: 'J30.4', label: 'Rinite Alérgica' },
-    { code: 'L20.9', label: 'Dermatite Atópica' },
-    { code: 'B08.4', label: 'Mão-Pé-Boca' },
+  "Pediatria Especializada / Alergologia": [
+    { code: "J45.9", label: "Asma / Broncoespasmo" },
+    { code: "J30.4", label: "Rinite Alérgica" },
+    { code: "L20.9", label: "Dermatite Atópica" },
+    { code: "B08.4", label: "Mão-Pé-Boca" },
   ],
-  'Otorrinolaringologia': [
-    { code: 'J01.9', label: 'Sinusite Aguda / Crônica' },
-    { code: 'H66.9', label: 'Otite Média' },
-    { code: 'H93.1', label: 'Tinnitus (Zumbido)' },
-    { code: 'J30.4', label: 'Rinite Vasomotora/Alérgica' },
+  Otorrinolaringologia: [
+    { code: "J01.9", label: "Sinusite Aguda / Crônica" },
+    { code: "H66.9", label: "Otite Média" },
+    { code: "H93.1", label: "Tinnitus (Zumbido)" },
+    { code: "J30.4", label: "Rinite Vasomotora/Alérgica" },
   ],
-  'Ortopedia & Traumatologia': [
-    { code: 'M54.5', label: 'Lombalgia' },
-    { code: 'M54.2', label: 'Cervicalgia' },
-    { code: 'S93.4', label: 'Entorse de Tornozelo' },
-    { code: 'M75.1', label: 'Manguito Rotador (Ombro)' },
-    { code: 'M65.9', label: 'Tendinopatia / Sinovite' },
+  "Ortopedia & Traumatologia": [
+    { code: "M54.5", label: "Lombalgia" },
+    { code: "M54.2", label: "Cervicalgia" },
+    { code: "S93.4", label: "Entorse de Tornozelo" },
+    { code: "M75.1", label: "Manguito Rotador (Ombro)" },
+    { code: "M65.9", label: "Tendinopatia / Sinovite" },
   ],
-  'Neurologia / Neuropediatria': [
-    { code: 'G43.9', label: 'Enxaqueca / Migrânea' },
-    { code: 'G44.2', label: 'Cefaleia Tensional' },
-    { code: 'G40.9', label: 'Epilepsia / Convulsão' },
-    { code: 'H81.1', label: 'VPPB / Vertigem' },
+  "Neurologia / Neuropediatria": [
+    { code: "G43.9", label: "Enxaqueca / Migrânea" },
+    { code: "G44.2", label: "Cefaleia Tensional" },
+    { code: "G40.9", label: "Epilepsia / Convulsão" },
+    { code: "H81.1", label: "VPPB / Vertigem" },
   ],
-  'Endocrinologia & Metabologia': [
-    { code: 'E11.9', label: 'Diabetes Mellitus tipo 2' },
-    { code: 'E03.9', label: 'Hipotireoidismo' },
-    { code: 'E66.9', label: 'Obesidade' },
-    { code: 'E78.0', label: 'Dislipidemia' },
+  "Endocrinologia & Metabologia": [
+    { code: "E11.9", label: "Diabetes Mellitus tipo 2" },
+    { code: "E03.9", label: "Hipotireoidismo" },
+    { code: "E66.9", label: "Obesidade" },
+    { code: "E78.0", label: "Dislipidemia" },
   ],
-  'Dermatologia': [
-    { code: 'L20.9', label: 'Dermatite Atópica' },
-    { code: 'L50.9', label: 'Urticária' },
-    { code: 'L70.0', label: 'Acne Vulgar' },
-    { code: 'L40.0', label: 'Psoríase' },
+  Dermatologia: [
+    { code: "L20.9", label: "Dermatite Atópica" },
+    { code: "L50.9", label: "Urticária" },
+    { code: "L70.0", label: "Acne Vulgar" },
+    { code: "L40.0", label: "Psoríase" },
   ],
-  'Gastroenterologia': [
-    { code: 'K21.9', label: 'DRGE / Refluxo' },
-    { code: 'K29.7', label: 'Gastrite' },
-    { code: 'K58.9', label: 'Intestino Irritável' },
-    { code: 'K80.2', label: 'Colelitíase (Pedra Vesícula)' },
+  Gastroenterologia: [
+    { code: "K21.9", label: "DRGE / Refluxo" },
+    { code: "K29.7", label: "Gastrite" },
+    { code: "K58.9", label: "Intestino Irritável" },
+    { code: "K80.2", label: "Colelitíase (Pedra Vesícula)" },
   ],
-  'Pneumologia': [
-    { code: 'J45.9', label: 'Asma / Crise Asmática' },
-    { code: 'J44.9', label: 'DPOC / Enfisema' },
-    { code: 'J18.9', label: 'Pneumonia' },
-    { code: 'J20.9', label: 'Bronquite Aguda' },
+  Pneumologia: [
+    { code: "J45.9", label: "Asma / Crise Asmática" },
+    { code: "J44.9", label: "DPOC / Enfisema" },
+    { code: "J18.9", label: "Pneumonia" },
+    { code: "J20.9", label: "Bronquite Aguda" },
   ],
-  'Psiquiatria / Psicologia': [
-    { code: 'F41.1', label: 'Ansiedade Generalizada (TAG)' },
-    { code: 'F32.9', label: 'Episódio Depressivo' },
-    { code: 'F41.0', label: 'Transtorno do Pânico' },
-    { code: 'Z73.0', label: 'Burnout / Esgotamento' },
+  "Psiquiatria / Psicologia": [
+    { code: "F41.1", label: "Ansiedade Generalizada (TAG)" },
+    { code: "F32.9", label: "Episódio Depressivo" },
+    { code: "F41.0", label: "Transtorno do Pânico" },
+    { code: "Z73.0", label: "Burnout / Esgotamento" },
   ],
-  'Nefrologia / Urologia': [
-    { code: 'N39.0', label: 'ITU Recorrente' },
-    { code: 'N20.1', label: 'Cálculo Renal / Ureteral' },
-    { code: 'N40', label: 'Hiperplasia Prostática (HPB)' },
-    { code: 'N10', label: 'Pielonefrite' },
+  "Nefrologia / Urologia": [
+    { code: "N39.0", label: "ITU Recorrente" },
+    { code: "N20.1", label: "Cálculo Renal / Ureteral" },
+    { code: "N40", label: "Hiperplasia Prostática (HPB)" },
+    { code: "N10", label: "Pielonefrite" },
   ],
 };
 
@@ -103,25 +97,25 @@ export const SPECIALTY_CID_SUGGESTIONS: Record<string, { code: string; label: st
  */
 export function buildReferralEditorHtml(
   patient: Patient,
-  referral: MedicalReferral
+  referral: MedicalReferral,
 ): { referralHtml: string; title: string } {
   const pName = escapeHtml(
-    referral.patientName?.trim() || patient?.name?.trim() || '______________________________'
+    referral.patientName?.trim() || patient?.name?.trim() || "______________________________",
   );
   const pDoc = escapeHtml(
-    referral.documentNumber || patient?.documentNumber || '____________________'
+    referral.documentNumber || patient?.documentNumber || "____________________",
   );
-  const pAge = escapeHtml(patient?.ageText || (patient?.birthDate ? patient.birthDate : ''));
-  const priorityLabel = escapeHtml((referral.priority || 'eletivo').toUpperCase());
-  const rawSpecialty = referral.destinationSpecialty || 'Especialidade Médica';
+  const pAge = escapeHtml(patient?.ageText || (patient?.birthDate ? patient.birthDate : ""));
+  const priorityLabel = escapeHtml((referral.priority || "eletivo").toUpperCase());
+  const rawSpecialty = referral.destinationSpecialty || "Especialidade Médica";
   const specialty = escapeHtml(rawSpecialty);
   const institution = escapeHtml(
-    referral.destinationInstitution || 'Serviço de Referência / Atenção Especializada'
+    referral.destinationInstitution || "Serviço de Referência / Atenção Especializada",
   );
-  const reason = escapeHtml(referral.reason || 'Avaliação e conduta especializada.');
-  const summary = escapeHtml(referral.clinicalSummary || 'Quadro clínico em investigação.');
-  const exams = escapeHtml(referral.relevantExams || 'Sem exames complementares anexados.');
-  const cid = escapeHtml(referral.hypothesisCID || 'A esclarecer.');
+  const reason = escapeHtml(referral.reason || "Avaliação e conduta especializada.");
+  const summary = escapeHtml(referral.clinicalSummary || "Quadro clínico em investigação.");
+  const exams = escapeHtml(referral.relevantExams || "Sem exames complementares anexados.");
+  const cid = escapeHtml(referral.hypothesisCID || "A esclarecer.");
 
   const referralHtml = `
       <p style="text-align: center;"><strong>GUIA DE ENCAMINHAMENTO MÉDICO</strong></p>
@@ -130,7 +124,7 @@ export function buildReferralEditorHtml(
       <p><strong>Ao Serviço / Colega:</strong> ${specialty}</p>
       <p><strong>Instituição de Destino:</strong> ${institution}</p>
       <p></p>
-      <p><strong>Paciente:</strong> ${pName} &nbsp;|&nbsp; <strong>Doc:</strong> ${pDoc}${pAge ? ` &nbsp;|&nbsp; <strong>Idade:</strong> ${pAge}` : ''}</p>
+      <p><strong>Paciente:</strong> ${pName} &nbsp;|&nbsp; <strong>Doc:</strong> ${pDoc}${pAge ? ` &nbsp;|&nbsp; <strong>Idade:</strong> ${pAge}` : ""}</p>
       <p></p>
       <hr style="border: 0; border-top: 1px solid #cbd5e1; margin: 12px 0;" />
       <p><strong>1. Motivo do Encaminhamento:</strong></p>
@@ -162,11 +156,11 @@ interface ReferralFormSectionProps {
   onUpdateReferral: (ref: MedicalReferral) => void;
   onPatientNameChange: (newName: string) => void;
   onPatientDocChange: (newDoc: string) => void;
-  onNavigateToPrint: (docType?: 'certificate' | 'referral') => void;
+  onNavigateToPrint: (docType?: "certificate" | "referral") => void;
   onNavigateToEditorWithHtml?: (
     html: string,
     title: string,
-    type?: 'referral' | 'certificate'
+    type?: "referral" | "certificate",
   ) => void;
 }
 
@@ -194,7 +188,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
 
   const handleAppendCidForReferral = (cid: { code: string; description: string }) => {
     const formatted = `${cid.code} - ${cid.description}`;
-    const current = referral.hypothesisCID ? referral.hypothesisCID.trim() : '';
+    const current = referral.hypothesisCID ? referral.hypothesisCID.trim() : "";
     const updated = current ? `${current} / ${formatted}` : formatted;
     onUpdateReferral({
       ...referral,
@@ -205,13 +199,13 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
   const handleSendReferralWhatsApp = () => {
     if (!medicoConfigurado(doctor)) return;
     const msg = formatarEncaminhamentoWhatsAppTexto(doctor, patient, referral);
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank");
   };
 
   const handleOpenReferralInEditor = () => {
     if (!onNavigateToEditorWithHtml) return;
     const { referralHtml, title } = buildReferralEditorHtml(patient, referral);
-    onNavigateToEditorWithHtml(referralHtml, title, 'referral');
+    onNavigateToEditorWithHtml(referralHtml, title, "referral");
   };
 
   return (
@@ -220,10 +214,13 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
         {/* Header Enxuto */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-subtle dark:border-strong pb-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <Share2 className="w-4.5 h-4.5 text-[var(--ink-clinical)] shrink-0" strokeWidth={1.75} />
-            <h3 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
+            <Share2
+              className="w-4.5 h-4.5 text-[var(--ink-clinical)] shrink-0"
+              strokeWidth={1.75}
+            />
+            <h2 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
               Guia de Encaminhamento & Referência Especializada
-            </h3>
+            </h2>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap lg:flex-nowrap lg:shrink-0">
@@ -234,8 +231,8 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
               className="btn-tactile-secondary min-h-[44px] text-xs flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               title={
                 medicoConfigurado(doctor)
-                  ? 'Enviar a guia de encaminhamento diretamente pelo WhatsApp'
-                  : 'Configure nome e CRM do médico para emitir documentos'
+                  ? "Enviar a guia de encaminhamento diretamente pelo WhatsApp"
+                  : "Configure nome e CRM do médico para emitir documentos"
               }
             >
               <Send className="w-4 h-4" strokeWidth={2} />
@@ -256,7 +253,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
 
             <button
               type="button"
-              onClick={() => onNavigateToPrint('referral')}
+              onClick={() => onNavigateToPrint("referral")}
               className="btn-tactile-primary min-h-[44px] text-xs flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
             >
               <Download className="w-4 h-4" strokeWidth={1.75} />
@@ -277,7 +274,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
             <input
               id="referral-patient-name"
               type="text"
-              value={patient?.name ?? referral.patientName ?? ''}
+              value={patient?.name ?? referral.patientName ?? ""}
               onChange={(e) => onPatientNameChange(e.target.value)}
               placeholder="Ex.: Maria de Oliveira Santos"
               className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input"
@@ -294,7 +291,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
             <input
               id="referral-patient-doc"
               type="text"
-              value={patient?.documentNumber ?? referral.documentNumber ?? ''}
+              value={patient?.documentNumber ?? referral.documentNumber ?? ""}
               onChange={(e) => onPatientDocChange(e.target.value)}
               placeholder="Ex.: 000.000.000-00"
               className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input clinical-tabular-nums"
@@ -338,7 +335,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
             <input
               id="referral-destination-institution"
               type="text"
-              value={referral.destinationInstitution || ''}
+              value={referral.destinationInstitution || ""}
               onChange={(e) =>
                 onUpdateReferral({ ...referral, destinationInstitution: e.target.value })
               }
@@ -352,9 +349,9 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
               Grau de prioridade
             </label>
             <div className="flex items-center gap-1.5">
-              {(['eletivo', 'prioritario', 'urgente'] as const).map((p) => {
+              {(["eletivo", "prioritario", "urgente"] as const).map((p) => {
                 const isSelected = referral.priority === p;
-                const activeClass = p === 'urgente' ? 'pill-tactile-danger' : 'pill-tactile-active';
+                const activeClass = p === "urgente" ? "pill-tactile-danger" : "pill-tactile-active";
                 return (
                   <button
                     key={p}
@@ -362,7 +359,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
                     aria-pressed={isSelected}
                     onClick={() => onUpdateReferral({ ...referral, priority: p })}
                     className={`touch-target flex-1 min-h-[44px] rounded-[10px] text-xs font-bold capitalize focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                      isSelected ? activeClass : 'chip-neutral'
+                      isSelected ? activeClass : "chip-neutral"
                     }`}
                   >
                     {p}
@@ -473,7 +470,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
                 value=""
                 onChange={(e) => {
                   const found = currentSpecialtySuggestions.find(
-                    (item) => item.code === e.target.value
+                    (item) => item.code === e.target.value,
                   );
                   if (found) {
                     handleAppendCidForReferral({ code: found.code, description: found.label });

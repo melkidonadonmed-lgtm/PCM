@@ -1,12 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
-import { db } from '../services/db';
-import { ensureBootMigration } from '../services/configMigrationService';
-import { WorkContext } from '../types';
+import { useCallback, useEffect, useState } from "react";
+import { ensureBootMigration } from "../services/configMigrationService";
+import { db } from "../services/db";
+import type { WorkContext } from "../types";
 import {
   ACTIVE_CONTEXT_STORAGE_KEY,
   createDefaultNationalWorkContexts,
   normalizeWorkContext,
-} from '../utils/prescriptionConfig';
+} from "../utils/prescriptionConfig";
 
 export function useWorkContext(_doctorProfile?: {
   crm?: string;
@@ -34,7 +34,10 @@ export function useWorkContext(_doctorProfile?: {
       setContexts((prev) => {
         if (
           prev.length === allContexts.length &&
-          prev.every((c, idx) => c.id === allContexts[idx]?.id && c.updatedAt === allContexts[idx]?.updatedAt)
+          prev.every(
+            (c, idx) =>
+              c.id === allContexts[idx]?.id && c.updatedAt === allContexts[idx]?.updatedAt,
+          )
         ) {
           return prev;
         }
@@ -42,7 +45,7 @@ export function useWorkContext(_doctorProfile?: {
       });
 
       const savedActiveId =
-        typeof window !== 'undefined' && window.localStorage
+        typeof window !== "undefined" && window.localStorage
           ? window.localStorage.getItem(ACTIVE_CONTEXT_STORAGE_KEY)
           : null;
       const matched =
@@ -57,7 +60,7 @@ export function useWorkContext(_doctorProfile?: {
         return matched || null;
       });
     } catch (err) {
-      console.error('Erro ao carregar WorkContexts do IndexedDB:', err);
+      console.error("Erro ao carregar WorkContexts do IndexedDB:", err);
     } finally {
       setLoading(false);
     }
@@ -79,7 +82,7 @@ export function useWorkContext(_doctorProfile?: {
         }
       }
     },
-    [contexts]
+    [contexts],
   );
 
   const saveContext = useCallback(
@@ -102,13 +105,13 @@ export function useWorkContext(_doctorProfile?: {
       await db.workContexts.put(normalized);
       await loadContexts();
     },
-    [loadContexts]
+    [loadContexts],
   );
 
   const createContext = useCallback(
     async (
-      draft: Omit<WorkContext, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
-      options?: { activate?: boolean }
+      draft: Omit<WorkContext, "id" | "createdAt" | "updatedAt"> & { id?: string },
+      options?: { activate?: boolean },
     ): Promise<WorkContext> => {
       const now = Date.now();
       const id = draft.id?.trim() || `ctx-${now}-${Math.random().toString(36).slice(2, 6)}`;
@@ -139,7 +142,7 @@ export function useWorkContext(_doctorProfile?: {
       await loadContexts();
       return created;
     },
-    [loadContexts]
+    [loadContexts],
   );
 
   const deleteContext = useCallback(
@@ -158,7 +161,7 @@ export function useWorkContext(_doctorProfile?: {
 
       if (target.isDefault && nextFallback && !nextFallback.isDefault) {
         await db.workContexts.put(
-          normalizeWorkContext({ ...nextFallback, isDefault: true, updatedAt: Date.now() })
+          normalizeWorkContext({ ...nextFallback, isDefault: true, updatedAt: Date.now() }),
         );
       }
 
@@ -174,7 +177,7 @@ export function useWorkContext(_doctorProfile?: {
       await loadContexts();
       return true;
     },
-    [loadContexts]
+    [loadContexts],
   );
 
   return {

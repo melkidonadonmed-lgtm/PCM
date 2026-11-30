@@ -1,37 +1,30 @@
-import React, { useState, useRef, useId } from 'react';
+import type React from "react";
+import { useId, useRef, useState } from "react";
+import { SVG_XML_NAMESPACES } from "../data/externalUrlsConfig";
+import { PRESET_LOGOS, type PresetLogoItem } from "../data/presetAssets";
+import { useModalAccessibility } from "../hooks/useModalAccessibility";
+import type { DoctorProfile, WorkContext } from "../types";
+import { sanitizeSvgDataUrl } from "../utils/sanitizeHtml";
+import { Building2, Check, Download, RefreshCw, Shield, Sparkles, X } from "./Icon";
 import {
-  X,
-  Check,
-  Sparkles,
-  Shield,
-  RefreshCw,
-  Building2,
-  Download,
-} from './Icon';
-import { WorkContext, DoctorProfile } from '../types';
-import { PRESET_LOGOS, PresetLogoItem } from '../data/presetAssets';
-import { SVG_XML_NAMESPACES } from '../data/externalUrlsConfig';
-import { sanitizeSvgDataUrl } from '../utils/sanitizeHtml';
+  extractDoctorInitials,
+  LogoGeneratorControlsColumn,
+} from "./logo/LogoGeneratorControlsColumn";
 import {
+  type CentralSymbol,
+  type ColorPalette,
+  type FrameStyle,
   LogoSvgCanvas,
   PALETTES,
-  type CentralSymbol,
-  type FrameStyle,
-  type ColorPalette,
   type TextLayout,
-} from './logo/LogoSvgCanvas';
-import {
-  LogoGeneratorControlsColumn,
-  extractDoctorInitials,
-} from './logo/LogoGeneratorControlsColumn';
-import { useModalAccessibility } from '../hooks/useModalAccessibility';
+} from "./logo/LogoSvgCanvas";
 
 /**
  * Modal de Personalização de Timbre e Monograma.
  * Estados de UI cobertos: empty (vazio sem subtítulo), loading (carregando gravação no IndexedDB),
  * success (logotipo aplicado com sucesso) e error (falha ao gravar logotipo).
  */
-export type { CentralSymbol, FrameStyle, ColorPalette, TextLayout };
+export type { CentralSymbol, ColorPalette, FrameStyle, TextLayout };
 
 interface LogoGeneratorModalProps {
   isOpen: boolean;
@@ -46,11 +39,11 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
   onClose,
   activeContext,
   doctor,
-  onApplyLogo
+  onApplyLogo,
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const modalContainerRef = useRef<HTMLDivElement>(null);
-  const uniqueId = useId().replace(/:/g, '_');
+  const uniqueId = useId().replace(/:/g, "_");
 
   useModalAccessibility({
     isOpen,
@@ -59,33 +52,37 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
   });
 
   // Inicializa valores com base no contexto ativo ou médico
-  const defaultInstitution = activeContext?.name?.toUpperCase() || 
-    doctor?.clinicName?.toUpperCase() || 
-    (activeContext?.sphere === 'state' ? 'SECRETARIA DE ESTADO DA SAÚDE' : 'SECRETARIA MUNICIPAL DE SAÚDE');
+  const defaultInstitution =
+    activeContext?.name?.toUpperCase() ||
+    doctor?.clinicName?.toUpperCase() ||
+    (activeContext?.sphere === "state"
+      ? "SECRETARIA DE ESTADO DA SAÚDE"
+      : "SECRETARIA MUNICIPAL DE SAÚDE");
 
-  const defaultSubtitle = activeContext?.sphere === 'municipal' 
-    ? 'ATENÇÃO BÁSICA — SUS' 
-    : activeContext?.sphere === 'state' 
-    ? 'POLICLÍNICA DE ESPECIALIDADES' 
-    : 'CLÍNICA MÉDICA INTEGRADA';
+  const defaultSubtitle =
+    activeContext?.sphere === "municipal"
+      ? "ATENÇÃO BÁSICA — SUS"
+      : activeContext?.sphere === "state"
+        ? "POLICLÍNICA DE ESPECIALIDADES"
+        : "CLÍNICA MÉDICA INTEGRADA";
 
   const defaultInitials = extractDoctorInitials(doctor?.name);
 
   // Configurações do Timbre
-  const [symbol, setSymbol] = useState<CentralSymbol>('asclepius');
-  const [frame, setFrame] = useState<FrameStyle>('double_circle');
+  const [symbol, setSymbol] = useState<CentralSymbol>("asclepius");
+  const [frame, setFrame] = useState<FrameStyle>("double_circle");
   const [paletteKey, setPaletteKey] = useState<ColorPalette>(
-    activeContext?.sphere === 'municipal' ? 'sus' : 'petrol'
+    activeContext?.sphere === "municipal" ? "sus" : "petrol",
   );
   const [institutionName, setInstitutionName] = useState(defaultInstitution);
   const [subtitle, setSubtitle] = useState(defaultSubtitle);
   const [monogramText, setMonogramText] = useState(defaultInitials);
-  const [textLayout, setTextLayout] = useState<TextLayout>('curved');
+  const [textLayout, setTextLayout] = useState<TextLayout>("curved");
   const [previewDarkBg, setPreviewDarkBg] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [activeModalTab, setActiveModalTab] = useState<'presets' | 'generator'>('presets');
-  const [selectedPresetId, setSelectedPresetId] = useState<string>('sus');
+  const [activeModalTab, setActiveModalTab] = useState<"presets" | "generator">("presets");
+  const [selectedPresetId, setSelectedPresetId] = useState<string>("sus");
 
   const handleApplyPreset = async (preset: PresetLogoItem) => {
     setIsApplying(true);
@@ -96,8 +93,8 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
       }
       onClose();
     } catch (err) {
-      console.error('Erro ao salvar logotipo predefinido:', err);
-      setErrorMsg('Falha ao aplicar logotipo.');
+      console.error("Erro ao salvar logotipo predefinido:", err);
+      setErrorMsg("Falha ao aplicar logotipo.");
     } finally {
       setIsApplying(false);
     }
@@ -107,13 +104,13 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
 
   // Gera o código SVG como string limpa
   const generateSvgString = (): string => {
-    if (!svgRef.current) return '';
+    if (!svgRef.current) return "";
     const clone = svgRef.current.cloneNode(true) as SVGSVGElement;
-    if (!clone.getAttribute('xmlns')) {
-      clone.setAttribute('xmlns', SVG_XML_NAMESPACES.svg);
+    if (!clone.getAttribute("xmlns")) {
+      clone.setAttribute("xmlns", SVG_XML_NAMESPACES.svg);
     }
-    if (!clone.getAttribute('xmlns:xlink')) {
-      clone.setAttribute('xmlns:xlink', SVG_XML_NAMESPACES.xlink);
+    if (!clone.getAttribute("xmlns:xlink")) {
+      clone.setAttribute("xmlns:xlink", SVG_XML_NAMESPACES.xlink);
     }
     return new XMLSerializer().serializeToString(clone);
   };
@@ -127,7 +124,7 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
       const rawDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgString)}`;
       const dataUrl = sanitizeSvgDataUrl(rawDataUrl);
       if (!dataUrl) {
-        throw new Error('SVG inválido ou bloqueado pela sanitização.');
+        throw new Error("SVG inválido ou bloqueado pela sanitização.");
       }
 
       if (onApplyLogo) {
@@ -136,8 +133,8 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
 
       onClose();
     } catch (err) {
-      console.error('Erro ao aplicar logotipo SVG:', err);
-      setErrorMsg('Falha ao aplicar logotipo. Tente novamente.');
+      console.error("Erro ao aplicar logotipo SVG:", err);
+      setErrorMsg("Falha ao aplicar logotipo. Tente novamente.");
     } finally {
       setIsApplying(false);
     }
@@ -146,11 +143,11 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
   // Ação: Download do arquivo .svg
   const handleDownloadSvg = () => {
     const svgString = generateSvgString();
-    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+    const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = `timbre_${(institutionName || 'pcm').toLowerCase().replace(/\s+/g, '_')}.svg`;
+    link.download = `timbre_${(institutionName || "pcm").toLowerCase().replace(/\s+/g, "_")}.svg`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -186,7 +183,8 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
                 Logos Institucionais e Timbrados
               </h2>
               <p className="text-xs text-[var(--ink-muted)]">
-                Selecione um logotipo institucional (SUS e acervo opcional) ou crie um timbre vetorial SVG personalizado
+                Selecione um logotipo institucional (SUS e acervo opcional) ou crie um timbre
+                vetorial SVG personalizado
               </p>
             </div>
           </div>
@@ -201,12 +199,24 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
         </div>
 
         {errorMsg && (
-          <div role="alert" className="px-4 py-2 bg-[var(--surface-card-lit)] border-b border-[var(--hairline)] border-l-[3px] border-l-[var(--status-danger)] text-xs font-semibold text-[var(--ink-primary)] flex items-center justify-between">
+          <div
+            role="alert"
+            className="px-4 py-2 bg-[var(--surface-card-lit)] border-b border-[var(--hairline)] border-l-[3px] border-l-[var(--status-danger)] text-xs font-semibold text-[var(--ink-primary)] flex items-center justify-between"
+          >
             <span className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0" aria-hidden="true" />
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0"
+                aria-hidden="true"
+              />
               <span>{errorMsg}</span>
             </span>
-            <button type="button" onClick={() => setErrorMsg(null)} className="touch-target min-h-[44px] px-2 inline-flex items-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline ml-2 cursor-pointer">Fechar</button>
+            <button
+              type="button"
+              onClick={() => setErrorMsg(null)}
+              className="touch-target min-h-[44px] px-2 inline-flex items-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline ml-2 cursor-pointer"
+            >
+              Fechar
+            </button>
           </div>
         )}
 
@@ -214,11 +224,9 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
         <div className="px-4 sm:px-6 py-2 border-b border-[var(--hairline)] flex items-center gap-2 bg-[var(--surface-card-lit)]">
           <button
             type="button"
-            onClick={() => setActiveModalTab('presets')}
+            onClick={() => setActiveModalTab("presets")}
             className={`touch-target min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
-              activeModalTab === 'presets'
-                ? 'btn-tactile-primary'
-                : 'btn-tactile-secondary'
+              activeModalTab === "presets" ? "btn-tactile-primary" : "btn-tactile-secondary"
             }`}
           >
             <Shield className="w-4 h-4" />
@@ -227,11 +235,9 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
 
           <button
             type="button"
-            onClick={() => setActiveModalTab('generator')}
+            onClick={() => setActiveModalTab("generator")}
             className={`touch-target min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
-              activeModalTab === 'generator'
-                ? 'btn-tactile-primary'
-                : 'btn-tactile-secondary'
+              activeModalTab === "generator" ? "btn-tactile-primary" : "btn-tactile-secondary"
             }`}
           >
             <Sparkles className="w-4 h-4" />
@@ -239,12 +245,15 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
           </button>
         </div>
 
-        {activeModalTab === 'presets' ? (
+        {activeModalTab === "presets" ? (
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar space-y-4">
             <div className="bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] rounded-xl p-3.5 text-xs text-[var(--ink-secondary)]">
-              <p className="font-bold text-[var(--ink-primary)]">Logos Oficiais Salvos da Instituição</p>
+              <p className="font-bold text-[var(--ink-primary)]">
+                Logos Oficiais Salvos da Instituição
+              </p>
               <p className="text-xs mt-0.5 text-[var(--ink-secondary)]">
-                Selecione o logotipo oficial correspondente ao local de atuação. A imagem é gravada localmente no IndexedDB e exibida automaticamente nos receituários e documentos A4.
+                Selecione o logotipo oficial correspondente ao local de atuação. A imagem é gravada
+                localmente no IndexedDB e exibida automaticamente nos receituários e documentos A4.
               </p>
             </div>
 
@@ -255,14 +264,19 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
                   <div
                     key={logo.id}
                     onClick={() => setSelectedPresetId(logo.id)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedPresetId(logo.id); } }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedPresetId(logo.id);
+                      }
+                    }}
                     tabIndex={0}
                     role="button"
                     aria-pressed={isSelected}
                     className={`p-4 rounded-2xl border transition-colors cursor-pointer flex flex-col justify-between gap-3 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
                       isSelected
-                        ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] shadow-[var(--elevation-low)] ring-1 ring-[var(--accent-focus)]/30'
-                        : 'border-[var(--hairline)] bg-[var(--surface-card)] hover:bg-[var(--surface-hover)]'
+                        ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] shadow-[var(--elevation-low)] ring-1 ring-[var(--accent-focus)]/30"
+                        : "border-[var(--hairline)] bg-[var(--surface-card)] hover:bg-[var(--surface-hover)]"
                     }`}
                   >
                     <div>
@@ -283,7 +297,11 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
                           </p>
                         </div>
                         <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-secondary)] shrink-0">
-                          {logo.sphere === 'municipal' ? 'Municipal' : logo.sphere === 'state' ? 'Estadual' : 'Federal'}
+                          {logo.sphere === "municipal"
+                            ? "Municipal"
+                            : logo.sphere === "state"
+                              ? "Estadual"
+                              : "Federal"}
                         </span>
                       </div>
                     </div>
@@ -317,42 +335,42 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
             </div>
           </div>
         ) : (
-        /* Modal Body: Left Controls / Right Real-Time Preview */
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 custom-scrollbar">
-          {/* Controls Column (7 cols) */}
-          <LogoGeneratorControlsColumn
-            symbol={symbol}
-            setSymbol={setSymbol}
-            monogramText={monogramText}
-            setMonogramText={setMonogramText}
-            frame={frame}
-            setFrame={setFrame}
-            paletteKey={paletteKey}
-            setPaletteKey={setPaletteKey}
-            institutionName={institutionName}
-            setInstitutionName={setInstitutionName}
-            subtitle={subtitle}
-            setSubtitle={setSubtitle}
-            textLayout={textLayout}
-            setTextLayout={setTextLayout}
-          />
+          /* Modal Body: Left Controls / Right Real-Time Preview */
+          <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 custom-scrollbar">
+            {/* Controls Column (7 cols) */}
+            <LogoGeneratorControlsColumn
+              symbol={symbol}
+              setSymbol={setSymbol}
+              monogramText={monogramText}
+              setMonogramText={setMonogramText}
+              frame={frame}
+              setFrame={setFrame}
+              paletteKey={paletteKey}
+              setPaletteKey={setPaletteKey}
+              institutionName={institutionName}
+              setInstitutionName={setInstitutionName}
+              subtitle={subtitle}
+              setSubtitle={setSubtitle}
+              textLayout={textLayout}
+              setTextLayout={setTextLayout}
+            />
 
-          {/* Real-Time Preview Column (5 cols) */}
-          <LogoSvgCanvas
-            svgRef={svgRef}
-            uniqueId={uniqueId}
-            symbol={symbol}
-            frame={frame}
-            currentPalette={PALETTES[paletteKey]}
-            institutionName={institutionName}
-            subtitle={subtitle}
-            monogramText={monogramText}
-            textLayout={textLayout}
-            previewDarkBg={previewDarkBg}
-            onTogglePreviewDarkBg={() => setPreviewDarkBg(!previewDarkBg)}
-            onDownloadSvg={handleDownloadSvg}
-          />
-        </div>
+            {/* Real-Time Preview Column (5 cols) */}
+            <LogoSvgCanvas
+              svgRef={svgRef}
+              uniqueId={uniqueId}
+              symbol={symbol}
+              frame={frame}
+              currentPalette={PALETTES[paletteKey]}
+              institutionName={institutionName}
+              subtitle={subtitle}
+              monogramText={monogramText}
+              textLayout={textLayout}
+              previewDarkBg={previewDarkBg}
+              onTogglePreviewDarkBg={() => setPreviewDarkBg(!previewDarkBg)}
+              onDownloadSvg={handleDownloadSvg}
+            />
+          </div>
         )}
 
         {/* Modal Footer */}
@@ -360,9 +378,9 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
           <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
             <Building2 className="w-4 h-4 text-[var(--ink-clinical)]" />
             <span>
-              Contexto:{' '}
+              Contexto:{" "}
               <strong className="text-[var(--ink-primary)]">
-                {activeContext?.name || 'Local Ativo'}
+                {activeContext?.name || "Local Ativo"}
               </strong>
             </span>
           </div>
@@ -377,7 +395,11 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={activeModalTab === 'presets' ? () => handleApplyPreset(PRESET_LOGOS[selectedPresetId]) : handleApply}
+              onClick={
+                activeModalTab === "presets"
+                  ? () => handleApplyPreset(PRESET_LOGOS[selectedPresetId])
+                  : handleApply
+              }
               disabled={isApplying}
               className="btn-tactile-primary min-h-[44px] px-5 py-2 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-[var(--shadow-control)] disabled:opacity-50 transition focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
             >
@@ -387,7 +409,7 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
                 <Check className="w-3.5 h-3.5" />
               )}
               <span>
-                {activeModalTab === 'presets' ? 'Aplicar Logo Selecionado' : 'Aplicar Timbre SVG'}
+                {activeModalTab === "presets" ? "Aplicar Logo Selecionado" : "Aplicar Timbre SVG"}
               </span>
             </button>
           </div>

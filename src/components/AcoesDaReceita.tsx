@@ -1,5 +1,5 @@
-import React from 'react';
-import { ActionButton } from './ui/ActionButton';
+import type React from "react";
+import { ActionButton } from "./ui/ActionButton";
 
 /**
  * Prescription Action Bar.
@@ -27,11 +27,11 @@ export const AcoesDaReceita: React.FC<AcoesDaReceitaProps> = ({
   onCopyText,
   copiedSuccess = false,
   onAbrirPerfilMedico,
-  className = '',
+  className = "",
 }) => {
   const isDisabledSemMedico = !isMedicoConfigurado;
   const isTextShareDisabled = itemsCount === 0;
-  const avisoId = 'aviso-medico-config-acoes';
+  const avisoId = "aviso-medico-config-acoes";
 
   return (
     <div className={`space-y-2.5 ${className}`}>
@@ -43,7 +43,10 @@ export const AcoesDaReceita: React.FC<AcoesDaReceitaProps> = ({
           className="px-3 py-2 rounded-[10px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-2.5"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-[var(--accent-amber)] shrink-0" aria-hidden="true" />
+            <span
+              className="w-2 h-2 rounded-full bg-[var(--accent-amber)] shrink-0"
+              aria-hidden="true"
+            />
             <span className="font-medium leading-snug">
               Configure nome e CRM do médico para emitir documentos.
             </span>
@@ -71,8 +74,8 @@ export const AcoesDaReceita: React.FC<AcoesDaReceitaProps> = ({
           className="w-full whitespace-nowrap"
           title={
             itemsCount === 0
-              ? 'Imprimir ou gerar PDF da receita em branco (para anotações à mão e carimbo)'
-              : 'Emitir receita oficial: imprimir folha A4 ou gerar PDF'
+              ? "Imprimir ou gerar PDF da receita em branco (para anotações à mão e carimbo)"
+              : "Emitir receita oficial: imprimir folha A4 ou gerar PDF"
           }
         >
           Imprimir / Gerar PDF
@@ -101,8 +104,8 @@ export const AcoesDaReceita: React.FC<AcoesDaReceitaProps> = ({
           className="w-full whitespace-nowrap"
           title={
             isTextShareDisabled
-              ? 'Adicione ao menos um medicamento para enviar o texto pelo WhatsApp'
-              : 'Enviar receita no WhatsApp'
+              ? "Adicione ao menos um medicamento para enviar o texto pelo WhatsApp"
+              : "Enviar receita no WhatsApp"
           }
         >
           WhatsApp
@@ -111,20 +114,20 @@ export const AcoesDaReceita: React.FC<AcoesDaReceitaProps> = ({
         {/* Secondary CTA: Copy text */}
         <ActionButton
           variant="secondary"
-          iconName={copiedSuccess ? 'check' : 'content_copy'}
-          iconClassName={copiedSuccess ? 'text-[var(--ink-clinical)]' : undefined}
+          iconName={copiedSuccess ? "check" : "content_copy"}
+          iconClassName={copiedSuccess ? "text-[var(--ink-clinical)]" : undefined}
           onClick={onCopyText}
           disabled={isTextShareDisabled}
-          state={copiedSuccess ? 'success' : 'idle'}
+          state={copiedSuccess ? "success" : "idle"}
           aria-describedby={isDisabledSemMedico ? avisoId : undefined}
           className="w-full whitespace-nowrap"
           title={
             isTextShareDisabled
-              ? 'Adicione ao menos um medicamento para copiar o texto'
-              : 'Copiar texto da receita'
+              ? "Adicione ao menos um medicamento para copiar o texto"
+              : "Copiar texto da receita"
           }
         >
-          {copiedSuccess ? 'Copiado!' : 'Copiar texto'}
+          {copiedSuccess ? "Copiado!" : "Copiar texto"}
         </ActionButton>
       </div>
     </div>

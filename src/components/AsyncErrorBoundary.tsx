@@ -1,5 +1,5 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { Icon } from './Icon';
+import React, { Component, type ErrorInfo, type ReactNode } from "react";
+import { Icon } from "./Icon";
 
 /**
  * Barreira de erro de módulos assíncronos.
@@ -20,7 +20,7 @@ interface State {
 export class AsyncErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
-    error: null
+    error: null,
   };
 
   public static getDerivedStateFromError(error: Error): State {
@@ -28,7 +28,11 @@ export class AsyncErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('[PresCMed AsyncErrorBoundary] Erro ao carregar módulo assíncrono:', error, errorInfo);
+    console.error(
+      "[PresCMed AsyncErrorBoundary] Erro ao carregar módulo assíncrono:",
+      error,
+      errorInfo,
+    );
   }
 
   public handleRetry = () => {
@@ -39,17 +43,21 @@ export class AsyncErrorBoundary extends Component<Props, State> {
   };
 
   public handleHardReload = () => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       window.location.reload();
     }
   };
 
   public render() {
     if (this.state.hasError) {
-      const moduleTitle = this.props.moduleName || 'este módulo';
+      const moduleTitle = this.props.moduleName || "este módulo";
 
       return (
-        <div data-state="error" aria-busy={false} className="w-full max-w-xl mx-auto my-12 p-6 sm:p-8 rounded-2xl bg-[var(--surface-card)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] shadow-[var(--elevation-high)] text-center space-y-4 surface-raised">
+        <div
+          data-state="error"
+          aria-busy={false}
+          className="w-full max-w-xl mx-auto my-12 p-6 sm:p-8 rounded-2xl bg-[var(--surface-card)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] shadow-[var(--elevation-high)] text-center space-y-4 surface-raised"
+        >
           <div className="w-12 h-12 mx-auto rounded-2xl bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--accent-amber)] flex items-center justify-center">
             <Icon name="warning" className="text-[24px]" />
           </div>
@@ -59,7 +67,8 @@ export class AsyncErrorBoundary extends Component<Props, State> {
               Não foi possível carregar {moduleTitle}
             </h3>
             <p className="text-xs sm:text-sm text-[var(--ink-secondary)] leading-relaxed max-w-md mx-auto">
-              Pode ter ocorrido uma oscilação na conexão ou atualização recente de versão salva em cache do navegador.
+              Pode ter ocorrido uma oscilação na conexão ou atualização recente de versão salva em
+              cache do navegador.
             </p>
           </div>
 

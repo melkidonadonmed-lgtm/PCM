@@ -1,33 +1,34 @@
-import React, { useRef } from 'react';
+import type React from "react";
+import { useRef } from "react";
+import { useModalAccessibility } from "../../hooks/useModalAccessibility";
+import type { PrescriptionStyle, SavedDocument } from "../../types";
 import {
-  FolderOpen,
-  X,
-  FileText,
-  Save,
-  LayoutTemplate,
-  Search,
   BookmarkPlus,
   Check,
+  FileText,
+  FolderOpen,
+  LayoutTemplate,
   Pencil,
+  Save,
+  Search,
   Trash2,
-} from '../Icon';
-import { PrescriptionStyle, SavedDocument } from '../../types';
-import { useModalAccessibility } from '../../hooks/useModalAccessibility';
+  X,
+} from "../Icon";
+import {
+  EditorSaveModelAndStyleModals,
+  EditorStylesDrawerTab,
+  PRESET_STANDARD_MODELS,
+} from "./EditorStylesTabAndSaveModals";
 import {
   DEFAULT_PRESCRIPTION_STYLES,
-  PresetQuickTemplateType,
-} from './editorConfigAndFormatters';
-import {
-  PRESET_STANDARD_MODELS,
-  EditorStylesDrawerTab,
-  EditorSaveModelAndStyleModals,
-} from './EditorStylesTabAndSaveModals';
+  type PresetQuickTemplateType,
+} from "./editorConfigAndFormatters";
 
 export interface EditorModelsAndStylesDrawerProps {
   isModelsDrawerOpen: boolean;
   setIsModelsDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  drawerTab: 'padrao' | 'salvos' | 'estilos';
-  setDrawerTab: React.Dispatch<React.SetStateAction<'padrao' | 'salvos' | 'estilos'>>;
+  drawerTab: "padrao" | "salvos" | "estilos";
+  setDrawerTab: React.Dispatch<React.SetStateAction<"padrao" | "salvos" | "estilos">>;
   savedTemplates: SavedDocument[];
   filteredSavedTemplates: SavedDocument[];
   templateSearch: string;
@@ -52,7 +53,7 @@ export interface EditorModelsAndStylesDrawerProps {
   isSaveModelModalOpen: boolean;
   handleSaveAsTemplate: (e: React.FormEvent) => void;
   newModelTitle: string;
-  onOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
+  onOpenConfigModal?: (tab?: "doctor" | "contexts" | "sheet") => void;
 }
 
 export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerProps> = ({
@@ -110,7 +111,10 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
           >
             <div className="p-3.5 sm:p-4 border-b border-[var(--hairline)] flex items-center justify-between">
               <div>
-                <h2 id="editor-models-drawer-title" className="text-sm font-semibold flex items-center gap-2">
+                <h2
+                  id="editor-models-drawer-title"
+                  className="text-sm font-semibold flex items-center gap-2"
+                >
                   <FolderOpen size={18} className="text-[var(--accent-amber)]" />
                   <span>Modelos & Estilos</span>
                 </h2>
@@ -131,11 +135,11 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
             <div className="grid grid-cols-3 p-1.5 bg-[var(--surface-canvas)] border-b border-[var(--hairline)] gap-1">
               <button
                 type="button"
-                onClick={() => setDrawerTab('padrao')}
+                onClick={() => setDrawerTab("padrao")}
                 className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                  drawerTab === 'padrao'
-                    ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)]'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]'
+                  drawerTab === "padrao"
+                    ? "bg-[var(--primary)] text-white shadow-[var(--shadow-control)]"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
                 }`}
               >
                 <FileText className="w-3.5 h-3.5 shrink-0" />
@@ -143,11 +147,11 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
               </button>
               <button
                 type="button"
-                onClick={() => setDrawerTab('salvos')}
+                onClick={() => setDrawerTab("salvos")}
                 className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                  drawerTab === 'salvos'
-                    ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)]'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]'
+                  drawerTab === "salvos"
+                    ? "bg-[var(--primary)] text-white shadow-[var(--shadow-control)]"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
                 }`}
               >
                 <Save className="w-3.5 h-3.5 shrink-0" />
@@ -155,11 +159,11 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
               </button>
               <button
                 type="button"
-                onClick={() => setDrawerTab('estilos')}
+                onClick={() => setDrawerTab("estilos")}
                 className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                  drawerTab === 'estilos'
-                    ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-control)]'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]'
+                  drawerTab === "estilos"
+                    ? "bg-[var(--primary)] text-white shadow-[var(--shadow-control)]"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
                 }`}
               >
                 <LayoutTemplate className="w-3.5 h-3.5 shrink-0" />
@@ -168,7 +172,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-              {drawerTab === 'padrao' && (
+              {drawerTab === "padrao" && (
                 <div className="space-y-3">
                   <div className="relative mb-2">
                     <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -183,36 +187,43 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                     />
                   </div>
 
-                  {PRESET_STANDARD_MODELS
-                    .filter((m) => !templateSearch || m.title.toLowerCase().includes(templateSearch.toLowerCase()) || m.desc.toLowerCase().includes(templateSearch.toLowerCase()))
-                    .map((item) => (
-                      <div
-                        key={item.id}
-                        className="p-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-control)] transition flex flex-col gap-1.5 shadow-[var(--elevation-low)]"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className={`px-1.5 py-0.5 rounded text-white text-xs font-extrabold uppercase ${item.badgeColor}`}>
-                            {item.badge}
-                          </span>
-                          <h4 className="text-xs font-bold text-[var(--ink-primary)]">{item.title}</h4>
-                        </div>
-                        <p className="text-xs text-[var(--ink-muted)] leading-relaxed">{item.desc}</p>
-                        <div className="pt-1.5 border-t border-[var(--hairline)] flex items-center justify-between">
-                          <button
-                            type="button"
-                            onClick={() => applyPresetTemplate(item.id)}
-                            className="min-h-[44px] text-xs font-bold text-[var(--ink-clinical)] hover:underline flex items-center gap-1 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none rounded-md px-1 py-0.5"
-                          >
-                            <FileText className="w-3.5 h-3.5" />
-                            <span>Carregar e Personalizar</span>
-                          </button>
-                        </div>
+                  {PRESET_STANDARD_MODELS.filter(
+                    (m) =>
+                      !templateSearch ||
+                      m.title.toLowerCase().includes(templateSearch.toLowerCase()) ||
+                      m.desc.toLowerCase().includes(templateSearch.toLowerCase()),
+                  ).map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-control)] transition flex flex-col gap-1.5 shadow-[var(--elevation-low)]"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-white text-xs font-extrabold uppercase ${item.badgeColor}`}
+                        >
+                          {item.badge}
+                        </span>
+                        <h4 className="text-xs font-bold text-[var(--ink-primary)]">
+                          {item.title}
+                        </h4>
                       </div>
-                    ))}
+                      <p className="text-xs text-[var(--ink-muted)] leading-relaxed">{item.desc}</p>
+                      <div className="pt-1.5 border-t border-[var(--hairline)] flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() => applyPresetTemplate(item.id)}
+                          className="min-h-[44px] text-xs font-bold text-[var(--ink-clinical)] hover:underline flex items-center gap-1 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none rounded-md px-1 py-0.5"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>Carregar e Personalizar</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
 
-              {drawerTab === 'salvos' && (
+              {drawerTab === "salvos" && (
                 <div className="space-y-3">
                   <div className="flex flex-col gap-2">
                     <div className="relative">
@@ -232,7 +243,11 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                       type="button"
                       onClick={() => {
                         setIsModelsDrawerOpen(false);
-                        setNewModelTitle(currentModel.title !== 'Documento Livre (Rascunho)' ? currentModel.title : '');
+                        setNewModelTitle(
+                          currentModel.title !== "Documento Livre (Rascunho)"
+                            ? currentModel.title
+                            : "",
+                        );
                         setIsSaveModelModalOpen(true);
                       }}
                       className="btn-tactile-primary w-full min-h-[44px] py-2 px-3 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
@@ -245,13 +260,14 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                   {filteredSavedTemplates.length === 0 ? (
                     <div className="p-4 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] text-center text-xs text-[var(--ink-muted)]">
                       {templateSearch ? (
-                        'Nenhum modelo encontrado para esta busca.'
+                        "Nenhum modelo encontrado para esta busca."
                       ) : (
                         <>
                           <BookmarkPlus className="w-6 h-6 mx-auto mb-1.5 text-[var(--ink-muted)] opacity-60" />
                           <p className="font-medium">Nenhum modelo personalizado salvo ainda.</p>
                           <p className="text-xs mt-1 opacity-80">
-                            Clique no botão acima para salvar a folha atual como um modelo reutilizável.
+                            Clique no botão acima para salvar a folha atual como um modelo
+                            reutilizável.
                           </p>
                         </>
                       )}
@@ -301,8 +317,11 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                                 </h4>
                                 <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)] mt-0.5">
                                   <span>
-                                    {new Date(tpl.updatedAt).toLocaleDateString('pt-BR')} às{' '}
-                                    {new Date(tpl.updatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                                    {new Date(tpl.updatedAt).toLocaleDateString("pt-BR")} às{" "}
+                                    {new Date(tpl.updatedAt).toLocaleTimeString("pt-BR", {
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })}
                                   </span>
                                 </div>
                               </div>
@@ -347,7 +366,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                 </div>
               )}
 
-              {drawerTab === 'estilos' && (
+              {drawerTab === "estilos" && (
                 <EditorStylesDrawerTab
                   setIsModelsDrawerOpen={setIsModelsDrawerOpen}
                   handleApplyStyle={handleApplyStyle}

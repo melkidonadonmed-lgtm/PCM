@@ -1,14 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import type { Editor } from '@tiptap/react';
-import { Icon } from '../Icon';
-import WatermarkOverlay from '../WatermarkOverlay';
-import {
-  alturaFolhaPx,
-  larguraFolhaPx,
-  limparRaizDeImpressao,
-  prepararRaizDeImpressao,
-} from '../../utils/folhaA4';
-import {
+import type { Editor } from "@tiptap/react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
+import type {
   DoctorProfile,
   DocumentHeaderConfig,
   DocumentLogoConfig,
@@ -17,11 +10,19 @@ import {
   Patient,
   WatermarkType,
   WorkContext,
-} from '../../types';
-import { type RegimeReceita } from '../../utils/isSpecialControlOrAntibiotic';
-import { FontOption, getLogoSizeClass } from './editorConfigAndFormatters';
-import { EditorSingleViaCanvas } from './EditorSingleViaCanvas';
-import { EditorTwoViasCanvas } from './EditorTwoViasCanvas';
+} from "../../types";
+import {
+  alturaFolhaPx,
+  larguraFolhaPx,
+  limparRaizDeImpressao,
+  prepararRaizDeImpressao,
+} from "../../utils/folhaA4";
+import type { RegimeReceita } from "../../utils/isSpecialControlOrAntibiotic";
+import { Icon } from "../Icon";
+import WatermarkOverlay from "../WatermarkOverlay";
+import { EditorSingleViaCanvas } from "./EditorSingleViaCanvas";
+import { EditorTwoViasCanvas } from "./EditorTwoViasCanvas";
+import { type FontOption, getLogoSizeClass } from "./editorConfigAndFormatters";
 
 /**
  * Sincroniza campos padrão do cabeçalho/rodapé com o perfil médico atualizado
@@ -30,41 +31,39 @@ import { EditorTwoViasCanvas } from './EditorTwoViasCanvas';
 export function mergeHeaderConfigWithDoctorProfile(
   prev: DocumentHeaderConfig,
   fresh: DocumentHeaderConfig,
-  previousDefault?: DocumentHeaderConfig
+  previousDefault?: DocumentHeaderConfig,
 ): DocumentHeaderConfig {
   const medicoIgualAoDefaultAnterior = Boolean(
     previousDefault &&
       prev.doctorName === previousDefault.doctorName &&
-      prev.doctorCrm === previousDefault.doctorCrm
+      prev.doctorCrm === previousDefault.doctorCrm,
   );
   const rodapeIgualAoDefaultAnterior = Boolean(
     previousDefault &&
       prev.footerDocName === previousDefault.footerDocName &&
-      prev.footerCrm === previousDefault.footerCrm
+      prev.footerCrm === previousDefault.footerCrm,
   );
   const clinicaIgualAoDefaultAnterior = Boolean(
     previousDefault &&
       prev.clinicName === previousDefault.clinicName &&
-      prev.clinicAddress === previousDefault.clinicAddress
+      prev.clinicAddress === previousDefault.clinicAddress,
   );
 
   const medicoEraPadrao =
     medicoIgualAoDefaultAnterior ||
     !prev.doctorName ||
-    prev.doctorName === 'Dr(a). Médico(a)' ||
+    prev.doctorName === "Dr(a). Médico(a)" ||
     !prev.doctorCrm ||
-    prev.doctorCrm.includes('------');
+    prev.doctorCrm.includes("------");
   const rodapeEraPadrao =
     rodapeIgualAoDefaultAnterior ||
     !prev.footerDocName ||
-    prev.footerDocName === 'Dr(a). Médico(a)' ||
+    prev.footerDocName === "Dr(a). Médico(a)" ||
     !prev.footerCrm ||
-    prev.footerCrm.includes('------') ||
-    prev.footerCrm === 'Assinatura e carimbo do(a) médico(a) — CRM';
+    prev.footerCrm.includes("------") ||
+    prev.footerCrm === "Assinatura e carimbo do(a) médico(a) — CRM";
   const clinicaEraPadrao =
-    clinicaIgualAoDefaultAnterior ||
-    !prev.clinicName ||
-    prev.clinicName === 'Dr(a). Médico(a)';
+    clinicaIgualAoDefaultAnterior || !prev.clinicName || prev.clinicName === "Dr(a). Médico(a)";
 
   if (!medicoEraPadrao && !rodapeEraPadrao && !clinicaEraPadrao) {
     return prev;
@@ -106,12 +105,12 @@ interface EditorSheetViewportProps {
   handleLogoPointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
   handleLogoPointerMove: (e: React.PointerEvent<HTMLDivElement>) => void;
   handleLogoPointerUp: (e: React.PointerEvent<HTMLDivElement>) => void;
-  handleChangeLogoPosition: (position: DocumentLogoConfig['position']) => void;
-  handleChangeLogoSize: (size: DocumentLogoConfig['size']) => void;
-  handleChangeSecondaryLogoSize: (size: DocumentLogoConfig['size']) => void;
+  handleChangeLogoPosition: (position: DocumentLogoConfig["position"]) => void;
+  handleChangeLogoSize: (size: DocumentLogoConfig["size"]) => void;
+  handleChangeSecondaryLogoSize: (size: DocumentLogoConfig["size"]) => void;
   handleHeaderFieldChange: <K extends keyof DocumentHeaderConfig>(
     field: K,
-    value: DocumentHeaderConfig[K]
+    value: DocumentHeaderConfig[K],
   ) => void;
   handleResetHeaderFromProfile: () => void;
 }
@@ -148,7 +147,8 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
   const molduraEditorRef = useRef<HTMLDivElement>(null);
   const [sheetZoom, setSheetZoom] = useState<number>(1);
 
-  const effectiveOrientation: DocumentOrientation = viaLayout === '2-vias' ? 'landscape' : pageOrientation;
+  const effectiveOrientation: DocumentOrientation =
+    viaLayout === "2-vias" ? "landscape" : pageOrientation;
   const larguraFolhaEditor = larguraFolhaPx(effectiveOrientation);
   const alturaFolhaEditor = alturaFolhaPx(effectiveOrientation);
 
@@ -163,10 +163,10 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
         setSheetZoom(Math.min(1, disponivel / larguraFolhaEditor));
       }
     };
-    if (typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== "undefined") {
       const obs = new ResizeObserver((entries) => {
         const disponivel = entries[0]?.contentRect.width;
-        if (typeof disponivel === 'number' && disponivel > 0) {
+        if (typeof disponivel === "number" && disponivel > 0) {
           atualizarZoom(disponivel);
         }
       });
@@ -175,29 +175,31 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
     }
     const onResize = () => atualizarZoom(moldura.clientWidth);
     onResize();
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, [larguraFolhaEditor]);
 
   useEffect(() => {
     const preparar = () => prepararRaizDeImpressao(sheetRef.current, effectiveOrientation);
     const limpar = () => limparRaizDeImpressao();
 
-    window.addEventListener('beforeprint', preparar);
-    window.addEventListener('afterprint', limpar);
+    window.addEventListener("beforeprint", preparar);
+    window.addEventListener("afterprint", limpar);
     return () => {
-      window.removeEventListener('beforeprint', preparar);
-      window.removeEventListener('afterprint', limpar);
+      window.removeEventListener("beforeprint", preparar);
+      window.removeEventListener("afterprint", limpar);
       limpar();
     };
   }, [effectiveOrientation, sheetRef]);
 
   const regimeDuasVias: RegimeReceita =
-    activeLoadedRecipeType === 'controle_especial' || /controle especial/i.test(headerConfig.badgeText || '')
-      ? 'controle_especial'
-      : activeLoadedRecipeType === 'antimicrobiano' || /antimicrobiano/i.test(headerConfig.badgeText || '')
-        ? 'antimicrobiano'
-        : 'simples';
+    activeLoadedRecipeType === "controle_especial" ||
+    /controle especial/i.test(headerConfig.badgeText || "")
+      ? "controle_especial"
+      : activeLoadedRecipeType === "antimicrobiano" ||
+          /antimicrobiano/i.test(headerConfig.badgeText || "")
+        ? "antimicrobiano"
+        : "simples";
 
   return (
     <div ref={molduraEditorRef} className="w-full overflow-hidden py-2">
@@ -205,22 +207,22 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
         ref={sheetRef}
         id="printable-a4-sheet"
         className={`a4-editor-canvas shrink-0 bg-white text-slate-900 rounded-lg folha-a4-shadow relative transition duration-200 ${
-          effectiveOrientation === 'landscape' ? 'canvas-landscape' : 'canvas-portrait'
-        } ${viaLayout === '2-vias' ? 'vias-2' : ''}`}
+          effectiveOrientation === "landscape" ? "canvas-landscape" : "canvas-portrait"
+        } ${viaLayout === "2-vias" ? "vias-2" : ""}`}
         style={
           {
             width: `${larguraFolhaEditor}px`,
             minHeight: `${alturaFolhaEditor}px`,
-            '--sheet-zoom': sheetZoom,
-            marginInline: 'auto',
-            padding: effectiveOrientation === 'landscape' ? '10mm 14mm' : '20mm',
-            boxSizing: 'border-box',
-            backgroundColor: '#FFFFFF',
-            color: '#0F172A',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            position: 'relative',
+            "--sheet-zoom": sheetZoom,
+            marginInline: "auto",
+            padding: effectiveOrientation === "landscape" ? "10mm 14mm" : "20mm",
+            boxSizing: "border-box",
+            backgroundColor: "#FFFFFF",
+            color: "#0F172A",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            position: "relative",
             fontFamily: selectedFont.family,
             fontWeight: selectedFont.defaultWeight,
             fontSize: `${baseFontSize}pt`,
@@ -234,75 +236,83 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
         />
 
         {/* LOGOTIPO NO MODO LIVRE (apenas 1-via) */}
-        {viaLayout === '1-via' && logoConfig.dataUrl && logoConfig.visible && logoConfig.position === 'free' && (
-          <div
-            role="group"
-            aria-label="Logotipo institucional posicionável"
-            onPointerDown={handleLogoPointerDown}
-            onPointerMove={handleLogoPointerMove}
-            onPointerUp={handleLogoPointerUp}
-            onClick={(e) => {
-              e.stopPropagation();
-              setLogoSelected(true);
-            }}
-            className={`absolute select-none z-30 group touch-none cursor-move transition-shadow ${
-              logoSelected ? 'ring-2 ring-[var(--accent-focus)] rounded p-1' : ''
-            }`}
-            style={{
-              left: `${logoConfig.x ?? 4}%`,
-              top: `${logoConfig.y ?? 3}%`,
-            }}
-          >
-            <img
-              src={logoConfig.dataUrl}
-              alt="Logotipo Institucional"
-              className={`${getLogoSizeClass(logoConfig.size)} object-contain pointer-events-none drop-shadow-xs`}
-            />
+        {viaLayout === "1-via" &&
+          logoConfig.dataUrl &&
+          logoConfig.visible &&
+          logoConfig.position === "free" && (
+            <div
+              role="group"
+              aria-label="Logotipo institucional posicionável"
+              onPointerDown={handleLogoPointerDown}
+              onPointerMove={handleLogoPointerMove}
+              onPointerUp={handleLogoPointerUp}
+              onClick={(e) => {
+                e.stopPropagation();
+                setLogoSelected(true);
+              }}
+              className={`absolute select-none z-30 group touch-none cursor-move transition-shadow ${
+                logoSelected ? "ring-2 ring-[var(--accent-focus)] rounded p-1" : ""
+              }`}
+              style={{
+                left: `${logoConfig.x ?? 4}%`,
+                top: `${logoConfig.y ?? 3}%`,
+              }}
+            >
+              <img
+                src={logoConfig.dataUrl}
+                alt="Logotipo Institucional"
+                className={`${getLogoSizeClass(logoConfig.size)} object-contain pointer-events-none drop-shadow-xs`}
+              />
 
-            <div className="no-print opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 left-0 bg-slate-900 text-white rounded-lg px-2 py-1 flex items-center gap-1.5 shadow-[var(--elevation-high)] text-xs whitespace-nowrap">
-              <Icon name="open_with" size={12} className="text-teal-300" />
-              <span>Arraste para posicionar</span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleChangeLogoPosition('top-center');
-                }}
-                className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer"
-                title="Alinhar ao centro do topo"
-              >
-                Centralizar
-              </button>
+              <div className="no-print opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 left-0 bg-slate-900 text-white rounded-lg px-2 py-1 flex items-center gap-1.5 shadow-[var(--elevation-high)] text-xs whitespace-nowrap">
+                <Icon name="open_with" size={12} className="text-teal-300" />
+                <span>Arraste para posicionar</span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleChangeLogoPosition("top-center");
+                  }}
+                  className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer"
+                  title="Alinhar ao centro do topo"
+                >
+                  Centralizar
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
         {/* AVISO E RESTAURAÇÃO DE CABEÇALHO OCULTADO (no-print) */}
         {!headerConfig.showHeader && (
           <>
             <div className="no-print mb-4 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Icon name="visibility_off" size={16} className="text-[var(--accent-amber)] shrink-0" />
+                <Icon
+                  name="visibility_off"
+                  size={16}
+                  className="text-[var(--accent-amber)] shrink-0"
+                />
                 <span>
-                  <strong className="text-[var(--ink-primary)]">Cabeçalho Ocultado:</strong> Espaço superior reservado para papel pré-timbrado.
+                  <strong className="text-[var(--ink-primary)]">Cabeçalho Ocultado:</strong> Espaço
+                  superior reservado para papel pré-timbrado.
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => handleHeaderFieldChange('showHeader', true)}
+                onClick={() => handleHeaderFieldChange("showHeader", true)}
                 className="btn-tactile-secondary min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Icon name="visibility" size={14} />
                 <span>Restaurar Cabeçalho</span>
               </button>
             </div>
-            {viaLayout === '1-via' && headerSpacerMm > 0 && (
+            {viaLayout === "1-via" && headerSpacerMm > 0 && (
               <div aria-hidden="true" style={{ height: `${headerSpacerMm}mm`, flexShrink: 0 }} />
             )}
           </>
         )}
 
-        {viaLayout === '1-via' && (
+        {viaLayout === "1-via" && (
           <EditorSingleViaCanvas
             editor={editor}
             pageOrientation={effectiveOrientation}
@@ -317,7 +327,7 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
           />
         )}
 
-        {viaLayout === '2-vias' && (
+        {viaLayout === "2-vias" && (
           <EditorTwoViasCanvas
             editor={editor}
             doctor={doctor}
@@ -334,17 +344,18 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
         )}
 
         {/* AVISO E RESTAURAÇÃO DE RODAPÉ OCULTADO (no-print) */}
-        {!headerConfig.showFooter && viaLayout === '1-via' && (
+        {!headerConfig.showFooter && viaLayout === "1-via" && (
           <div className="no-print mt-4 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--border-control)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Icon name="visibility_off" size={14} className="text-[var(--ink-muted)] shrink-0" />
               <span>
-                <strong className="text-[var(--ink-primary)]">Rodapé Ocultado:</strong> Carimbo e assinatura não serão impressos.
+                <strong className="text-[var(--ink-primary)]">Rodapé Ocultado:</strong> Carimbo e
+                assinatura não serão impressos.
               </span>
             </div>
             <button
               type="button"
-              onClick={() => handleHeaderFieldChange('showFooter', true)}
+              onClick={() => handleHeaderFieldChange("showFooter", true)}
               className="btn-tactile-secondary min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <Icon name="visibility" size={14} />

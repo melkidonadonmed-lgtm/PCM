@@ -1,14 +1,14 @@
-import React from 'react';
-import { PRESCMED_TOKENS } from '../../config/tokens';
-import type { UIState } from '../../types/index';
+import type React from "react";
+import { PRESCMED_TOKENS } from "../../config/tokens";
+import type { UIState } from "../../types/index";
 
 export type { UIState };
-export type SurfaceVariant = 'surface' | 'elevated' | 'inset' | 'contrast';
-export type ElevationLevel = 'low' | 'medium' | 'high' | 'none';
-export type CardPaddingMode = 'default' | 'compact' | 'none';
+export type SurfaceVariant = "surface" | "elevated" | "inset" | "contrast";
+export type ElevationLevel = "low" | "medium" | "high" | "none";
+export type CardPaddingMode = "default" | "compact" | "none";
 
 export interface SurfaceCardProps extends React.HTMLAttributes<HTMLElement> {
-  as?: 'section' | 'article' | 'div';
+  as?: "section" | "article" | "div";
   title?: string;
   eyebrow?: string;
   colSpan?: 3 | 4 | 5 | 6 | 7 | 8 | 12;
@@ -22,62 +22,61 @@ export interface SurfaceCardProps extends React.HTMLAttributes<HTMLElement> {
   headerRight?: React.ReactNode;
 }
 
-const COL_SPAN_MAP: Record<NonNullable<SurfaceCardProps['colSpan']>, string> = {
-  3: 'col-span-3',
-  4: 'col-span-4',
-  5: 'col-span-5',
-  6: 'col-span-6',
-  7: 'col-span-7',
-  8: 'col-span-8',
-  12: 'col-span-12',
+const COL_SPAN_MAP: Record<NonNullable<SurfaceCardProps["colSpan"]>, string> = {
+  3: "col-span-3",
+  4: "col-span-4",
+  5: "col-span-5",
+  6: "col-span-6",
+  7: "col-span-7",
+  8: "col-span-8",
+  12: "col-span-12",
 };
 
 const ELEVATION_CLASS_MAP: Record<ElevationLevel, string> = {
-  low: 'shadow-elevation-low',
-  medium: 'shadow-elevation-medium',
-  high: 'shadow-elevation-high',
-  none: 'shadow-none',
+  low: "shadow-elevation-low",
+  medium: "shadow-elevation-medium",
+  high: "shadow-elevation-high",
+  none: "shadow-none",
 };
 
 const PADDING_CLASS_MAP: Record<CardPaddingMode, string> = {
-  default: 'p-4 sm:p-5',
-  compact: 'p-3 sm:p-4',
-  none: 'p-0',
+  default: "p-4 sm:p-5",
+  compact: "p-3 sm:p-4",
+  none: "p-0",
 };
 
 export const SurfaceCard: React.FC<SurfaceCardProps> = ({
-  as: Component = 'article',
+  as: Component = "article",
   title,
   eyebrow,
   colSpan,
-  variant = 'surface',
-  elevation = 'low',
-  padding = 'default',
+  variant = "surface",
+  elevation = "low",
+  padding = "default",
   state,
   isLoading = false,
   error = null,
   interactive = false,
   headerRight,
-  className = '',
+  className = "",
   children,
   ...rest
 }) => {
-  const resolvedState: UIState =
-    state ?? (error ? 'error' : isLoading ? 'loading' : 'idle');
+  const resolvedState: UIState = state ?? (error ? "error" : isLoading ? "loading" : "idle");
 
-  const spanClass = colSpan ? COL_SPAN_MAP[colSpan] : '';
-  const elevationClass = variant === 'inset' ? '' : ELEVATION_CLASS_MAP[elevation];
+  const spanClass = colSpan ? COL_SPAN_MAP[colSpan] : "";
+  const elevationClass = variant === "inset" ? "" : ELEVATION_CLASS_MAP[elevation];
   const paddingClass = PADDING_CLASS_MAP[padding];
   const variantClass =
-    variant === 'inset'
-      ? 'surface-inset border border-subtle dark:border-strong rounded-2xl'
-      : variant === 'elevated'
-        ? 'card-surface surface-raised rounded-2xl border border-subtle dark:border-strong'
-        : variant === 'contrast'
-          ? 'panel-navy rounded-2xl border'
+    variant === "inset"
+      ? "surface-inset border border-subtle dark:border-strong rounded-2xl"
+      : variant === "elevated"
+        ? "card-surface surface-raised rounded-2xl border border-subtle dark:border-strong"
+        : variant === "contrast"
+          ? "panel-navy rounded-2xl border"
           : interactive
-            ? 'tactile-card-interactive rounded-2xl border border-subtle dark:border-strong'
-            : 'card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong';
+            ? "tactile-card-interactive rounded-2xl border border-subtle dark:border-strong"
+            : "card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong";
 
   return (
     <Component
@@ -85,8 +84,8 @@ export const SurfaceCard: React.FC<SurfaceCardProps> = ({
       data-variant={variant}
       data-elevation={elevation}
       data-state={resolvedState}
-      aria-busy={resolvedState === 'loading'}
-      aria-label={title || rest['aria-label']}
+      aria-busy={resolvedState === "loading"}
+      aria-label={title || rest["aria-label"]}
       tabIndex={interactive && rest.tabIndex === undefined ? 0 : rest.tabIndex}
       className={`cq-card ${variantClass} ${elevationClass} ${paddingClass} ${spanClass} ${className}`.trim()}
       {...rest}
@@ -108,7 +107,7 @@ export const SurfaceCard: React.FC<SurfaceCardProps> = ({
           {headerRight && <div className="flex items-center gap-2 shrink-0">{headerRight}</div>}
         </header>
       )}
-      {resolvedState === 'loading' ? (
+      {resolvedState === "loading" ? (
         <div
           role="status"
           aria-live="polite"

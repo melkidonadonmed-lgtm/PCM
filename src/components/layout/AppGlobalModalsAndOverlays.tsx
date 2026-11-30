@@ -1,64 +1,64 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback, Suspense } from 'react';
-import { Icon } from '../Icon';
-import {
+import React, { Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
+import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
+import type { ClinicalKit } from "../../data/clinicalKits";
+import type { UnifiedMedication } from "../../data/medicationDatabase";
+import { cloudAuthService, type DoctorUserProfile } from "../../services/cloud/cloudAuthService";
+import { lgpdConsentService } from "../../services/lgpdConsentService";
+import { storageService } from "../../services/storageService";
+import type {
   ActiveTab,
   DoctorProfile,
   LgpdConsentPreferences,
   Patient,
   SusDocumentId,
   WorkContext,
-} from '../../types';
-import type { HospitalBedPatientRecord } from '../../core/domain/clinicalEntities';
-import type { HospitalSubViewId } from '../hospital/HospitalWardModuleView';
-import { ClinicalKit } from '../../data/clinicalKits';
-import { UnifiedMedication } from '../../data/medicationDatabase';
-import { LgpdConsentBanner } from '../lgpd/LgpdConsentBanner';
-import { lgpdConsentService } from '../../services/lgpdConsentService';
-import { storageService } from '../../services/storageService';
-import { cloudAuthService, type DoctorUserProfile } from '../../services/cloud/cloudAuthService';
+} from "../../types";
+import type { HospitalSubViewId } from "../hospital/HospitalWardModuleView";
+import { Icon } from "../Icon";
+import { LgpdConsentBanner } from "../lgpd/LgpdConsentBanner";
 
-import type { PrescriptionConfigTab } from '../settings/PrescriptionConfigModal';
+import type { PrescriptionConfigTab } from "../settings/PrescriptionConfigModal";
 
 const CommandPaletteModal = React.lazy(() =>
-  import('./CommandPaletteModal').then((m) => ({ default: m.CommandPaletteModal }))
+  import("./CommandPaletteModal").then((m) => ({ default: m.CommandPaletteModal })),
 );
-const PatientModal = React.lazy(() => import('../PatientModal'));
-const PrescriptionConfigModal = React.lazy(() => import('../settings/PrescriptionConfigModal'));
-const BackupModal = React.lazy(() => import('../BackupModal'));
-const LgpdSecurityModal = React.lazy(() => import('../lgpd/LgpdSecurityModal'));
+const PatientModal = React.lazy(() => import("../PatientModal"));
+const PrescriptionConfigModal = React.lazy(() => import("../settings/PrescriptionConfigModal"));
+const BackupModal = React.lazy(() => import("../BackupModal"));
+const LgpdSecurityModal = React.lazy(() => import("../lgpd/LgpdSecurityModal"));
 
-const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
+const useIsomorphicLayoutEffect = typeof document !== "undefined" ? useLayoutEffect : useEffect;
 
 export function useAppThemeAndSidebarViewport(onIdlePreload?: () => void) {
   const [darkMode, setDarkMode] = useState<boolean>(() => {
-    const saved = storageService.loadRawString('prescmed_theme');
-    return saved !== null ? saved === 'dark' : false;
+    const saved = storageService.loadRawString("prescmed_theme");
+    return saved !== null ? saved === "dark" : false;
   });
 
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       return window.innerWidth >= 1024;
     }
     return false;
   });
 
   useIsomorphicLayoutEffect(() => {
-    storageService.saveRawString('prescmed_theme', darkMode ? 'dark' : 'light');
-    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    storageService.saveRawString("prescmed_theme", darkMode ? "dark" : "light");
+    if (typeof document === "undefined" || typeof window === "undefined") return;
     const root = document.documentElement;
-    root.classList.add('theme-switching');
+    root.classList.add("theme-switching");
     if (darkMode) {
-      root.classList.add('dark');
+      root.classList.add("dark");
     } else {
-      root.classList.remove('dark');
+      root.classList.remove("dark");
     }
     void root.offsetHeight;
     const rafId = window.requestAnimationFrame(() => {
-      root.classList.remove('theme-switching');
+      root.classList.remove("theme-switching");
     });
     return () => {
       window.cancelAnimationFrame(rafId);
-      root.classList.remove('theme-switching');
+      root.classList.remove("theme-switching");
     };
   }, [darkMode]);
 
@@ -75,16 +75,16 @@ export function useAppThemeAndSidebarViewport(onIdlePreload?: () => void) {
     };
 
     handleBreakpointChange();
-    window.addEventListener('resize', handleBreakpointChange);
-    return () => window.removeEventListener('resize', handleBreakpointChange);
+    window.addEventListener("resize", handleBreakpointChange);
+    return () => window.removeEventListener("resize", handleBreakpointChange);
   }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
     const isMobile = window.innerWidth < 1024;
     if (isMobile && sidebarOpen) {
       const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
+      document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = originalOverflow;
       };
@@ -92,11 +92,11 @@ export function useAppThemeAndSidebarViewport(onIdlePreload?: () => void) {
   }, [sidebarOpen]);
 
   useEffect(() => {
-    if (!onIdlePreload || typeof window === 'undefined') return;
+    if (!onIdlePreload || typeof window === "undefined") return;
     const idleWin = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
     };
-    if (typeof idleWin.requestIdleCallback === 'function') {
+    if (typeof idleWin.requestIdleCallback === "function") {
       idleWin.requestIdleCallback(onIdlePreload, { timeout: 2500 });
     } else {
       setTimeout(onIdlePreload, 1200);
@@ -127,10 +127,10 @@ export function useAppLgpdAndCloudGovernance({
   onShowToast,
 }: UseAppLgpdAndCloudGovernanceParams) {
   const [lgpdConsent, setLgpdConsent] = useState<LgpdConsentPreferences>(() =>
-    lgpdConsentService.loadConsent()
+    lgpdConsentService.loadConsent(),
   );
   const [cloudUser, setCloudUser] = useState<DoctorUserProfile | null>(() =>
-    cloudAuthService.getCurrentUser()
+    cloudAuthService.getCurrentUser(),
   );
 
   useEffect(() => {
@@ -138,11 +138,13 @@ export function useAppLgpdAndCloudGovernance({
       setLgpdConsent(nextPrefs);
     });
     let unsubscribeAuth: (() => void) | undefined;
-    cloudAuthService.subscribe((userProfile) => {
-      setCloudUser(userProfile);
-    }).then((unsub) => {
-      unsubscribeAuth = unsub;
-    });
+    cloudAuthService
+      .subscribe((userProfile) => {
+        setCloudUser(userProfile);
+      })
+      .then((unsub) => {
+        unsubscribeAuth = unsub;
+      });
 
     return () => {
       unsubscribeLgpd();
@@ -156,13 +158,13 @@ export function useAppLgpdAndCloudGovernance({
     if (cloudUser) {
       cloudAuthService.logout().catch(() => {});
     }
-    onShowToast('Modo 100% Local ativado: apenas armazenamento essencial offline permitido.');
+    onShowToast("Modo 100% Local ativado: apenas armazenamento essencial offline permitido.");
   }, [cloudUser, onShowToast]);
 
   const handleAcceptAllCookies = useCallback(() => {
     const updated = lgpdConsentService.acceptAllCookies();
     setLgpdConsent(updated);
-    onShowToast('Preferências LGPD salvas: armazenamento local e nuvem opcional habilitados.');
+    onShowToast("Preferências LGPD salvas: armazenamento local e nuvem opcional habilitados.");
   }, [onShowToast]);
 
   const handleSaveLgpdPreferences = useCallback(
@@ -176,15 +178,15 @@ export function useAppLgpdAndCloudGovernance({
       if (!prefs.cloudAuthCookies && cloudUser) {
         cloudAuthService.logout().catch(() => {});
       }
-      onShowToast('Configurações de segurança e cookies LGPD atualizadas.');
+      onShowToast("Configurações de segurança e cookies LGPD atualizadas.");
     },
-    [cloudUser, onShowToast]
+    [cloudUser, onShowToast],
   );
 
   const handleSanitizeShiftData = useCallback(() => {
     lgpdConsentService.sanitizeSharedShiftClinicalData();
     startNewConsultation();
-    onShowToast('Plantão higienizado: dados do paciente e consulta ativa removidos do navegador.');
+    onShowToast("Plantão higienizado: dados do paciente e consulta ativa removidos do navegador.");
   }, [startNewConsultation, onShowToast]);
 
   const handleEraseAllLocalData = useCallback(async () => {
@@ -194,21 +196,28 @@ export function useAppLgpdAndCloudGovernance({
     await lgpdConsentService.eraseAllLocalData();
     startNewConsultation();
     setDoctor({
-      name: '',
-      crm: '',
-      crmState: 'SP',
-      specialty: '',
-      clinicName: '',
-      address: '',
-      cityState: '',
-      phone: '',
-      email: '',
+      name: "",
+      crm: "",
+      crmState: "SP",
+      specialty: "",
+      clinicName: "",
+      address: "",
+      cityState: "",
+      phone: "",
+      email: "",
       showSignature: true,
     });
     await loadContexts();
     await reloadHospitalBedsFromStorage();
-    onShowToast('Base local eliminada com sucesso conforme Art. 18, VI da LGPD.');
-  }, [cloudUser, startNewConsultation, setDoctor, loadContexts, reloadHospitalBedsFromStorage, onShowToast]);
+    onShowToast("Base local eliminada com sucesso conforme Art. 18, VI da LGPD.");
+  }, [
+    cloudUser,
+    startNewConsultation,
+    setDoctor,
+    loadContexts,
+    reloadHospitalBedsFromStorage,
+    onShowToast,
+  ]);
 
   const handleDismissNoLoginNotice = useCallback(() => {
     const updated = lgpdConsentService.setNoLoginNoticeDismissed(true);
@@ -237,8 +246,8 @@ export interface AppGlobalModalsAndOverlaysProps {
   contexts?: WorkContext[];
   saveContext: (ctx: WorkContext) => Promise<void>;
   createContext?: (
-    draft: Omit<WorkContext, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
-    options?: { activate?: boolean }
+    draft: Omit<WorkContext, "id" | "createdAt" | "updatedAt"> & { id?: string },
+    options?: { activate?: boolean },
   ) => Promise<WorkContext>;
   deleteContext?: (id: string) => Promise<boolean>;
   switchContext?: (id: string) => void;
@@ -298,7 +307,7 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   createContext,
   deleteContext,
   switchContext,
-  configModalTab = 'doctor',
+  configModalTab = "doctor",
   hospitalBeds,
   setActiveHospitalBedId,
   setHospitalSubView,
@@ -354,12 +363,12 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
             hospitalBeds={hospitalBeds}
             onSelectHospitalBed={(bedId) => {
               setActiveHospitalBedId(bedId);
-              setHospitalSubView('evolution_form');
-              setActiveTab('hospital');
+              setHospitalSubView("evolution_form");
+              setActiveTab("hospital");
             }}
             onSelectProtocol={(query) => {
               setProtocolSearchQuery(query);
-              setActiveTab('protocols');
+              setActiveTab("protocols");
             }}
           />
         </Suspense>
@@ -450,7 +459,9 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-              <h3 id="install-help-modal-title" className="text-sm font-bold">Instalar PresCMed no Dispositivo</h3>
+              <h3 id="install-help-modal-title" className="text-sm font-bold">
+                Instalar PresCMed no Dispositivo
+              </h3>
               <button
                 type="button"
                 onClick={closeInstallHelp}
@@ -462,12 +473,27 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
             </div>
             <div className="space-y-3 text-xs leading-relaxed text-[var(--text-secondary)]">
               <div className="p-3 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-subtle)] space-y-1">
-                <p className="font-bold text-[var(--text-main)]">No Android (Chrome / Edge / Samsung):</p>
-                <p>Toque no ícone de menu <Icon name="more_vert" size={14} className="inline-block align-text-bottom text-[var(--text-main)]" /> (canto superior ou inferior do navegador) e selecione <strong>&ldquo;Instalar aplicativo&rdquo;</strong> ou <strong>&ldquo;Adicionar à tela inicial&rdquo;</strong>.</p>
+                <p className="font-bold text-[var(--text-main)]">
+                  No Android (Chrome / Edge / Samsung):
+                </p>
+                <p>
+                  Toque no ícone de menu{" "}
+                  <Icon
+                    name="more_vert"
+                    size={14}
+                    className="inline-block align-text-bottom text-[var(--text-main)]"
+                  />{" "}
+                  (canto superior ou inferior do navegador) e selecione{" "}
+                  <strong>&ldquo;Instalar aplicativo&rdquo;</strong> ou{" "}
+                  <strong>&ldquo;Adicionar à tela inicial&rdquo;</strong>.
+                </p>
               </div>
               <div className="p-3 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-subtle)] space-y-1">
                 <p className="font-bold text-[var(--text-main)]">No iPhone / iPad (Safari):</p>
-                <p>Toque no botão <strong>Compartilhar</strong> na barra do navegador e escolha <strong>&ldquo;Adicionar à Tela de Início&rdquo;</strong>.</p>
+                <p>
+                  Toque no botão <strong>Compartilhar</strong> na barra do navegador e escolha{" "}
+                  <strong>&ldquo;Adicionar à Tela de Início&rdquo;</strong>.
+                </p>
               </div>
             </div>
             <div className="flex justify-end pt-1">

@@ -1,7 +1,7 @@
-import React from 'react';
-import { Icon } from '../Icon';
-import type { ManifestItem } from '../../utils/scores/scoreTypes';
-import { SCOREBOARD_BLOCKS_META } from '../../data/scores/scoreboardManifest';
+import type React from "react";
+import { SCOREBOARD_BLOCKS_META } from "../../data/scores/scoreboardManifest";
+import type { ManifestItem } from "../../utils/scores/scoreTypes";
+import { Icon } from "../Icon";
 
 interface ScoreCatalogTabSectionProps {
   searchQuery: string;
@@ -53,7 +53,7 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
             />
           </div>
 
-          {(searchQuery || selectedBlockId !== 'ALL' || onlyFavoritesFilter) && (
+          {(searchQuery || selectedBlockId !== "ALL" || onlyFavoritesFilter) && (
             <button
               type="button"
               onClick={onClearFilters}
@@ -70,14 +70,12 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
             aria-pressed={onlyFavoritesFilter}
             onClick={onToggleOnlyFavorites}
             className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer ${
-              onlyFavoritesFilter
-                ? 'btn-tactile-primary'
-                : 'btn-tactile-secondary'
+              onlyFavoritesFilter ? "btn-tactile-primary" : "btn-tactile-secondary"
             }`}
           >
             <Icon
               name="star"
-              className={`text-sm ${onlyFavoritesFilter ? 'text-white' : 'text-[var(--accent-amber)]'}`}
+              className={`text-sm ${onlyFavoritesFilter ? "text-white" : "text-[var(--accent-amber)]"}`}
             />
             Apenas Favoritos ({favoriteIdsCount})
           </button>
@@ -94,9 +92,7 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
                 aria-pressed={isSelected}
                 onClick={() => onSelectBlockId(blk.blockId)}
                 className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                  isSelected
-                    ? 'btn-tactile-primary'
-                    : 'btn-tactile-secondary'
+                  isSelected ? "btn-tactile-primary" : "btn-tactile-secondary"
                 }`}
               >
                 <Icon name={blk.icon} className="text-sm" />
@@ -104,8 +100,8 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
                 <span
                   className={`rounded-[6px] px-1.5 py-0.5 font-mono text-[11px] clinical-tabular-nums ${
                     isSelected
-                      ? 'bg-white/15 text-white'
-                      : 'bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-secondary)]'
+                      ? "bg-white/15 text-white"
+                      : "bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-secondary)]"
                   }`}
                 >
                   {blk.count}
@@ -127,13 +123,19 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--ink-primary)]">
-                    <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" />
+                    <span
+                      aria-hidden="true"
+                      className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                    />
                     {item.acronym}
                   </span>
                   <div className="flex items-center gap-1">
                     {item.hasInfusionProtocol ? (
                       <span className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[var(--ink-primary)]">
-                        <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" />
+                        <span
+                          aria-hidden="true"
+                          className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                        />
                         +BIC
                       </span>
                     ) : null}
@@ -147,8 +149,8 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
                       }
                       className={`touch-target w-11 h-11 min-w-[44px] min-h-[44px] -mr-2 -mt-2 inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
                         isFav
-                          ? 'text-[var(--accent-amber)]'
-                          : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                          ? "text-[var(--accent-amber)]"
+                          : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                       }`}
                     >
                       <Icon name="star" className="text-sm" />

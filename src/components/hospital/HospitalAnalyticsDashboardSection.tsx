@@ -1,16 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { Icon } from '../Icon';
-import { Badge } from '../ui/Badge';
-import type { HospitalBedPatientRecord } from '../../core/domain/clinicalEntities';
+import type React from "react";
+import { useEffect, useState } from "react";
+import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import {
-  CANONICAL_LAB_MARKERS,
   analyzeConductVsEvolution,
+  CANONICAL_LAB_MARKERS,
   computeLongitudinalScoreDeltas,
   formatScoreEntryCompactLine,
   sortLabPanelsChronologically,
   sortScoreEntriesChronologically,
-} from '../../utils/hospital/hospitalEvolutionFormatter';
-import type { DashboardMetricSource } from './HospitalLabsAndAnalyticsPanel';
+} from "../../utils/hospital/hospitalEvolutionFormatter";
+import { Icon } from "../Icon";
+import { Badge } from "../ui/Badge";
+import type { DashboardMetricSource } from "./HospitalLabsAndAnalyticsPanel";
 
 export interface HospitalAnalyticsDashboardSectionProps {
   bedRecord: HospitalBedPatientRecord;
@@ -25,11 +26,11 @@ export const HospitalAnalyticsDashboardSection: React.FC<
 > = ({
   bedRecord,
   onUpdateBedRecord,
-  initialMetricSource = 'labs',
+  initialMetricSource = "labs",
   initialScoreAcronym = null,
   onOpenScoreboardForBed,
 }) => {
-  const [selectedTrendKey, setSelectedTrendKey] = useState<string>('PCR');
+  const [selectedTrendKey, setSelectedTrendKey] = useState<string>("PCR");
   const [metricSource, setMetricSource] = useState<DashboardMetricSource>(initialMetricSource);
 
   const sortedLabs = sortLabPanelsChronologically(bedRecord.labPanels);
@@ -38,7 +39,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
   const correlations = analyzeConductVsEvolution(bedRecord);
 
   const [selectedScoreAcronym, setSelectedScoreAcronym] = useState<string>(
-    initialScoreAcronym || scoreDeltas[0]?.acronym || 'CURB-65'
+    initialScoreAcronym || scoreDeltas[0]?.acronym || "CURB-65",
   );
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
   useEffect(() => {
     if (initialScoreAcronym) {
       setSelectedScoreAcronym(initialScoreAcronym);
-      setMetricSource('scores');
+      setMetricSource("scores");
     } else if (
       scoreDeltas.length > 0 &&
       !scoreDeltas.some((s) => s.acronym.toUpperCase() === selectedScoreAcronym.toUpperCase())
@@ -62,7 +63,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
   const trendPoints = sortedLabs
     .map((p) => {
       const raw = p.markers[selectedTrendKey];
-      const num = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace(',', '.'));
+      const num = typeof raw === "number" ? raw : Number(String(raw ?? "").replace(",", "."));
       return Number.isNaN(num) || raw === undefined ? null : { dateBr: p.dateBr, value: num };
     })
     .filter((pt): pt is { dateBr: string; value: number } => pt !== null);
@@ -95,32 +96,32 @@ export const HospitalAnalyticsDashboardSection: React.FC<
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-clinical)]">
-                  Eixo: {corr.domain.replace('_', ' ')}
+                  Eixo: {corr.domain.replace("_", " ")}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-primary)] clinical-tabular-nums">
                   <span
                     aria-hidden="true"
                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      corr.efficacyStatus === 'favorable'
-                        ? 'bg-[var(--ink-clinical)]'
-                        : corr.efficacyStatus === 'attention'
-                          ? 'bg-[var(--status-danger)]'
-                          : 'bg-[var(--ink-muted)]'
+                      corr.efficacyStatus === "favorable"
+                        ? "bg-[var(--ink-clinical)]"
+                        : corr.efficacyStatus === "attention"
+                          ? "bg-[var(--status-danger)]"
+                          : "bg-[var(--ink-muted)]"
                     }`}
                   />
-                  {corr.efficacyStatus === 'favorable'
-                    ? 'Resposta Favorável'
-                    : corr.efficacyStatus === 'attention'
-                      ? 'Atenção Terapêutica'
-                      : 'Em Monitoramento'}
+                  {corr.efficacyStatus === "favorable"
+                    ? "Resposta Favorável"
+                    : corr.efficacyStatus === "attention"
+                      ? "Atenção Terapêutica"
+                      : "Em Monitoramento"}
                 </span>
               </div>
               <p className="text-xs text-[var(--text-secondary)]">
-                <strong className="text-[var(--text-main)]">Conduta Ativa:</strong>{' '}
+                <strong className="text-[var(--text-main)]">Conduta Ativa:</strong>{" "}
                 {corr.activeConductText}
               </p>
               <p className="text-xs text-[var(--text-secondary)] clinical-tabular-nums">
-                <strong className="text-[var(--text-main)]">Resposta Evolutiva:</strong>{' '}
+                <strong className="text-[var(--text-main)]">Resposta Evolutiva:</strong>{" "}
                 {corr.evolutionResponseText}
               </p>
             </div>
@@ -139,7 +140,8 @@ export const HospitalAnalyticsDashboardSection: React.FC<
               </h3>
             </div>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Alterne a métrica do Dashboard entre Marcadores Laboratoriais e Escores Clínicos (Scoreboard CDSS)
+              Alterne a métrica do Dashboard entre Marcadores Laboratoriais e Escores Clínicos
+              (Scoreboard CDSS)
             </p>
           </div>
 
@@ -151,11 +153,9 @@ export const HospitalAnalyticsDashboardSection: React.FC<
             >
               <button
                 type="button"
-                onClick={() => setMetricSource('labs')}
+                onClick={() => setMetricSource("labs")}
                 className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                  metricSource === 'labs'
-                    ? 'btn-tactile-primary'
-                    : 'btn-tactile-secondary'
+                  metricSource === "labs" ? "btn-tactile-primary" : "btn-tactile-secondary"
                 }`}
               >
                 <Icon name="biotech" size={14} />
@@ -163,11 +163,9 @@ export const HospitalAnalyticsDashboardSection: React.FC<
               </button>
               <button
                 type="button"
-                onClick={() => setMetricSource('scores')}
+                onClick={() => setMetricSource("scores")}
                 className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                  metricSource === 'scores'
-                    ? 'btn-tactile-primary'
-                    : 'btn-tactile-secondary'
+                  metricSource === "scores" ? "btn-tactile-primary" : "btn-tactile-secondary"
                 }`}
               >
                 <Icon name="monitor_heart" size={14} />
@@ -188,7 +186,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
           </div>
         </div>
 
-        {metricSource === 'labs' ? (
+        {metricSource === "labs" ? (
           <>
             <div className="flex flex-wrap gap-1.5">
               {CANONICAL_LAB_MARKERS.map((m) => (
@@ -197,9 +195,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                   type="button"
                   onClick={() => setSelectedTrendKey(m.key)}
                   className={`touch-target min-h-[44px] px-3 py-1.5 inline-flex items-center rounded-xl text-xs font-bold cursor-pointer clinical-tabular-nums ${
-                    selectedTrendKey === m.key
-                      ? 'btn-tactile-primary'
-                      : 'btn-tactile-secondary'
+                    selectedTrendKey === m.key ? "btn-tactile-primary" : "btn-tactile-secondary"
                   }`}
                 >
                   {m.label}
@@ -209,7 +205,8 @@ export const HospitalAnalyticsDashboardSection: React.FC<
 
             {trendPoints.length === 0 ? (
               <div className="p-4 rounded-xl bg-[var(--surface-inset)] text-center text-xs text-[var(--text-muted)]">
-                Sem aferições seriadas para o marcador <strong>{selectedTrendKey}</strong> neste leito.
+                Sem aferições seriadas para o marcador <strong>{selectedTrendKey}</strong> neste
+                leito.
               </div>
             ) : (
               <div className="p-3.5 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-subtle)]">
@@ -221,18 +218,14 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                 >
                   {trendPoints.map((pt, idx) => {
                     const x =
-                      trendPoints.length === 1
-                        ? 260
-                        : 50 + (idx / (trendPoints.length - 1)) * 420;
+                      trendPoints.length === 1 ? 260 : 50 + (idx / (trendPoints.length - 1)) * 420;
                     const y = 115 - ((pt.value - minVal) / range) * 80;
                     const nextPt = trendPoints[idx + 1];
                     const nextX =
                       nextPt && trendPoints.length > 1
                         ? 50 + ((idx + 1) / (trendPoints.length - 1)) * 420
                         : null;
-                    const nextY = nextPt
-                      ? 115 - ((nextPt.value - minVal) / range) * 80
-                      : null;
+                    const nextY = nextPt ? 115 - ((nextPt.value - minVal) / range) * 80 : null;
                     return (
                       <g key={`${pt.dateBr}-${idx}`}>
                         {nextX !== null && nextY !== null && (
@@ -252,7 +245,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                           textAnchor="middle"
                           className="fill-current text-[11px] font-bold"
                         >
-                          {String(pt.value).replace('.', ',')}
+                          {String(pt.value).replace(".", ",")}
                         </text>
                         <text
                           x={x}
@@ -274,15 +267,17 @@ export const HospitalAnalyticsDashboardSection: React.FC<
             {scoreDeltas.length === 0 ? (
               <div className="p-4 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-subtle)] text-center space-y-2">
                 <p className="text-xs font-bold text-[var(--text-main)]">
-                  Nenhum escore clínico seriado registrado ainda para o Leito {bedRecord.wardAndBed}.
+                  Nenhum escore clínico seriado registrado ainda para o Leito {bedRecord.wardAndBed}
+                  .
                 </p>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Calcule SOFA, qSOFA, CURB-65, Glasgow-P, Pádua ou qualquer um dos 114 escores no Scoreboard CDSS e clique em <strong>Registrar Escore no Leito</strong>.
+                  Calcule SOFA, qSOFA, CURB-65, Glasgow-P, Pádua ou qualquer um dos 114 escores no
+                  Scoreboard CDSS e clique em <strong>Registrar Escore no Leito</strong>.
                 </p>
                 {onOpenScoreboardForBed && (
                   <button
                     type="button"
-                    onClick={() => onOpenScoreboardForBed('calc_qsofa')}
+                    onClick={() => onOpenScoreboardForBed("calc_qsofa")}
                     className="btn-tactile-primary touch-target min-h-[44px] px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Icon name="calculate" size={14} />
@@ -298,10 +293,10 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                       sd.acronym.toUpperCase() === selectedScoreAcronym.toUpperCase();
                     const deltaText =
                       sd.deltaNumeric === null || sd.deltaNumeric === 0
-                        ? '= Estável'
+                        ? "= Estável"
                         : sd.deltaNumeric > 0
-                          ? `↑ +${String(sd.deltaNumeric).replace('.', ',')} pts`
-                          : `↓ ${String(sd.deltaNumeric).replace('.', ',')} pts`;
+                          ? `↑ +${String(sd.deltaNumeric).replace(".", ",")} pts`
+                          : `↓ ${String(sd.deltaNumeric).replace(".", ",")} pts`;
 
                     return (
                       <div
@@ -310,15 +305,15 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                         role="button"
                         tabIndex={0}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
+                          if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
                             setSelectedScoreAcronym(sd.acronym);
                           }
                         }}
                         className={`p-3 rounded-xl border text-left transition cursor-pointer space-y-1.5 ${
                           isSelected
-                            ? 'border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] shadow-elevation-medium'
-                            : 'border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-control)]'
+                            ? "border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] shadow-elevation-medium"
+                            : "border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-control)]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -329,11 +324,11 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                             <span
                               aria-hidden="true"
                               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                sd.clinicalTrendStatus === 'favorable'
-                                  ? 'bg-[var(--ink-clinical)]'
-                                  : sd.clinicalTrendStatus === 'attention'
-                                    ? 'bg-[var(--status-danger)]'
-                                    : 'bg-[var(--ink-muted)]'
+                                sd.clinicalTrendStatus === "favorable"
+                                  ? "bg-[var(--ink-clinical)]"
+                                  : sd.clinicalTrendStatus === "attention"
+                                    ? "bg-[var(--status-danger)]"
+                                    : "bg-[var(--ink-muted)]"
                               }`}
                             />
                             {deltaText}
@@ -341,7 +336,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                         </div>
                         <div className="flex items-baseline justify-between gap-2">
                           <p className="text-base font-extrabold text-[var(--text-main)] clinical-tabular-nums">
-                            {sd.latestScoreFormatted}{' '}
+                            {sd.latestScoreFormatted}{" "}
                             <span className="text-[11px] font-normal text-[var(--text-muted)]">
                               pts (Escala {sd.minPossibleScore}..{sd.maxPossibleScore})
                             </span>
@@ -364,7 +359,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                         </p>
                         <p className="text-[11px] text-[var(--text-muted)] clinical-tabular-nums">
                           {sd.previousValue !== null
-                            ? `Ant: ${String(sd.previousValue).replace('.', ',')} pts (${sd.previousDateBr}) -> Atual: ${sd.latestDateBr}`
+                            ? `Ant: ${String(sd.previousValue).replace(".", ",")} pts (${sd.previousDateBr}) -> Atual: ${sd.latestDateBr}`
                             : `Avaliado em ${sd.latestDateBr} (${sd.pointsCount} registro)`}
                         </p>
                       </div>
@@ -374,13 +369,13 @@ export const HospitalAnalyticsDashboardSection: React.FC<
 
                 {(() => {
                   const scoreSeries = sortedScores.filter(
-                    (s) => s.acronym.toUpperCase() === selectedScoreAcronym.toUpperCase()
+                    (s) => s.acronym.toUpperCase() === selectedScoreAcronym.toUpperCase(),
                   );
                   const minScore = scoreSeries[0]?.minPossibleScore ?? 0;
                   const maxScore = Math.max(
                     scoreSeries[0]?.maxPossibleScore ?? 10,
                     ...scoreSeries.map((s) => s.scoreNumeric),
-                    1
+                    1,
                   );
                   const scoreRange = Math.max(maxScore - minScore, 1);
 
@@ -388,13 +383,14 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                     <div className="p-3.5 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-subtle)] space-y-2">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-bold text-[var(--text-main)]">
-                          Curva Seriada de Escore Clínico:{' '}
+                          Curva Seriada de Escore Clínico:{" "}
                           <span className="text-[var(--ink-clinical)] font-mono">
                             {selectedScoreAcronym}
                           </span>
                         </span>
                         <span className="text-[11px] text-[var(--text-muted)] clinical-tabular-nums">
-                          Faixa da Escala: {minScore} a {maxScore} pts ({scoreSeries.length} aferições)
+                          Faixa da Escala: {minScore} a {maxScore} pts ({scoreSeries.length}{" "}
+                          aferições)
                         </span>
                       </div>
                       <svg
@@ -437,7 +433,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                                 textAnchor="middle"
                                 className="fill-current text-[11px] font-bold"
                               >
-                                {String(pt.scoreFormatted || pt.scoreNumeric).replace('.', ',')} pts
+                                {String(pt.scoreFormatted || pt.scoreNumeric).replace(".", ",")} pts
                               </text>
                               <text
                                 x={x}
@@ -478,7 +474,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                           onUpdateBedRecord({
                             ...bedRecord,
                             scoreEntries: (bedRecord.scoreEntries || []).filter(
-                              (s) => s.id !== entry.id
+                              (s) => s.id !== entry.id,
                             ),
                             updatedAt: Date.now(),
                           })
@@ -503,13 +499,16 @@ export const HospitalAnalyticsDashboardSection: React.FC<
           <h3 className="text-sm font-semibold text-[var(--text-main)] flex items-center gap-2">
             <Icon name="history" size={18} className="text-[var(--ink-clinical)] shrink-0" />
             <span>
-              Histórico Auditável de Evoluções por Leito ({bedRecord.evolutionHistoryTimeline.length})
+              Histórico Auditável de Evoluções por Leito (
+              {bedRecord.evolutionHistoryTimeline.length})
             </span>
           </h3>
         </div>
         {bedRecord.evolutionHistoryTimeline.length === 0 ? (
           <p className="text-xs text-[var(--text-muted)]">
-            Nenhuma evolução diária congelada ainda. Use o botão <strong>Registrar Evolução no Histórico do Leito</strong> na aba de Evolução Clínica para gravar snapshots diários auditáveis.
+            Nenhuma evolução diária congelada ainda. Use o botão{" "}
+            <strong>Registrar Evolução no Histórico do Leito</strong> na aba de Evolução Clínica
+            para gravar snapshots diários auditáveis.
           </p>
         ) : (
           <div className="space-y-2">
@@ -520,11 +519,11 @@ export const HospitalAnalyticsDashboardSection: React.FC<
               >
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span className="text-[var(--ink-clinical)] clinical-tabular-nums">
-                    {snap.dateBr} • D{snap.dayNumber} —{' '}
-                    {snap.authorDoctorName || 'Médico Assistente'}
+                    {snap.dateBr} • D{snap.dayNumber} —{" "}
+                    {snap.authorDoctorName || "Médico Assistente"}
                   </span>
                   <span className="text-[11px] text-[var(--text-muted)] clinical-tabular-nums">
-                    {snap.recordedAtIso.slice(0, 16).replace('T', ' ')}
+                    {snap.recordedAtIso.slice(0, 16).replace("T", " ")}
                   </span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)]">{snap.evolution24hSummary}</p>

@@ -1,11 +1,36 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Icon } from '../Icon';
-import { DoctorProfile } from '../../types';
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
+import type { DoctorProfile } from "../../types";
+import { Icon } from "../Icon";
 
 const ESTADOS_BR = [
-  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS',
-  'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC',
-  'SP', 'SE', 'TO',
+  "AC",
+  "AL",
+  "AP",
+  "AM",
+  "BA",
+  "CE",
+  "DF",
+  "ES",
+  "GO",
+  "MA",
+  "MT",
+  "MS",
+  "MG",
+  "PA",
+  "PB",
+  "PR",
+  "PE",
+  "PI",
+  "RJ",
+  "RN",
+  "RS",
+  "RO",
+  "RR",
+  "SC",
+  "SP",
+  "SE",
+  "TO",
 ] as const;
 
 interface DoctorIdentityTabProps {
@@ -22,37 +47,37 @@ export const DoctorIdentityTab: React.FC<DoctorIdentityTabProps> = ({
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [formData, setFormData] = useState<DoctorProfile>({
-    name: doctor?.name || '',
-    crm: doctor?.crm || '',
-    crmState: doctor?.crmState || 'SP',
-    specialty: doctor?.specialty || 'Clínica Médica',
-    rqe: doctor?.rqe || '',
-    cityState: doctor?.cityState || '',
-    phone: doctor?.phone || '',
-    email: doctor?.email || '',
-    cpf: doctor?.cpf || '',
-    cns: doctor?.cns || '',
+    name: doctor?.name || "",
+    crm: doctor?.crm || "",
+    crmState: doctor?.crmState || "SP",
+    specialty: doctor?.specialty || "Clínica Médica",
+    rqe: doctor?.rqe || "",
+    cityState: doctor?.cityState || "",
+    phone: doctor?.phone || "",
+    email: doctor?.email || "",
+    cpf: doctor?.cpf || "",
+    cns: doctor?.cns || "",
   });
 
   useEffect(() => {
     setFormData({
-      name: doctor?.name || '',
-      crm: doctor?.crm || '',
-      crmState: doctor?.crmState || 'SP',
-      specialty: doctor?.specialty || 'Clínica Médica',
-      rqe: doctor?.rqe || '',
-      cityState: doctor?.cityState || '',
-      phone: doctor?.phone || '',
-      email: doctor?.email || '',
-      cpf: doctor?.cpf || '',
-      cns: doctor?.cns || '',
+      name: doctor?.name || "",
+      crm: doctor?.crm || "",
+      crmState: doctor?.crmState || "SP",
+      specialty: doctor?.specialty || "Clínica Médica",
+      rqe: doctor?.rqe || "",
+      cityState: doctor?.cityState || "",
+      phone: doctor?.phone || "",
+      email: doctor?.email || "",
+      cpf: doctor?.cpf || "",
+      cns: doctor?.cns || "",
     });
   }, [doctor]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.crm.trim()) {
-      setValidationError('Informe pelo menos o nome completo e o número do CRM.');
+      setValidationError("Informe pelo menos o nome completo e o número do CRM.");
       nameInputRef.current?.focus();
       return;
     }
@@ -62,45 +87,51 @@ export const DoctorIdentityTab: React.FC<DoctorIdentityTabProps> = ({
       ...formData,
       name: formData.name.trim(),
       crm: formData.crm.trim(),
-      crmState: (formData.crmState || 'SP').trim().toUpperCase(),
+      crmState: (formData.crmState || "SP").trim().toUpperCase(),
       specialty: formData.specialty.trim(),
-      rqe: formData.rqe?.trim() || '',
+      rqe: formData.rqe?.trim() || "",
       cityState: formData.cityState.trim(),
       phone: formData.phone.trim(),
       email: formData.email.trim(),
-      cpf: formData.cpf?.trim() || '',
-      cns: formData.cns?.trim() || '',
+      cpf: formData.cpf?.trim() || "",
+      cns: formData.cns?.trim() || "",
       updatedAt: Date.now(),
     });
-    onSavedFeedback('Dados do médico salvos.');
+    onSavedFeedback("Dados do médico salvos.");
   };
 
   const handleClear = () => {
     setFormData({
-      name: '',
-      crm: '',
-      crmState: 'SP',
-      specialty: '',
-      rqe: '',
-      cityState: '',
-      phone: '',
-      email: '',
-      cpf: '',
-      cns: '',
+      name: "",
+      crm: "",
+      crmState: "SP",
+      specialty: "",
+      rqe: "",
+      cityState: "",
+      phone: "",
+      email: "",
+      cpf: "",
+      cns: "",
     });
     setValidationError(null);
   };
 
   const inputClass =
-    'w-full min-h-[44px] px-3 py-2 text-xs rounded-xl bg-[var(--surface-inset)] border border-[var(--border-control)] text-[var(--ink-primary)] outline-none focus:border-[var(--accent-focus)] focus:ring-2 focus:ring-[var(--accent-focus)]/20';
-  const labelClass = 'block text-xs font-semibold text-[var(--ink-secondary)] mb-1';
+    "w-full min-h-[44px] px-3 py-2 text-xs rounded-xl bg-[var(--surface-inset)] border border-[var(--border-control)] text-[var(--ink-primary)] outline-none focus:border-[var(--accent-focus)] focus:ring-2 focus:ring-[var(--accent-focus)]/20";
+  const labelClass = "block text-xs font-semibold text-[var(--ink-secondary)] mb-1";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] text-xs text-[var(--ink-secondary)] flex items-start gap-2">
-        <Icon name="verified_user" size={16} className="text-[var(--ink-clinical)] shrink-0 mt-0.5" />
+        <Icon
+          name="verified_user"
+          size={16}
+          className="text-[var(--ink-clinical)] shrink-0 mt-0.5"
+        />
         <span>
-          Estes dados identificam o prescritor na assinatura, no quadro do emitente (Portaria 344/98 e RDC 471/2021) e nos formulários SUS. Nome da unidade, endereço e timbre ficam em <strong>Locais &amp; Timbre</strong>.
+          Estes dados identificam o prescritor na assinatura, no quadro do emitente (Portaria 344/98
+          e RDC 471/2021) e nos formulários SUS. Nome da unidade, endereço e timbre ficam em{" "}
+          <strong>Locais &amp; Timbre</strong>.
         </span>
       </div>
 
@@ -183,7 +214,7 @@ export const DoctorIdentityTab: React.FC<DoctorIdentityTabProps> = ({
           <input
             id="cfg-doc-rqe"
             type="text"
-            value={formData.rqe || ''}
+            value={formData.rqe || ""}
             onChange={(e) => setFormData((prev) => ({ ...prev, rqe: e.target.value }))}
             placeholder="Ex.: 12345"
             className={inputClass}
@@ -239,7 +270,7 @@ export const DoctorIdentityTab: React.FC<DoctorIdentityTabProps> = ({
           <input
             id="cfg-doc-cpf"
             type="text"
-            value={formData.cpf || ''}
+            value={formData.cpf || ""}
             onChange={(e) => setFormData((prev) => ({ ...prev, cpf: e.target.value }))}
             placeholder="000.000.000-00"
             className={inputClass}
@@ -253,7 +284,7 @@ export const DoctorIdentityTab: React.FC<DoctorIdentityTabProps> = ({
           <input
             id="cfg-doc-cns"
             type="text"
-            value={formData.cns || ''}
+            value={formData.cns || ""}
             onChange={(e) => setFormData((prev) => ({ ...prev, cns: e.target.value }))}
             placeholder="15 dígitos"
             className={inputClass}

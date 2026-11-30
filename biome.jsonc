@@ -1,0 +1,109 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "root": false,
+  "vcs": {
+    "enabled": false
+  },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "**",
+      "!!**/node_modules",
+      "!!**/.git",
+      "!!**/dist",
+      "!!**/public",
+      "!**/package-lock.json",
+      "!**/*.md"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100,
+    "lineEnding": "lf"
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedImports": "error"
+      },
+      "style": {
+        "useNodejsImportProtocol": "error",
+        "useConst": "error"
+      },
+      "suspicious": {
+        "noDuplicateObjectKeys": "error"
+      }
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    },
+    "formatter": {
+      "enabled": false
+    }
+  },
+  "json": {
+    "parser": {
+      "allowComments": false,
+      "allowTrailingCommas": false
+    },
+    "formatter": {
+      "trailingCommas": "none"
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "**/*.jsonc",
+        "**/tsconfig.json",
+        "**/tsconfig.*.json",
+        "**/.vscode/*.json",
+        "**/.markdownlint-cli2.jsonc"
+      ],
+      "json": {
+        "parser": {
+          "allowComments": true,
+          "allowTrailingCommas": false
+        }
+      }
+    },
+    {
+      // Preserve compact layout on modules near the 600-line ceiling enforced by uiFourAxesRefactorAudit.test.tsx
+      // while keeping Biome linting and organizeImports active.
+      "includes": [
+        "src/App.tsx",
+        "src/components/ClinicalProtocolsView.tsx",
+        "src/components/DocumentEditorView.tsx",
+        "src/components/PediatricCalculator.tsx",
+        "src/components/PrescriptionBuilder.tsx",
+        "src/data/formulariosOficiaisSus.ts",
+        "src/utils/fuzzySearchTaxonomy.ts",
+        "src/utils/hospital/hospitalMultimodalIngestor.ts",
+        "src/__tests__/formulariosOficiaisSus.test.tsx",
+        "src/__tests__/uiErgonomicsAndA11y.test.tsx"
+      ],
+      "formatter": {
+        "enabled": false
+      }
+    }
+  ]
+}

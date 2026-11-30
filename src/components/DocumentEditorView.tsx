@@ -1,41 +1,42 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { useEditor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import TextAlign from '@tiptap/extension-text-align';
-import { Icon } from './Icon';
-import { exportarFolhaPdf, prepararRaizDeImpressao } from '../utils/folhaA4';
-import {
-  DoctorProfile, Patient, WorkContext, PrescriptionItem, MedicalCertificate,
-  MedicalReferral, WatermarkType, DocumentHeaderConfig, DocumentLogoConfig,
-  DocumentOrientation, DocumentViaLayout, EditorSheetOverrides,
-} from '../types';
+import { useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import type React from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type EditorConfirmDialogState, useDocumentLogoManager } from '../hooks/useDocumentLogoManager';
+import { resolveDraftRecipeType, useDocumentTemplatesAndStyles } from '../hooks/useDocumentTemplatesAndStyles';
 import { db } from '../services/db';
-import { separarPorRegime } from '../utils/documentoClinico';
 import { LGPD_CANCEL_AUTOSAVE_EVENT } from '../services/lgpdConsentService';
+import type {
+  DoctorProfile, DocumentHeaderConfig, DocumentLogoConfig,
+  DocumentOrientation, DocumentViaLayout, EditorSheetOverrides,MedicalCertificate,
+  MedicalReferral, Patient, PrescriptionItem, WatermarkType, WorkContext, 
+} from '../types';
+import { separarPorRegime } from '../utils/documentoClinico';
+import { exportarFolhaPdf, prepararRaizDeImpressao } from '../utils/folhaA4';
+import { notificacaoExigida } from '../utils/notificacaoDeReceita';
+import { parsePrescriptionHtmlToItems } from '../utils/parsePrescriptionHtml';
 import {
   normalizeBaseFontSize,
   normalizeFontFamilyId,
   resolveEffectiveSheetConfig,
 } from '../utils/prescriptionConfig';
-import { parsePrescriptionHtmlToItems } from '../utils/parsePrescriptionHtml';
-import { notificacaoExigida } from '../utils/notificacaoDeReceita';
-import { ConfirmationModal } from './ConfirmationModal';
 import { AvisoNotificacaoReceita } from './AvisoNotificacaoReceita';
-import {
-  PresetQuickTemplateType, DEFAULT_PRESCRIPTION_STYLES, CustomUnderline,
-  htmlDoEditorMontado, REGIMES_RECEITA, FontOption, FONT_OPTIONS, buildDefaultHeaderConfig,
-} from './editor/editorConfigAndFormatters';
-import { useDocumentLogoManager, EditorConfirmDialogState } from '../hooks/useDocumentLogoManager';
-import { resolveDraftRecipeType, useDocumentTemplatesAndStyles } from '../hooks/useDocumentTemplatesAndStyles';
-import { EditorTopActionsBar } from './editor/EditorTopActionsBar';
-import { EditorSheetConfigBar } from './editor/EditorSheetConfigBar';
-import { EditorTextFormattingToolbar } from './editor/EditorTextFormattingToolbar';
+import { ConfirmationModal } from './ConfirmationModal';
 import { EditorModelsAndStylesDrawer } from './editor/EditorModelsAndStylesDrawer';
+import { EditorSheetConfigBar } from './editor/EditorSheetConfigBar';
 import { EditorSheetViewport, mergeHeaderConfigWithDoctorProfile } from './editor/EditorSheetViewport';
+import { EditorTextFormattingToolbar } from './editor/EditorTextFormattingToolbar';
+import { EditorTopActionsBar } from './editor/EditorTopActionsBar';
+import {buildDefaultHeaderConfig,CustomUnderline,DEFAULT_PRESCRIPTION_STYLES, FONT_OPTIONS, type FontOption, 
+  htmlDoEditorMontado, 
+  type PresetQuickTemplateType, REGIMES_RECEITA, 
+} from './editor/editorConfigAndFormatters';
+import { Icon } from './Icon';
 
+export type { FontOption, PresetQuickTemplateType };
 export { DEFAULT_PRESCRIPTION_STYLES, FONT_OPTIONS };
-export type { PresetQuickTemplateType, FontOption };
 
 interface DocumentEditorViewProps {
   darkMode: boolean;
@@ -381,7 +382,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
             setSheetOverrides((prev) => ({ ...prev, viaLayout: nextVia, orientation: nextOrientation }));
             if (editor) triggerAutoSave(editor, undefined, undefined, { viaLayout: nextVia, orientation: nextOrientation });
           }}
-          hasLocalOverrides={hasLocalOverrides} onResetOverridesToContext={handleResetOverridesToContext}
+          hasLocalOverrides={hasLocalOverrides} onResetToContextDefaults={handleResetOverridesToContext}
           onOpenConfigModal={onOpenConfigModal} headerConfig={headerConfig}
           handleHeaderFieldChange={handleHeaderFieldChange} handleLoadActivePrescription={handleLoadActivePrescription}
           prescriptionItems={prescriptionItems} docWatermark={docWatermark}

@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { PrescriptionItem, Patient, DoctorProfile, WorkContext } from '../types';
-import { searchUnifiedMedicationsFuzzy } from '../utils/fuzzySearch';
-import { UNIFIED_MEDICATIONS, UnifiedMedication } from '../data/medicationDatabase';
-import { medicoConfigurado } from '../utils/medicoConfigurado';
-import { classificarReceita, type RegimeReceita } from '../utils/isSpecialControlOrAntibiotic';
+import type React from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { UNIFIED_MEDICATIONS, type UnifiedMedication } from '../data/medicationDatabase';
+import { useModalAccessibility } from '../hooks/useModalAccessibility';
+import { type ConfirmActionState, usePrescriptionModels } from '../hooks/usePrescriptionModels';
+import type { DoctorProfile, Patient, PrescriptionItem, WorkContext } from '../types';
+import { formatarReceitaCopiaTexto, formatarReceitaWhatsAppTexto } from '../utils/compartilhamentoTexto';
 import {
   DOCUMENTO_DO_REGIME,
   orientacaoDoDocumento,
@@ -11,21 +12,21 @@ import {
   type TipoDocumento,
 } from '../utils/documentoClinico';
 import { acionarImpressaoDiretaDaBancada } from '../utils/folhaA4';
+import { searchUnifiedMedicationsFuzzy } from '../utils/fuzzySearch';
+import { classificarReceita, escalarRegimeItem, type RegimeReceita } from '../utils/isSpecialControlOrAntibiotic';
+import { medicoConfigurado } from '../utils/medicoConfigurado';
 import { notificacaoExigida } from '../utils/notificacaoDeReceita';
-import { calcularPrescricaoRapida, FrequenciaHorario, UnidadeDose } from '../utils/prescricaoRapida';
-import { Icon } from './Icon';
+import { calcularPrescricaoRapida, type FrequenciaHorario, type UnidadeDose } from '../utils/prescricaoRapida';
 import { ConfirmationModal } from './ConfirmationModal';
-import { formatarReceitaCopiaTexto, formatarReceitaWhatsAppTexto } from '../utils/compartilhamentoTexto';
-import { useModalAccessibility } from '../hooks/useModalAccessibility';
-import { usePrescriptionModels, type ConfirmActionState } from '../hooks/usePrescriptionModels';
-import { PatientQuickCard } from './prescription/PatientQuickCard';
+import { Icon } from './Icon';
 import { MedicationComposerCard } from './prescription/MedicationComposerCard';
+import { PatientQuickCard } from './prescription/PatientQuickCard';
 import { PrescribedItemsList } from './prescription/PrescribedItemsList';
 import { PrescriptionModelsModal } from './prescription/PrescriptionModelsModal';
 import { PrescriptionPreviewColumn } from './prescription/PrescriptionPreviewColumn';
 import {
-  REGIMES, REGIME_INFO, resolveMedicationKeyAction, inferirUnidadeDoseDoMedicamento,
-  construirOuAtualizarItemPrescrito, usePrescriptionSearchHotkeys,
+  construirOuAtualizarItemPrescrito, inferirUnidadeDoseDoMedicamento,REGIME_INFO, 
+  REGIMES, resolveMedicationKeyAction, usePrescriptionSearchHotkeys,
 } from './prescription/prescriptionComposerHelpers';
 
 export { acionarImpressaoDiretaDaBancada, resolveMedicationKeyAction };
@@ -88,10 +89,10 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
   const [highlightedSuggestionIndex, setHighlightedSuggestionIndex] = useState<number>(-1);
 
   const [selectedMedName, setSelectedMedName] = useState('');
+  const [selectedCatalogMed, setSelectedCatalogMed] = useState<UnifiedMedication | null>(null);
   const [selectedRoute, setSelectedRoute] = useState('Uso Oral');
   const [selectedQuantity, setSelectedQuantity] = useState('30 comprimidos');
   const [selectedPosology, setSelectedPosology] = useState('');
-  const [selectedRegime, setSelectedRegime] = useState<RegimeReceita>('simples');
 
   const [doseAmount, setDoseAmount] = useState<number>(1);
   const [doseUnit, setDoseUnit] = useState<UnidadeDose>('comprimido');
@@ -100,6 +101,19 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
   const [isContinuousDose, setIsContinuousDose] = useState<boolean>(false);
 
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const editingItem = useMemo(
+    () => (editingItemId ? items.find((i) => i.id === editingItemId) || null : null),
+    [editingItemId, items],
+  );
+  const selectedRegime: RegimeReceita = useMemo(() => {
+    if (selectedCatalogMed && selectedCatalogMed.name === selectedMedName) {
+      return classificarReceita(selectedCatalogMed);
+    }
+    if (editingItem && editingItem.name === selectedMedName) {
+      return classificarReceita(editingItem);
+    }
+    return classificarReceita(selectedMedName);
+  }, [selectedCatalogMed, editingItem, selectedMedName]);
   const [copiedSuccess, setCopiedSuccess] = useState(false);
   const [itemAddedToast, setItemAddedToast] = useState(false);
   const [isPediatricDrawerOpen, setIsPediatricDrawerOpen] = useState(false);
@@ -196,10 +210,10 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
 
   const handleSelectMedication = (med: UnifiedMedication) => {
     setSelectedMedName(med.name);
+    setSelectedCatalogMed(med);
     setSelectedRoute(med.route);
     setSelectedQuantity(med.defaultQuantity || '30 comprimidos');
     setSelectedPosology(med.defaultPosology);
-    setSelectedRegime(classificarReceita(med));
     setDoseUnit(inferirUnidadeDoseDoMedicamento(med.name));
     setShowSuggestions(false);
     setHighlightedSuggestionIndex(-1);
@@ -223,10 +237,6 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
   };
 
   useEffect(() => {
-    setSelectedRegime(classificarReceita(selectedMedName));
-  }, [selectedMedName]);
-
-  useEffect(() => {
     if (medicamentoPendente) {
       handleSelectMedication(medicamentoPendente);
       onConsumirMedicamentoPendente?.();
@@ -236,9 +246,9 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
   const resetComposerFields = () => {
     setEditingItemId(null);
     setSelectedMedName('');
+    setSelectedCatalogMed(null);
     setSelectedQuantity('30 comprimidos');
     setSelectedPosology('');
-    setSelectedRegime('simples');
     setDoseAmount(1);
     setDoseUnit('comprimido');
     setDoseFrequency('8/8h');
@@ -248,11 +258,11 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
 
   const handleStartEdit = (item: PrescriptionItem) => {
     setEditingItemId(item.id);
+    setSelectedCatalogMed(null);
     setSelectedMedName(item.name);
     setSelectedRoute(item.route);
     setSelectedQuantity(item.quantity);
     setSelectedPosology(item.instructions);
-    setSelectedRegime(classificarReceita(item));
     setDoseUnit(inferirUnidadeDoseDoMedicamento(item.name));
 
     if (searchInputRef.current) {
@@ -265,6 +275,12 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
         block: 'center',
       });
     }
+  };
+
+  const handleEscalateItemRegime = (itemId: string, targetRegime: RegimeReceita) => {
+    const updated = items.map((it) => (it.id === itemId ? escalarRegimeItem(it, targetRegime) : it));
+    onUpdateItems(updated);
+    setPreviewRegime(targetRegime);
   };
 
   const handleAddMedicationToPrescription = () => {
@@ -455,6 +471,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
             }}
             onClearPrescription={onClearPrescription}
             onStartEdit={handleStartEdit}
+            onEscalateItemRegime={handleEscalateItemRegime}
             onMoveItem={handleMoveItem}
             onRemoveItem={handleRemoveItem}
             onNavigateToPrint={handlePrintClick}

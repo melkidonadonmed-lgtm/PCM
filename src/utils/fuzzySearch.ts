@@ -1,29 +1,25 @@
-import { UnifiedMedication } from '../data/medicationDatabase';
+import type { UnifiedMedication } from "../data/medicationDatabase";
 import {
-  SALT_AND_ESTER_PREFIXES,
-  TherapeuticCategoryMap,
-  THERAPEUTIC_CLASSES,
   extractCommercialBrands,
-} from './fuzzySearchTaxonomy';
+  SALT_AND_ESTER_PREFIXES,
+  THERAPEUTIC_CLASSES,
+  type TherapeuticCategoryMap,
+} from "./fuzzySearchTaxonomy";
 
-export {
-  SALT_AND_ESTER_PREFIXES,
-  THERAPEUTIC_CLASSES,
-  extractCommercialBrands,
-};
 export type { TherapeuticCategoryMap };
+export { extractCommercialBrands, SALT_AND_ESTER_PREFIXES, THERAPEUTIC_CLASSES };
 
 /**
  * Normaliza strings para busca insensível a acentos, maiúsculas e caracteres especiais.
  */
 export const normalizeText = (text: string): string => {
-  if (!text) return '';
+  if (!text) return "";
   return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9\s\+\-\/\.]/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/[^a-z0-9\s+\-/.]/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 };
 
@@ -32,15 +28,20 @@ export const normalizeText = (text: string): string => {
  * usual de busca (ex.: "sulfato ferroso", "sulfato de zinco", "cloreto de sodio").
  */
 export const stripSaltPrefix = (normalizedText: string): string => {
-  let clean = normalizedText.trim();
+  const clean = normalizedText.trim();
   for (const prefix of SALT_AND_ESTER_PREFIXES) {
     if (clean.startsWith(prefix)) {
       return clean.slice(prefix.length).trim();
     }
   }
-  if (clean.startsWith('sulfato de ')) {
-    const rest = clean.slice('sulfato de '.length).trim();
-    if (!rest.startsWith('zinco') && !rest.startsWith('ferro') && !rest.startsWith('magnesio') && !rest.startsWith('bario')) {
+  if (clean.startsWith("sulfato de ")) {
+    const rest = clean.slice("sulfato de ".length).trim();
+    if (
+      !rest.startsWith("zinco") &&
+      !rest.startsWith("ferro") &&
+      !rest.startsWith("magnesio") &&
+      !rest.startsWith("bario")
+    ) {
       return rest;
     }
   }
@@ -52,9 +53,9 @@ export const stripSaltPrefix = (normalizedText: string): string => {
  * (ex.: "Dipirona + Orfenadrina + Cafeína", "Amoxicilina + Clavulanato").
  */
 export const isCombinationMedication = (med: UnifiedMedication): boolean => {
-  const nameWithoutParens = med.name.replace(/\([^)]*\)/g, '');
-  if (med.activeIngredient.includes('+')) return true;
-  if (nameWithoutParens.includes('+')) return true;
+  const nameWithoutParens = med.name.replace(/\([^)]*\)/g, "");
+  if (med.activeIngredient.includes("+")) return true;
+  if (nameWithoutParens.includes("+")) return true;
   return false;
 };
 
@@ -65,14 +66,14 @@ export const isCombinationMedication = (med: UnifiedMedication): boolean => {
  * Ex.: "Dipropionato de Beclometasona 50mcg (Clenil)" -> "beclometasona"
  */
 export const extractPrimarySubstanceWord = (med: UnifiedMedication): string => {
-  const nameHead = normalizeText(med.name.replace(/\([^)]*\)/g, '').split('+')[0] || '');
-  const activeHead = normalizeText(med.activeIngredient.split('+')[0] || '');
+  const nameHead = normalizeText(med.name.replace(/\([^)]*\)/g, "").split("+")[0] || "");
+  const activeHead = normalizeText(med.activeIngredient.split("+")[0] || "");
 
   const coreFromActive = stripSaltPrefix(activeHead);
   const coreFromName = stripSaltPrefix(nameHead);
 
   const primary = coreFromActive || coreFromName;
-  return primary.split(/\s+/)[0] || '';
+  return primary.split(/\s+/)[0] || "";
 };
 
 /**
@@ -98,7 +99,7 @@ export const damerauLevenshteinDistance = (source: string, target: string): numb
       d[i][j] = Math.min(
         d[i - 1][j] + 1, // deleção
         d[i][j - 1] + 1, // inserção
-        d[i - 1][j - 1] + cost // substituição
+        d[i - 1][j - 1] + cost, // substituição
       );
 
       // Transposição (troca de letras adjacentes, ex: 'dipr' vs 'dpir')
@@ -148,7 +149,7 @@ export const fuzzySubsequenceScore = (target: string, query: string): number => 
     if (t[tIdx] === q[qIdx]) {
       consecutive++;
       if (consecutive > maxConsecutive) maxConsecutive = consecutive;
-      if (tIdx === 0 || t[tIdx - 1] === ' ' || t[tIdx - 1] === '-' || t[tIdx - 1] === '+') {
+      if (tIdx === 0 || t[tIdx - 1] === " " || t[tIdx - 1] === "-" || t[tIdx - 1] === "+") {
         wordBoundaryBonus += 5;
       }
       qIdx++;
@@ -160,7 +161,7 @@ export const fuzzySubsequenceScore = (target: string, query: string): number => 
 
   if (qIdx === q.length) {
     const coverage = q.length / t.length;
-    const baseScore = 55 + (coverage * 20) + (maxConsecutive * 3) + Math.min(15, wordBoundaryBonus);
+    const baseScore = 55 + coverage * 20 + maxConsecutive * 3 + Math.min(15, wordBoundaryBonus);
     return Math.min(85, baseScore);
   }
 
@@ -187,7 +188,7 @@ export interface ScoredUnifiedMedication {
  */
 export const scoreUnifiedMedication = (
   med: UnifiedMedication,
-  normQuery: string
+  normQuery: string,
 ): ScoredUnifiedMedication | null => {
   if (!normQuery) {
     return { med, score: 100 };
@@ -197,7 +198,7 @@ export const scoreUnifiedMedication = (
   const normActive = normalizeText(med.activeIngredient);
   const normRoute = normalizeText(med.route);
 
-  const nameWithoutParens = normalizeText(med.name.replace(/\([^)]*\)/g, ''));
+  const nameWithoutParens = normalizeText(med.name.replace(/\([^)]*\)/g, ""));
   const coreName = stripSaltPrefix(nameWithoutParens);
   const coreActive = stripSaltPrefix(normActive);
 
@@ -206,7 +207,7 @@ export const scoreUnifiedMedication = (
 
   // Ingredientes separados em caso de associação (ex: ["escopolamina", "dipirona"])
   const activeIngredientsList = normActive
-    .split('+')
+    .split("+")
     .map((part) => stripSaltPrefix(part.trim()))
     .filter(Boolean);
   const secondaryIngredients = activeIngredientsList.slice(1);
@@ -214,19 +215,20 @@ export const scoreUnifiedMedication = (
   const brands = extractCommercialBrands(med.name, normalizeText);
 
   // Tokens da query (sem '+' isolado)
-  const queryHasPlus = normQuery.includes('+');
-  const queryTokens = normQuery
-    .replace(/\+/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
+  const queryHasPlus = normQuery.includes("+");
+  const queryTokens = normQuery.replace(/\+/g, " ").split(/\s+/).filter(Boolean);
   const headToken = queryTokens[0] || normQuery;
 
   // Verifica se o usuário pediu explicitamente uma associação (digitou '+' ou múltiplos tokens de ingredientes distintos)
   const matchesSecondaryIngredientOnExtraToken =
     queryTokens.length > 1 &&
-    queryTokens.slice(1).some((tok) =>
-      secondaryIngredients.some((sec) => sec.startsWith(tok) || sec.split(/\s+/).some((w) => w.startsWith(tok)))
-    );
+    queryTokens
+      .slice(1)
+      .some((tok) =>
+        secondaryIngredients.some(
+          (sec) => sec.startsWith(tok) || sec.split(/\s+/).some((w) => w.startsWith(tok)),
+        ),
+      );
   const userExplicitlyWantsCombination = queryHasPlus || matchesSecondaryIngredientOnExtraToken;
 
   // Penalidade para associações quando o usuário busca apenas um fármaco simples
@@ -237,13 +239,17 @@ export const scoreUnifiedMedication = (
   // 1. MATCH EXATO NO NOME COMPLETO, PRINCÍPIO ATIVO OU SUBSTÂNCIA PRINCIPAL
   if (normName === normQuery || normActive === normQuery || coreActive === normQuery) {
     bestScore = 122 - combinationPenalty;
-  } else if (primaryWord && (primaryWord === normQuery || primaryWord === headToken && queryTokens.length === 1)) {
+  } else if (
+    primaryWord &&
+    (primaryWord === normQuery || (primaryWord === headToken && queryTokens.length === 1))
+  ) {
     bestScore = 120 - combinationPenalty;
   }
 
   // 2. MATCH POR PREFIXO NA SUBSTÂNCIA ATIVA PRINCIPAL (ex: "dip" -> "dipirona", "metf" -> "metformina")
   if (primaryWord && primaryWord.startsWith(headToken)) {
-    const prefixRatio = headToken.length <= 4 ? 0.5 : Math.min(1, headToken.length / primaryWord.length);
+    const prefixRatio =
+      headToken.length <= 4 ? 0.5 : Math.min(1, headToken.length / primaryWord.length);
     const primaryPrefixScore = 110 + prefixRatio * 8 - combinationPenalty;
     bestScore = Math.max(bestScore, primaryPrefixScore);
   } else if (coreName.startsWith(headToken) || coreActive.startsWith(headToken)) {
@@ -259,7 +265,10 @@ export const scoreUnifiedMedication = (
     const primaryBrandWord = brandWords[0] || brand;
     if (brand === normQuery || brand === headToken || primaryBrandWord === headToken) {
       bestScore = Math.max(bestScore, 109);
-    } else if (primaryBrandWord.startsWith(headToken) || brandWords.some((bw) => bw.startsWith(headToken))) {
+    } else if (
+      primaryBrandWord.startsWith(headToken) ||
+      brandWords.some((bw) => bw.startsWith(headToken))
+    ) {
       const targetWord = brandWords.find((bw) => bw.startsWith(headToken)) || primaryBrandWord;
       const ratio = Math.min(1, headToken.length / targetWord.length);
       const brandPenalty = headToken.length < 4 ? combinationPenalty * 0.5 : 0;
@@ -301,14 +310,16 @@ export const scoreUnifiedMedication = (
 
   // 7. CLASSES TERAPÊUTICAS E SINTOMAS
   const matchingClass = THERAPEUTIC_CLASSES.find((tc) =>
-    tc.keywords.some((kw) => kw === normQuery || (normQuery.length >= 4 && kw.startsWith(normQuery)))
+    tc.keywords.some(
+      (kw) => kw === normQuery || (normQuery.length >= 4 && kw.startsWith(normQuery)),
+    ),
   );
   if (matchingClass) {
     if (med.category === matchingClass.canonicalCategory) {
       bestScore = Math.max(bestScore, 75);
     } else {
       const medKeywordsMatch = matchingClass.keywords.some(
-        (kw) => normName.includes(kw) || normActive.includes(kw)
+        (kw) => normName.includes(kw) || normActive.includes(kw),
       );
       if (medKeywordsMatch) {
         bestScore = Math.max(bestScore, 72);
@@ -352,7 +363,7 @@ export const scoreUnifiedMedication = (
   if (normQuery.length >= 3 && bestScore < 70) {
     const subScore = Math.max(
       fuzzySubsequenceScore(normName, normQuery),
-      fuzzySubsequenceScore(normActive, normQuery)
+      fuzzySubsequenceScore(normActive, normQuery),
     );
     if (subScore > 0) {
       bestScore = Math.max(bestScore, subScore - (isCombination ? 4 : 0));
@@ -384,12 +395,12 @@ export const scoreUnifiedMedication = (
 export const searchUnifiedMedicationsFuzzy = (
   medications: UnifiedMedication[],
   query: string,
-  categoryFilter: string = 'all'
+  categoryFilter: string = "all",
 ): UnifiedMedication[] => {
   const normQuery = normalizeText(query);
 
   let pool = medications;
-  if (categoryFilter && categoryFilter !== 'all') {
+  if (categoryFilter && categoryFilter !== "all") {
     pool = pool.filter((m) => m.category === categoryFilter);
   }
 
@@ -397,7 +408,8 @@ export const searchUnifiedMedicationsFuzzy = (
     return pool;
   }
 
-  const scored: Array<ScoredUnifiedMedication & { catalogIndex: number; isCombination: boolean }> = [];
+  const scored: Array<ScoredUnifiedMedication & { catalogIndex: number; isCombination: boolean }> =
+    [];
 
   for (let idx = 0; idx < pool.length; idx++) {
     const med = pool[idx];

@@ -1,46 +1,46 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import {
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DOCTOR_PROFILE_SYNCED_EVENT } from "../services/cloud/cloudSyncManager";
+import { db } from "../services/db";
+import { storageService } from "../services/storageService";
+import type {
   DoctorProfile,
-  Patient,
-  PrescriptionItem,
   ExamItem,
   MedicalCertificate,
-  MedicalReferral
-} from '../types';
-import { storageService } from '../services/storageService';
-import { db } from '../services/db';
-import { dataLocalISO } from '../utils/documentoClinico';
-import { DOCTOR_PROFILE_SYNCED_EVENT } from '../services/cloud/cloudSyncManager';
+  MedicalReferral,
+  Patient,
+  PrescriptionItem,
+} from "../types";
+import { dataLocalISO } from "../utils/documentoClinico";
 
 export const DEFAULT_DOCTOR: DoctorProfile = {
-  name: '',
-  crm: '',
-  crmState: 'SP',
-  specialty: 'Clínica Médica',
-  rqe: '',
-  clinicName: '',
-  address: '',
-  cityState: '',
-  phone: '',
-  email: '',
+  name: "",
+  crm: "",
+  crmState: "SP",
+  specialty: "Clínica Médica",
+  rqe: "",
+  clinicName: "",
+  address: "",
+  cityState: "",
+  phone: "",
+  email: "",
   showSignature: true,
-  stampText: '',
-  cnes: '',
-  cpf: '',
-  cns: ''
+  stampText: "",
+  cnes: "",
+  cpf: "",
+  cns: "",
 };
 
 export const DEFAULT_PATIENT: Patient = {
-  id: '',
-  name: '',
+  id: "",
+  name: "",
   weightKg: 0,
-  birthDate: '',
-  ageText: '',
-  gender: 'male',
-  sex: '',
-  documentNumber: '',
-  phone: '',
-  allergies: []
+  birthDate: "",
+  ageText: "",
+  gender: "male",
+  sex: "",
+  documentNumber: "",
+  phone: "",
+  allergies: [],
 };
 
 export const createDefaultCertificate = (cityState?: string): MedicalCertificate => {
@@ -50,50 +50,55 @@ export const createDefaultCertificate = (cityState?: string): MedicalCertificate
   const today = dataLocalISO(hoje);
   const tomorrow = dataLocalISO(retorno);
   return {
-    id: 'cert-1',
-    patientName: '',
-    documentType: 'CPF',
-    documentNumber: '',
+    id: "cert-1",
+    patientName: "",
+    documentType: "CPF",
+    documentNumber: "",
     daysOff: 2,
     startDate: today,
     endDate: tomorrow,
-    periodText: 'por motivo de doença e necessidade de repouso',
+    periodText: "por motivo de doença e necessidade de repouso",
     // CID-10 só entra no atestado com autorização expressa do paciente
     // (Res. CFM nº 1.658/2002): começa desmarcado e sem diagnóstico pré-preenchido.
     includeCID: false,
-    cid10Code: '',
-    cid10Description: '',
-    observations: 'Paciente necessita de repouso e hidratação domiciliar durante o período estipulado.',
-    cityDateText: (cityState || 'Brasil') + ', ' + new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
+    cid10Code: "",
+    cid10Description: "",
+    observations:
+      "Paciente necessita de repouso e hidratação domiciliar durante o período estipulado.",
+    cityDateText:
+      (cityState || "Brasil") +
+      ", " +
+      new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" }),
   };
 };
 
 export const createDefaultReferral = (): MedicalReferral => {
   return {
-    id: 'ref-1',
-    patientName: '',
-    documentNumber: '',
-    destinationSpecialty: 'Cardiologia Ambulatorial',
-    destinationInstitution: 'Ambulatório de Especialidades',
-    priority: 'prioritario',
-    reason: 'Investigação diagnóstica e acompanhamento especializado.',
-    clinicalSummary: 'Paciente com indicação de avaliação especializada.',
-    relevantExams: '',
-    hypothesisCID: '',
-    date: dataLocalISO()
+    id: "ref-1",
+    patientName: "",
+    documentNumber: "",
+    destinationSpecialty: "Cardiologia Ambulatorial",
+    destinationInstitution: "Ambulatório de Especialidades",
+    priority: "prioritario",
+    reason: "Investigação diagnóstica e acompanhamento especializado.",
+    clinicalSummary: "Paciente com indicação de avaliação especializada.",
+    relevantExams: "",
+    hypothesisCID: "",
+    date: dataLocalISO(),
   };
 };
 
-export const DEFAULT_EXAM_INDICATION = 'Investigação clínica de rotina e controle metabólico.';
+export const DEFAULT_EXAM_INDICATION = "Investigação clínica de rotina e controle metabólico.";
 
 export function syncPatientToDocuments(
   patient: Patient,
   certificate: MedicalCertificate,
-  referral: MedicalReferral
+  referral: MedicalReferral,
 ): { certificate: MedicalCertificate; referral: MedicalReferral } {
-  const nextName = patient.name || '';
-  const nextDoc = patient.documentNumber || '';
-  const certUnchanged = certificate.patientName === nextName && certificate.documentNumber === nextDoc;
+  const nextName = patient.name || "";
+  const nextDoc = patient.documentNumber || "";
+  const certUnchanged =
+    certificate.patientName === nextName && certificate.documentNumber === nextDoc;
   const refUnchanged = referral.patientName === nextName && referral.documentNumber === nextDoc;
   return {
     certificate: certUnchanged
@@ -101,46 +106,46 @@ export function syncPatientToDocuments(
       : {
           ...certificate,
           patientName: nextName,
-          documentNumber: nextDoc
+          documentNumber: nextDoc,
         },
     referral: refUnchanged
       ? referral
       : {
           ...referral,
           patientName: nextName,
-          documentNumber: nextDoc
-        }
+          documentNumber: nextDoc,
+        },
   };
 }
 
-export function createCleanConsultationState(cityState?: string, nextPatientId = 'pat-clean') {
+export function createCleanConsultationState(cityState?: string, nextPatientId = "pat-clean") {
   return {
     patient: { ...DEFAULT_PATIENT, id: nextPatientId },
     prescriptionItems: [] as PrescriptionItem[],
     selectedExams: [] as ExamItem[],
     examIndication: DEFAULT_EXAM_INDICATION,
     certificate: createDefaultCertificate(cityState),
-    referral: createDefaultReferral()
+    referral: createDefaultReferral(),
   };
 }
 
 export function syncDoctorCityToCertificate(
   nextDoctor: DoctorProfile,
   prevDoctor: DoctorProfile | null,
-  certificate: MedicalCertificate
+  certificate: MedicalCertificate,
 ): MedicalCertificate {
-  const nextCity = (nextDoctor.cityState || '').trim();
-  const prevCity = (prevDoctor?.cityState || '').trim();
-  const currentText = certificate.cityDateText || '';
-  const commaIdx = currentText.indexOf(',');
+  const nextCity = (nextDoctor.cityState || "").trim();
+  const prevCity = (prevDoctor?.cityState || "").trim();
+  const currentText = certificate.cityDateText || "";
+  const commaIdx = currentText.indexOf(",");
   if (commaIdx === -1) return certificate;
 
   const currentPrefix = currentText.slice(0, commaIdx).trim();
   const dateSuffix = currentText.slice(commaIdx);
-  const targetPrefix = nextCity || 'Brasil';
+  const targetPrefix = nextCity || "Brasil";
 
   if (currentPrefix === targetPrefix) return certificate;
-  if (currentPrefix === 'Brasil' || (prevCity && currentPrefix === prevCity)) {
+  if (currentPrefix === "Brasil" || (prevCity && currentPrefix === prevCity)) {
     return {
       ...certificate,
       cityDateText: `${targetPrefix}${dateSuffix}`,
@@ -152,49 +157,49 @@ export function syncDoctorCityToCertificate(
 export function usePrescriptionSession() {
   // 1. Doctor Profile
   const [doctor, setDoctorState] = useState<DoctorProfile>(() =>
-    storageService.loadItem('prescmed_doctor', DEFAULT_DOCTOR)
+    storageService.loadItem("prescmed_doctor", DEFAULT_DOCTOR),
   );
   const doctorRef = useRef(doctor);
   doctorRef.current = doctor;
 
   // 2. Patient
   const [patient, setPatientState] = useState<Patient>(() =>
-    storageService.loadItem('prescmed_patient', DEFAULT_PATIENT)
+    storageService.loadItem("prescmed_patient", DEFAULT_PATIENT),
   );
   const patientRef = useRef(patient);
   patientRef.current = patient;
 
   // 3. Prescription Items
   const [prescriptionItems, setPrescriptionItems] = useState<PrescriptionItem[]>(() =>
-    storageService.loadItem('prescmed_prescription', [])
+    storageService.loadItem("prescmed_prescription", []),
   );
 
   // 4. Selected Exams
   const [selectedExams, setSelectedExams] = useState<ExamItem[]>(() =>
-    storageService.loadItem('prescmed_exams', [])
+    storageService.loadItem("prescmed_exams", []),
   );
 
   // 5. Exam Indication
   const [examIndication, setExamIndication] = useState<string>(() =>
-    storageService.loadItem('prescmed_exam_indication', DEFAULT_EXAM_INDICATION)
+    storageService.loadItem("prescmed_exam_indication", DEFAULT_EXAM_INDICATION),
   );
 
   // 6. Medical Certificate
   const [certificate, setCertificate] = useState<MedicalCertificate>(() => {
     const loaded = storageService.loadItem(
-      'prescmed_certificate',
-      createDefaultCertificate(doctor.cityState)
+      "prescmed_certificate",
+      createDefaultCertificate(doctor.cityState),
     );
     return syncDoctorCityToCertificate(
       doctor,
       null,
-      syncPatientToDocuments(patient, loaded, createDefaultReferral()).certificate
+      syncPatientToDocuments(patient, loaded, createDefaultReferral()).certificate,
     );
   });
 
   // 7. Medical Referral
   const [referral, setReferral] = useState<MedicalReferral>(() => {
-    const loaded = storageService.loadItem('prescmed_referral', createDefaultReferral());
+    const loaded = storageService.loadItem("prescmed_referral", createDefaultReferral());
     return syncPatientToDocuments(patient, createDefaultCertificate(doctor.cityState), loaded)
       .referral;
   });
@@ -202,7 +207,7 @@ export function usePrescriptionSession() {
   // Atualização em lote (batch React 19) para Médico fora da função updater (evita warning em unmount/mount de filhos)
   const setDoctor: React.Dispatch<React.SetStateAction<DoctorProfile>> = useCallback((action) => {
     const prevDoc = doctorRef.current;
-    const nextDoc = typeof action === 'function' ? action(prevDoc) : action;
+    const nextDoc = typeof action === "function" ? action(prevDoc) : action;
     doctorRef.current = nextDoc;
     setDoctorState(nextDoc);
     setCertificate((prevCert) => syncDoctorCityToCertificate(nextDoc, prevDoc, prevCert));
@@ -211,28 +216,28 @@ export function usePrescriptionSession() {
   // Atualização em lote (batch React 19) para Paciente fora da função updater
   const setPatient: React.Dispatch<React.SetStateAction<Patient>> = useCallback((action) => {
     const prevPat = patientRef.current;
-    const nextPat = typeof action === 'function' ? action(prevPat) : action;
+    const nextPat = typeof action === "function" ? action(prevPat) : action;
     patientRef.current = nextPat;
     setPatientState(nextPat);
-    setCertificate((prevCert) =>
-      syncPatientToDocuments(nextPat, prevCert, createDefaultReferral()).certificate
+    setCertificate(
+      (prevCert) => syncPatientToDocuments(nextPat, prevCert, createDefaultReferral()).certificate,
     );
-    setReferral((prevRef) =>
-      syncPatientToDocuments(nextPat, createDefaultCertificate(), prevRef).referral
+    setReferral(
+      (prevRef) => syncPatientToDocuments(nextPat, createDefaultCertificate(), prevRef).referral,
     );
   }, []);
 
   // Sincronização automática com localStorage via storageService
   useEffect(() => {
-    storageService.saveItem('prescmed_doctor', doctor);
+    storageService.saveItem("prescmed_doctor", doctor);
   }, [doctor]);
 
   // Recebe atualização do perfil médico vinda do Firestore (sync multi-dispositivo)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
     const handleRemoteDoctorSync = (event: Event) => {
       const synced = (event as CustomEvent<DoctorProfile>).detail;
-      if (synced && typeof synced === 'object') {
+      if (synced && typeof synced === "object") {
         setDoctor(synced);
       }
     };
@@ -241,27 +246,27 @@ export function usePrescriptionSession() {
   }, [setDoctor]);
 
   useEffect(() => {
-    storageService.saveItem('prescmed_patient', patient);
+    storageService.saveItem("prescmed_patient", patient);
   }, [patient]);
 
   useEffect(() => {
-    storageService.saveItem('prescmed_prescription', prescriptionItems);
+    storageService.saveItem("prescmed_prescription", prescriptionItems);
   }, [prescriptionItems]);
 
   useEffect(() => {
-    storageService.saveItem('prescmed_exams', selectedExams);
+    storageService.saveItem("prescmed_exams", selectedExams);
   }, [selectedExams]);
 
   useEffect(() => {
-    storageService.saveItem('prescmed_exam_indication', examIndication);
+    storageService.saveItem("prescmed_exam_indication", examIndication);
   }, [examIndication]);
 
   useEffect(() => {
-    storageService.saveItem('prescmed_certificate', certificate);
+    storageService.saveItem("prescmed_certificate", certificate);
   }, [certificate]);
 
   useEffect(() => {
-    storageService.saveItem('prescmed_referral', referral);
+    storageService.saveItem("prescmed_referral", referral);
   }, [referral]);
 
   // Ação auxiliar: Iniciar Novo Atendimento (limpa paciente e dados clínicos, preservando perfil do médico)
@@ -274,15 +279,15 @@ export function usePrescriptionSession() {
     setCertificate(cleanState.certificate);
     setReferral(cleanState.referral);
 
-    storageService.removeItem('prescmed_patient');
-    storageService.removeItem('prescmed_prescription');
-    storageService.removeItem('prescmed_exams');
-    storageService.removeItem('prescmed_exam_indication');
-    storageService.removeItem('prescmed_certificate');
-    storageService.removeItem('prescmed_referral');
-    storageService.removeItem('prescmed_sus_draft');
-    if (typeof indexedDB !== 'undefined') {
-      db.savedDocuments.delete('draft-current').catch(() => {});
+    storageService.removeItem("prescmed_patient");
+    storageService.removeItem("prescmed_prescription");
+    storageService.removeItem("prescmed_exams");
+    storageService.removeItem("prescmed_exam_indication");
+    storageService.removeItem("prescmed_certificate");
+    storageService.removeItem("prescmed_referral");
+    storageService.removeItem("prescmed_sus_draft");
+    if (typeof indexedDB !== "undefined") {
+      db.savedDocuments.delete("draft-current").catch(() => {});
     }
   }, [doctor.cityState]);
 
@@ -301,6 +306,6 @@ export function usePrescriptionSession() {
     setCertificate,
     referral,
     setReferral,
-    startNewConsultation
+    startNewConsultation,
   };
 }

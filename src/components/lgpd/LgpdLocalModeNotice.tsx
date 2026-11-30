@@ -1,5 +1,5 @@
-import React from 'react';
-import { Icon } from '../Icon';
+import type React from "react";
+import { Icon } from "../Icon";
 
 /**
  * Faixa Contextual de Aviso LGPD quando o médico opera Sem Login (Modo Local)
@@ -45,20 +45,16 @@ export const LgpdLocalModeNotice: React.FC<LgpdLocalModeNoticeProps> = ({
       data-state="idle"
       aria-busy={false}
       className={`mb-2 rounded-2xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] px-3 py-1.5 text-xs no-print transition-colors flex flex-col md:flex-row md:items-center justify-between gap-2 text-[var(--ink-secondary)] ${
-        sharedComputerMode
-          ? 'border-l-[var(--accent-amber)]'
-          : 'border-l-[var(--ink-clinical)]'
+        sharedComputerMode ? "border-l-[var(--accent-amber)]" : "border-l-[var(--ink-clinical)]"
       }`}
     >
       <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
         <span
           className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-[var(--surface-chip-muted)] border border-[var(--hairline)] ${
-            sharedComputerMode
-              ? 'text-[var(--accent-amber)]'
-              : 'text-[var(--ink-clinical)]'
+            sharedComputerMode ? "text-[var(--accent-amber)]" : "text-[var(--ink-clinical)]"
           }`}
         >
-          <Icon name={sharedComputerMode ? 'warning' : 'shield'} size={15} />
+          <Icon name={sharedComputerMode ? "warning" : "shield"} size={15} />
         </span>
 
         <div className="min-w-0 flex-1 leading-snug">
@@ -66,17 +62,22 @@ export const LgpdLocalModeNotice: React.FC<LgpdLocalModeNoticeProps> = ({
             <p>
               <strong className="font-bold text-[var(--ink-primary)]">
                 Computador Compartilhado de Plantão (LGPD Art. 46):
-              </strong>{' '}
-              Os dados da consulta ficam gravados localmente neste navegador. Ao encerrar seu turno na UBS/Hospital, clique em{' '}
-              <strong className="text-[var(--ink-primary)]">Limpar Plantão</strong> para remover dados de pacientes.
+              </strong>{" "}
+              Os dados da consulta ficam gravados localmente neste navegador. Ao encerrar seu turno
+              na UBS/Hospital, clique em{" "}
+              <strong className="text-[var(--ink-primary)]">Limpar Plantão</strong> para remover
+              dados de pacientes.
             </p>
           ) : (
             <p>
               <strong className="font-bold text-[var(--ink-primary)]">
                 Modo Local • Sem Login (LGPD):
-              </strong>{' '}
+              </strong>{" "}
               Dados salvos <strong>apenas neste navegador</strong>.
-              <span className="hidden sm:inline"> Timbrados e modelos permanecem offline no dispositivo.</span>
+              <span className="hidden sm:inline">
+                {" "}
+                Timbrados e modelos permanecem offline no dispositivo.
+              </span>
             </p>
           )}
         </div>

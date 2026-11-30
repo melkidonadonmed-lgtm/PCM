@@ -1,12 +1,13 @@
-import React, { useState, useRef } from 'react';
-import { createPortal } from 'react-dom';
-import { Icon } from '../Icon';
-import { Badge } from '../ui/Badge';
-import { useModalAccessibility } from '../../hooks/useModalAccessibility';
+import type React from "react";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 import {
   extractStructuredHospitalDataFromRawInput,
   type MultimodalExtractionResult,
-} from '../../utils/hospital/hospitalMultimodalIngestor';
+} from "../../utils/hospital/hospitalMultimodalIngestor";
+import { Icon } from "../Icon";
+import { Badge } from "../ui/Badge";
 
 export interface HospitalMultimodalImportModalProps {
   isOpen: boolean;
@@ -37,11 +38,13 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
   onClose,
   onApplyExtraction,
 }) => {
-  const [rawInputText, setRawInputText] = useState('');
-  const [sourceLabel, setSourceLabel] = useState('Texto Colado / Prontuário');
+  const [rawInputText, setRawInputText] = useState("");
+  const [sourceLabel, setSourceLabel] = useState("Texto Colado / Prontuário");
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [voiceStatusMessage, setVoiceStatusMessage] = useState<string | null>(null);
-  const [extractionPreview, setExtractionPreview] = useState<MultimodalExtractionResult | null>(null);
+  const [extractionPreview, setExtractionPreview] = useState<MultimodalExtractionResult | null>(
+    null,
+  );
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -63,7 +66,7 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
     if (!file) return;
     setSourceLabel(`Arquivo: ${file.name}`);
 
-    if (file.type.startsWith('text/') || /\.(txt|md|csv|json|html)$/i.test(file.name)) {
+    if (file.type.startsWith("text/") || /\.(txt|md|csv|json|html)$/i.test(file.name)) {
       const content = await file.text();
       setRawInputText(content);
       handleRunDeterministicExtraction(content, `Arquivo: ${file.name}`);
@@ -73,38 +76,42 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
     // Para arquivos binários (.pdf, .doc, .docx, imagens/fotos), extrai texto legível do buffer quando disponível
     try {
       const buffer = await file.arrayBuffer();
-      const decoder = new TextDecoder('utf-8', { fatal: false });
+      const decoder = new TextDecoder("utf-8", { fatal: false });
       const decoded = decoder
         .decode(buffer)
-        .replace(/[^\x20-\x7E\xA0-\xFF\n\r\t]/g, ' ')
-        .replace(/\s{2,}/g, ' ')
+        .replace(/[^\x20-\x7E\xA0-\xFF\n\r\t]/g, " ")
+        .replace(/\s{2,}/g, " ")
         .trim();
       const headerNote = `[Fonte Multimodal: ${file.name} (${Math.round(file.size / 1024)} KB)]\n`;
-      const combined = rawInputText ? `${rawInputText}\n${headerNote}` : `${headerNote}${decoded.slice(0, 2500)}`;
+      const combined = rawInputText
+        ? `${rawInputText}\n${headerNote}`
+        : `${headerNote}${decoded.slice(0, 2500)}`;
       setRawInputText(combined);
       handleRunDeterministicExtraction(combined, `Documento Multimodal: ${file.name}`);
     } catch {
-      setVoiceStatusMessage(`Arquivo ${file.name} carregado. Cole ou complemente os achados para validação estruturada.`);
+      setVoiceStatusMessage(
+        `Arquivo ${file.name} carregado. Cole ou complemente os achados para validação estruturada.`,
+      );
     }
   };
 
   const handlePasteFromClipboard = async () => {
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.readText) {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.readText) {
         const clip = await navigator.clipboard.readText();
         if (clip.trim()) {
           setRawInputText(clip);
-          setSourceLabel('Área de Transferência (Clipboard)');
-          handleRunDeterministicExtraction(clip, 'Área de Transferência (Clipboard)');
+          setSourceLabel("Área de Transferência (Clipboard)");
+          handleRunDeterministicExtraction(clip, "Área de Transferência (Clipboard)");
         }
       }
     } catch {
-      setVoiceStatusMessage('Use Ctrl+V diretamente na caixa de texto abaixo.');
+      setVoiceStatusMessage("Use Ctrl+V diretamente na caixa de texto abaixo.");
     }
   };
 
   const handleToggleVoiceDictation = () => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
     const winWithSpeech = window as Window & {
       SpeechRecognition?: new () => {
         lang: string;
@@ -128,36 +135,40 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
 
     const SpeechCtor = winWithSpeech.SpeechRecognition || winWithSpeech.webkitSpeechRecognition;
     if (!SpeechCtor) {
-      setVoiceStatusMessage('Reconhecimento de voz nativo indisponível neste navegador. Use digitação ou colagem.');
+      setVoiceStatusMessage(
+        "Reconhecimento de voz nativo indisponível neste navegador. Use digitação ou colagem.",
+      );
       return;
     }
 
     if (isRecordingVoice) {
       setIsRecordingVoice(false);
-      setVoiceStatusMessage('Ditado finalizado.');
+      setVoiceStatusMessage("Ditado finalizado.");
       return;
     }
 
     try {
       const recognition = new SpeechCtor();
-      recognition.lang = 'pt-BR';
+      recognition.lang = "pt-BR";
       recognition.continuous = false;
       recognition.interimResults = false;
       setIsRecordingVoice(true);
-      setVoiceStatusMessage('Ouvindo ditado médico (pt-BR)... Fale os dados de evolução ou exames.');
+      setVoiceStatusMessage(
+        "Ouvindo ditado médico (pt-BR)... Fale os dados de evolução ou exames.",
+      );
 
       recognition.onresult = (event) => {
-        const transcript = event.results?.[0]?.[0]?.transcript || '';
+        const transcript = event.results?.[0]?.[0]?.transcript || "";
         if (transcript) {
           const updated = rawInputText ? `${rawInputText}\n${transcript}` : transcript;
           setRawInputText(updated);
-          setSourceLabel('Transcrição de Ditado Médico (Voz)');
-          handleRunDeterministicExtraction(updated, 'Transcrição de Ditado Médico (Voz)');
+          setSourceLabel("Transcrição de Ditado Médico (Voz)");
+          handleRunDeterministicExtraction(updated, "Transcrição de Ditado Médico (Voz)");
         }
       };
       recognition.onerror = () => {
         setIsRecordingVoice(false);
-        setVoiceStatusMessage('Não foi possível capturar o áudio do microfone.');
+        setVoiceStatusMessage("Não foi possível capturar o áudio do microfone.");
       };
       recognition.onend = () => {
         setIsRecordingVoice(false);
@@ -191,11 +202,15 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
               <Icon name="upload" size={18} />
             </span>
             <div className="min-w-0">
-              <h2 id="hospital-multimodal-modal-title" className="text-sm sm:text-base font-bold truncate">
+              <h2
+                id="hospital-multimodal-modal-title"
+                className="text-sm sm:text-base font-bold truncate"
+              >
                 Importação Multimodal & Extração Estruturada — Leito {activeBedCode}
               </h2>
               <p className="text-xs text-[var(--text-muted)] truncate">
-                Diretriz de Rigor Terapêutico: ordenação estritamente cronológica e zero dados clínicos inventados
+                Diretriz de Rigor Terapêutico: ordenação estritamente cronológica e zero dados
+                clínicos inventados
               </p>
             </div>
           </div>
@@ -246,24 +261,28 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
                 type="button"
                 onClick={handleToggleVoiceDictation}
                 className={`touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-                  isRecordingVoice
-                    ? 'btn-tactile-primary'
-                    : 'btn-tactile-secondary'
+                  isRecordingVoice ? "btn-tactile-primary" : "btn-tactile-secondary"
                 }`}
               >
                 {isRecordingVoice && (
-                  <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0" />
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0"
+                  />
                 )}
                 <Icon name="call" size={15} />
-                <span>{isRecordingVoice ? 'Ouvindo Ditado...' : 'Ditado por Voz'}</span>
+                <span>{isRecordingVoice ? "Ouvindo Ditado..." : "Ditado por Voz"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => {
                   setRawInputText(SAMPLE_RAW_CLINICAL_TEXT);
-                  setSourceLabel('Prontuário de Demonstração (Rigor Terapêutico)');
-                  handleRunDeterministicExtraction(SAMPLE_RAW_CLINICAL_TEXT, 'Prontuário de Demonstração');
+                  setSourceLabel("Prontuário de Demonstração (Rigor Terapêutico)");
+                  handleRunDeterministicExtraction(
+                    SAMPLE_RAW_CLINICAL_TEXT,
+                    "Prontuário de Demonstração",
+                  );
                 }}
                 className="touch-target btn-tactile-secondary min-h-[44px] px-3 rounded-xl text-xs font-semibold cursor-pointer"
               >
@@ -272,13 +291,19 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
             </div>
 
             {voiceStatusMessage && (
-              <div role="status" className="px-3 py-2 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] text-xs text-[var(--ink-secondary)]">
+              <div
+                role="status"
+                className="px-3 py-2 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] text-xs text-[var(--ink-secondary)]"
+              >
                 {voiceStatusMessage}
               </div>
             )}
 
             <div>
-              <label htmlFor="multimodal-raw-textarea" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+              <label
+                htmlFor="multimodal-raw-textarea"
+                className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5"
+              >
                 Dados Brutos de Entrada (Texto Colado, Evolução Prévia, Exames ou Transcrição)
               </label>
               <textarea
@@ -311,20 +336,35 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
                 <span className="text-xs font-bold text-[var(--text-main)]">
                   Auditoria de Extração (Zero Alucinação)
                 </span>
-                <Badge tone={extractionPreview && extractionPreview.extractedFieldsCount > 0 ? 'clinical' : 'neutral'} tabular>
-                  {extractionPreview ? `${extractionPreview.extractedFieldsCount} campos` : 'Aguardando'}
+                <Badge
+                  tone={
+                    extractionPreview && extractionPreview.extractedFieldsCount > 0
+                      ? "clinical"
+                      : "neutral"
+                  }
+                  tabular
+                >
+                  {extractionPreview
+                    ? `${extractionPreview.extractedFieldsCount} campos`
+                    : "Aguardando"}
                 </Badge>
               </div>
 
               {!extractionPreview ? (
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed py-6 text-center">
-                  Cole um registro bruto, envie um documento ou use o ditado por voz e clique em <strong>Processar</strong> para auditar os campos antes de preencher o leito.
+                  Cole um registro bruto, envie um documento ou use o ditado por voz e clique em{" "}
+                  <strong>Processar</strong> para auditar os campos antes de preencher o leito.
                 </p>
               ) : extractionPreview.extractedFieldsCount === 0 ? (
                 <div className="flex items-start gap-2 p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-xs text-[var(--ink-secondary)] leading-relaxed">
-                  <Icon name="warning" size={15} className="shrink-0 mt-0.5 text-[var(--accent-amber)]" />
+                  <Icon
+                    name="warning"
+                    size={15}
+                    className="shrink-0 mt-0.5 text-[var(--accent-amber)]"
+                  />
                   <span>
-                    Nenhum rótulo estruturado ou linha de exame datada foi detectado. Campos ausentes permanecem vazios sem invenção de dados.
+                    Nenhum rótulo estruturado ou linha de exame datada foi detectado. Campos
+                    ausentes permanecem vazios sem invenção de dados.
                   </span>
                 </div>
               ) : (
@@ -335,7 +375,7 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
                         Linha do Tempo Cronológica Detectada
                       </p>
                       <p className="text-xs font-semibold text-[var(--ink-clinical)] clinical-tabular-nums">
-                        {extractionPreview.chronologicalDatesFound.join(' -> ')}
+                        {extractionPreview.chronologicalDatesFound.join(" -> ")}
                       </p>
                     </div>
                   )}
@@ -349,7 +389,10 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
                         <div className="flex items-center justify-between gap-1">
                           <span className="font-bold text-[var(--ink-clinical)]">{item.field}</span>
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[11px] font-semibold text-[var(--ink-primary)]">
-                            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" />
+                            <span
+                              aria-hidden="true"
+                              className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                            />
                             Verificado na fonte
                           </span>
                         </div>
@@ -392,5 +435,5 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
     </div>
   );
 
-  return typeof document !== 'undefined' ? createPortal(modalMarkup, document.body) : modalMarkup;
+  return typeof document !== "undefined" ? createPortal(modalMarkup, document.body) : modalMarkup;
 };

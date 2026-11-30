@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Icon } from '../Icon';
-import { DoctorProfile, WorkContext } from '../../types';
-import { useModalAccessibility } from '../../hooks/useModalAccessibility';
-import { DoctorIdentityTab } from './DoctorIdentityTab';
-import { WorkContextsTab } from './WorkContextsTab';
-import { SheetAppearanceTab } from './SheetAppearanceTab';
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
+import { useModalAccessibility } from "../../hooks/useModalAccessibility";
+import type { DoctorProfile, WorkContext } from "../../types";
+import { Icon } from "../Icon";
+import { DoctorIdentityTab } from "./DoctorIdentityTab";
+import { SheetAppearanceTab } from "./SheetAppearanceTab";
+import { WorkContextsTab } from "./WorkContextsTab";
 
-export type PrescriptionConfigTab = 'doctor' | 'contexts' | 'sheet';
+export type PrescriptionConfigTab = "doctor" | "contexts" | "sheet";
 
 export interface PrescriptionConfigModalProps {
   darkMode: boolean;
@@ -17,18 +18,22 @@ export interface PrescriptionConfigModalProps {
   activeContext?: WorkContext | null;
   onSaveContext?: (updatedContext: WorkContext) => Promise<void>;
   onCreateContext?: (
-    draft: Omit<WorkContext, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
-    options?: { activate?: boolean }
+    draft: Omit<WorkContext, "id" | "createdAt" | "updatedAt"> & { id?: string },
+    options?: { activate?: boolean },
   ) => Promise<WorkContext>;
   onDeleteContext?: (id: string) => Promise<boolean>;
   onSwitchContext?: (id: string) => void;
   initialTab?: PrescriptionConfigTab;
 }
 
-const TABS: Array<{ id: PrescriptionConfigTab; label: string; icon: 'badge' | 'domain' | 'palette' }> = [
-  { id: 'doctor', label: 'Médico', icon: 'badge' },
-  { id: 'contexts', label: 'Locais & Timbre', icon: 'domain' },
-  { id: 'sheet', label: 'Folha & Impressão', icon: 'palette' },
+const TABS: Array<{
+  id: PrescriptionConfigTab;
+  label: string;
+  icon: "badge" | "domain" | "palette";
+}> = [
+  { id: "doctor", label: "Médico", icon: "badge" },
+  { id: "contexts", label: "Locais & Timbre", icon: "domain" },
+  { id: "sheet", label: "Folha & Impressão", icon: "palette" },
 ];
 
 export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = ({
@@ -41,7 +46,7 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
   onCreateContext,
   onDeleteContext,
   onSwitchContext,
-  initialTab = 'doctor',
+  initialTab = "doctor",
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<PrescriptionConfigTab>(initialTab);
@@ -49,7 +54,7 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
 
   const effectiveContexts = contexts.length > 0 ? contexts : activeContext ? [activeContext] : [];
   const [editingContextId, setEditingContextId] = useState<string>(
-    activeContext?.id || effectiveContexts[0]?.id || ''
+    activeContext?.id || effectiveContexts[0]?.id || "",
   );
 
   useEffect(() => {
@@ -121,7 +126,7 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
           className="px-3.5 sm:px-4 py-2 border-b border-[var(--hairline)] bg-[var(--surface-card-lit)] flex items-center gap-2 overflow-x-auto"
         >
           {TABS.map((tab) => {
-            const disabled = tab.id !== 'doctor' && effectiveContexts.length === 0;
+            const disabled = tab.id !== "doctor" && effectiveContexts.length === 0;
             const isSelected = activeTab === tab.id;
             return (
               <button
@@ -132,7 +137,7 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
                 disabled={disabled}
                 onClick={() => setActiveTab(tab.id)}
                 className={`touch-target min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-40 ${
-                  isSelected ? 'btn-tactile-primary' : 'btn-tactile-secondary'
+                  isSelected ? "btn-tactile-primary" : "btn-tactile-secondary"
                 }`}
               >
                 <Icon name={tab.icon} size={16} />
@@ -155,7 +160,7 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
 
         {/* Corpo da aba ativa */}
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 custom-scrollbar">
-          {activeTab === 'doctor' && (
+          {activeTab === "doctor" && (
             <DoctorIdentityTab
               doctor={doctor}
               onSaveDoctor={onSaveDoctor}
@@ -163,7 +168,7 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
             />
           )}
 
-          {activeTab === 'contexts' && onSaveContext && (
+          {activeTab === "contexts" && onSaveContext && (
             <WorkContextsTab
               doctor={doctor}
               contexts={effectiveContexts}
@@ -177,7 +182,7 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
             />
           )}
 
-          {activeTab === 'sheet' && onSaveContext && (
+          {activeTab === "sheet" && onSaveContext && (
             <SheetAppearanceTab
               doctor={doctor}
               contexts={effectiveContexts}

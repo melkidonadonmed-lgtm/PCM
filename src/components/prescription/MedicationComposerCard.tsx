@@ -1,10 +1,10 @@
-import React from 'react';
-import { UnifiedMedication } from '../../data/medicationDatabase';
-import { classificarReceita, type RegimeReceita } from '../../utils/isSpecialControlOrAntibiotic';
-import { descreverNotificacao, type NotificacaoDeReceita } from '../../utils/notificacaoDeReceita';
-import { FrequenciaHorario, UnidadeDose } from '../../utils/prescricaoRapida';
-import { Icon } from '../Icon';
-import { ActionButton } from '../ui/ActionButton';
+import type React from "react";
+import type { UnifiedMedication } from "../../data/medicationDatabase";
+import { classificarReceita, type RegimeReceita } from "../../utils/isSpecialControlOrAntibiotic";
+import { descreverNotificacao, type NotificacaoDeReceita } from "../../utils/notificacaoDeReceita";
+import type { FrequenciaHorario, UnidadeDose } from "../../utils/prescricaoRapida";
+import { Icon } from "../Icon";
+import { ActionButton } from "../ui/ActionButton";
 
 interface MedicationComposerCardProps {
   searchInputRef: React.RefObject<HTMLInputElement | null>;
@@ -39,7 +39,7 @@ interface MedicationComposerCardProps {
     novoFreq: FrequenciaHorario,
     novoDays: number,
     novoContinuo: boolean,
-    viaAtual?: string
+    viaAtual?: string,
   ) => void;
   onChangeRoute: (route: string) => void;
   onChangeQuantity: (quantity: string) => void;
@@ -84,9 +84,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Icon name="medication" size={18} className="text-[var(--ink-clinical)] shrink-0" />
-          <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
-            Prescrição
-          </h2>
+          <h2 className="text-sm font-semibold text-[var(--ink-primary)]">Prescrição</h2>
         </div>
       </div>
 
@@ -96,7 +94,11 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="edit" size={16} className="text-[var(--ink-clinical)] shrink-0" />
             <span className="font-medium truncate">
-              Modo de edição: <strong className="font-semibold text-[var(--ink-primary)]">{selectedMedName || 'Medicamento'}</strong>. Altere os campos e salve a alteração.
+              Modo de edição:{" "}
+              <strong className="font-semibold text-[var(--ink-primary)]">
+                {selectedMedName || "Medicamento"}
+              </strong>
+              . Altere os campos e salve a alteração.
             </span>
           </div>
           <ActionButton
@@ -116,17 +118,24 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
           {/* Left Column: Medication (7 cols mobile, 8 cols desktop) */}
           <div className="col-span-7 sm:col-span-8 flex flex-col justify-end min-w-0">
             <div className="flex items-center justify-between mb-1">
-              <label htmlFor="med-search-input" className="block text-xs font-medium text-[var(--ink-muted)] truncate">
+              <label
+                htmlFor="med-search-input"
+                className="block text-xs font-medium text-[var(--ink-muted)] truncate"
+              >
                 Fármaco ou princípio ativo *
               </label>
-              {selectedMedName.trim() && selectedRegime !== 'simples' && (
+              {selectedMedName.trim() && selectedRegime !== "simples" && (
                 <span className="text-[11px] font-semibold text-[var(--ink-clinical)] hidden sm:inline shrink-0">
                   {regimeLabels[selectedRegime].rotulo} • 2 vias automático
                 </span>
               )}
             </div>
             <div className="relative">
-              <Icon name="search" size={16} className="text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Icon
+                name="search"
+                size={16}
+                className="text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              />
               <input
                 ref={searchInputRef}
                 id="med-search-input"
@@ -136,7 +145,9 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
                 aria-autocomplete="list"
                 aria-controls="med-search-listbox"
                 aria-activedescendant={
-                  showSuggestions && highlightedSuggestionIndex >= 0 && searchSuggestions[highlightedSuggestionIndex]
+                  showSuggestions &&
+                  highlightedSuggestionIndex >= 0 &&
+                  searchSuggestions[highlightedSuggestionIndex]
                     ? `med-suggestion-${highlightedSuggestionIndex}`
                     : undefined
                 }
@@ -150,7 +161,11 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
               />
               {selectedMedName ? (
                 <div className="absolute right-0.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
-                  <Icon name="check" size={15} className="text-[var(--ink-clinical)] pointer-events-none" />
+                  <Icon
+                    name="check"
+                    size={15}
+                    className="text-[var(--ink-clinical)] pointer-events-none"
+                  />
                   <button
                     type="button"
                     onClick={onClearMedication}
@@ -186,8 +201,8 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
                         onMouseEnter={() => onHighlightSuggestion(idx)}
                         className={`p-2.5 cursor-pointer flex items-center justify-between gap-2 transition-colors duration-150 ${
                           isHighlighted
-                            ? 'bg-[var(--surface-card-lit)] border-l-[3px] border-l-[var(--ink-clinical)]'
-                            : 'hover:bg-[var(--surface-hover)]'
+                            ? "bg-[var(--surface-card-lit)] border-l-[3px] border-l-[var(--ink-clinical)]"
+                            : "hover:bg-[var(--surface-hover)]"
                         }`}
                       >
                         <div className="min-w-0 flex-1">
@@ -195,7 +210,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
                             <p className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
                               {med.name}
                             </p>
-                            {medRegime !== 'simples' && (
+                            {medRegime !== "simples" && (
                               <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--accent-amber)] border border-[var(--hairline)] shrink-0">
                                 {regimeLabels[medRegime].rotulo}
                               </span>
@@ -218,7 +233,10 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
 
           {/* Right Column: Quantity to Dispense (5 cols mobile, 4 cols desktop) */}
           <div className="col-span-5 sm:col-span-4">
-            <label htmlFor="presc-quantity-input" className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate">
+            <label
+              htmlFor="presc-quantity-input"
+              className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"
+            >
               Quantidade a dispensar *
             </label>
             <input
@@ -233,8 +251,12 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
         </div>
 
         {notificacaoDoFormulario && (
-          <p role="status" className="mt-2 text-xs font-medium text-[var(--ink-secondary)] bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] rounded-[10px] px-3 py-2">
-            Exige {descreverNotificacao(notificacaoDoFormulario)}. O PresCMed não emite a notificação, e a folha impressa aqui não a substitui.
+          <p
+            role="status"
+            className="mt-2 text-xs font-medium text-[var(--ink-secondary)] bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] rounded-[10px] px-3 py-2"
+          >
+            Exige {descreverNotificacao(notificacaoDoFormulario)}. O PresCMed não emite a
+            notificação, e a folha impressa aqui não a substitui.
           </p>
         )}
       </div>
@@ -243,7 +265,10 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
       <div className="posology-cq-grid grid grid-cols-12 sm:grid-cols-[minmax(44px,0.5fr)_minmax(108px,1.35fr)_minmax(82px,0.95fr)_minmax(86px,0.95fr)_minmax(96px,1.1fr)] gap-1.5 sm:gap-2">
         {/* 1. Dose */}
         <div className="col-span-3 sm:col-span-1">
-          <label htmlFor="presc-dose-input" className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate">
+          <label
+            htmlFor="presc-dose-input"
+            className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"
+          >
             Dose
           </label>
           <input
@@ -262,7 +287,10 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
 
         {/* 2. Presentation */}
         <div className="col-span-5 sm:col-span-1">
-          <label htmlFor="presc-unit-select" className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate">
+          <label
+            htmlFor="presc-unit-select"
+            className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"
+          >
             Apresentação
           </label>
           <div className="relative">
@@ -284,13 +312,20 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
               <option value="ampola">Ampola</option>
               <option value="aplicação">Aplicação</option>
             </select>
-            <Icon name="expand_more" size={16} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]" />
+            <Icon
+              name="expand_more"
+              size={16}
+              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+            />
           </div>
         </div>
 
         {/* 3. Frequency */}
         <div className="col-span-4 sm:col-span-1">
-          <label htmlFor="presc-frequency-select" className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate">
+          <label
+            htmlFor="presc-frequency-select"
+            className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"
+          >
             Frequência
           </label>
           <div className="relative">
@@ -317,13 +352,20 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
               <option value="DU">Dose única</option>
               <option value="SOS">Se necessário</option>
             </select>
-            <Icon name="expand_more" size={16} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]" />
+            <Icon
+              name="expand_more"
+              size={16}
+              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+            />
           </div>
         </div>
 
         {/* 4. Duration (days) */}
         <div className="col-span-4 sm:col-span-1">
-          <label htmlFor="presc-duration-input" className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate">
+          <label
+            htmlFor="presc-duration-input"
+            className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"
+          >
             Duração (dias)
           </label>
           <input
@@ -331,7 +373,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
             type="number"
             min="0"
             max="365"
-            value={isContinuousDose ? '' : (doseDays || '')}
+            value={isContinuousDose ? "" : doseDays || ""}
             placeholder="Ex.: 7"
             onChange={(e) => {
               const raw = e.target.value.trim();
@@ -348,7 +390,10 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
 
         {/* 5. Administration Route */}
         <div className="col-span-8 sm:col-span-1">
-          <label htmlFor="presc-route-select" className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate">
+          <label
+            htmlFor="presc-route-select"
+            className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"
+          >
             Via
           </label>
           <div className="relative">
@@ -358,7 +403,14 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
               onChange={(e) => {
                 const novaVia = e.target.value;
                 onChangeRoute(novaVia);
-                onAtualizarConstrutor(doseAmount, doseUnit, doseFrequency, doseDays, isContinuousDose, novaVia);
+                onAtualizarConstrutor(
+                  doseAmount,
+                  doseUnit,
+                  doseFrequency,
+                  doseDays,
+                  isContinuousDose,
+                  novaVia,
+                );
               }}
               className="tactile-input pcm-select appearance-none w-full h-11 min-h-[44px] pl-2.5 pr-7 rounded-[10px] border border-[var(--border-control)] text-[13px] font-medium text-[var(--ink-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] cursor-pointer"
             >
@@ -374,15 +426,24 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
               <option value="Uso Intravenoso">Uso Intravenoso</option>
               <option value="Uso Subcutâneo">Uso Subcutâneo</option>
             </select>
-            <Icon name="expand_more" size={16} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]" />
+            <Icon
+              name="expand_more"
+              size={16}
+              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+            />
           </div>
         </div>
       </div>
 
       {/* Row 3: Posology Textarea + Clinical Submit CTA */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-        <div className={`flex flex-col justify-end min-w-0 ${editingItemId ? 'sm:col-span-7' : 'sm:col-span-8'}`}>
-          <label htmlFor="presc-posology-textarea" className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate">
+        <div
+          className={`flex flex-col justify-end min-w-0 ${editingItemId ? "sm:col-span-7" : "sm:col-span-8"}`}
+        >
+          <label
+            htmlFor="presc-posology-textarea"
+            className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"
+          >
             Posologia e orientações ao paciente
           </label>
           <textarea
@@ -395,15 +456,21 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
           />
         </div>
 
-        <div className={`flex items-center gap-2 ${editingItemId ? 'sm:col-span-5' : 'sm:col-span-4'}`}>
+        <div
+          className={`flex items-center gap-2 ${editingItemId ? "sm:col-span-5" : "sm:col-span-4"}`}
+        >
           <ActionButton
             variant="primary"
-            iconName={editingItemId ? 'check' : 'add'}
+            iconName={editingItemId ? "check" : "add"}
             onClick={onSubmitMedication}
             className="flex-1 whitespace-nowrap"
-            title={editingItemId ? 'Salvar alterações feitas neste medicamento' : 'Inserir este medicamento na receita'}
+            title={
+              editingItemId
+                ? "Salvar alterações feitas neste medicamento"
+                : "Inserir este medicamento na receita"
+            }
           >
-            {editingItemId ? 'Salvar alterações' : 'Inserir na receita'}
+            {editingItemId ? "Salvar alterações" : "Inserir na receita"}
           </ActionButton>
           {editingItemId && (
             <ActionButton

@@ -1,26 +1,26 @@
-import React from 'react';
-import type { Patient, RegimeReceita } from '../../types';
-import { enderecoDoPaciente, type IdentidadeDocumento } from '../../utils/documentoClinico';
-import type { EffectiveSheetConfig } from '../../utils/prescriptionConfig';
-import { CabecalhoInstitucional } from './CabecalhoInstitucional';
-import { AssinaturaMedico } from './AssinaturaMedico';
+import type React from "react";
+import type { Patient, RegimeReceita } from "../../types";
+import { enderecoDoPaciente, type IdentidadeDocumento } from "../../utils/documentoClinico";
+import type { EffectiveSheetConfig } from "../../utils/prescriptionConfig";
+import { AssinaturaMedico } from "./AssinaturaMedico";
+import { CabecalhoInstitucional } from "./CabecalhoInstitucional";
 
-const TINTA = '#0F172A';
-const TINTA_SUAVE = '#334155';
-const TINTA_APAGADA = '#64748B';
-const FILETE = '#94A3B8';
+const TINTA = "#0F172A";
+const TINTA_SUAVE = "#334155";
+const TINTA_APAGADA = "#64748B";
+const FILETE = "#94A3B8";
 
 const rotulo: React.CSSProperties = {
   margin: 0,
   fontSize: 7.5,
   fontWeight: 700,
-  letterSpacing: '0.08em',
-  textTransform: 'uppercase',
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
   color: TINTA_APAGADA,
 };
 
 const quadro: React.CSSProperties = {
-  padding: '4px 8px',
+  padding: "4px 8px",
   border: `1px solid ${FILETE}`,
   borderRadius: 3,
   fontSize: 9.5,
@@ -29,9 +29,11 @@ const quadro: React.CSSProperties = {
 };
 
 /** Campo a preencher à mão: rótulo seguido de linha. */
-const Campo: React.FC<{ nome: string; largura?: string }> = ({ nome, largura = '100%' }) => (
-  <span style={{ display: 'inline-flex', alignItems: 'flex-end', gap: 4, width: largura, marginTop: 6 }}>
-    <span style={{ whiteSpace: 'nowrap' }}>{nome}:</span>
+const Campo: React.FC<{ nome: string; largura?: string }> = ({ nome, largura = "100%" }) => (
+  <span
+    style={{ display: "inline-flex", alignItems: "flex-end", gap: 4, width: largura, marginTop: 6 }}
+  >
+    <span style={{ whiteSpace: "nowrap" }}>{nome}:</span>
     <span style={{ flex: 1, borderBottom: `1px solid ${FILETE}`, height: 10 }} />
   </span>
 );
@@ -79,30 +81,34 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
   tituloCustomizado,
   children,
 }) => {
-  const simples = regime === 'simples';
-  const controleEspecial = regime === 'controle_especial';
-  const antimicrobiano = regime === 'antimicrobiano';
+  const simples = regime === "simples";
+  const controleEspecial = regime === "controle_especial";
+  const antimicrobiano = regime === "antimicrobiano";
   const { medico } = identidade;
 
   const endereco = enderecoDoPaciente(patient);
-  const documento = patient?.documentNumber?.trim() || '';
-  const idade = patient?.ageText?.trim() || '';
-  const sexo = patient?.sex === 'M' ? 'Sexo: Masculino' : patient?.sex === 'F' ? 'Sexo: Feminino' : '';
-  const peso = patient?.weightKg && patient.weightKg > 0 ? `${String(patient.weightKg).replace('.', ',')} kg` : '';
+  const documento = patient?.documentNumber?.trim() || "";
+  const idade = patient?.ageText?.trim() || "";
+  const sexo =
+    patient?.sex === "M" ? "Sexo: Masculino" : patient?.sex === "F" ? "Sexo: Feminino" : "";
+  const peso =
+    patient?.weightKg && patient.weightKg > 0
+      ? `${String(patient.weightKg).replace(".", ",")} kg`
+      : "";
 
   const viaLabel = controleEspecial
     ? via === 1
-      ? '1ª via — Farmácia (retenção)'
-      : '2ª via — Paciente (orientação)'
+      ? "1ª via — Farmácia (retenção)"
+      : "2ª via — Paciente (orientação)"
     : antimicrobiano
       ? via === 1
-        ? '1ª via — Paciente'
-        : '2ª via — Farmácia (retenção)'
+        ? "1ª via — Paciente"
+        : "2ª via — Farmácia (retenção)"
       : mostrarRotuloViaSimples
         ? via === 1
-          ? '1ª via'
-          : '2ª via'
-        : '';
+          ? "1ª via"
+          : "2ª via"
+        : "";
 
   const showPacienteBox = !simples || mostrarQuadroPaciente;
   const showFooterEffective = folha.mandatoryRegulatoryBlocks || folha.showFooter;
@@ -110,8 +116,8 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
   return (
     <div
       style={{
-        display: 'flex',
-        flexDirection: 'column',
+        display: "flex",
+        flexDirection: "column",
         minWidth: 0,
         flex: 1,
         fontFamily: folha.fontFamilyCss,
@@ -132,24 +138,25 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
       <div
         style={{
           marginTop: compacto ? 7 : 16,
-          display: 'flex',
-          alignItems: 'baseline',
-          justifyContent: compacto || viaLabel ? 'space-between' : 'center',
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: compacto || viaLabel ? "space-between" : "center",
           gap: 10,
         }}
       >
         <h1
           style={{
             margin: 0,
-            fontFamily: 'inherit',
+            fontFamily: "inherit",
             fontSize: compacto ? 13.5 : 17,
             fontWeight: 700,
-            letterSpacing: '0.07em',
-            textTransform: 'uppercase',
+            letterSpacing: "0.07em",
+            textTransform: "uppercase",
             color: TINTA,
           }}
         >
-          {tituloCustomizado || (controleEspecial ? 'Receituário de Controle Especial' : 'Receituário Médico')}
+          {tituloCustomizado ||
+            (controleEspecial ? "Receituário de Controle Especial" : "Receituário Médico")}
         </h1>
         {viaLabel && (
           <p
@@ -157,10 +164,10 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
               margin: 0,
               fontSize: 8.5,
               fontWeight: 700,
-              letterSpacing: '0.05em',
-              textTransform: 'uppercase',
+              letterSpacing: "0.05em",
+              textTransform: "uppercase",
               color: TINTA,
-              whiteSpace: 'nowrap',
+              whiteSpace: "nowrap",
             }}
           >
             {viaLabel}
@@ -169,8 +176,9 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
       </div>
 
       {antimicrobiano && (
-        <p style={{ margin: '2px 0 0', fontSize: 8.5, color: TINTA_SUAVE }}>
-          Antimicrobiano — receita válida por 10 dias a contar da data de emissão (RDC Anvisa nº 471/2021).
+        <p style={{ margin: "2px 0 0", fontSize: 8.5, color: TINTA_SUAVE }}>
+          Antimicrobiano — receita válida por 10 dias a contar da data de emissão (RDC Anvisa nº
+          471/2021).
         </p>
       )}
 
@@ -180,18 +188,22 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
           <p style={rotulo}>Identificação do emitente</p>
           {medico.nome || medico.registro ? (
             <>
-              <p style={{ margin: '2px 0 0', fontSize: 11, fontWeight: 700 }}>
-                {medico.nome || 'Médico(a)'}{' '}
-                {medico.registro && <span style={{ fontWeight: 600, color: TINTA_SUAVE }}>— {medico.registro}</span>}
+              <p style={{ margin: "2px 0 0", fontSize: 11, fontWeight: 700 }}>
+                {medico.nome || "Médico(a)"}{" "}
+                {medico.registro && (
+                  <span style={{ fontWeight: 600, color: TINTA_SUAVE }}>— {medico.registro}</span>
+                )}
               </p>
               <p style={{ margin: 0, fontSize: 9, color: TINTA_SUAVE }}>
                 {[
                   medico.endereco,
-                  medico.cidadeUf && !medico.endereco.includes(medico.cidadeUf) ? medico.cidadeUf : '',
-                  medico.telefone ? `Tel. ${medico.telefone}` : '',
+                  medico.cidadeUf && !medico.endereco.includes(medico.cidadeUf)
+                    ? medico.cidadeUf
+                    : "",
+                  medico.telefone ? `Tel. ${medico.telefone}` : "",
                 ]
                   .filter(Boolean)
-                  .join(' • ') || '\u00A0'}
+                  .join(" • ") || "\u00A0"}
               </p>
             </>
           ) : (
@@ -211,12 +223,12 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
           style={{
             ...quadro,
             marginTop: simples ? (compacto ? 8 : 14) : 5,
-            padding: compacto ? '4px 8px' : '7px 12px',
+            padding: compacto ? "4px 8px" : "7px 12px",
           }}
         >
           <p style={rotulo}>Paciente</p>
           {nomePaciente ? (
-            <p style={{ margin: '2px 0 0', fontSize: compacto ? 11 : 13 }}>
+            <p style={{ margin: "2px 0 0", fontSize: compacto ? 11 : 13 }}>
               <strong style={{ fontWeight: 700 }}>{nomePaciente}</strong>
               {documento && <span style={{ color: TINTA_SUAVE }}> — Doc. {documento}</span>}
               {idade && <span style={{ color: TINTA_SUAVE }}> — {idade}</span>}
@@ -242,14 +254,14 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
       {antimicrobiano && (
         <div style={{ ...quadro, marginTop: 8, fontSize: 8.5 }}>
           <p style={rotulo}>Dispensação — preenchimento da farmácia</p>
-          <Campo nome="Data" largura="28%" /> <Campo nome="Quantidade aviada" largura="38%" />{' '}
+          <Campo nome="Data" largura="28%" /> <Campo nome="Quantidade aviada" largura="38%" />{" "}
           <Campo nome="Lote" largura="30%" />
         </div>
       )}
 
       {controleEspecial &&
         (via === 1 ? (
-          <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+          <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
             <div style={{ ...quadro, fontSize: 8.5 }}>
               <p style={rotulo}>Identificação do comprador</p>
               <Campo nome="Nome" />
@@ -264,11 +276,11 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
               <Campo nome="Lote" largura="58%" /> <Campo nome="Data" largura="38%" />
               <span
                 style={{
-                  display: 'block',
+                  display: "block",
                   marginTop: 20,
                   paddingTop: 2,
                   borderTop: `1px solid ${FILETE}`,
-                  textAlign: 'center',
+                  textAlign: "center",
                   fontSize: 7.5,
                   color: TINTA_APAGADA,
                 }}
@@ -280,8 +292,9 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
         ) : (
           <div style={{ ...quadro, marginTop: 8, fontSize: 8.5, color: TINTA_SUAVE }}>
             <p style={rotulo}>Orientações ao paciente (Portaria SVS/MS nº 344/98)</p>
-            <p style={{ margin: '4px 0 0' }}>
-              • Medicamento sujeito a controle especial. Uso estritamente individual conforme prescrito.
+            <p style={{ margin: "4px 0 0" }}>
+              • Medicamento sujeito a controle especial. Uso estritamente individual conforme
+              prescrito.
             </p>
             <p style={{ margin: 0 }}>
               • Não altere as doses nem interrompa o tratamento sem prévia avaliação médica.
@@ -292,7 +305,9 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
           </div>
         ))}
 
-      {showFooterEffective && <AssinaturaMedico medico={medico} emissao={emissao} compacto={compacto} />}
+      {showFooterEffective && (
+        <AssinaturaMedico medico={medico} emissao={emissao} compacto={compacto} />
+      )}
     </div>
   );
 };

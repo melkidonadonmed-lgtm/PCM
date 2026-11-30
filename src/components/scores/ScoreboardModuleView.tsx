@@ -1,42 +1,39 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Icon } from '../Icon';
-import { storageService } from '../../services/storageService';
-import type { Patient, PrescriptionItem } from '../../types';
+import type React from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
-} from '../../core/domain/clinicalEntities';
-import type { Calculator } from '../../utils/scores/scoreTypes';
-import {
-  DEFAULT_QUICK_PIN_IDS,
-  SCOREBOARD_MANIFEST,
-  SCOREBOARD_TOTAL_COUNT,
-  searchScoreboardCatalog,
-} from '../../data/scores/scoreboardManifest';
+} from "../../core/domain/clinicalEntities";
 import {
   DEFAULT_SCOREBOARD_CALCULATOR,
   getLoadedCalculatorByIdOrSlug,
   loadCalculatorByIdOrSlug,
   loadScoreBlock,
-} from '../../data/scores/scoreboardBlockLoader';
+} from "../../data/scores/scoreboardBlockLoader";
+import {
+  DEFAULT_QUICK_PIN_IDS,
+  SCOREBOARD_MANIFEST,
+  SCOREBOARD_TOTAL_COUNT,
+  searchScoreboardCatalog,
+} from "../../data/scores/scoreboardManifest";
+import { storageService } from "../../services/storageService";
+import type { Patient, PrescriptionItem } from "../../types";
 import {
   DOBUTAMINE_PROTOCOL,
   NITROGLYCERIN_PROTOCOL,
   NOREPINEPHRINE_PROTOCOL,
   VASOPRESSIN_PROTOCOL,
-} from '../../utils/scores/infusionEngine';
-import { ScoreCalculatorDetailView } from './ScoreCalculatorDetailView';
-import { ScoreCatalogTabSection } from './ScoreCatalogTabSection';
-import { ScoreBicInfusionCard } from './ScoreBicInfusionCard';
-import { EparadaAndScreeningPanel } from './EparadaAndScreeningPanel';
+} from "../../utils/scores/infusionEngine";
+import type { Calculator } from "../../utils/scores/scoreTypes";
+import { Icon } from "../Icon";
+import { EparadaAndScreeningPanel } from "./EparadaAndScreeningPanel";
+import { ScoreBicInfusionCard } from "./ScoreBicInfusionCard";
+import { ScoreCalculatorDetailView } from "./ScoreCalculatorDetailView";
+import { ScoreCatalogTabSection } from "./ScoreCatalogTabSection";
 
-const FAVORITES_STORAGE_KEY = 'prescmed_scoreboard_favorites_v1';
+const FAVORITES_STORAGE_KEY = "prescmed_scoreboard_favorites_v1";
 
-export type ScoreboardTabMode =
-  | 'CALCULATOR'
-  | 'CATALOG'
-  | 'BIC_DVA'
-  | 'EPARADA_ONCO';
+export type ScoreboardTabMode = "CALCULATOR" | "CATALOG" | "BIC_DVA" | "EPARADA_ONCO";
 
 interface ScoreboardModuleViewProps {
   patient: Patient;
@@ -51,7 +48,7 @@ interface ScoreboardModuleViewProps {
   onRecordScoreToBed?: (
     bedId: string,
     entry: HospitalBedScoreEntry,
-    options?: { appendConductToBed?: boolean }
+    options?: { appendConductToBed?: boolean },
   ) => void;
   onNavigateToHospitalDashboard?: (bedId: string, scoreAcronym: string) => void;
   onReturnToHospitalBed?: (bedId: string) => void;
@@ -71,25 +68,23 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
   onNavigateToHospitalDashboard,
   onReturnToHospitalBed,
 }) => {
-  const [tabMode, setTabMode] = useState<ScoreboardTabMode>('CALCULATOR');
+  const [tabMode, setTabMode] = useState<ScoreboardTabMode>("CALCULATOR");
   const [activeCalculator, setActiveCalculator] = useState<Calculator>(
     () =>
-      getLoadedCalculatorByIdOrSlug(initialCalculatorId || 'calc_qsofa') ??
-      DEFAULT_SCOREBOARD_CALCULATOR
+      getLoadedCalculatorByIdOrSlug(initialCalculatorId || "calc_qsofa") ??
+      DEFAULT_SCOREBOARD_CALCULATOR,
   );
   const [isLoadingBlock, setIsLoadingBlock] = useState<boolean>(false);
   const requestSeqRef = useRef<number>(0);
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedBlockId, setSelectedBlockId] = useState<string>('ALL');
-  const [onlyFavoritesFilter, setOnlyFavoritesFilter] =
-    useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedBlockId, setSelectedBlockId] = useState<string>("ALL");
+  const [onlyFavoritesFilter, setOnlyFavoritesFilter] = useState<boolean>(false);
   const activeHospitalBed = useMemo(
-    () =>
-      hospitalBeds.find((b) => b.id === activeHospitalBedId) ?? hospitalBeds[0],
-    [hospitalBeds, activeHospitalBedId]
+    () => hospitalBeds.find((b) => b.id === activeHospitalBedId) ?? hospitalBeds[0],
+    [hospitalBeds, activeHospitalBedId],
   );
   const [bedIdentifier, setBedIdentifier] = useState<string>(
-    activeHospitalBed?.wardAndBed || 'UTI-01'
+    activeHospitalBed?.wardAndBed || "UTI-01",
   );
 
   useEffect(() => {
@@ -99,21 +94,15 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
   }, [activeHospitalBed?.id, activeHospitalBed?.wardAndBed]);
 
   const [localWeightKg, setLocalWeightKg] = useState<number>(
-    Number.isFinite(patient.weightKg) && patient.weightKg > 0 ? patient.weightKg : 70
+    Number.isFinite(patient.weightKg) && patient.weightKg > 0 ? patient.weightKg : 70,
   );
 
-  const parsedAge = parseInt(patient.ageText || '', 10);
-  const patientAgeYears =
-    Number.isFinite(parsedAge) && parsedAge > 0 ? parsedAge : 54;
+  const parsedAge = parseInt(patient.ageText || "", 10);
+  const patientAgeYears = Number.isFinite(parsedAge) && parsedAge > 0 ? parsedAge : 54;
 
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
-    const saved = storageService.loadItem<string[] | null>(
-      FAVORITES_STORAGE_KEY,
-      null
-    );
-    return Array.isArray(saved) && saved.length > 0
-      ? saved
-      : DEFAULT_QUICK_PIN_IDS;
+    const saved = storageService.loadItem<string[] | null>(FAVORITES_STORAGE_KEY, null);
+    return Array.isArray(saved) && saved.length > 0 ? saved : DEFAULT_QUICK_PIN_IDS;
   });
 
   const handleSelectScore = useCallback((idOrSlug: string) => {
@@ -122,7 +111,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
       requestSeqRef.current += 1;
       setIsLoadingBlock(false);
       setActiveCalculator(syncCalc);
-      setTabMode('CALCULATOR');
+      setTabMode("CALCULATOR");
       return;
     }
     const seq = ++requestSeqRef.current;
@@ -132,7 +121,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
       setIsLoadingBlock(false);
       if (loaded) {
         setActiveCalculator(loaded);
-        setTabMode('CALCULATOR');
+        setTabMode("CALCULATOR");
       }
     });
   }, []);
@@ -144,7 +133,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
   }, [initialCalculatorId, handleSelectScore]);
 
   useEffect(() => {
-    if (selectedBlockId !== 'ALL') {
+    if (selectedBlockId !== "ALL") {
       void loadScoreBlock(selectedBlockId);
     }
   }, [selectedBlockId]);
@@ -159,9 +148,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
 
   const handleToggleFavorite = (calcId: string) => {
     setFavoriteIds((prev) => {
-      const next = prev.includes(calcId)
-        ? prev.filter((id) => id !== calcId)
-        : [...prev, calcId];
+      const next = prev.includes(calcId) ? prev.filter((id) => id !== calcId) : [...prev, calcId];
       storageService.saveItem(FAVORITES_STORAGE_KEY, next);
       return next;
     });
@@ -175,23 +162,13 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
   };
 
   const filteredManifest = useMemo(
-    () =>
-      searchScoreboardCatalog(
-        searchQuery,
-        selectedBlockId,
-        favoriteSet,
-        onlyFavoritesFilter
-      ),
-    [searchQuery, selectedBlockId, favoriteSet, onlyFavoritesFilter]
+    () => searchScoreboardCatalog(searchQuery, selectedBlockId, favoriteSet, onlyFavoritesFilter),
+    [searchQuery, selectedBlockId, favoriteSet, onlyFavoritesFilter],
   );
 
   const quickPinManifestItems = useMemo(
-    () =>
-      SCOREBOARD_MANIFEST.filter((item) => favoriteSet.has(item.id)).slice(
-        0,
-        10
-      ),
-    [favoriteSet]
+    () => SCOREBOARD_MANIFEST.filter((item) => favoriteSet.has(item.id)).slice(0, 10),
+    [favoriteSet],
   );
 
   return (
@@ -199,7 +176,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
       className="w-full max-w-7xl mx-auto flex flex-col gap-3"
       aria-label="Módulo de Escores Clínicos e Ferramentas de Apoio"
       aria-busy={isLoadingBlock}
-      data-state={isLoadingBlock ? 'loading' : 'idle'}
+      data-state={isLoadingBlock ? "loading" : "idle"}
     >
       {/* Cabeçalho Enxuto da Bancada Scoreboard CDSS */}
       <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 flex flex-col gap-2.5">
@@ -231,7 +208,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                     className="touch-target min-h-[44px] inline-flex items-center px-1"
                     onClick={(e) => {
                       e.preventDefault();
-                      setTabMode('CATALOG');
+                      setTabMode("CATALOG");
                     }}
                   >
                     Escores Clínicos
@@ -243,10 +220,10 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                     className="touch-target min-h-[44px] inline-flex items-center px-1"
                     onClick={(e) => {
                       e.preventDefault();
-                      setTabMode('CATALOG');
+                      setTabMode("CATALOG");
                     }}
                   >
-                    {activeCalculator.categoryName || 'Escores Clínicos'}
+                    {activeCalculator.categoryName || "Escores Clínicos"}
                   </a>
                 </li>
                 <li>
@@ -267,11 +244,11 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-1 rounded-xl nav-segmented-track p-1 shrink-0">
             <button
               type="button"
-              onClick={() => setTabMode('CALCULATOR')}
+              onClick={() => setTabMode("CALCULATOR")}
               className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-lg min-h-[44px] px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                tabMode === 'CALCULATOR'
-                  ? 'nav-segmented-pill-active text-[var(--ink-clinical)] font-bold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                tabMode === "CALCULATOR"
+                  ? "nav-segmented-pill-active text-[var(--ink-clinical)] font-bold"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
               <Icon name="calculate" size={14} />
@@ -279,11 +256,11 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setTabMode('CATALOG')}
+              onClick={() => setTabMode("CATALOG")}
               className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-lg min-h-[44px] px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                tabMode === 'CATALOG'
-                  ? 'nav-segmented-pill-active text-[var(--ink-clinical)] font-bold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                tabMode === "CATALOG"
+                  ? "nav-segmented-pill-active text-[var(--ink-clinical)] font-bold"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
               <Icon name="apps" size={14} />
@@ -291,11 +268,11 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setTabMode('BIC_DVA')}
+              onClick={() => setTabMode("BIC_DVA")}
               className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-lg min-h-[44px] px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                tabMode === 'BIC_DVA'
-                  ? 'nav-segmented-pill-active text-[var(--ink-clinical)] font-bold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                tabMode === "BIC_DVA"
+                  ? "nav-segmented-pill-active text-[var(--ink-clinical)] font-bold"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
               <Icon name="Vaccines" size={14} />
@@ -303,12 +280,12 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
             </button>
             <button
               type="button"
-              aria-pressed={tabMode === 'EPARADA_ONCO'}
-              onClick={() => setTabMode('EPARADA_ONCO')}
+              aria-pressed={tabMode === "EPARADA_ONCO"}
+              onClick={() => setTabMode("EPARADA_ONCO")}
               className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-[10px] min-h-[44px] px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                tabMode === 'EPARADA_ONCO'
-                  ? 'pill-tactile-danger'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                tabMode === "EPARADA_ONCO"
+                  ? "pill-tactile-danger"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
               <Icon name="emergency" size={14} />
@@ -325,8 +302,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
               Rápido:
             </span>
             {quickPinManifestItems.map((pin) => {
-              const isActive =
-                tabMode === 'CALCULATOR' && activeCalculator.id === pin.id;
+              const isActive = tabMode === "CALCULATOR" && activeCalculator.id === pin.id;
               return (
                 <button
                   key={pin.id}
@@ -334,9 +310,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                   aria-pressed={isActive}
                   onClick={() => handleSelectScore(pin.id)}
                   className={`touch-target rounded-[10px] min-h-[44px] px-2.5 font-mono text-[11px] font-semibold shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                    isActive
-                      ? 'pill-tactile-active'
-                      : 'chip-neutral'
+                    isActive ? "pill-tactile-active" : "chip-neutral"
                   }`}
                 >
                   {pin.acronym}
@@ -348,7 +322,11 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
           <div className="flex items-center gap-1.5 shrink-0">
             {hospitalBeds.length > 0 && activeHospitalBed && onSelectHospitalBed ? (
               <div className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--border-control)] bg-[var(--surface-inset)] min-h-[44px] px-2.5 text-[11px] font-semibold text-[var(--text-main)]">
-                <Icon name="local_hospital" size={14} className="text-[var(--ink-clinical)] shrink-0" />
+                <Icon
+                  name="local_hospital"
+                  size={14}
+                  className="text-[var(--ink-clinical)] shrink-0"
+                />
                 <label htmlFor="scoreboard-top-bed-select" className="sr-only">
                   Leito Hospitalar Vinculado (MOD-03)
                 </label>
@@ -361,7 +339,8 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                   >
                     {hospitalBeds.map((b) => (
                       <option key={b.id} value={b.id}>
-                        Leito {b.wardAndBed} • {(b.patientNameOrInitials || 'Sem ID').replace(/\s*\(Pront\.[^)]*\)/i, '')}
+                        Leito {b.wardAndBed} •{" "}
+                        {(b.patientNameOrInitials || "Sem ID").replace(/\s*\(Pront\.[^)]*\)/i, "")}
                       </option>
                     ))}
                   </select>
@@ -376,7 +355,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
 
             <button
               type="button"
-              onClick={() => setTabMode('CATALOG')}
+              onClick={() => setTabMode("CATALOG")}
               className="touch-target btn-tactile-secondary inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
             >
               <Icon name="search" size={14} className="text-[var(--ink-clinical)]" />
@@ -387,7 +366,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
       </div>
 
       {/* ABA 1: Calculadora Ativa */}
-      {tabMode === 'CALCULATOR' ? (
+      {tabMode === "CALCULATOR" ? (
         <ScoreCalculatorDetailView
           key={activeCalculator.id}
           calculator={activeCalculator}
@@ -409,7 +388,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
       ) : null}
 
       {/* ABA 2: Catálogo Completo (114 Escores) */}
-      {tabMode === 'CATALOG' ? (
+      {tabMode === "CATALOG" ? (
         <ScoreCatalogTabSection
           searchQuery={searchQuery}
           selectedBlockId={selectedBlockId}
@@ -421,8 +400,8 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
           onSelectBlockId={setSelectedBlockId}
           onToggleOnlyFavorites={() => setOnlyFavoritesFilter((prev) => !prev)}
           onClearFilters={() => {
-            setSearchQuery('');
-            setSelectedBlockId('ALL');
+            setSearchQuery("");
+            setSelectedBlockId("ALL");
             setOnlyFavoritesFilter(false);
           }}
           onToggleFavorite={handleToggleFavorite}
@@ -431,7 +410,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
       ) : null}
 
       {/* ABA 3: Bancada Dedicada de Drogas Vasoativas em BIC */}
-      {tabMode === 'BIC_DVA' ? (
+      {tabMode === "BIC_DVA" ? (
         <div className="flex flex-col gap-3">
           <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
             <div>
@@ -439,7 +418,8 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                 Bancada de Titulação de Drogas Vasoativas em Bomba de Infusão Contínua (BIC)
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Protocolos padronizados de terapia intensiva com alertas de veículo, adsorção em PVC, teto de choque refratário e envio direto para Receita/A4.
+                Protocolos padronizados de terapia intensiva com alertas de veículo, adsorção em
+                PVC, teto de choque refratário e envio direto para Receita/A4.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -456,16 +436,10 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                 max={300}
                 placeholder="Ex.: 70"
                 value={localWeightKg}
-                onChange={(e) =>
-                  handleWeightUpdate(
-                    Math.max(1, parseFloat(e.target.value) || 70)
-                  )
-                }
+                onChange={(e) => handleWeightUpdate(Math.max(1, parseFloat(e.target.value) || 70))}
                 className="w-24 h-11 min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--text-main)] clinical-tabular-nums"
               />
-              <span className="font-mono text-xs text-slate-500 clinical-unit">
-                kg
-              </span>
+              <span className="font-mono text-xs text-slate-500 clinical-unit">kg</span>
             </div>
           </div>
 
@@ -490,7 +464,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
       ) : null}
 
       {/* ABA 4: Painel EPARADA (PCR ACLS/PALS) & Rastreio Oncológico Rápido */}
-      {tabMode === 'EPARADA_ONCO' ? (
+      {tabMode === "EPARADA_ONCO" ? (
         <EparadaAndScreeningPanel
           patientWeightKg={localWeightKg}
           patientAgeYears={patientAgeYears}

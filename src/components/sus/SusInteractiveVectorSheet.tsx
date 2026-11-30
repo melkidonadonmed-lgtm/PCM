@@ -1,6 +1,6 @@
-import React from 'react';
-import { LmeMedicationRow, SusDocumentItem, SusFilledFormData } from '../../types';
-import { SusVectorLmeBlock, VectorCell } from './SusVectorSheetBlocks';
+import type React from "react";
+import type { LmeMedicationRow, SusDocumentItem, SusFilledFormData } from "../../types";
+import { SusVectorLmeBlock, VectorCell } from "./SusVectorSheetBlocks";
 
 export interface TimbreSus {
   logoLocal?: string;
@@ -33,8 +33,8 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
   const logoLocal =
     timbre?.logoLocal && timbre.logoLocal !== timbre.logoSus ? timbre.logoLocal : undefined;
   const logoSus = timbre?.logoSus;
-  const todayFormatted = new Date().toLocaleDateString('pt-BR');
-  const isLme = docItem.id === 'lme_medicamentos';
+  const todayFormatted = new Date().toLocaleDateString("pt-BR");
+  const isLme = docItem.id === "lme_medicamentos";
 
   return (
     <div className="sus-document-rendered w-full text-slate-950 font-sans select-text">
@@ -61,7 +61,8 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           </div>
           {!staticPrintMode && (
             <div className="no-print text-[0.5625rem] font-semibold text-[var(--ink-clinical)] mt-0.5">
-              Folha Vetorial Editável — Clique em qualquer célula para editar diretamente no documento
+              Folha Vetorial Editável — Clique em qualquer célula para editar diretamente no
+              documento
             </div>
           )}
         </div>
@@ -70,8 +71,8 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           <img
             src={logoSus}
             alt="Logotipo do SUS"
-            width={logoSus.startsWith('data:') ? undefined : 770}
-            height={logoSus.startsWith('data:') ? undefined : 398}
+            width={logoSus.startsWith("data:") ? undefined : 770}
+            height={logoSus.startsWith("data:") ? undefined : 398}
             className="h-9 w-auto max-w-[96px] object-contain shrink-0"
           />
         )}
@@ -87,7 +88,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={9}
           label="1 - Nome do Estabelecimento de Saúde Solicitante"
           fieldKey="doctorClinicName"
-          value={formData.doctorClinicName || ''}
+          value={formData.doctorClinicName || ""}
           placeholder="Clique para preencher a unidade..."
           staticPrintMode={staticPrintMode}
           onFieldChange={onFieldChange}
@@ -96,7 +97,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={3}
           label="2 - Código CNES"
           fieldKey="doctorCnes"
-          value={formData.doctorCnes || ''}
+          value={formData.doctorCnes || ""}
           placeholder="0000000"
           mono
           staticPrintMode={staticPrintMode}
@@ -111,7 +112,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={7}
           label="3 - Nome Completo do Paciente"
           fieldKey="patientName"
-          value={formData.patientName || ''}
+          value={formData.patientName || ""}
           placeholder="Nome completo do usuário..."
           staticPrintMode={staticPrintMode}
           onFieldChange={onFieldChange}
@@ -120,7 +121,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={3}
           label="4 - Cartão Nacional de Saúde (CNS)"
           fieldKey="patientCns"
-          value={formData.patientCns || ''}
+          value={formData.patientCns || ""}
           placeholder="700.0000.0000.0000"
           mono
           staticPrintMode={staticPrintMode}
@@ -130,7 +131,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={2}
           label="5 - Sexo"
           fieldKey="patientSex"
-          value={formData.patientSex || ''}
+          value={formData.patientSex || ""}
           placeholder="M / F"
           mono
           staticPrintMode={staticPrintMode}
@@ -141,7 +142,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={3}
           label="6 - CPF do Paciente"
           fieldKey="patientCpf"
-          value={formData.patientCpf || ''}
+          value={formData.patientCpf || ""}
           placeholder="000.000.000-00"
           mono
           staticPrintMode={staticPrintMode}
@@ -151,7 +152,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={3}
           label="7 - Data de Nascimento"
           fieldKey="patientBirthDate"
-          value={formData.patientBirthDate || ''}
+          value={formData.patientBirthDate || ""}
           placeholder="DD/MM/AAAA"
           mono
           staticPrintMode={staticPrintMode}
@@ -161,7 +162,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={2}
           label="8 - Idade"
           fieldKey="patientAge"
-          value={formData.patientAge || ''}
+          value={formData.patientAge || ""}
           placeholder="Anos"
           mono
           staticPrintMode={staticPrintMode}
@@ -171,7 +172,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={4}
           label="9 - Telefone de Contato"
           fieldKey="patientPhone"
-          value={formData.patientPhone || ''}
+          value={formData.patientPhone || ""}
           placeholder="(00) 90000-0000"
           mono
           staticPrintMode={staticPrintMode}
@@ -182,7 +183,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={6}
           label="10 - Nome Completo da Mãe"
           fieldKey="patientMotherName"
-          value={formData.patientMotherName || ''}
+          value={formData.patientMotherName || ""}
           placeholder="Nome da mãe..."
           staticPrintMode={staticPrintMode}
           onFieldChange={onFieldChange}
@@ -191,7 +192,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={6}
           label="11 - Endereço Residencial (Logradouro e Número)"
           fieldKey="patientAddress"
-          value={formData.patientAddress || ''}
+          value={formData.patientAddress || ""}
           placeholder="Rua, número..."
           staticPrintMode={staticPrintMode}
           onFieldChange={onFieldChange}
@@ -201,7 +202,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={4}
           label="12 - Bairro"
           fieldKey="patientNeighborhood"
-          value={formData.patientNeighborhood || ''}
+          value={formData.patientNeighborhood || ""}
           staticPrintMode={staticPrintMode}
           onFieldChange={onFieldChange}
         />
@@ -209,7 +210,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={5}
           label="13 - Município de Residência"
           fieldKey="patientCity"
-          value={formData.patientCity || ''}
+          value={formData.patientCity || ""}
           staticPrintMode={staticPrintMode}
           onFieldChange={onFieldChange}
         />
@@ -217,7 +218,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={1}
           label="14 - UF"
           fieldKey="patientState"
-          value={formData.patientState || ''}
+          value={formData.patientState || ""}
           mono
           staticPrintMode={staticPrintMode}
           onFieldChange={onFieldChange}
@@ -226,7 +227,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={2}
           label="15 - CEP"
           fieldKey="patientCep"
-          value={formData.patientCep || ''}
+          value={formData.patientCep || ""}
           mono
           staticPrintMode={staticPrintMode}
           onFieldChange={onFieldChange}
@@ -249,7 +250,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
               colSpan={3}
               label="16 - Código SIGTAP"
               fieldKey="sigtapCode"
-              value={formData.sigtapCode || ''}
+              value={formData.sigtapCode || ""}
               placeholder="00.00.00.000-0"
               mono
               staticPrintMode={staticPrintMode}
@@ -259,7 +260,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
               colSpan={7}
               label="17 - Descrição do Procedimento / Exame / Especialidade"
               fieldKey="procedureName"
-              value={formData.procedureName || ''}
+              value={formData.procedureName || ""}
               placeholder="Descrição do procedimento..."
               staticPrintMode={staticPrintMode}
               onFieldChange={onFieldChange}
@@ -268,7 +269,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
               colSpan={2}
               label="18 - Qtde"
               fieldKey="procedureQuantity"
-              value={formData.procedureQuantity || ''}
+              value={formData.procedureQuantity || ""}
               placeholder="1"
               mono
               staticPrintMode={staticPrintMode}
@@ -279,7 +280,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
               colSpan={3}
               label="19 - CID-10 Principal"
               fieldKey="cid10Code"
-              value={formData.cid10Code || ''}
+              value={formData.cid10Code || ""}
               placeholder="Ex.: M54.5"
               mono
               staticPrintMode={staticPrintMode}
@@ -289,7 +290,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
               colSpan={9}
               label="20 - Descrição da Hipótese Diagnóstica"
               fieldKey="cid10Description"
-              value={formData.cid10Description || ''}
+              value={formData.cid10Description || ""}
               placeholder="Descrição clínica do diagnóstico..."
               staticPrintMode={staticPrintMode}
               onFieldChange={onFieldChange}
@@ -298,20 +299,20 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
         )}
 
         {/* BLOCO 4: DADOS ESPECÍFICOS DO PROGRAMA (SINAN / FUNÇÃO RENAL / SISCAN) */}
-        {(docItem.id === 'apac_complementar' ||
-          docItem.id.startsWith('gal_') ||
-          docItem.id.startsWith('siscan_')) && (
+        {(docItem.id === "apac_complementar" ||
+          docItem.id.startsWith("gal_") ||
+          docItem.id.startsWith("siscan_")) && (
           <>
             <div className="col-span-12 bg-[#0F172A] text-white text-[0.5625rem] font-extrabold uppercase tracking-wider px-2 py-1 border-r border-b border-[#0F172A]">
               4. Parâmetros Técnicos e Vigilância do Programa ({docItem.system})
             </div>
-            {docItem.id === 'apac_complementar' && (
+            {docItem.id === "apac_complementar" && (
               <>
                 <VectorCell
                   colSpan={4}
                   label="21 - Creatinina Sérica (mg/dL)"
                   fieldKey="renalCreatinine"
-                  value={formData.renalCreatinine || ''}
+                  value={formData.renalCreatinine || ""}
                   placeholder="Ex.: 0,9"
                   mono
                   staticPrintMode={staticPrintMode}
@@ -321,7 +322,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
                   colSpan={4}
                   label="22 - eTFG (CKD-EPI mL/min)"
                   fieldKey="renalEtfg"
-                  value={formData.renalEtfg || ''}
+                  value={formData.renalEtfg || ""}
                   placeholder="Ex.: > 60"
                   mono
                   staticPrintMode={staticPrintMode}
@@ -333,7 +334,9 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
                   </span>
                   {staticPrintMode ? (
                     <div className="text-[11px] font-semibold text-slate-950 mt-1">
-                      {formData.isContrastNeeded ? '[X] Com Contraste (Gadolínio/Iodo)' : '[ ] Sem Contraste'}
+                      {formData.isContrastNeeded
+                        ? "[X] Com Contraste (Gadolínio/Iodo)"
+                        : "[ ] Sem Contraste"}
                     </div>
                   ) : (
                     <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-950 cursor-pointer mt-1">
@@ -342,13 +345,13 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
                         name="isContrastNeeded"
                         type="checkbox"
                         checked={Boolean(formData.isContrastNeeded)}
-                        onChange={(e) => onFieldChange('isContrastNeeded', e.target.checked)}
+                        onChange={(e) => onFieldChange("isContrastNeeded", e.target.checked)}
                         className="w-3.5 h-3.5 accent-[#0F172A] cursor-pointer"
                       />
                       <span>
                         {formData.isContrastNeeded
-                          ? 'Com Contraste (Gadolínio/Iodo)'
-                          : 'Sem Contraste'}
+                          ? "Com Contraste (Gadolínio/Iodo)"
+                          : "Sem Contraste"}
                       </span>
                     </label>
                   )}
@@ -356,13 +359,13 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
               </>
             )}
 
-            {docItem.id.startsWith('gal_') && (
+            {docItem.id.startsWith("gal_") && (
               <>
                 <VectorCell
                   colSpan={4}
                   label="21 - Nº Notificação SINAN"
                   fieldKey="sinanNumber"
-                  value={formData.sinanNumber || ''}
+                  value={formData.sinanNumber || ""}
                   placeholder="Nº da ficha..."
                   mono
                   staticPrintMode={staticPrintMode}
@@ -372,7 +375,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
                   colSpan={4}
                   label="22 - Data Início dos Sintomas (D1)"
                   fieldKey="symptomsStartDate"
-                  value={formData.symptomsStartDate || ''}
+                  value={formData.symptomsStartDate || ""}
                   placeholder="DD/MM/AAAA"
                   mono
                   staticPrintMode={staticPrintMode}
@@ -382,7 +385,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
                   colSpan={4}
                   label="23 - Material Biológico / Amostra"
                   fieldKey="specimenType"
-                  value={formData.specimenType || ''}
+                  value={formData.specimenType || ""}
                   placeholder="Soro, Escarro, Swab..."
                   staticPrintMode={staticPrintMode}
                   onFieldChange={onFieldChange}
@@ -390,13 +393,13 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
               </>
             )}
 
-            {docItem.id.startsWith('siscan_') && (
+            {docItem.id.startsWith("siscan_") && (
               <>
                 <VectorCell
                   colSpan={6}
                   label="21 - Data da Última Menstruação (DUM)"
                   fieldKey="gynecologyDum"
-                  value={formData.gynecologyDum || ''}
+                  value={formData.gynecologyDum || ""}
                   placeholder="DD/MM/AAAA ou Menopausa"
                   mono
                   staticPrintMode={staticPrintMode}
@@ -406,7 +409,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
                   colSpan={6}
                   label="22 - Exame Anterior / Achado Prévio"
                   fieldKey="gynecologyPreviousExam"
-                  value={formData.gynecologyPreviousExam || ''}
+                  value={formData.gynecologyPreviousExam || ""}
                   placeholder="BI-RADS / Citologia anterior..."
                   staticPrintMode={staticPrintMode}
                   onFieldChange={onFieldChange}
@@ -424,7 +427,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={12}
           label="24 - Relato Clínico Detalhado e Justificativa do Procedimento / Exame"
           fieldKey="clinicalJustification"
-          value={formData.clinicalJustification || ''}
+          value={formData.clinicalJustification || ""}
           placeholder="Clique para redigir ou editar a justificativa clínica, tempo de evolução, sinais de alarme e exames prévios..."
           multiline
           rows={5}
@@ -440,7 +443,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={4}
           label="25 - Nome do Profissional Solicitante"
           fieldKey="doctorName"
-          value={formData.doctorName || ''}
+          value={formData.doctorName || ""}
           placeholder="Dr(a)..."
           staticPrintMode={staticPrintMode}
           onFieldChange={onFieldChange}
@@ -449,7 +452,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={2}
           label="26 - CRM"
           fieldKey="doctorCrm"
-          value={formData.doctorCrm || ''}
+          value={formData.doctorCrm || ""}
           mono
           staticPrintMode={staticPrintMode}
           onFieldChange={onFieldChange}
@@ -458,7 +461,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={1}
           label="27 - UF"
           fieldKey="doctorCrmState"
-          value={formData.doctorCrmState || ''}
+          value={formData.doctorCrmState || ""}
           mono
           staticPrintMode={staticPrintMode}
           onFieldChange={onFieldChange}
@@ -467,7 +470,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={2}
           label="28 - CPF do Médico"
           fieldKey="doctorCpf"
-          value={formData.doctorCpf || ''}
+          value={formData.doctorCpf || ""}
           placeholder="000.000.000-00"
           mono
           staticPrintMode={staticPrintMode}
@@ -477,7 +480,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           colSpan={3}
           label="29 - CNS do Médico"
           fieldKey="doctorCns"
-          value={formData.doctorCns || ''}
+          value={formData.doctorCns || ""}
           placeholder="700.0000.0000.0000"
           mono
           staticPrintMode={staticPrintMode}
@@ -495,12 +498,12 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
         <div className="col-span-8 border-r border-b border-[#0F172A] p-2 flex flex-col justify-end items-center bg-white min-h-[64px]">
           <div className="w-64 border-t border-[#0F172A] pt-1 text-center">
             <div className="text-[0.625rem] font-bold text-slate-950 leading-tight">
-              {formData.doctorName || 'Assinatura e Carimbo do Médico Solicitante'}
+              {formData.doctorName || "Assinatura e Carimbo do Médico Solicitante"}
             </div>
             {formData.doctorCrm && (
               <div className="text-[0.5625rem] font-mono text-slate-700 clinical-tabular-nums">
-                CRM-{formData.doctorCrmState || 'UF'} {formData.doctorCrm}
-                {formData.doctorSpecialty ? ` • ${formData.doctorSpecialty}` : ''}
+                CRM-{formData.doctorCrmState || "UF"} {formData.doctorCrm}
+                {formData.doctorSpecialty ? ` • ${formData.doctorSpecialty}` : ""}
               </div>
             )}
           </div>

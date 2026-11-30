@@ -1,8 +1,8 @@
-import React from 'react';
-import { ActiveTab } from '../types';
-import { CLINICAL_KITS, ClinicalKit } from '../data/clinicalKits';
-import { Icon, IconName } from './Icon';
-import { storageService } from '../services/storageService';
+import type React from "react";
+import { CLINICAL_KITS, type ClinicalKit } from "../data/clinicalKits";
+import { storageService } from "../services/storageService";
+import type { ActiveTab } from "../types";
+import { Icon, type IconName } from "./Icon";
 
 export interface SidebarNavItem {
   id: ActiveTab;
@@ -17,7 +17,7 @@ export interface SidebarNavItem {
 export function buildSidebarNavGroups(
   prescriptionCount: number,
   selectedExamsCount: number,
-  patientWeight: number
+  patientWeight: number,
 ): {
   coreHubNavItems: SidebarNavItem[];
   clinicalToolsNavItems: SidebarNavItem[];
@@ -25,73 +25,73 @@ export function buildSidebarNavGroups(
   return {
     coreHubNavItems: [
       {
-        id: 'prescription',
-        label: 'Prescrever',
-        fullLabel: 'Prescrição Médica',
-        shortLabel: 'Prescrever',
-        iconName: 'receita',
-        shortcut: 'Alt+1',
+        id: "prescription",
+        label: "Prescrever",
+        fullLabel: "Prescrição Médica",
+        shortLabel: "Prescrever",
+        iconName: "receita",
+        shortcut: "Alt+1",
         badge: prescriptionCount > 0 ? `${prescriptionCount}` : undefined,
       },
       {
-        id: 'documents',
-        label: 'Documentos',
-        fullLabel: 'Central de Documentos (Atestados, Encaminhamentos e Exames)',
-        shortLabel: 'Documentos',
-        iconName: 'documentos',
-        shortcut: 'Alt+2',
+        id: "documents",
+        label: "Documentos",
+        fullLabel: "Central de Documentos (Atestados, Encaminhamentos e Exames)",
+        shortLabel: "Documentos",
+        iconName: "documentos",
+        shortcut: "Alt+2",
         badge: selectedExamsCount > 0 ? `${selectedExamsCount}` : undefined,
       },
       {
-        id: 'sus',
-        label: 'APAC',
-        fullLabel: 'Guias Oficiais SUS (APAC, LME, SISREG, GAL/LACEN, SISCAN, TRM-TB)',
-        shortLabel: 'APAC',
-        iconName: 'sus',
-        shortcut: 'Alt+6',
+        id: "sus",
+        label: "APAC",
+        fullLabel: "Guias Oficiais SUS (APAC, LME, SISREG, GAL/LACEN, SISCAN, TRM-TB)",
+        shortLabel: "APAC",
+        iconName: "sus",
+        shortcut: "Alt+6",
       },
       {
-        id: 'editor',
-        label: 'Editor A4',
-        fullLabel: 'Editor de Prescrições e Laudos A4',
-        shortLabel: 'Editor',
-        iconName: 'editor',
-        shortcut: 'Alt+5',
+        id: "editor",
+        label: "Editor A4",
+        fullLabel: "Editor de Prescrições e Laudos A4",
+        shortLabel: "Editor",
+        iconName: "editor",
+        shortcut: "Alt+5",
       },
     ],
     clinicalToolsNavItems: [
       {
-        id: 'pediatric_calc',
-        label: 'Pediatria',
-        fullLabel: 'Calculadora Pediátrica por Peso (mg/kg)',
-        shortLabel: 'Pediatria',
-        iconName: 'calculate',
-        shortcut: 'Alt+3',
+        id: "pediatric_calc",
+        label: "Pediatria",
+        fullLabel: "Calculadora Pediátrica por Peso (mg/kg)",
+        shortLabel: "Pediatria",
+        iconName: "calculate",
+        shortcut: "Alt+3",
         badge: patientWeight > 0 ? `${patientWeight}kg` : undefined,
       },
       {
-        id: 'protocols',
-        label: 'Protocolos',
-        fullLabel: 'Protocolos Clínicos e Condutas',
-        shortLabel: 'Protocolos',
-        iconName: 'coracao',
-        shortcut: 'Alt+4',
+        id: "protocols",
+        label: "Protocolos",
+        fullLabel: "Protocolos Clínicos e Condutas",
+        shortLabel: "Protocolos",
+        iconName: "coracao",
+        shortcut: "Alt+4",
       },
       {
-        id: 'scores',
-        label: 'Scores',
-        fullLabel: 'Escores Clínicos, Radar Fisiológico, BIC, EPARADA & Rastreio INCA',
-        shortLabel: 'Scores',
-        iconName: 'monitor_heart',
-        shortcut: 'Alt+8',
+        id: "scores",
+        label: "Scores",
+        fullLabel: "Escores Clínicos, Radar Fisiológico, BIC, EPARADA & Rastreio INCA",
+        shortLabel: "Scores",
+        iconName: "monitor_heart",
+        shortcut: "Alt+8",
       },
       {
-        id: 'hospital',
-        label: 'Hospitalar',
-        fullLabel: 'Módulo Hospitalar e Gestão de Pacientes (EF/LT, Evolução, Exames e Science)',
-        shortLabel: 'Hospitalar',
-        iconName: 'local_hospital',
-        shortcut: 'Alt+7',
+        id: "hospital",
+        label: "Hospitalar",
+        fullLabel: "Módulo Hospitalar e Gestão de Pacientes (EF/LT, Evolução, Exames e Science)",
+        shortLabel: "Hospitalar",
+        iconName: "local_hospital",
+        shortcut: "Alt+7",
       },
     ],
   };
@@ -118,7 +118,7 @@ export const SidebarKitsGroupSection: React.FC<SidebarKitsGroupSectionProps> = (
         type="button"
         onClick={() => {
           onExpandAndShowKits();
-          storageService.saveRawString('prescmed_show_kits', 'true');
+          storageService.saveRawString("prescmed_show_kits", "true");
         }}
         className="sidebar-nav-item w-11 h-11 min-w-[44px] min-h-[44px] mx-auto flex items-center justify-center cursor-pointer group active:scale-95 focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative"
         aria-label="Kits de plantão"
@@ -154,7 +154,7 @@ export const SidebarKitsGroupSection: React.FC<SidebarKitsGroupSectionProps> = (
           <span className="truncate">Kits de plantão ({CLINICAL_KITS.length})</span>
         </div>
         <Icon
-          name={showKits ? 'expand_less' : 'expand_more'}
+          name={showKits ? "expand_less" : "expand_more"}
           size={16}
           className="text-[var(--sidebar-text-muted)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
         />
@@ -217,8 +217,8 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
     <div
       className={`shrink-0 border-t border-white/[0.08] rounded-b-2xl overflow-hidden ${
         isOpen
-          ? 'px-2 py-1.5 space-y-0.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-1.5'
-          : 'py-1.5 px-1.5 space-y-1 flex flex-col items-center'
+          ? "px-2 py-1.5 space-y-0.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-1.5"
+          : "py-1.5 px-1.5 space-y-1 flex flex-col items-center"
       }`}
     >
       {isOpen ? (

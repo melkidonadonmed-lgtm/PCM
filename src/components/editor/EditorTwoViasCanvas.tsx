@@ -1,8 +1,6 @@
-import React from 'react';
-import { EditorContent, type Editor } from '@tiptap/react';
-import { Icon } from '../Icon';
-import { DOMPurify } from '../../utils/sanitizeHtml';
-import {
+import { type Editor, EditorContent } from "@tiptap/react";
+import type React from "react";
+import type {
   BaseFontSizePt,
   CanonicalFontId,
   DoctorProfile,
@@ -11,10 +9,12 @@ import {
   Patient,
   RegimeReceita,
   WorkContext,
-} from '../../types';
-import { resolverIdentidade } from '../../utils/documentoClinico';
-import { resolveEffectiveSheetConfig } from '../../utils/prescriptionConfig';
-import { ReceitaViaShell } from '../documento/ReceitaViaShell';
+} from "../../types";
+import { resolverIdentidade } from "../../utils/documentoClinico";
+import { resolveEffectiveSheetConfig } from "../../utils/prescriptionConfig";
+import { DOMPurify } from "../../utils/sanitizeHtml";
+import { ReceitaViaShell } from "../documento/ReceitaViaShell";
+import { Icon } from "../Icon";
 
 export interface EditorTwoViasCanvasProps {
   editor: Editor | null;
@@ -30,8 +30,8 @@ export interface EditorTwoViasCanvasProps {
   baseFontSize: number;
 }
 
-const FILETE = '#94A3B8';
-const TINTA_APAGADA = '#64748B';
+const FILETE = "#94A3B8";
+const TINTA_APAGADA = "#64748B";
 
 /**
  * Canvas de 2 vias do Editor A4: usa a mesma casca regulatória canônica (`ReceitaViaShell`)
@@ -52,11 +52,11 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
   baseFontSize,
 }) => {
   const tipoDoc =
-    regime === 'controle_especial'
-      ? 'special_prescription'
-      : regime === 'antimicrobiano'
-        ? 'antimicrobial_prescription'
-        : 'prescription';
+    regime === "controle_especial"
+      ? "special_prescription"
+      : regime === "antimicrobiano"
+        ? "antimicrobial_prescription"
+        : "prescription";
 
   const baseIdentidade = resolverIdentidade(doctor, activeContext, tipoDoc);
   const identidade = {
@@ -65,7 +65,7 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
       ...baseIdentidade.cabecalho,
       titulo: headerConfig.clinicName || baseIdentidade.cabecalho.titulo,
       linhas: headerConfig.clinicAddress
-        ? headerConfig.clinicAddress.split(' • ').filter(Boolean)
+        ? headerConfig.clinicAddress.split(" • ").filter(Boolean)
         : baseIdentidade.cabecalho.linhas,
       logo: logoConfig.visible ? logoConfig.dataUrl || baseIdentidade.cabecalho.logo : undefined,
       logoSecundario:
@@ -82,19 +82,19 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
     showFooter: headerConfig.showFooter,
   });
 
-  const nomePaciente = patient?.name?.trim() || headerConfig.patientCustomText?.trim() || '';
+  const nomePaciente = patient?.name?.trim() || headerConfig.patientCustomText?.trim() || "";
   const emissao = new Date();
-  const mirroredHtml = DOMPurify.sanitize(editorDomHtml || editorHtml || editor?.getHTML() || '');
-  const mostrarRotuloViaSimples = regime === 'simples';
+  const mirroredHtml = DOMPurify.sanitize(editorDomHtml || editorHtml || editor?.getHTML() || "");
+  const mostrarRotuloViaSimples = regime === "simples";
 
   return (
     <div
       style={{
-        position: 'relative',
+        position: "relative",
         zIndex: 1,
         flex: 1,
-        display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+        display: "grid",
+        gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
         columnGap: 16,
       }}
     >
@@ -120,26 +120,26 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
       <div
         aria-hidden="true"
         style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
           borderLeft: `1px dotted ${FILETE}`,
           width: 0,
         }}
       >
         <span
           style={{
-            backgroundColor: '#FFFFFF',
+            backgroundColor: "#FFFFFF",
             color: TINTA_APAGADA,
-            transform: 'translateX(-0.5px)',
-            padding: '4px 0',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            transform: "translateX(-0.5px)",
+            padding: "4px 0",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          <Icon name="content_cut" size={12} style={{ transform: 'rotate(90deg)' }} />
+          <Icon name="content_cut" size={12} style={{ transform: "rotate(90deg)" }} />
         </span>
       </div>
 

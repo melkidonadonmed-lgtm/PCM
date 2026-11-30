@@ -1,9 +1,10 @@
-import React, { useState, useMemo, useRef } from 'react';
+import type React from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { PEDIATRIC_MEDICATIONS } from '../data/pediatricMeds';
-import { PediatricMedication, PrescriptionItem, Patient } from '../types';
+import type { Patient, PediatricMedication, PrescriptionItem } from '../types';
 import { calculatePediatricDose } from '../utils/doseCalculator';
-import { isSpecialControlOrAntibiotic } from '../utils/isSpecialControlOrAntibiotic';
 import { normalizeText } from '../utils/fuzzySearch';
+import { isSpecialControlOrAntibiotic } from '../utils/isSpecialControlOrAntibiotic';
 import { Icon } from './Icon';
 
 /**

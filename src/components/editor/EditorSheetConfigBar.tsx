@@ -1,26 +1,26 @@
-import React from 'react';
-import {
-  Icon,
-  Type,
-  RectangleVertical,
-  RectangleHorizontal,
-  File,
-  Files,
-  Eye,
-  EyeOff,
-  RotateCcw,
-  X,
-} from '../Icon';
-import {
+import type React from "react";
+import type {
   DocumentHeaderConfig,
   DocumentOrientation,
   DocumentViaLayout,
   PrescriptionItem,
   PrescriptionStyle,
   WatermarkType,
-} from '../../types';
-import WatermarkSelector from '../WatermarkSelector';
-import { DEFAULT_PRESCRIPTION_STYLES, FONT_OPTIONS } from './editorConfigAndFormatters';
+} from "../../types";
+import {
+  Eye,
+  EyeOff,
+  File,
+  Files,
+  Icon,
+  RectangleHorizontal,
+  RectangleVertical,
+  RotateCcw,
+  Type,
+  X,
+} from "../Icon";
+import WatermarkSelector from "../WatermarkSelector";
+import { DEFAULT_PRESCRIPTION_STYLES, FONT_OPTIONS } from "./editorConfigAndFormatters";
 
 export interface EditorSheetConfigBarProps {
   handleApplyStyle: (style: PrescriptionStyle) => void;
@@ -32,9 +32,12 @@ export interface EditorSheetConfigBarProps {
   onChangeViaLayout: (viaLayout: DocumentViaLayout) => void;
   hasLocalOverrides: boolean;
   onResetToContextDefaults: () => void;
-  onOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
+  onOpenConfigModal?: (tab?: "doctor" | "contexts" | "sheet") => void;
   headerConfig: DocumentHeaderConfig;
-  handleHeaderFieldChange: <K extends keyof DocumentHeaderConfig>(field: K, value: DocumentHeaderConfig[K]) => void;
+  handleHeaderFieldChange: <K extends keyof DocumentHeaderConfig>(
+    field: K,
+    value: DocumentHeaderConfig[K],
+  ) => void;
   handleLoadActivePrescription: (showToastMsg?: boolean) => void;
   prescriptionItems: PrescriptionItem[];
   docWatermark: WatermarkType;
@@ -85,16 +88,28 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
             title="Aplicar estilo rápido apenas a este documento"
             aria-label="Selecionar estilo visual da receita"
           >
-            <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" value="" disabled>
+            <option
+              className="bg-[var(--surface-card)] text-[var(--ink-primary)]"
+              value=""
+              disabled
+            >
               Estilos rápidos...
             </option>
             {DEFAULT_PRESCRIPTION_STYLES.map((s) => (
-              <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" key={s.id} value={s.id}>
+              <option
+                className="bg-[var(--surface-card)] text-[var(--ink-primary)]"
+                key={s.id}
+                value={s.id}
+              >
                 {s.name}
               </option>
             ))}
           </select>
-          <Icon name="expand_more" size={15} className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]" />
+          <Icon
+            name="expand_more"
+            size={15}
+            className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+          />
         </div>
       </div>
 
@@ -111,35 +126,51 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
           title="Trocar fonte apenas neste documento"
         >
           {FONT_OPTIONS.map((f) => (
-            <option className="bg-[var(--surface-card)] text-[var(--ink-primary)]" key={f.id} value={f.id}>
+            <option
+              className="bg-[var(--surface-card)] text-[var(--ink-primary)]"
+              key={f.id}
+              value={f.id}
+            >
               {f.name}
             </option>
           ))}
         </select>
-        <Icon name="expand_more" size={15} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]" />
+        <Icon
+          name="expand_more"
+          size={15}
+          className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+        />
       </div>
 
       {/* Alternador de Orientação: Retrato / Paisagem */}
       <div className="flex items-center rounded-xl bg-[var(--surface-card-lit)] border border-[var(--border-control)] p-0.5 text-xs shrink-0 whitespace-nowrap">
         <button
           type="button"
-          aria-pressed={pageOrientation === 'portrait'}
-          disabled={viaLayout === '2-vias'}
-          onClick={() => onChangeOrientation('portrait')}
+          aria-pressed={pageOrientation === "portrait"}
+          disabled={viaLayout === "2-vias"}
+          onClick={() => onChangeOrientation("portrait")}
           className={`touch-target min-h-[44px] px-2.5 py-1 rounded-[10px] flex items-center gap-1 font-semibold transition cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            pageOrientation === 'portrait' ? 'pill-tactile-active font-bold' : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            pageOrientation === "portrait"
+              ? "pill-tactile-active font-bold"
+              : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
           }`}
-          title={viaLayout === '2-vias' ? '2 vias exigem folha A4 em Paisagem' : 'Orientação Retrato (Vertical 210×297mm)'}
+          title={
+            viaLayout === "2-vias"
+              ? "2 vias exigem folha A4 em Paisagem"
+              : "Orientação Retrato (Vertical 210×297mm)"
+          }
         >
           <RectangleVertical className="w-3.5 h-3.5" />
           <span>Retrato</span>
         </button>
         <button
           type="button"
-          aria-pressed={pageOrientation === 'landscape'}
-          onClick={() => onChangeOrientation('landscape')}
+          aria-pressed={pageOrientation === "landscape"}
+          onClick={() => onChangeOrientation("landscape")}
           className={`touch-target min-h-[44px] px-2.5 py-1 rounded-[10px] flex items-center gap-1 font-semibold transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            pageOrientation === 'landscape' ? 'pill-tactile-active font-bold' : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            pageOrientation === "landscape"
+              ? "pill-tactile-active font-bold"
+              : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
           }`}
           title="Orientação Paisagem (Horizontal 297×210mm)"
         >
@@ -152,10 +183,12 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
       <div className="flex items-center rounded-xl bg-[var(--surface-card-lit)] border border-[var(--border-control)] p-0.5 text-xs shrink-0 whitespace-nowrap">
         <button
           type="button"
-          aria-pressed={viaLayout === '1-via'}
-          onClick={() => onChangeViaLayout('1-via')}
+          aria-pressed={viaLayout === "1-via"}
+          onClick={() => onChangeViaLayout("1-via")}
           className={`touch-target min-h-[44px] px-2.5 py-1 rounded-[10px] flex items-center gap-1 font-semibold transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            viaLayout === '1-via' ? 'pill-tactile-active font-bold' : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            viaLayout === "1-via"
+              ? "pill-tactile-active font-bold"
+              : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
           }`}
           title="Folha Única (1 Via)"
         >
@@ -164,10 +197,12 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
         </button>
         <button
           type="button"
-          aria-pressed={viaLayout === '2-vias'}
-          onClick={() => onChangeViaLayout('2-vias')}
+          aria-pressed={viaLayout === "2-vias"}
+          onClick={() => onChangeViaLayout("2-vias")}
           className={`touch-target min-h-[44px] px-2.5 py-1 rounded-[10px] flex items-center gap-1 font-semibold transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            viaLayout === '2-vias' ? 'pill-tactile-active font-bold' : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            viaLayout === "2-vias"
+              ? "pill-tactile-active font-bold"
+              : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
           }`}
           title="2 Vias em Paisagem (Antimicrobiano / Controle Especial)"
         >
@@ -179,28 +214,44 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
       {/* Cabeçalho e Rodapé */}
       <button
         type="button"
-        onClick={() => handleHeaderFieldChange('showHeader', !headerConfig.showHeader)}
+        onClick={() => handleHeaderFieldChange("showHeader", !headerConfig.showHeader)}
         className={`touch-target btn-tactile-secondary min-h-[44px] px-2.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-          headerConfig.showHeader ? '' : 'border-l-[3px] border-l-[var(--accent-amber)] font-bold'
+          headerConfig.showHeader ? "" : "border-l-[3px] border-l-[var(--accent-amber)] font-bold"
         }`}
-        title={headerConfig.showHeader ? 'Cabeçalho visível. Clique para ocultar (papel pré-timbrado)' : 'Cabeçalho ocultado neste documento'}
+        title={
+          headerConfig.showHeader
+            ? "Cabeçalho visível. Clique para ocultar (papel pré-timbrado)"
+            : "Cabeçalho ocultado neste documento"
+        }
       >
-        {headerConfig.showHeader ? <Eye className="w-3.5 h-3.5 text-[var(--ink-secondary)]" /> : <EyeOff className="w-3.5 h-3.5 text-[var(--accent-amber)]" />}
+        {headerConfig.showHeader ? (
+          <Eye className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
+        ) : (
+          <EyeOff className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
+        )}
         <span>Cabeçalho</span>
-        <span className="text-xs opacity-75">({headerConfig.showHeader ? 'Sim' : 'Não'})</span>
+        <span className="text-xs opacity-75">({headerConfig.showHeader ? "Sim" : "Não"})</span>
       </button>
 
       <button
         type="button"
-        onClick={() => handleHeaderFieldChange('showFooter', !headerConfig.showFooter)}
+        onClick={() => handleHeaderFieldChange("showFooter", !headerConfig.showFooter)}
         className={`touch-target btn-tactile-secondary min-h-[44px] px-2.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-          headerConfig.showFooter ? '' : 'border-l-[3px] border-l-[var(--border-control)] font-bold'
+          headerConfig.showFooter ? "" : "border-l-[3px] border-l-[var(--border-control)] font-bold"
         }`}
-        title={headerConfig.showFooter ? 'Rodapé visível. Clique para ocultar' : 'Rodapé ocultado neste documento'}
+        title={
+          headerConfig.showFooter
+            ? "Rodapé visível. Clique para ocultar"
+            : "Rodapé ocultado neste documento"
+        }
       >
-        {headerConfig.showFooter ? <Eye className="w-3.5 h-3.5 text-[var(--ink-secondary)]" /> : <EyeOff className="w-3.5 h-3.5 text-[var(--ink-muted)]" />}
+        {headerConfig.showFooter ? (
+          <Eye className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
+        ) : (
+          <EyeOff className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
+        )}
         <span>Rodapé</span>
-        <span className="text-xs opacity-75">({headerConfig.showFooter ? 'Sim' : 'Não'})</span>
+        <span className="text-xs opacity-75">({headerConfig.showFooter ? "Sim" : "Não"})</span>
       </button>
 
       {/* Carregar Receita Atual */}
@@ -240,7 +291,7 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
       {onOpenConfigModal && (
         <button
           type="button"
-          onClick={() => onOpenConfigModal('sheet')}
+          onClick={() => onOpenConfigModal("sheet")}
           className="btn-tactile-secondary touch-target min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
           title="Configurar timbres, logotipos e folha padrão do local de atuação"
         >

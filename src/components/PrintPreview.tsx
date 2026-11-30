@@ -1,9 +1,16 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Icon } from './Icon';
-import { DoctorProfile, Patient, PrescriptionItem, ExamItem, MedicalCertificate, MedicalReferral, WorkContext, WatermarkType } from '../types';
-import { exportarFolhaPdf, prepararRaizDeImpressao } from '../utils/folhaA4';
-import { medicoConfigurado } from '../utils/medicoConfigurado';
-import type { RegimeReceita } from '../utils/isSpecialControlOrAntibiotic';
+import type React from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type {
+  DoctorProfile,
+  ExamItem,
+  MedicalCertificate,
+  MedicalReferral,
+  Patient,
+  PrescriptionItem,
+  WatermarkType,
+  WorkContext,
+} from "../types";
+import { formatarDocumentoPreviewTexto } from "../utils/compartilhamentoTexto";
 import {
   DOCUMENTO_DO_REGIME,
   nomeArquivoDocumento,
@@ -11,13 +18,16 @@ import {
   orientacaoDoDocumento,
   resolverIdentidade,
   separarPorRegime,
-  type TipoDocumento
-} from '../utils/documentoClinico';
-import { FolhaA4 } from './documento/FolhaA4';
-import { DocumentoClinico } from './documento/DocumentoClinico';
-import { AvisoNotificacaoReceita } from './AvisoNotificacaoReceita';
-import { formatarDocumentoPreviewTexto } from '../utils/compartilhamentoTexto';
-import WatermarkSelector from './WatermarkSelector';
+  type TipoDocumento,
+} from "../utils/documentoClinico";
+import { exportarFolhaPdf, prepararRaizDeImpressao } from "../utils/folhaA4";
+import type { RegimeReceita } from "../utils/isSpecialControlOrAntibiotic";
+import { medicoConfigurado } from "../utils/medicoConfigurado";
+import { AvisoNotificacaoReceita } from "./AvisoNotificacaoReceita";
+import { DocumentoClinico } from "./documento/DocumentoClinico";
+import { FolhaA4 } from "./documento/FolhaA4";
+import { Icon } from "./Icon";
+import WatermarkSelector from "./WatermarkSelector";
 
 /**
  * Tela de Emissão e Prévia A4.
@@ -35,17 +45,17 @@ interface PrintPreviewProps {
   referral: MedicalReferral;
   activeContext?: WorkContext | null;
   onSaveContext?: (ctx: WorkContext) => Promise<void>;
-  onOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
+  onOpenConfigModal?: (tab?: "doctor" | "contexts" | "sheet") => void;
   initialDocType?: TipoDocumento;
   onBack: () => void;
   onAbrirPerfilMedico?: () => void;
 }
 
-const REGIMES: RegimeReceita[] = ['simples', 'antimicrobiano', 'controle_especial'];
+const REGIMES: RegimeReceita[] = ["simples", "antimicrobiano", "controle_especial"];
 const NOME_DO_REGIME: Record<RegimeReceita, string> = {
-  simples: 'simples',
-  antimicrobiano: 'antimicrobiano',
-  controle_especial: 'controle especial'
+  simples: "simples",
+  antimicrobiano: "antimicrobiano",
+  controle_especial: "controle especial",
 };
 
 /**
@@ -64,9 +74,9 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   activeContext = null,
   onSaveContext,
   onOpenConfigModal,
-  initialDocType = 'prescription',
+  initialDocType = "prescription",
   onBack,
-  onAbrirPerfilMedico
+  onAbrirPerfilMedico,
 }) => {
   const isConfigured = medicoConfigurado(doctor);
 
@@ -74,9 +84,9 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   // (2 vias, RDC 471/2021) e controle especial (2 vias, Portaria 344/98).
   const porRegime = useMemo(() => separarPorRegime(prescriptionItems), [prescriptionItems]);
   const itensDoTipo = (tipo: TipoDocumento): PrescriptionItem[] | null => {
-    if (tipo === 'prescription') return porRegime.simples;
-    if (tipo === 'antimicrobial_prescription') return porRegime.antimicrobiano;
-    if (tipo === 'special_prescription') return porRegime.controle_especial;
+    if (tipo === "prescription") return porRegime.simples;
+    if (tipo === "antimicrobial_prescription") return porRegime.antimicrobiano;
+    if (tipo === "special_prescription") return porRegime.controle_especial;
     return null;
   };
   const receitasComItens = REGIMES.filter((regime) => porRegime[regime].length > 0);
@@ -94,7 +104,9 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   const [exportSuccess, setExportSuccess] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [ajustarATela, setAjustarATela] = useState(true);
-  const [docWatermark, setDocWatermark] = useState<WatermarkType>(activeContext?.watermarkType || 'none');
+  const [docWatermark, setDocWatermark] = useState<WatermarkType>(
+    activeContext?.watermarkType || "none",
+  );
 
   const folhaRef = useRef<HTMLDivElement>(null);
   const emissao = useMemo(() => new Date(), []);
@@ -102,7 +114,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   useEffect(() => {
     setDocType(resolverTipoInicial(initialDocType));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialDocType, receitasComItens.join(',')]);
+  }, [initialDocType, receitasComItens.join(",")]);
 
   useEffect(() => {
     if (activeContext?.watermarkType !== undefined) {
@@ -114,7 +126,10 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   const itensDaFolha = itensDoTipo(docType) ?? prescriptionItems;
 
   const identidade = resolverIdentidade(doctor, activeContext);
-  const patientName = nomeDoPaciente(patient, identidade.exemplo, [certificate?.patientName, referral?.patientName]);
+  const patientName = nomeDoPaciente(patient, identidade.exemplo, [
+    certificate?.patientName,
+    referral?.patientName,
+  ]);
   const patientWeight = patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : null;
 
   const orientacaoAtual = orientacaoDoDocumento(docType, activeContext);
@@ -128,7 +143,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
           watermarkType: nextType,
         });
       } catch (err) {
-        console.warn('[PrintPreview] Falha ao persistir marca d’água no local ativo:', err);
+        console.warn("[PrintPreview] Falha ao persistir marca d’água no local ativo:", err);
       }
     }
   };
@@ -139,14 +154,18 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
     try {
       setIsExportingPdf(true);
       setPdfError(null);
-      await exportarFolhaPdf(folhaRef.current, nomeArquivoDocumento(docType, patientName, emissao), {
-        orientation: orientacaoAtual
-      });
+      await exportarFolhaPdf(
+        folhaRef.current,
+        nomeArquivoDocumento(docType, patientName, emissao),
+        {
+          orientation: orientacaoAtual,
+        },
+      );
       setExportSuccess(true);
       setTimeout(() => setExportSuccess(false), 3000);
     } catch (err: unknown) {
-      console.error('Erro ao exportar PDF da folha:', err);
-      setPdfError('Não foi possível gerar o PDF. Tente novamente ou use Imprimir.');
+      console.error("Erro ao exportar PDF da folha:", err);
+      setPdfError("Não foi possível gerar o PDF. Tente novamente ou use Imprimir.");
     } finally {
       setIsExportingPdf(false);
     }
@@ -166,17 +185,17 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
       certificate,
       referral,
       exams,
-      examIndication
+      examIndication,
     });
   };
 
   const handleSendWhatsApp = () => {
     const text = getFormattedDocumentText();
     if (!text) {
-      setPdfError('Não há conteúdo neste documento para enviar.');
+      setPdfError("Não há conteúdo neste documento para enviar.");
       return;
     }
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
   };
 
   const handleCopyFormattedText = async () => {
@@ -187,7 +206,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
       setTextoCopiado(true);
       setTimeout(() => setTextoCopiado(false), 2000);
     } catch {
-      setPdfError('Não foi possível copiar o texto neste navegador.');
+      setPdfError("Não foi possível copiar o texto neste navegador.");
     }
   };
 
@@ -197,21 +216,38 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   };
 
   const abas: Array<{ id: TipoDocumento; rotulo: string; icone: string }> = [
-    { id: 'prescription', rotulo: `Receita Simples (${porRegime.simples.length})`, icone: 'description' },
-    { id: 'antimicrobial_prescription', rotulo: `Antimicrobiano • 2 Vias (${porRegime.antimicrobiano.length})`, icone: 'layers' },
-    { id: 'special_prescription', rotulo: `Controle Especial • 2 Vias (${porRegime.controle_especial.length})`, icone: 'layers' },
-    { id: 'exams', rotulo: `Exames (${exams.length})`, icone: 'science' },
-    { id: 'certificate', rotulo: 'Atestado', icone: 'workspace_premium' },
-    { id: 'referral', rotulo: 'Encaminhamento', icone: 'share' }
+    {
+      id: "prescription",
+      rotulo: `Receita Simples (${porRegime.simples.length})`,
+      icone: "description",
+    },
+    {
+      id: "antimicrobial_prescription",
+      rotulo: `Antimicrobiano • 2 Vias (${porRegime.antimicrobiano.length})`,
+      icone: "layers",
+    },
+    {
+      id: "special_prescription",
+      rotulo: `Controle Especial • 2 Vias (${porRegime.controle_especial.length})`,
+      icone: "layers",
+    },
+    { id: "exams", rotulo: `Exames (${exams.length})`, icone: "science" },
+    { id: "certificate", rotulo: "Atestado", icone: "workspace_premium" },
+    { id: "referral", rotulo: "Encaminhamento", icone: "share" },
   ];
 
   const temTextoCompartilhavel = Boolean(getFormattedDocumentText());
   const tituloAcao = (texto: string) => texto;
   const classeBotaoSecundario =
-    'btn-tactile-secondary touch-target min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold items-center gap-2 shrink-0 whitespace-nowrap transition active:scale-95 cursor-pointer shadow-[var(--shadow-control)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none';
+    "btn-tactile-secondary touch-target min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold items-center gap-2 shrink-0 whitespace-nowrap transition active:scale-95 cursor-pointer shadow-[var(--shadow-control)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none";
 
   return (
-    <div data-state="idle" aria-busy={false} id="print-preview-section" className="space-y-4 sm:space-y-5 pb-12">
+    <div
+      data-state="idle"
+      aria-busy={false}
+      id="print-preview-section"
+      className="space-y-4 sm:space-y-5 pb-12"
+    >
       {/* Barra de ações */}
       <div className="tactile-card surface-card-minimal p-4 sm:p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 no-print bg-[var(--surface-card)] border-[var(--hairline)]">
         <div className="flex items-center gap-3">
@@ -225,7 +261,9 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
             <Icon name="arrow_back" className="text-[20px]" />
           </button>
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[var(--ink-primary)]">Emitir documento</h2>
+            <h2 className="text-base sm:text-lg font-bold text-[var(--ink-primary)]">
+              Emitir documento
+            </h2>
             <p className="text-xs text-[var(--ink-muted)] font-medium mt-0.5">
               O PDF e a impressão saem exatamente como a folha abaixo.
             </p>
@@ -239,7 +277,10 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
               className="w-full flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl text-xs font-medium bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-[var(--ink-secondary)]"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2 h-2 rounded-full bg-[var(--accent-amber)] shrink-0" aria-hidden="true" />
+                <span
+                  className="w-2 h-2 rounded-full bg-[var(--accent-amber)] shrink-0"
+                  aria-hidden="true"
+                />
                 <span>Configure nome e CRM do médico para emitir documentos.</span>
               </div>
               {onAbrirPerfilMedico && (
@@ -260,7 +301,10 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
               className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--status-danger)] text-[var(--ink-primary)]"
             >
               <span className="flex items-center gap-2 min-w-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0" aria-hidden="true" />
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0"
+                  aria-hidden="true"
+                />
                 <span>{pdfError}</span>
               </span>
               <button
@@ -279,14 +323,17 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
               onClick={handleCopyFormattedText}
               disabled={!temTextoCompartilhavel}
               className={`${classeBotaoSecundario} flex`}
-              title={tituloAcao('Copiar o texto do documento para o prontuário')}
+              title={tituloAcao("Copiar o texto do documento para o prontuário")}
             >
               {textoCopiado ? (
                 <Icon name="check" className="text-[16px] text-[var(--ink-clinical)] shrink-0" />
               ) : (
-                <Icon name="content_copy" className="text-[16px] text-[var(--ink-muted)] shrink-0" />
+                <Icon
+                  name="content_copy"
+                  className="text-[16px] text-[var(--ink-muted)] shrink-0"
+                />
               )}
-              <span>{textoCopiado ? 'Copiado!' : 'Copiar texto'}</span>
+              <span>{textoCopiado ? "Copiado!" : "Copiar texto"}</span>
             </button>
 
             <button
@@ -294,7 +341,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
               onClick={handleSendWhatsApp}
               disabled={!temTextoCompartilhavel}
               className={`${classeBotaoSecundario} flex`}
-              title={tituloAcao('Enviar o texto do documento pelo WhatsApp')}
+              title={tituloAcao("Enviar o texto do documento pelo WhatsApp")}
             >
               <Icon name="send" className="text-[16px] text-[var(--ink-muted)] shrink-0" />
               <span>WhatsApp</span>
@@ -305,7 +352,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
               onClick={handleExportPDF}
               disabled={isExportingPdf}
               className={`${classeBotaoSecundario} flex`}
-              title={tituloAcao('Baixar o PDF desta folha')}
+              title={tituloAcao("Baixar o PDF desta folha")}
             >
               {isExportingPdf ? (
                 <>
@@ -330,7 +377,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
               onClick={handlePrint}
               aria-label="Imprimir a folha"
               className="btn-tactile-primary touch-target min-h-[44px] px-5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shrink-0 whitespace-nowrap shadow-[var(--shadow-control)] transition active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
-              title={tituloAcao('Imprimir a folha direto na impressora (Ctrl+P)')}
+              title={tituloAcao("Imprimir a folha direto na impressora (Ctrl+P)")}
             >
               <Icon name="print" className="text-[16px] shrink-0" />
               <span>Imprimir</span>
@@ -350,8 +397,8 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
               aria-pressed={docType === id}
               className={`touch-target text-xs px-4 py-2 min-h-[44px] rounded-xl whitespace-nowrap flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
                 docType === id
-                  ? 'btn-tactile-primary font-bold'
-                  : 'btn-tactile-secondary font-semibold'
+                  ? "btn-tactile-primary font-bold"
+                  : "btn-tactile-secondary font-semibold"
               }`}
             >
               <Icon name={icone} className="text-[16px]" />
@@ -366,7 +413,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
           {onOpenConfigModal && (
             <button
               type="button"
-              onClick={() => onOpenConfigModal('sheet')}
+              onClick={() => onOpenConfigModal("sheet")}
               className="btn-tactile-secondary touch-target px-3 py-2 min-h-[44px] rounded-xl text-xs font-semibold flex items-center gap-1.5 flex-shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
               title="Configurar layout, fonte e cabeçalho da folha"
             >
@@ -379,24 +426,30 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
             type="button"
             onClick={() => setAjustarATela(!ajustarATela)}
             className="lg:hidden btn-tactile-secondary touch-target px-3 py-2 min-h-[44px] rounded-xl text-xs font-semibold flex items-center gap-1.5 flex-shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
-            title={ajustarATela ? 'Ver em tamanho real' : 'Ajustar à tela'}
+            title={ajustarATela ? "Ver em tamanho real" : "Ajustar à tela"}
           >
-            <Icon name={ajustarATela ? 'open_in_full' : 'close_fullscreen'} className="text-[16px]" />
-            <span>{ajustarATela ? 'Tamanho real' : 'Ajustar'}</span>
+            <Icon
+              name={ajustarATela ? "open_in_full" : "close_fullscreen"}
+              className="text-[16px]"
+            />
+            <span>{ajustarATela ? "Tamanho real" : "Ajustar"}</span>
           </button>
         </div>
       </div>
 
       {/* Mais de uma receita na mesma consulta: cada uma é um documento e precisa ser emitida */}
       {receitasComItens.length > 1 && itensDoTipo(docType) !== null && (
-        <div role="status" className="no-print px-4 py-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] text-xs font-medium text-[var(--ink-secondary)]">
-          Esta consulta gera {receitasComItens.length} receitas separadas ({receitasComItens.map((r) => NOME_DO_REGIME[r]).join(', ')}).
-          Emita cada uma pela sua aba.
+        <div
+          role="status"
+          className="no-print px-4 py-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] text-xs font-medium text-[var(--ink-secondary)]"
+        >
+          Esta consulta gera {receitasComItens.length} receitas separadas (
+          {receitasComItens.map((r) => NOME_DO_REGIME[r]).join(", ")}). Emita cada uma pela sua aba.
         </div>
       )}
 
       {/* Controlados que exigem Notificação de Receita em talonário próprio (aviso de tela, fora da folha) */}
-      {docType === 'special_prescription' && <AvisoNotificacaoReceita items={itensDaFolha} />}
+      {docType === "special_prescription" && <AvisoNotificacaoReceita items={itensDaFolha} />}
 
       {/* Bancada com a folha A4: única fonte da prévia, da impressão e do PDF */}
       <div className="p-3 sm:p-8 bg-[var(--a4-bench-bg)] rounded-2xl border border-[var(--a4-bench-border)] shadow-[var(--shadow-inset-sunken)]">

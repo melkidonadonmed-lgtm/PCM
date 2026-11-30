@@ -1,5 +1,5 @@
-import React from 'react';
-import { Icon } from '../Icon';
+import type React from "react";
+import { Icon } from "../Icon";
 
 /**
  * Banner Inferior Não-Bloqueante de 1º Acesso — Seleção de Cookies e Aviso LGPD.
@@ -44,14 +44,20 @@ export const LgpdConsentBanner: React.FC<LgpdConsentBannerProps> = ({
                 Segurança Clínica, Cookies &amp; LGPD (Lei nº 13.709/2018)
               </span>
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                  aria-hidden="true"
+                />
                 <span>100% Local-First • Zero Rastreadores</span>
               </span>
             </div>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              <strong>Privacidade por padrão (Art. 11 e 46 da LGPD):</strong> Dados de pacientes, receitas, exames e leitos ficam{' '}
-              <strong>exclusivamente no armazenamento local deste navegador</strong> e nunca são enviados a servidores.{' '}
-              <strong>Sem login:</strong> seus timbrados e modelos ficam salvos apenas neste dispositivo. Utilizamos apenas armazenamento técnico essencial offline; cookies de autenticação Google (Nuvem) são opcionais.
+              <strong>Privacidade por padrão (Art. 11 e 46 da LGPD):</strong> Dados de pacientes,
+              receitas, exames e leitos ficam{" "}
+              <strong>exclusivamente no armazenamento local deste navegador</strong> e nunca são
+              enviados a servidores. <strong>Sem login:</strong> seus timbrados e modelos ficam
+              salvos apenas neste dispositivo. Utilizamos apenas armazenamento técnico essencial
+              offline; cookies de autenticação Google (Nuvem) são opcionais.
             </p>
           </div>
         </div>

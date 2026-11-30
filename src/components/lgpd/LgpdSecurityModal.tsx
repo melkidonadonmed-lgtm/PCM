@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Icon } from '../Icon';
-import type { LgpdConsentPreferences } from '../../types';
-import { ConfirmationModal } from '../ConfirmationModal';
-import { useModalAccessibility } from '../../hooks/useModalAccessibility';
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
+import { useModalAccessibility } from "../../hooks/useModalAccessibility";
+import type { LgpdConsentPreferences } from "../../types";
+import { ConfirmationModal } from "../ConfirmationModal";
+import { Icon } from "../Icon";
 
 /**
  * Central de Segurança, Seleção Granular de Cookies e Conformidade LGPD (Lei nº 13.709/2018 & Sigilo CFM).
@@ -46,7 +47,9 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
 
   const [cloudCookiesEnabled, setCloudCookiesEnabled] = useState<boolean>(consent.cloudAuthCookies);
   const [sharedPcEnabled, setSharedPcEnabled] = useState<boolean>(consent.sharedComputerMode);
-  const [showNoLoginBanner, setShowNoLoginBanner] = useState<boolean>(!consent.dismissedNoLoginNotice);
+  const [showNoLoginBanner, setShowNoLoginBanner] = useState<boolean>(
+    !consent.dismissedNoLoginNotice,
+  );
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [isErasingAll, setIsErasingAll] = useState<boolean>(false);
   const [confirmEraseAllOpen, setConfirmEraseAllOpen] = useState<boolean>(false);
@@ -75,7 +78,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
       sharedComputerMode: sharedPcEnabled,
       dismissedNoLoginNotice: !showNoLoginBanner,
     });
-    setFeedbackMessage('Preferências de cookies e segurança LGPD salvas com sucesso.');
+    setFeedbackMessage("Preferências de cookies e segurança LGPD salvas com sucesso.");
     setTimeout(() => {
       onClose();
     }, 600);
@@ -83,7 +86,9 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
 
   const handleSanitizeClick = () => {
     onSanitizeShiftData();
-    setFeedbackMessage('Dados clínicos da consulta ativa (paciente, receita, exames e atestado) removidos deste navegador.');
+    setFeedbackMessage(
+      "Dados clínicos da consulta ativa (paciente, receita, exames e atestado) removidos deste navegador.",
+    );
   };
 
   const handleConfirmEraseAll = async () => {
@@ -91,7 +96,9 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
     setIsErasingAll(true);
     try {
       await onEraseAllLocalData();
-      setFeedbackMessage('Toda a base local do PresCMed (localStorage e IndexedDB) foi eliminada deste navegador.');
+      setFeedbackMessage(
+        "Toda a base local do PresCMed (localStorage e IndexedDB) foi eliminada deste navegador.",
+      );
     } finally {
       setIsErasingAll(false);
     }
@@ -104,7 +111,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="lgpd-security-modal-title"
-      data-state={isErasingAll ? 'loading' : 'idle'}
+      data-state={isErasingAll ? "loading" : "idle"}
       aria-busy={isErasingAll}
       className="fixed inset-0 z-[1100] flex items-center justify-center p-3 sm:p-5 bg-[var(--modal-scrim-bg)] isolate animate-backdrop-fade no-print"
       onClick={onClose}
@@ -124,7 +131,8 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                 Segurança, Seleção de Cookies &amp; Conformidade LGPD
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
-                Lei Geral de Proteção de Dados (Lei nº 13.709/2018) • Sigilo Médico CFM (Res. 1.658/2002 e 1.821/2007)
+                Lei Geral de Proteção de Dados (Lei nº 13.709/2018) • Sigilo Médico CFM (Res.
+                1.658/2002 e 1.821/2007)
               </p>
             </div>
           </div>
@@ -144,25 +152,25 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
           {/* Status Atual: Modo Local Sem Login vs Conectado */}
           <div className="p-3.5 rounded-2xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border border-[var(--hairline)]">
-              <Icon name={isCloudAuthenticated ? 'cloud_done' : 'lock'} size={18} />
+              <Icon name={isCloudAuthenticated ? "cloud_done" : "lock"} size={18} />
             </div>
             <div className="space-y-1 text-xs leading-relaxed">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="font-bold text-sm text-[var(--ink-primary)]">
                   {isCloudAuthenticated
-                    ? `Nuvem Opcional Conectada (${cloudUserEmail || 'Conta Google'})`
-                    : 'Operando em Modo 100% Local (Sem Login)'}
+                    ? `Nuvem Opcional Conectada (${cloudUserEmail || "Conta Google"})`
+                    : "Operando em Modo 100% Local (Sem Login)"}
                 </strong>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border border-[var(--hairline)]">
                   {consent.consentedAt
-                    ? `Consentimento registrado em ${new Date(consent.consentedAt).toLocaleDateString('pt-BR')}`
-                    : 'Aguardando seleção de cookies'}
+                    ? `Consentimento registrado em ${new Date(consent.consentedAt).toLocaleDateString("pt-BR")}`
+                    : "Aguardando seleção de cookies"}
                 </span>
               </div>
               <p className="text-[var(--ink-secondary)]">
                 {isCloudAuthenticated
-                  ? 'A sincronização em nuvem armazena apenas seus postos de trabalho (timbrados) e modelos reutilizáveis em branco. Dados nominais de pacientes, receitas ativas e leitos hospitalares jamais são enviados à nuvem.'
-                  : 'Você não fez login. Todos os dados clínicos, receitas, timbrados e modelos estão gravados exclusivamente neste navegador (localStorage e IndexedDB), sem qualquer comunicação com servidores externos.'}
+                  ? "A sincronização em nuvem armazena apenas seus postos de trabalho (timbrados) e modelos reutilizáveis em branco. Dados nominais de pacientes, receitas ativas e leitos hospitalares jamais são enviados à nuvem."
+                  : "Você não fez login. Todos os dados clínicos, receitas, timbrados e modelos estão gravados exclusivamente neste navegador (localStorage e IndexedDB), sem qualquer comunicação com servidores externos."}
               </p>
             </div>
           </div>
@@ -170,7 +178,10 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
           {/* SEÇÃO 1: SELEÇÃO GRANULAR DE COOKIES E ARMAZENAMENTO */}
           <section aria-labelledby="lgpd-cookies-heading" className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 id="lgpd-cookies-heading" className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+              <h3
+                id="lgpd-cookies-heading"
+                className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5"
+              >
                 <Icon name="tune" size={16} className="text-[var(--ink-clinical)]" />
                 <span>1. Seleção de Cookies e Armazenamento no Navegador</span>
               </h3>
@@ -180,18 +191,30 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
             <div className="p-4 rounded-2xl border border-[var(--hairline)] bg-[var(--bg-app)] space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Icon name="verified_user" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+                  <Icon
+                    name="verified_user"
+                    size={18}
+                    className="text-[var(--ink-clinical)] shrink-0"
+                  />
                   <span className="text-xs sm:text-sm font-bold text-[var(--text-main)]">
                     Cookies e Armazenamento Estritamente Necessários (Offline-First)
                   </span>
                 </div>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] text-[11px] font-bold shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>Sempre Ativo</span>
                 </span>
               </div>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                Indispensáveis para o funcionamento clínico 100% offline da aplicação: rascunho da prescrição ativa, cálculo pediátrico por peso, geração da folha A4, tema visual (<code className="font-mono">prescmed_theme</code>), banco local (<code className="font-mono">IndexedDB / PresCMed_DB</code>), cache PWA (<code className="font-mono">Service Worker</code>) e guarda desta escolha LGPD. <strong>Não inclui nenhum rastreador publicitário ou analytics.</strong>
+                Indispensáveis para o funcionamento clínico 100% offline da aplicação: rascunho da
+                prescrição ativa, cálculo pediátrico por peso, geração da folha A4, tema visual (
+                <code className="font-mono">prescmed_theme</code>), banco local (
+                <code className="font-mono">IndexedDB / PresCMed_DB</code>), cache PWA (
+                <code className="font-mono">Service Worker</code>) e guarda desta escolha LGPD.{" "}
+                <strong>Não inclui nenhum rastreador publicitário ou analytics.</strong>
               </p>
             </div>
 
@@ -200,7 +223,10 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Icon name="cloud" size={18} className="text-[var(--ink-clinical)] shrink-0" />
-                  <label htmlFor="switch-cloud-cookies" className="text-xs sm:text-sm font-bold text-[var(--text-main)] cursor-pointer">
+                  <label
+                    htmlFor="switch-cloud-cookies"
+                    className="text-xs sm:text-sm font-bold text-[var(--text-main)] cursor-pointer"
+                  >
                     Cookies de Autenticação e Sincronização em Nuvem (Google Firebase)
                   </label>
                 </div>
@@ -216,19 +242,26 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                   <span
                     aria-hidden="true"
                     className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                      cloudCookiesEnabled ? 'bg-[var(--clinical)]' : 'bg-slate-400 dark:bg-slate-700'
+                      cloudCookiesEnabled
+                        ? "bg-[var(--clinical)]"
+                        : "bg-slate-400 dark:bg-slate-700"
                     }`}
                   >
                     <span
                       className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
-                        cloudCookiesEnabled ? 'translate-x-5' : 'translate-x-0'
+                        cloudCookiesEnabled ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
                   </span>
                 </button>
               </div>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                Quando ativado, autoriza o carregamento sob demanda do pacote <code className="font-mono">vendor-firebase</code> e cookies técnicos de sessão Google (<code className="font-mono">apis.google.com</code> / <code className="font-mono">firebaseapp.com</code>) caso você clique em <strong>Nuvem</strong> para sincronizar seus timbrados e modelos. Se desativado, o aplicativo bloqueia conexões com a nuvem e desconecta sessões ativas.
+                Quando ativado, autoriza o carregamento sob demanda do pacote{" "}
+                <code className="font-mono">vendor-firebase</code> e cookies técnicos de sessão
+                Google (<code className="font-mono">apis.google.com</code> /{" "}
+                <code className="font-mono">firebaseapp.com</code>) caso você clique em{" "}
+                <strong>Nuvem</strong> para sincronizar seus timbrados e modelos. Se desativado, o
+                aplicativo bloqueia conexões com a nuvem e desconecta sessões ativas.
               </p>
             </div>
 
@@ -236,8 +269,15 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
             <div className="p-4 rounded-2xl border border-[var(--hairline)] bg-[var(--bg-app)] space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Icon name="local_hospital" size={18} className="text-[var(--accent-amber)] shrink-0" />
-                  <label htmlFor="switch-shared-pc-mode" className="text-xs sm:text-sm font-bold text-[var(--text-main)] cursor-pointer">
+                  <Icon
+                    name="local_hospital"
+                    size={18}
+                    className="text-[var(--accent-amber)] shrink-0"
+                  />
+                  <label
+                    htmlFor="switch-shared-pc-mode"
+                    className="text-xs sm:text-sm font-bold text-[var(--text-main)] cursor-pointer"
+                  >
                     Modo Computador Compartilhado de Plantão (UBS / UPA / Enfermaria)
                   </label>
                 </div>
@@ -253,19 +293,24 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                   <span
                     aria-hidden="true"
                     className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                      sharedPcEnabled ? 'bg-[var(--accent-amber)]' : 'bg-slate-400 dark:bg-slate-700'
+                      sharedPcEnabled
+                        ? "bg-[var(--accent-amber)]"
+                        : "bg-slate-400 dark:bg-slate-700"
                     }`}
                   >
                     <span
                       className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
-                        sharedPcEnabled ? 'translate-x-5' : 'translate-x-0'
+                        sharedPcEnabled ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
                   </span>
                 </button>
               </div>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                Recomendado quando você estiver usando um computador público ou compartilhado no consultório/hospital sem fazer login. Mantém visível no topo da tela a barra rápida de <strong>Limpar Plantão</strong> para apagar dados de pacientes ao final do turno (Art. 46 da LGPD).
+                Recomendado quando você estiver usando um computador público ou compartilhado no
+                consultório/hospital sem fazer login. Mantém visível no topo da tela a barra rápida
+                de <strong>Limpar Plantão</strong> para apagar dados de pacientes ao final do turno
+                (Art. 46 da LGPD).
               </p>
             </div>
 
@@ -281,7 +326,8 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                   className="rounded cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
                 />
                 <span className="text-[var(--text-secondary)]">
-                  Exibir faixa informativa de <strong>&ldquo;Modo Local • Sem Login (LGPD)&rdquo;</strong> no topo da bancada
+                  Exibir faixa informativa de{" "}
+                  <strong>&ldquo;Modo Local • Sem Login (LGPD)&rdquo;</strong> no topo da bancada
                 </span>
               </label>
             )}
@@ -289,9 +335,15 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
 
           {/* SEÇÃO 2: DIREITOS DO TITULAR E HIGIENIZAÇÃO DE DADOS (ART. 18 E 46 DA LGPD) */}
           <section aria-labelledby="lgpd-rights-heading" className="space-y-3 pt-1">
-            <h3 id="lgpd-rights-heading" className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+            <h3
+              id="lgpd-rights-heading"
+              className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5"
+            >
               <Icon name="security" size={16} className="text-[var(--ink-clinical)]" />
-              <span>2. Higienização de Plantão &amp; Direitos LGPD (Art. 18 — Portabilidade e Eliminação)</span>
+              <span>
+                2. Higienização de Plantão &amp; Direitos LGPD (Art. 18 — Portabilidade e
+                Eliminação)
+              </span>
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -305,11 +357,16 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                 className="p-3.5 rounded-2xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] hover:border-[var(--border-control)] text-left flex flex-col justify-between gap-2 transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 <div className="flex items-center gap-2 text-[var(--ink-primary)] font-bold text-xs">
-                  <Icon name="cloud_download" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+                  <Icon
+                    name="cloud_download"
+                    size={18}
+                    className="text-[var(--ink-clinical)] shrink-0"
+                  />
                   <span>Portabilidade (.pcm)</span>
                 </div>
                 <p className="text-[11px] text-[var(--ink-secondary)] leading-snug">
-                  Exporte ou restaure todos os seus locais, modelos e leitos em arquivo local (Art. 18, V).
+                  Exporte ou restaure todos os seus locais, modelos e leitos em arquivo local (Art.
+                  18, V).
                 </p>
               </button>
 
@@ -321,11 +378,16 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                 className="p-3.5 rounded-2xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] bg-[var(--surface-card-lit)] hover:border-[var(--border-control)] text-left flex flex-col justify-between gap-2 transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 <div className="flex items-center gap-2 text-[var(--ink-primary)] font-bold text-xs">
-                  <Icon name="ink_eraser" size={18} className="text-[var(--accent-amber)] shrink-0" />
+                  <Icon
+                    name="ink_eraser"
+                    size={18}
+                    className="text-[var(--accent-amber)] shrink-0"
+                  />
                   <span>Limpar Consulta Atual</span>
                 </div>
                 <p className="text-[11px] text-[var(--ink-secondary)] leading-snug">
-                  Apaga imediatamente paciente, receita, exames e atestado ativos, mantendo seu CRM e timbrados.
+                  Apaga imediatamente paciente, receita, exames e atestado ativos, mantendo seu CRM
+                  e timbrados.
                 </p>
               </button>
 
@@ -341,7 +403,8 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                   <span>Eliminar Base Local</span>
                 </div>
                 <p className="text-[11px] text-[var(--ink-secondary)] leading-snug">
-                  Apaga 100% dos dados do PresCMed (<code className="font-mono">localStorage</code> + <code className="font-mono">IndexedDB</code>) deste navegador (Art. 18, VI).
+                  Apaga 100% dos dados do PresCMed (<code className="font-mono">localStorage</code>{" "}
+                  + <code className="font-mono">IndexedDB</code>) deste navegador (Art. 18, VI).
                 </p>
               </button>
             </div>

@@ -1,14 +1,10 @@
-import React from 'react';
-import { Icon } from '../Icon';
+import type React from "react";
 import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
-} from '../../core/domain/clinicalEntities';
-import type {
-  Calculator,
-  RiskSeverityLevel,
-  RiskTier,
-} from '../../utils/scores/scoreTypes';
+} from "../../core/domain/clinicalEntities";
+import type { Calculator, RiskSeverityLevel, RiskTier } from "../../utils/scores/scoreTypes";
+import { Icon } from "../Icon";
 
 export interface ScoreExportAndBedBridgeCardProps {
   calculator: Calculator;
@@ -18,8 +14,8 @@ export interface ScoreExportAndBedBridgeCardProps {
   onBedIdentifierChange: (b: string) => void;
   patientWeightKg: number;
   onWeightChange: (w: number) => void;
-  copyFeedback: 'PEP' | 'SBAR' | 'A4' | 'BED_RECORDED' | null;
-  onCopyText: (mode: 'PEP' | 'SBAR') => void;
+  copyFeedback: "PEP" | "SBAR" | "A4" | "BED_RECORDED" | null;
+  onCopyText: (mode: "PEP" | "SBAR") => void;
   onSendToA4Editor?: (html: string, title?: string) => void;
   onSendScoreToA4: () => void;
   hospitalBeds: HospitalBedPatientRecord[];
@@ -30,15 +26,13 @@ export interface ScoreExportAndBedBridgeCardProps {
   onRecordScoreToBed?: (
     bedId: string,
     entry: HospitalBedScoreEntry,
-    options?: { appendConductToBed?: boolean }
+    options?: { appendConductToBed?: boolean },
   ) => void;
   onRecordScoreInHospitalBed: () => void;
   onNavigateToHospitalDashboard?: (bedId: string, scoreAcronym: string) => void;
 }
 
-export const ScoreExportAndBedBridgeCard: React.FC<
-  ScoreExportAndBedBridgeCardProps
-> = ({
+export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardProps> = ({
   calculator,
   activeTier,
   severityBadgeClasses,
@@ -64,11 +58,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<
       {/* Matriz de Faixas de Risco */}
       <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4">
         <div className="mb-2 flex items-center gap-2">
-          <Icon
-            name="analytics"
-            size={18}
-            className="text-[var(--ink-clinical)] shrink-0"
-          />
+          <Icon name="analytics" size={18} className="text-[var(--ink-clinical)] shrink-0" />
           <h4 className="text-sm font-semibold text-[var(--text-main)]">
             Matriz de Estratificação do Escore
           </h4>
@@ -82,7 +72,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<
                 className={`flex items-center justify-between rounded-xl border px-3 py-1.5 text-xs ${
                   isActive
                     ? severityBadgeClasses[tier.severityLevel]
-                    : 'border-subtle dark:border-strong bg-[var(--surface-inset)] text-[var(--ink-muted)]'
+                    : "border-subtle dark:border-strong bg-[var(--surface-inset)] text-[var(--ink-muted)]"
                 }`}
               >
                 <span className="font-medium">{tier.label}</span>
@@ -101,17 +91,16 @@ export const ScoreExportAndBedBridgeCard: React.FC<
       <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Icon
-              name="clinical_notes"
-              size={18}
-              className="text-[var(--ink-clinical)] shrink-0"
-            />
+            <Icon name="clinical_notes" size={18} className="text-[var(--ink-clinical)] shrink-0" />
             <h4 className="text-sm font-semibold text-[var(--text-main)] truncate">
               Exportação Prontuário (PEP / SBAR / Editor A4)
             </h4>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)] shrink-0">
-            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" />
+            <span
+              aria-hidden="true"
+              className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+            />
             Zero-PII / LGPD
           </span>
         </div>
@@ -128,7 +117,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<
               {bedIdentifier && (
                 <button
                   type="button"
-                  onClick={() => onBedIdentifierChange('')}
+                  onClick={() => onBedIdentifierChange("")}
                   className="touch-target btn-tactile-danger min-h-[44px] min-w-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
                   title="Limpar identificador de leito"
                 >
@@ -162,9 +151,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<
               max={300}
               placeholder="Ex.: 70"
               value={patientWeightKg > 0 ? patientWeightKg : 70}
-              onChange={(e) =>
-                onWeightChange(Math.max(1, parseFloat(e.target.value) || 70))
-              }
+              onChange={(e) => onWeightChange(Math.max(1, parseFloat(e.target.value) || 70))}
               className="tactile-input mt-1 w-full h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-2.5 py-1.5 font-mono text-xs text-[var(--ink-primary)] clinical-tabular-nums"
             />
           </div>
@@ -173,25 +160,25 @@ export const ScoreExportAndBedBridgeCard: React.FC<
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
             type="button"
-            onClick={() => onCopyText('PEP')}
+            onClick={() => onCopyText("PEP")}
             className="touch-target btn-tactile-secondary min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold cursor-pointer"
           >
             <Icon
-              name={copyFeedback === 'PEP' ? 'check' : 'content_copy'}
+              name={copyFeedback === "PEP" ? "check" : "content_copy"}
               className="text-sm text-[var(--ink-clinical)]"
             />
-            {copyFeedback === 'PEP' ? 'SOAP Copiado!' : 'Copiar Evolução SOAP'}
+            {copyFeedback === "PEP" ? "SOAP Copiado!" : "Copiar Evolução SOAP"}
           </button>
           <button
             type="button"
-            onClick={() => onCopyText('SBAR')}
+            onClick={() => onCopyText("SBAR")}
             className="touch-target btn-tactile-secondary min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold cursor-pointer"
           >
             <Icon
-              name={copyFeedback === 'SBAR' ? 'check' : 'share'}
+              name={copyFeedback === "SBAR" ? "check" : "share"}
               className="text-sm text-[var(--ink-accent)]"
             />
-            {copyFeedback === 'SBAR' ? 'SBAR Copiado!' : 'Copiar SBAR'}
+            {copyFeedback === "SBAR" ? "SBAR Copiado!" : "Copiar SBAR"}
           </button>
         </div>
 
@@ -201,13 +188,10 @@ export const ScoreExportAndBedBridgeCard: React.FC<
             onClick={onSendScoreToA4}
             className="touch-target btn-tactile-primary flex w-full items-center justify-center gap-2 text-xs"
           >
-            <Icon
-              name={copyFeedback === 'A4' ? 'check' : 'description'}
-              className="text-base"
-            />
-            {copyFeedback === 'A4'
-              ? 'Enviado para o Editor A4!'
-              : 'Enviar Relatório Estruturado para o Editor A4'}
+            <Icon name={copyFeedback === "A4" ? "check" : "description"} className="text-base" />
+            {copyFeedback === "A4"
+              ? "Enviado para o Editor A4!"
+              : "Enviar Relatório Estruturado para o Editor A4"}
           </button>
         ) : null}
 
@@ -238,9 +222,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<
                   value={selectedHospitalBed.id}
                   onChange={(e) => {
                     onSelectHospitalBed(e.target.value);
-                    const chosen = hospitalBeds.find(
-                      (b) => b.id === e.target.value
-                    );
+                    const chosen = hospitalBeds.find((b) => b.id === e.target.value);
                     if (chosen) {
                       onBedIdentifierChange(chosen.wardAndBed);
                     }
@@ -249,8 +231,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<
                 >
                   {hospitalBeds.map((b) => (
                     <option key={b.id} value={b.id}>
-                      EF/LT {b.wardAndBed} —{' '}
-                      {b.patientNameOrInitials || 'Leito sem ID'}
+                      EF/LT {b.wardAndBed} — {b.patientNameOrInitials || "Leito sem ID"}
                     </option>
                   ))}
                 </select>
@@ -270,7 +251,8 @@ export const ScoreExportAndBedBridgeCard: React.FC<
                 className="rounded border-[var(--border-control)] text-[var(--clinical)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
               />
               <span>
-                Sincronizar conduta sugerida na lista <strong className="text-[var(--ink-primary)]">CD</strong> do leito
+                Sincronizar conduta sugerida na lista{" "}
+                <strong className="text-[var(--ink-primary)]">CD</strong> do leito
               </span>
             </label>
 
@@ -280,14 +262,9 @@ export const ScoreExportAndBedBridgeCard: React.FC<
                 onClick={onRecordScoreInHospitalBed}
                 className="touch-target btn-tactile-primary flex-1 flex items-center justify-center gap-1.5 text-xs"
               >
-                <Icon
-                  name={
-                    copyFeedback === 'BED_RECORDED' ? 'check' : 'add_chart'
-                  }
-                  size={15}
-                />
+                <Icon name={copyFeedback === "BED_RECORDED" ? "check" : "add_chart"} size={15} />
                 <span>
-                  {copyFeedback === 'BED_RECORDED'
+                  {copyFeedback === "BED_RECORDED"
                     ? `Registrado no Leito ${selectedHospitalBed.wardAndBed}!`
                     : `Registrar no Leito ${selectedHospitalBed.wardAndBed} (Dashboard)`}
                 </span>
@@ -297,10 +274,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<
                 <button
                   type="button"
                   onClick={() =>
-                    onNavigateToHospitalDashboard(
-                      selectedHospitalBed.id,
-                      calculator.acronym
-                    )
+                    onNavigateToHospitalDashboard(selectedHospitalBed.id, calculator.acronym)
                   }
                   className="touch-target btn-tactile-secondary flex items-center justify-center gap-1.5 text-xs whitespace-nowrap"
                 >

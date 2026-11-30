@@ -1,4 +1,4 @@
-import type { jsPDF } from 'jspdf';
+import type { jsPDF } from "jspdf";
 
 /**
  * Download de PDF 100% compatível com WebView Android (app instalado via PWA)
@@ -16,27 +16,27 @@ import type { jsPDF } from 'jspdf';
  *   3. Abre o blob em nova aba se nada mais funcionar
  */
 export async function downloadPdfDoc(doc: jsPDF, filename: string): Promise<void> {
-  const safeName = (filename || 'documento.pdf').replace(/\s+/g, '_');
+  const safeName = (filename || "documento.pdf").replace(/\s+/g, "_");
 
   let blob: Blob;
   try {
-    blob = doc.output('blob');
+    blob = doc.output("blob");
   } catch {
     // Última linha de defesa: dataURI -> fetch -> blob
-    const dataUri = doc.output('datauristring');
+    const dataUri = doc.output("datauristring");
     const resp = await fetch(dataUri);
     blob = await resp.blob();
   }
 
-  const typedBlob = new Blob([blob], { type: 'application/pdf' });
+  const typedBlob = new Blob([blob], { type: "application/pdf" });
   const url = URL.createObjectURL(typedBlob);
 
   try {
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
     a.download = safeName;
-    a.rel = 'noopener';
-    a.style.display = 'none';
+    a.rel = "noopener";
+    a.style.display = "none";
     document.body.appendChild(a);
     a.click();
     // Remoção tardia: alguns WebViews cancelam o download se removermos na hora
@@ -46,7 +46,7 @@ export async function downloadPdfDoc(doc: jsPDF, filename: string): Promise<void
     }, 10000);
   } catch {
     // Fallback final: exibe o PDF numa aba (navegadores plenos)
-    window.open(url, '_blank');
+    window.open(url, "_blank");
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 }

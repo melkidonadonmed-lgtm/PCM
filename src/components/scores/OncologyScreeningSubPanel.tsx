@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
-import { escapeHtml } from '../../utils/sanitizeHtml';
+import type React from "react";
+import { useState } from "react";
+import { escapeHtml } from "../../utils/sanitizeHtml";
 import {
   type BiradsCategory,
   type CervicalCytologyResult,
   evaluateBreastScreening,
   evaluateCervicalScreening,
   evaluateProstateScreening,
-} from '../../utils/scores/eparadaAndScreeningEngine';
+} from "../../utils/scores/eparadaAndScreeningEngine";
 
 export interface OncologyScreeningSubPanelProps {
   initialAgeYears: number;
@@ -14,22 +15,21 @@ export interface OncologyScreeningSubPanelProps {
   onSendToA4Editor?: (html: string, title?: string) => void;
 }
 
-export const OncologyScreeningSubPanel: React.FC<
-  OncologyScreeningSubPanelProps
-> = ({ initialAgeYears, onAddExamById, onSendToA4Editor }) => {
+export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps> = ({
+  initialAgeYears,
+  onAddExamById,
+  onSendToA4Editor,
+}) => {
   const [screeningAge, setScreeningAge] = useState<number>(
-    initialAgeYears > 0 ? initialAgeYears : 54
+    initialAgeYears > 0 ? initialAgeYears : 54,
   );
-  const [birads, setBirads] = useState<BiradsCategory>('SEM_EXAME_PREVIO');
+  const [birads, setBirads] = useState<BiradsCategory>("SEM_EXAME_PREVIO");
   const [breastHighRisk, setBreastHighRisk] = useState<boolean>(false);
   const [breastRedFlag, setBreastRedFlag] = useState<boolean>(false);
 
-  const [cervicalResult, setCervicalResult] =
-    useState<CervicalCytologyResult>('NORMAL_BENIGNO');
-  const [twoConsecutiveNormals, setTwoConsecutiveNormals] =
-    useState<boolean>(true);
-  const [cervicalImmunosuppressed, setCervicalImmunosuppressed] =
-    useState<boolean>(false);
+  const [cervicalResult, setCervicalResult] = useState<CervicalCytologyResult>("NORMAL_BENIGNO");
+  const [twoConsecutiveNormals, setTwoConsecutiveNormals] = useState<boolean>(true);
+  const [cervicalImmunosuppressed, setCervicalImmunosuppressed] = useState<boolean>(false);
 
   const [psaTotal, setPsaTotal] = useState<number>(1.8);
   const [psaFreeRatio, setPsaFreeRatio] = useState<number>(22);
@@ -63,12 +63,12 @@ export const OncologyScreeningSubPanel: React.FC<
       <div className="card-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--hairline)] p-3.5 sm:p-4">
         <div>
           <h3 className="text-sm font-bold text-[var(--ink-primary)]">
-            Bancada de Rastreio Oncológico Rápido (Diretrizes INCA / Ministério
-            da Saúde & SIGTAP SUS)
+            Bancada de Rastreio Oncológico Rápido (Diretrizes INCA / Ministério da Saúde & SIGTAP
+            SUS)
           </h3>
           <p className="text-xs text-[var(--ink-muted)]">
-            Classificação imediata de BI-RADS Mamário, Citopatológico do Colo do
-            Útero e PSA/Próstata com adição de exame em 1 clique.
+            Classificação imediata de BI-RADS Mamário, Citopatológico do Colo do Útero e
+            PSA/Próstata com adição de exame em 1 clique.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -85,16 +85,10 @@ export const OncologyScreeningSubPanel: React.FC<
             max={105}
             placeholder="Ex.: 54"
             value={screeningAge}
-            onChange={(e) =>
-              setScreeningAge(
-                Math.max(18, parseInt(e.target.value, 10) || 50)
-              )
-            }
+            onChange={(e) => setScreeningAge(Math.max(18, parseInt(e.target.value, 10) || 50))}
             className="tactile-input w-20 min-h-[44px] px-2.5 py-1 font-mono text-xs font-bold text-[var(--ink-primary)] clinical-tabular-nums"
           />
-          <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">
-            anos
-          </span>
+          <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">anos</span>
         </div>
       </div>
 
@@ -125,23 +119,13 @@ export const OncologyScreeningSubPanel: React.FC<
                 onChange={(e) => setBirads(e.target.value as BiradsCategory)}
                 className="tactile-input pcm-select mt-1 w-full min-h-[44px] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)]"
               >
-                <option value="SEM_EXAME_PREVIO">
-                  Sem exame prévio (Rastreio inicial)
-                </option>
+                <option value="SEM_EXAME_PREVIO">Sem exame prévio (Rastreio inicial)</option>
                 <option value="1">BI-RADS 1 (Negativo / Normal)</option>
                 <option value="2">BI-RADS 2 (Achado Benigno)</option>
-                <option value="0">
-                  BI-RADS 0 (Incompleto — Requer USG/Incidências)
-                </option>
-                <option value="3">
-                  BI-RADS 3 (Provavelmente Benigno — 6 meses)
-                </option>
-                <option value="4">
-                  BI-RADS 4 (Suspeito — Biópsia Obrigatória)
-                </option>
-                <option value="5">
-                  BI-RADS 5 (Altamente Suspeito — Biópsia)
-                </option>
+                <option value="0">BI-RADS 0 (Incompleto — Requer USG/Incidências)</option>
+                <option value="3">BI-RADS 3 (Provavelmente Benigno — 6 meses)</option>
+                <option value="4">BI-RADS 4 (Suspeito — Biópsia Obrigatória)</option>
+                <option value="5">BI-RADS 5 (Altamente Suspeito — Biópsia)</option>
                 <option value="6">BI-RADS 6 (Malignidade já comprovada)</option>
               </select>
             </div>
@@ -154,9 +138,7 @@ export const OncologyScreeningSubPanel: React.FC<
                   checked={breastHighRisk}
                   onChange={(e) => setBreastHighRisk(e.target.checked)}
                 />
-                <span>
-                  Alto risco familiar/genético (parente 1º grau &lt; 50a / BRCA)
-                </span>
+                <span>Alto risco familiar/genético (parente 1º grau &lt; 50a / BRCA)</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -165,19 +147,13 @@ export const OncologyScreeningSubPanel: React.FC<
                   checked={breastRedFlag}
                   onChange={(e) => setBreastRedFlag(e.target.checked)}
                 />
-                <span>
-                  Nódulo palpável endurecido / descarga papilar / retração
-                </span>
+                <span>Nódulo palpável endurecido / descarga papilar / retração</span>
               </label>
             </div>
 
             <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3 text-xs space-y-1">
-              <div className="font-bold text-[var(--ink-primary)]">
-                {breastRec.title}
-              </div>
-              <p className="text-[var(--ink-secondary)]">
-                {breastRec.conductSummary}
-              </p>
+              <div className="font-bold text-[var(--ink-primary)]">{breastRec.title}</div>
+              <p className="text-[var(--ink-secondary)]">{breastRec.conductSummary}</p>
               <div className="pt-1 font-mono text-[11px] font-semibold text-[var(--ink-accent)]">
                 Intervalo: {breastRec.followUpInterval}
               </div>
@@ -200,7 +176,7 @@ export const OncologyScreeningSubPanel: React.FC<
                 onClick={() =>
                   onSendToA4Editor(
                     `<p>${escapeHtml(breastRec.soapSnippet)}</p>`,
-                    'Rastreio Mamário'
+                    "Rastreio Mamário",
                   )
                 }
                 className="touch-target btn-tactile-secondary min-h-[44px] px-3 py-1.5 text-xs font-semibold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
@@ -234,28 +210,16 @@ export const OncologyScreeningSubPanel: React.FC<
                 id="cervical-select"
                 aria-label="Resultado do exame citopatológico"
                 value={cervicalResult}
-                onChange={(e) =>
-                  setCervicalResult(e.target.value as CervicalCytologyResult)
-                }
+                onChange={(e) => setCervicalResult(e.target.value as CervicalCytologyResult)}
                 className="tactile-input pcm-select mt-1 w-full min-h-[44px] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)]"
               >
-                <option value="NORMAL_BENIGNO">
-                  Normal / Alteração Benigna
-                </option>
+                <option value="NORMAL_BENIGNO">Normal / Alteração Benigna</option>
                 <option value="SEM_EXAME_PREVIO">Sem exame prévio</option>
-                <option value="ASC_US">
-                  ASC-US (Atipias de significado indeterminado)
-                </option>
+                <option value="ASC_US">ASC-US (Atipias de significado indeterminado)</option>
                 <option value="LSIL">LSIL / NIC I (Lesão de baixo grau)</option>
-                <option value="ASC_H">
-                  ASC-H (Não podendo excluir alto grau)
-                </option>
-                <option value="HSIL">
-                  HSIL / NIC II-III (Lesão de alto grau)
-                </option>
-                <option value="AGC">
-                  AGC (Atipias em células glandulares)
-                </option>
+                <option value="ASC_H">ASC-H (Não podendo excluir alto grau)</option>
+                <option value="HSIL">HSIL / NIC II-III (Lesão de alto grau)</option>
+                <option value="AGC">AGC (Atipias em células glandulares)</option>
                 <option value="CARCINOMA">Suspeita de Carcinoma Invasor</option>
               </select>
             </div>
@@ -268,30 +232,22 @@ export const OncologyScreeningSubPanel: React.FC<
                   checked={twoConsecutiveNormals}
                   onChange={(e) => setTwoConsecutiveNormals(e.target.checked)}
                 />
-                <span>
-                  Possui 2 exames anuais consecutivos anteriores normais
-                </span>
+                <span>Possui 2 exames anuais consecutivos anteriores normais</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   name="cervicalImmunosuppressed"
                   type="checkbox"
                   checked={cervicalImmunosuppressed}
-                  onChange={(e) =>
-                    setCervicalImmunosuppressed(e.target.checked)
-                  }
+                  onChange={(e) => setCervicalImmunosuppressed(e.target.checked)}
                 />
                 <span>Imunossuprimida / Vivendo com HIV</span>
               </label>
             </div>
 
             <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3 text-xs space-y-1">
-              <div className="font-bold text-[var(--ink-primary)]">
-                {cervicalRec.title}
-              </div>
-              <p className="text-[var(--ink-secondary)]">
-                {cervicalRec.conductSummary}
-              </p>
+              <div className="font-bold text-[var(--ink-primary)]">{cervicalRec.title}</div>
+              <p className="text-[var(--ink-secondary)]">{cervicalRec.conductSummary}</p>
               <div className="pt-1 font-mono text-[11px] font-semibold text-[var(--ink-accent)]">
                 Seguimento: {cervicalRec.followUpInterval}
               </div>
@@ -314,7 +270,7 @@ export const OncologyScreeningSubPanel: React.FC<
                 onClick={() =>
                   onSendToA4Editor(
                     `<p>${escapeHtml(cervicalRec.soapSnippet)}</p>`,
-                    'Rastreio Cervical'
+                    "Rastreio Cervical",
                   )
                 }
                 className="touch-target btn-tactile-secondary min-h-[44px] px-3 py-1.5 text-xs font-semibold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
@@ -371,9 +327,7 @@ export const OncologyScreeningSubPanel: React.FC<
                   max={100}
                   placeholder="Ex.: 22"
                   value={psaFreeRatio}
-                  onChange={(e) =>
-                    setPsaFreeRatio(parseFloat(e.target.value) || 20)
-                  }
+                  onChange={(e) => setPsaFreeRatio(parseFloat(e.target.value) || 20)}
                   className="tactile-input mt-1 w-full min-h-[44px] px-2.5 py-1 font-mono text-xs font-bold text-[var(--ink-primary)] clinical-tabular-nums"
                 />
               </div>
@@ -387,10 +341,7 @@ export const OncologyScreeningSubPanel: React.FC<
                   checked={prostateHighRisk}
                   onChange={(e) => setProstateHighRisk(e.target.checked)}
                 />
-                <span>
-                  História familiar 1º grau (&lt; 65a) ou homem negro (&gt;=
-                  45a)
-                </span>
+                <span>História familiar 1º grau (&lt; 65a) ou homem negro (&gt;= 45a)</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -404,12 +355,8 @@ export const OncologyScreeningSubPanel: React.FC<
             </div>
 
             <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3 text-xs space-y-1">
-              <div className="font-bold text-[var(--ink-primary)]">
-                {prostateRec.title}
-              </div>
-              <p className="text-[var(--ink-secondary)]">
-                {prostateRec.conductSummary}
-              </p>
+              <div className="font-bold text-[var(--ink-primary)]">{prostateRec.title}</div>
+              <p className="text-[var(--ink-secondary)]">{prostateRec.conductSummary}</p>
               <div className="pt-1 font-mono text-[11px] font-semibold text-[var(--ink-accent)]">
                 Conduta: {prostateRec.followUpInterval}
               </div>
@@ -432,7 +379,7 @@ export const OncologyScreeningSubPanel: React.FC<
                 onClick={() =>
                   onSendToA4Editor(
                     `<p>${escapeHtml(prostateRec.soapSnippet)}</p>`,
-                    'Avaliação Prostática'
+                    "Avaliação Prostática",
                   )
                 }
                 className="touch-target btn-tactile-secondary min-h-[44px] px-3 py-1.5 text-xs font-semibold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"

@@ -1,10 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { Icon } from './Icon';
-import { BrandMark } from './BrandMark';
-import { ActiveTab, DoctorProfile, Patient } from '../types';
-import type { DocumentsSubTab } from './ClinicalDocumentsHub';
-import { cloudAuthService, isBenignPopupAuthError, type DoctorUserProfile } from '../services/cloud/cloudAuthService';
-import { cloudSyncManager, type SyncStatus } from '../services/cloud/cloudSyncManager';
+import type React from "react";
+import { useEffect, useState } from "react";
+import {
+  cloudAuthService,
+  type DoctorUserProfile,
+  isBenignPopupAuthError,
+} from "../services/cloud/cloudAuthService";
+import { cloudSyncManager, type SyncStatus } from "../services/cloud/cloudSyncManager";
+import type { ActiveTab, DoctorProfile, Patient } from "../types";
+import { BrandMark } from "./BrandMark";
+import type { DocumentsSubTab } from "./ClinicalDocumentsHub";
+import { Icon } from "./Icon";
 
 /**
  * Global Application Header (Matte Mineral Surface).
@@ -36,15 +41,17 @@ interface HeaderProps {
 const CloudAuthButton: React.FC = () => {
   const [user, setUser] = useState<DoctorUserProfile | null>(null);
   const [loading, setLoading] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
 
   useEffect(() => {
     let unsubscribeAuth: (() => void) | undefined;
-    cloudAuthService.subscribe((profile) => {
-      setUser(profile);
-    }).then(unsub => {
-      unsubscribeAuth = unsub;
-    });
+    cloudAuthService
+      .subscribe((profile) => {
+        setUser(profile);
+      })
+      .then((unsub) => {
+        unsubscribeAuth = unsub;
+      });
 
     const unsubscribeSync = cloudSyncManager.subscribe((status) => {
       setSyncStatus(status);
@@ -67,7 +74,7 @@ const CloudAuthButton: React.FC = () => {
       }
     } catch (error) {
       if (!isBenignPopupAuthError(error)) {
-        console.error('Falha na autenticação Google:', error);
+        console.error("Falha na autenticação Google:", error);
       }
     } finally {
       setLoading(false);
@@ -75,11 +82,12 @@ const CloudAuthButton: React.FC = () => {
   };
 
   if (user) {
-    const cloudState = loading || syncStatus === 'syncing' ? 'loading' : syncStatus === 'error' ? 'error' : 'idle';
+    const cloudState =
+      loading || syncStatus === "syncing" ? "loading" : syncStatus === "error" ? "error" : "idle";
     return (
       <div
         data-state={cloudState}
-        aria-busy={cloudState === 'loading'}
+        aria-busy={cloudState === "loading"}
         className="hidden sm:flex items-center gap-1.5 pl-2.5 pr-1 min-h-[44px] rounded-[10px] border text-xs transition-colors duration-150 bg-[var(--surface-card)] border-[var(--border-control)] text-[var(--ink-primary)] shrink-0"
         title={`Conectado à nuvem: ${user.email || user.displayName} | Status: ${syncStatus}`}
       >
@@ -87,55 +95,59 @@ const CloudAuthButton: React.FC = () => {
           {user.photoURL ? (
             <img
               src={user.photoURL}
-              alt={user.displayName || 'Médico'}
+              alt={user.displayName || "Médico"}
               className="w-5 h-5 rounded-full object-cover flex-shrink-0"
               referrerPolicy="no-referrer"
             />
           ) : (
             <div className="w-5 h-5 rounded-full bg-[var(--clinical)] flex items-center justify-center text-xs text-white font-bold flex-shrink-0">
-              {user.displayName ? user.displayName[0].toUpperCase() : 'M'}
+              {user.displayName ? user.displayName[0].toUpperCase() : "M"}
             </div>
           )}
           <span
             aria-hidden="true"
             className={`w-2 h-2 rounded-full absolute -bottom-0.5 -right-0.5 ring-2 ring-[var(--surface-card)] ${
-              syncStatus === 'syncing'
-                ? 'bg-[var(--clinical)] animate-ping'
-                : syncStatus === 'error'
-                  ? 'bg-[var(--status-danger)]'
-                  : syncStatus === 'offline'
-                    ? 'bg-[var(--accent-amber)]'
-                    : 'bg-[var(--clinical)]'
+              syncStatus === "syncing"
+                ? "bg-[var(--clinical)] animate-ping"
+                : syncStatus === "error"
+                  ? "bg-[var(--status-danger)]"
+                  : syncStatus === "offline"
+                    ? "bg-[var(--accent-amber)]"
+                    : "bg-[var(--clinical)]"
             }`}
           />
         </div>
         <div className="hidden sm:flex lg:hidden 2xl:flex flex-col items-start leading-tight min-w-0">
           <span className="font-semibold text-xs max-w-[80px] 2xl:max-w-[96px] truncate">
-            {user.displayName?.split(' ')[0] || 'Dr(a).'}
+            {user.displayName?.split(" ")[0] || "Dr(a)."}
           </span>
           <div className="hidden 2xl:flex items-center gap-1 text-[11px]">
-            {syncStatus === 'syncing' && (
+            {syncStatus === "syncing" && (
               <span className="text-[var(--ink-clinical)] font-medium">Sincronizando...</span>
             )}
-            {syncStatus === 'synced' && (
-              <span className="text-[var(--ink-clinical)] font-medium" title="Modelos e postos sincronizados">
+            {syncStatus === "synced" && (
+              <span
+                className="text-[var(--ink-clinical)] font-medium"
+                title="Modelos e postos sincronizados"
+              >
                 Sincronizado
               </span>
             )}
-            {syncStatus === 'offline' && (
+            {syncStatus === "offline" && (
               <span className="text-[var(--accent-amber)] font-medium" title="Operando localmente">
                 Modo Local
               </span>
             )}
-            {syncStatus === 'error' && (
-              <span className="text-[var(--status-danger)] font-medium" title="Erro ao sincronizar na nuvem">
+            {syncStatus === "error" && (
+              <span
+                className="text-[var(--status-danger)] font-medium"
+                title="Erro ao sincronizar na nuvem"
+              >
                 Erro Sync
               </span>
             )}
-            {syncStatus === 'idle' && (
-              <span className="text-[var(--ink-muted)] font-normal">
-                Pronto
-              </span>
+            {syncStatus === "idle" && (
+              <span className="text-[var(--ink-muted)] font-normal">Pronto</span>
             )}
           </div>
         </div>
@@ -157,15 +169,19 @@ const CloudAuthButton: React.FC = () => {
       type="button"
       onClick={handleToggleAuth}
       disabled={loading}
-      data-state={loading ? 'loading' : 'idle'}
+      data-state={loading ? "loading" : "idle"}
       aria-busy={loading || undefined}
       className="touch-target btn-tactile-secondary hidden sm:flex items-center justify-center gap-1.5 w-11 h-11 2xl:w-auto 2xl:px-3 py-0 text-xs focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0"
       title="Conectar Conta Google para sincronização em nuvem (opcional)"
       aria-label="Conectar Nuvem"
     >
-      <Icon name="cloud" size={16} className={`text-[var(--ink-secondary)] ${loading ? 'animate-pulse' : ''}`} />
+      <Icon
+        name="cloud"
+        size={16}
+        className={`text-[var(--ink-secondary)] ${loading ? "animate-pulse" : ""}`}
+      />
       <span className="hidden 2xl:inline text-xs font-semibold">
-        {loading ? 'Conectando...' : 'Nuvem'}
+        {loading ? "Conectando..." : "Nuvem"}
       </span>
     </button>
   );
@@ -177,7 +193,7 @@ export const Header: React.FC<HeaderProps> = ({
   onGoHome,
   onToggleSidebar,
   isSidebarOpen = false,
-  activeTab = 'prescription',
+  activeTab = "prescription",
   documentsSubTab,
   onSelectTab,
   patient,
@@ -187,7 +203,7 @@ export const Header: React.FC<HeaderProps> = ({
   isInstallable = false,
   onInstallApp,
   onOpenCommandPalette,
-  onOpenLgpdModal
+  onOpenLgpdModal,
 }) => {
   const patientWeight = patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : 0;
 
@@ -200,54 +216,54 @@ export const Header: React.FC<HeaderProps> = ({
     badge?: string;
   }> = [
     {
-      id: 'prescription',
-      label: 'Receitas',
-      icon: 'receita',
-      shortcut: 'Alt+1',
-      shortKey: '1',
-      badge: prescriptionCount > 0 ? `${prescriptionCount}` : undefined
+      id: "prescription",
+      label: "Receitas",
+      icon: "receita",
+      shortcut: "Alt+1",
+      shortKey: "1",
+      badge: prescriptionCount > 0 ? `${prescriptionCount}` : undefined,
     },
     {
-      id: 'documents',
-      label: 'Documentos',
-      icon: 'documentos',
-      shortcut: 'Alt+2',
-      shortKey: '2',
-      badge: selectedExamsCount > 0 ? `${selectedExamsCount}` : undefined
+      id: "documents",
+      label: "Documentos",
+      icon: "documentos",
+      shortcut: "Alt+2",
+      shortKey: "2",
+      badge: selectedExamsCount > 0 ? `${selectedExamsCount}` : undefined,
     },
     {
-      id: 'sus',
-      label: 'Guias SUS',
-      icon: 'sus',
-      shortcut: 'Alt+6',
-      shortKey: '6'
+      id: "sus",
+      label: "Guias SUS",
+      icon: "sus",
+      shortcut: "Alt+6",
+      shortKey: "6",
     },
     {
-      id: 'pediatric_calc',
-      label: 'Doses',
-      icon: 'calculate',
-      shortcut: 'Alt+3',
-      shortKey: '3',
-      badge: patientWeight > 0 ? `${patientWeight}kg` : undefined
+      id: "pediatric_calc",
+      label: "Doses",
+      icon: "calculate",
+      shortcut: "Alt+3",
+      shortKey: "3",
+      badge: patientWeight > 0 ? `${patientWeight}kg` : undefined,
     },
     {
-      id: 'hospital',
-      label: 'Hospitalar',
-      icon: 'local_hospital',
-      shortcut: 'Alt+7',
-      shortKey: '7'
+      id: "hospital",
+      label: "Hospitalar",
+      icon: "local_hospital",
+      shortcut: "Alt+7",
+      shortKey: "7",
     },
     {
-      id: 'scores',
-      label: 'Escores',
-      icon: 'monitor_heart',
-      shortcut: 'Alt+8',
-      shortKey: '8'
-    }
+      id: "scores",
+      label: "Escores",
+      icon: "monitor_heart",
+      shortcut: "Alt+8",
+      shortKey: "8",
+    },
   ];
 
   const totalAmbCount = prescriptionCount + selectedExamsCount;
-  const isAmbMacroActive = activeTab !== 'scores' && activeTab !== 'hospital';
+  const isAmbMacroActive = activeTab !== "scores" && activeTab !== "hospital";
 
   const macroModuleTabs: Array<{
     id: ActiveTab;
@@ -259,30 +275,30 @@ export const Header: React.FC<HeaderProps> = ({
     isActive: boolean;
   }> = [
     {
-      id: 'prescription',
-      macroId: 'mod-01',
-      label: 'Ambulatorial & SUS',
-      icon: 'receita',
-      shortcut: 'Alt+1..6',
+      id: "prescription",
+      macroId: "mod-01",
+      label: "Ambulatorial & SUS",
+      icon: "receita",
+      shortcut: "Alt+1..6",
       badge: totalAmbCount > 0 ? `${totalAmbCount}` : undefined,
       isActive: isAmbMacroActive,
     },
     {
-      id: 'scores',
-      macroId: 'mod-02',
-      label: 'Escores CDSS',
-      icon: 'monitor_heart',
-      shortcut: 'Alt+8',
-      badge: '114',
-      isActive: activeTab === 'scores',
+      id: "scores",
+      macroId: "mod-02",
+      label: "Escores CDSS",
+      icon: "monitor_heart",
+      shortcut: "Alt+8",
+      badge: "114",
+      isActive: activeTab === "scores",
     },
     {
-      id: 'hospital',
-      macroId: 'mod-03',
-      label: 'Hospitalar',
-      icon: 'local_hospital',
-      shortcut: 'Alt+7',
-      isActive: activeTab === 'hospital',
+      id: "hospital",
+      macroId: "mod-03",
+      label: "Hospitalar",
+      icon: "local_hospital",
+      shortcut: "Alt+7",
+      isActive: activeTab === "hospital",
     },
   ];
 
@@ -344,27 +360,31 @@ export const Header: React.FC<HeaderProps> = ({
                     type="button"
                     data-macro-module={macro.macroId}
                     onClick={() => onSelectTab(macro.id)}
-                    aria-current={macro.isActive ? 'page' : undefined}
+                    aria-current={macro.isActive ? "page" : undefined}
                     title={`${macro.label} (${macro.shortcut})`}
                     className={`touch-target px-3 py-1.5 min-h-[44px] min-w-[44px] rounded-[10px] text-[13px] flex items-center gap-1.5 transition-colors duration-150 cursor-pointer active:translate-y-px focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none whitespace-nowrap shrink-0 ${
                       macro.isActive
-                        ? 'nav-segmented-pill-active font-bold'
-                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] font-semibold border border-transparent'
+                        ? "nav-segmented-pill-active font-bold"
+                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] font-semibold border border-transparent"
                     }`}
                   >
                     <Icon
                       name={macro.icon}
                       size={16}
                       filled={macro.isActive}
-                      className={macro.isActive ? 'text-[var(--ink-clinical)]' : 'text-[var(--ink-secondary)]'}
+                      className={
+                        macro.isActive
+                          ? "text-[var(--ink-clinical)]"
+                          : "text-[var(--ink-secondary)]"
+                      }
                     />
                     <span>{macro.label}</span>
                     {macro.badge && (
                       <span
                         className={`text-[11px] font-bold px-1.5 py-0.5 rounded-[6px] clinical-unit clinical-tabular-nums ${
                           macro.isActive
-                            ? 'bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)]'
-                            : 'bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border border-[var(--hairline)]'
+                            ? "bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)]"
+                            : "bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border border-[var(--hairline)]"
                         }`}
                       >
                         {macro.badge}
@@ -374,14 +394,14 @@ export const Header: React.FC<HeaderProps> = ({
                 ))
               : quickNavTabs.map((tab) => {
                   const isSusActive =
-                    activeTab === 'sus' || (activeTab === 'documents' && documentsSubTab === 'sus');
+                    activeTab === "sus" || (activeTab === "documents" && documentsSubTab === "sus");
                   const isActive =
-                    tab.id === 'documents'
-                      ? (activeTab === 'documents' && documentsSubTab !== 'sus') ||
-                        activeTab === 'certificate' ||
-                        activeTab === 'referral' ||
-                        activeTab === 'exams'
-                      : tab.id === 'sus'
+                    tab.id === "documents"
+                      ? (activeTab === "documents" && documentsSubTab !== "sus") ||
+                        activeTab === "certificate" ||
+                        activeTab === "referral" ||
+                        activeTab === "exams"
+                      : tab.id === "sus"
                         ? isSusActive
                         : activeTab === tab.id;
                   return (
@@ -389,36 +409,33 @@ export const Header: React.FC<HeaderProps> = ({
                       key={tab.id}
                       type="button"
                       onClick={() => onSelectTab(tab.id)}
-                      aria-current={isActive ? 'page' : undefined}
+                      aria-current={isActive ? "page" : undefined}
                       title={`${tab.label} (${tab.shortcut})`}
                       className={`touch-target px-2.5 py-1.5 min-h-[44px] min-w-[44px] rounded-[10px] text-[13px] flex items-center gap-1.5 transition-colors duration-150 cursor-pointer active:translate-y-px focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none whitespace-nowrap shrink-0 ${
                         isActive
-                          ? 'nav-segmented-pill-active font-bold'
-                          : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-card)]/70 dark:hover:bg-white/[0.06] font-semibold border border-transparent'
+                          ? "nav-segmented-pill-active font-bold"
+                          : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-card)]/70 dark:hover:bg-white/[0.06] font-semibold border border-transparent"
                       }`}
                     >
                       <Icon
                         name={tab.icon}
                         size={15}
                         filled={isActive}
-                        className={`${isActive ? 'text-[var(--ink-clinical)]' : 'text-[var(--ink-secondary)]'} hidden xl:inline-flex`}
+                        className={`${isActive ? "text-[var(--ink-clinical)]" : "text-[var(--ink-secondary)]"} hidden xl:inline-flex`}
                       />
                       <span>{tab.label}</span>
                       {tab.badge ? (
                         <span
                           className={`text-[11px] font-extrabold px-1.5 py-0.5 rounded-[6px] clinical-unit clinical-tabular-nums ${
                             isActive
-                              ? 'bg-[var(--clinical)] text-white'
-                              : 'bg-[var(--surface-card)] text-[var(--ink-secondary)] border border-[var(--hairline)]'
+                              ? "bg-[var(--clinical)] text-white"
+                              : "bg-[var(--surface-card)] text-[var(--ink-secondary)] border border-[var(--hairline)]"
                           }`}
                         >
                           {tab.badge}
                         </span>
                       ) : (
-                        <span
-                          aria-hidden="true"
-                          className="sr-only kbd-shortcut-chip"
-                        >
+                        <span aria-hidden="true" className="sr-only kbd-shortcut-chip">
                           {tab.shortcut}
                         </span>
                       )}
@@ -493,9 +510,9 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             id="btn-toggle-theme"
             onClick={onToggleDarkMode}
-            aria-label={darkMode ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro'}
+            aria-label={darkMode ? "Mudar para Modo Claro" : "Mudar para Modo Escuro"}
             className="touch-target btn-tactile-icon focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0"
-            title={darkMode ? 'Ativar Modo Claro' : 'Ativar Modo Escuro'}
+            title={darkMode ? "Ativar Modo Claro" : "Ativar Modo Escuro"}
           >
             {darkMode ? (
               <Icon name="light_mode" size={18} className="text-amber-300" />
@@ -508,4 +525,3 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
-

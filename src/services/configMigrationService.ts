@@ -1,12 +1,12 @@
-import { db } from './db';
 import {
   ACTIVE_CONTEXT_STORAGE_KEY,
-  LEGACY_ACTIVE_CONTEXT_STORAGE_KEY,
   createDefaultNationalWorkContexts,
   isUntouchedLegacyPresetTemplate,
+  LEGACY_ACTIVE_CONTEXT_STORAGE_KEY,
   normalizeSavedDocument,
   normalizeWorkContext,
-} from '../utils/prescriptionConfig';
+} from "../utils/prescriptionConfig";
+import { db } from "./db";
 
 export interface BootMigrationSummary {
   migratedActiveContextKey: boolean;
@@ -40,7 +40,7 @@ export function resetBootMigrationForTests(): void {
 }
 
 function migrateActiveContextStorageKey(): boolean {
-  if (typeof window === 'undefined' || !window.localStorage) return false;
+  if (typeof window === "undefined" || !window.localStorage) return false;
   try {
     const legacy = window.localStorage.getItem(LEGACY_ACTIVE_CONTEXT_STORAGE_KEY);
     const current = window.localStorage.getItem(ACTIVE_CONTEXT_STORAGE_KEY);
@@ -68,7 +68,7 @@ async function runBootMigrationInternal(): Promise<BootMigrationSummary> {
     purgedLegacyTemplates: [],
   };
 
-  if (typeof indexedDB === 'undefined') {
+  if (typeof indexedDB === "undefined") {
     return summary;
   }
 
@@ -127,7 +127,7 @@ async function runBootMigrationInternal(): Promise<BootMigrationSummary> {
       summary.normalizedDocuments = docsToNormalize.length;
     }
   } catch (err) {
-    console.warn('[ConfigMigration] Falha controlada na migração inicial:', err);
+    console.warn("[ConfigMigration] Falha controlada na migração inicial:", err);
   } finally {
     migrationInFlight = false;
   }

@@ -1,21 +1,21 @@
-import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
-import path from 'path';
-import { defineConfig } from 'vite';
-import { VitePWA } from 'vite-plugin-pwa';
+import path from "node:path";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
 
 export const PWA_WORKBOX_GLOB_IGNORES: readonly string[] = [
-  '**/vendor-firebase-*.js',
-  '**/vendor-canvg-*.js',
-  '**/formularios-sus/*.png',
+  "**/vendor-firebase-*.js",
+  "**/vendor-canvg-*.js",
+  "**/formularios-sus/*.png",
 ];
 
 export function isIgnoredFromPwaPrecache(assetPath: string): boolean {
-  if (typeof assetPath !== 'string') {
+  if (typeof assetPath !== "string") {
     return false;
   }
-  const normalized = assetPath.trim().replace(/\\/g, '/').replace(/^\/+/, '');
-  if (!normalized || normalized.includes('..')) {
+  const normalized = assetPath.trim().replace(/\\/g, "/").replace(/^\/+/, "");
+  if (!normalized || normalized.includes("..")) {
     return false;
   }
   if (/^(?:assets\/)?vendor-firebase-[A-Za-z0-9_-]+\.js$/.test(normalized)) {
@@ -38,108 +38,108 @@ export const PWA_INCLUDE_ASSETS: readonly string[] = [];
 export const PWA_INCLUDE_MANIFEST_ICONS = false;
 
 export function resolvePwaManualChunk(id: string): string | undefined {
-  if (typeof id !== 'string' || !id.trim()) {
+  if (typeof id !== "string" || !id.trim()) {
     return undefined;
   }
   if (
-    id.includes('node_modules/react/') ||
-    id.includes('node_modules\\react\\') ||
-    id.includes('node_modules/react-dom/') ||
-    id.includes('node_modules\\react-dom\\') ||
-    id.includes('vite/preload-helper')
+    id.includes("node_modules/react/") ||
+    id.includes("node_modules\\react\\") ||
+    id.includes("node_modules/react-dom/") ||
+    id.includes("node_modules\\react-dom\\") ||
+    id.includes("vite/preload-helper")
   ) {
-    return 'vendor-react';
+    return "vendor-react";
   }
-  if (id.includes('node_modules/dexie') || id.includes('node_modules\\dexie')) {
-    return 'vendor-dexie';
-  }
-  if (
-    id.includes('node_modules/@tiptap') ||
-    id.includes('node_modules\\@tiptap') ||
-    id.includes('node_modules/prosemirror-') ||
-    id.includes('node_modules\\prosemirror-')
-  ) {
-    return 'vendor-tiptap';
+  if (id.includes("node_modules/dexie") || id.includes("node_modules\\dexie")) {
+    return "vendor-dexie";
   }
   if (
-    id.includes('node_modules/firebase') ||
-    id.includes('node_modules\\firebase') ||
-    id.includes('node_modules/@firebase') ||
-    id.includes('node_modules\\@firebase')
+    id.includes("node_modules/@tiptap") ||
+    id.includes("node_modules\\@tiptap") ||
+    id.includes("node_modules/prosemirror-") ||
+    id.includes("node_modules\\prosemirror-")
   ) {
-    return 'vendor-firebase';
+    return "vendor-tiptap";
   }
   if (
-    id.includes('node_modules/canvg') ||
-    id.includes('node_modules\\canvg') ||
-    id.includes('node_modules/html2canvas/') ||
-    id.includes('node_modules\\html2canvas\\') ||
-    id.includes('node_modules/dompurify') ||
-    id.includes('node_modules\\dompurify') ||
-    id.includes('node_modules/core-js') ||
-    id.includes('node_modules\\core-js') ||
-    id.includes('node_modules/regenerator-runtime') ||
-    id.includes('node_modules\\regenerator-runtime') ||
-    id.includes('node_modules/svg-pathdata') ||
-    id.includes('node_modules\\svg-pathdata') ||
-    id.includes('node_modules/stackblur-canvas') ||
-    id.includes('node_modules\\stackblur-canvas') ||
-    id.includes('node_modules/rgbcolor') ||
-    id.includes('node_modules\\rgbcolor') ||
-    id.includes('node_modules/raf') ||
-    id.includes('node_modules\\raf')
+    id.includes("node_modules/firebase") ||
+    id.includes("node_modules\\firebase") ||
+    id.includes("node_modules/@firebase") ||
+    id.includes("node_modules\\@firebase")
   ) {
-    return 'vendor-canvg';
+    return "vendor-firebase";
   }
   if (
-    id.includes('node_modules/jspdf') ||
-    id.includes('node_modules\\jspdf') ||
-    id.includes('node_modules/html2canvas-pro') ||
-    id.includes('node_modules\\html2canvas-pro')
+    id.includes("node_modules/canvg") ||
+    id.includes("node_modules\\canvg") ||
+    id.includes("node_modules/html2canvas/") ||
+    id.includes("node_modules\\html2canvas\\") ||
+    id.includes("node_modules/dompurify") ||
+    id.includes("node_modules\\dompurify") ||
+    id.includes("node_modules/core-js") ||
+    id.includes("node_modules\\core-js") ||
+    id.includes("node_modules/regenerator-runtime") ||
+    id.includes("node_modules\\regenerator-runtime") ||
+    id.includes("node_modules/svg-pathdata") ||
+    id.includes("node_modules\\svg-pathdata") ||
+    id.includes("node_modules/stackblur-canvas") ||
+    id.includes("node_modules\\stackblur-canvas") ||
+    id.includes("node_modules/rgbcolor") ||
+    id.includes("node_modules\\rgbcolor") ||
+    id.includes("node_modules/raf") ||
+    id.includes("node_modules\\raf")
   ) {
-    return 'vendor-pdf-canvas';
+    return "vendor-canvg";
   }
   if (
-    id.includes('data/scores/manifest.json') ||
-    id.includes('data\\scores\\manifest.json') ||
-    id.includes('data/scores/scoreboardManifest') ||
-    id.includes('data\\scores\\scoreboardManifest')
+    id.includes("node_modules/jspdf") ||
+    id.includes("node_modules\\jspdf") ||
+    id.includes("node_modules/html2canvas-pro") ||
+    id.includes("node_modules\\html2canvas-pro")
   ) {
-    return 'scores-manifest';
+    return "vendor-pdf-canvas";
+  }
+  if (
+    id.includes("data/scores/manifest.json") ||
+    id.includes("data\\scores\\manifest.json") ||
+    id.includes("data/scores/scoreboardManifest") ||
+    id.includes("data\\scores\\scoreboardManifest")
+  ) {
+    return "scores-manifest";
   }
   const scoreBlockMatch = id.match(/data[/\\]scores[/\\]blocks[/\\](block_0[1-9])\.json(?:$|\?)/);
   if (scoreBlockMatch) {
-    return `scores-${scoreBlockMatch[1].replace('_', '-')}`;
+    return `scores-${scoreBlockMatch[1].replace("_", "-")}`;
   }
   if (
-    id.includes('data/scores/scoreboardCatalog') ||
-    id.includes('data\\scores\\scoreboardCatalog')
+    id.includes("data/scores/scoreboardCatalog") ||
+    id.includes("data\\scores\\scoreboardCatalog")
   ) {
-    return 'scores-catalog';
+    return "scores-catalog";
   }
   if (
-    id.includes('data/cidCatalog') ||
-    id.includes('data\\cidCatalog') ||
-    id.includes('data/cidSpecialtyAndAdminItems') ||
-    id.includes('data\\cidSpecialtyAndAdminItems')
+    id.includes("data/cidCatalog") ||
+    id.includes("data\\cidCatalog") ||
+    id.includes("data/cidSpecialtyAndAdminItems") ||
+    id.includes("data\\cidSpecialtyAndAdminItems")
   ) {
-    return 'cid-catalog';
+    return "cid-catalog";
   }
   if (
-    id.includes('data/pediatricMeds') ||
-    id.includes('data\\pediatricMeds') ||
-    id.includes('data/pediatricHospitalAndProtocols') ||
-    id.includes('data\\pediatricHospitalAndProtocols')
+    id.includes("data/pediatricMeds") ||
+    id.includes("data\\pediatricMeds") ||
+    id.includes("data/pediatricHospitalAndProtocols") ||
+    id.includes("data\\pediatricHospitalAndProtocols")
   ) {
-    return 'pediatric-catalog';
+    return "pediatric-catalog";
   }
   if (
-    id.includes('data/medications/') ||
-    id.includes('data\\medications\\') ||
-    id.includes('data/medicationDatabase') ||
-    id.includes('data\\medicationDatabase')
+    id.includes("data/medications/") ||
+    id.includes("data\\medications\\") ||
+    id.includes("data/medicationDatabase") ||
+    id.includes("data\\medicationDatabase")
   ) {
-    return 'clinical-catalogs';
+    return "clinical-catalogs";
   }
   return undefined;
 }
@@ -150,51 +150,52 @@ export default defineConfig(() => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'autoUpdate',
-        injectRegister: 'auto',
+        registerType: "autoUpdate",
+        injectRegister: "auto",
         includeAssets: [...PWA_INCLUDE_ASSETS],
         includeManifestIcons: PWA_INCLUDE_MANIFEST_ICONS,
         manifest: {
-          name: 'PresCMed — Prescrição Médica & Cálculos',
-          short_name: 'PresCMed',
-          description: 'Sistema de prescrição médica digital, cálculo de doses pediátricas, atestados e receitas com funcionamento 100% offline.',
-          theme_color: '#0E1420',
-          background_color: '#0E1420',
-          display: 'standalone',
-          orientation: 'any',
-          scope: '/',
-          start_url: '/',
-          lang: 'pt-BR',
+          name: "PresCMed — Prescrição Médica & Cálculos",
+          short_name: "PresCMed",
+          description:
+            "Sistema de prescrição médica digital, cálculo de doses pediátricas, atestados e receitas com funcionamento 100% offline.",
+          theme_color: "#0E1420",
+          background_color: "#0E1420",
+          display: "standalone",
+          orientation: "any",
+          scope: "/",
+          start_url: "/",
+          lang: "pt-BR",
           icons: [
             {
-              src: '/pwa-192x192.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any',
+              src: "/pwa-192x192.png",
+              sizes: "192x192",
+              type: "image/png",
+              purpose: "any",
             },
             {
-              src: '/pwa-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any',
+              src: "/pwa-512x512.png",
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "any",
             },
             {
-              src: '/maskable-icon-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'maskable',
+              src: "/maskable-icon-512x512.png",
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "maskable",
             },
             {
-              src: '/favicon.svg',
-              sizes: 'any',
-              type: 'image/svg+xml',
-              purpose: 'any',
+              src: "/favicon.svg",
+              sizes: "any",
+              type: "image/svg+xml",
+              purpose: "any",
             },
           ],
-          categories: ['medical', 'productivity', 'health'],
+          categories: ["medical", "productivity", "health"],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+          globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
           globIgnores: [...PWA_WORKBOX_GLOB_IGNORES],
           maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
           cleanupOutdatedCaches: true,
@@ -203,9 +204,9 @@ export default defineConfig(() => {
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'CacheFirst',
+              handler: "CacheFirst",
               options: {
-                cacheName: 'google-fonts-cache',
+                cacheName: "google-fonts-cache",
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
@@ -217,9 +218,9 @@ export default defineConfig(() => {
             },
             {
               urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-              handler: 'CacheFirst',
+              handler: "CacheFirst",
               options: {
-                cacheName: 'gstatic-fonts-cache',
+                cacheName: "gstatic-fonts-cache",
                 expiration: {
                   maxEntries: 30,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
@@ -235,12 +236,12 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        "@": path.resolve(__dirname, "."),
       },
     },
     server: {
-      hmr: process.env.DISABLE_HMR !== 'true',
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      hmr: process.env.DISABLE_HMR !== "true",
+      watch: process.env.DISABLE_HMR === "true" ? null : {},
     },
     build: {
       rollupOptions: {

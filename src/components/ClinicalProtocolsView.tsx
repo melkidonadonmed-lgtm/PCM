@@ -1,9 +1,9 @@
-import React, { useState, useMemo } from 'react';
-import { CLINICAL_PROTOCOLS, PEDIATRIC_MEDICATIONS } from '../data/pediatricMeds';
+import React, { useMemo, useState } from 'react';
 import { PATHOLOGY_PROTOCOLS } from '../data/clinicalProtocols';
-import { Patient, PrescriptionItem, ProtocolMedication, PathologyProtocol } from '../types';
+import { CATEGORY_LABELS, UNIFIED_MEDICATIONS, type UnifiedMedication } from '../data/medicationDatabase';
+import { CLINICAL_PROTOCOLS, PEDIATRIC_MEDICATIONS } from '../data/pediatricMeds';
+import type { PathologyProtocol, Patient, PrescriptionItem, ProtocolMedication } from '../types';
 import { calculatePediatricDose } from '../utils/doseCalculator';
-import { UNIFIED_MEDICATIONS, UnifiedMedication, CATEGORY_LABELS } from '../data/medicationDatabase';
 import { Icon } from './Icon';
 
 /**

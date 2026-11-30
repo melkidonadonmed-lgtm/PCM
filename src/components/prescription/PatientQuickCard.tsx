@@ -1,8 +1,8 @@
-import React from 'react';
-import { Patient } from '../../types';
-import { Icon } from '../Icon';
-import { ActionButton } from '../ui/ActionButton';
-import { Badge } from '../ui/Badge';
+import React from "react";
+import type { Patient } from "../../types";
+import { Icon } from "../Icon";
+import { ActionButton } from "../ui/ActionButton";
+import { Badge } from "../ui/Badge";
 
 export interface PatientQuickCardProps {
   patient: Patient;
@@ -28,7 +28,7 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
   onRequestClearPatient,
 }) => {
   const [weightDraft, setWeightDraft] = React.useState<string | null>(null);
-  const patientName = patient?.name?.trim() || '';
+  const patientName = patient?.name?.trim() || "";
 
   return (
     <section
@@ -92,7 +92,7 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
             name="patientName"
             type="text"
             autoComplete="name"
-            value={patient.name || ''}
+            value={patient.name || ""}
             onChange={(e) => onUpdatePatient({ ...patient, name: e.target.value })}
             placeholder="Ex.: Maria de Oliveira Santos"
             className="tactile-input w-full h-11 min-h-[44px] px-3 rounded-[10px] border border-[var(--border-control)] text-[13px] font-medium text-[var(--ink-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
@@ -110,12 +110,21 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
             step="0.1"
             min="0"
             aria-label="Peso do paciente em quilogramas"
-            value={weightDraft !== null ? weightDraft : patient.weightKg > 0 ? String(patient.weightKg) : ''}
+            value={
+              weightDraft !== null
+                ? weightDraft
+                : patient.weightKg > 0
+                  ? String(patient.weightKg)
+                  : ""
+            }
             onChange={(e) => {
               const raw = e.target.value;
               setWeightDraft(raw);
-              const parsed = parseFloat(raw.replace(',', '.'));
-              onUpdatePatient({ ...patient, weightKg: Number.isNaN(parsed) || parsed < 0 ? 0 : parsed });
+              const parsed = parseFloat(raw.replace(",", "."));
+              onUpdatePatient({
+                ...patient,
+                weightKg: Number.isNaN(parsed) || parsed < 0 ? 0 : parsed,
+              });
             }}
             onBlur={() => setWeightDraft(null)}
             placeholder="Ex.: Peso"

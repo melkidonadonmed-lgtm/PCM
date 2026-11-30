@@ -1,4 +1,4 @@
-import type { RadarAxisDefinition } from './scoreTypes';
+import type { RadarAxisDefinition } from "./scoreTypes";
 
 export interface Point2D {
   x: number;
@@ -21,14 +21,14 @@ export interface AxisLabelPosition {
   system: string;
   x: number;
   y: number;
-  textAnchor: 'start' | 'middle' | 'end';
-  dominantBaseline: 'auto' | 'middle' | 'hanging';
+  textAnchor: "start" | "middle" | "end";
+  dominantBaseline: "auto" | "middle" | "hanging";
 }
 
 export function normalizeAxisValue(
   rawValue: number,
   baselineValue: number = 0,
-  maxAxisValue: number = 1
+  maxAxisValue: number = 1,
 ): number {
   if (!Number.isFinite(rawValue)) return 0;
   const span = maxAxisValue - baselineValue;
@@ -39,7 +39,7 @@ export function normalizeAxisValue(
 
 export function normalizeRadarValues(
   axes: RadarAxisDefinition[],
-  rawValues: Record<string, number>
+  rawValues: Record<string, number>,
 ): Record<string, number> {
   const result: Record<string, number> = {};
   for (const axis of axes) {
@@ -50,11 +50,7 @@ export function normalizeRadarValues(
     ) {
       result[axis.id] = Math.max(0, Math.min(1, Number.isFinite(raw) ? raw : 0));
     } else {
-      result[axis.id] = normalizeAxisValue(
-        raw,
-        axis.baselineValue ?? 0,
-        axis.maxAxisValue ?? 1
-      );
+      result[axis.id] = normalizeAxisValue(raw, axis.baselineValue ?? 0, axis.maxAxisValue ?? 1);
     }
   }
   return result;
@@ -64,7 +60,7 @@ export function polarToCartesian(
   centerX: number,
   centerY: number,
   radius: number,
-  angleInDegrees: number
+  angleInDegrees: number,
 ): Point2D {
   const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
   return {
@@ -84,10 +80,10 @@ export function calculatePolygonPoints(
   centerX: number,
   centerY: number,
   maxRadius: number,
-  baselineRadiusRatio: number = 0.2
+  baselineRadiusRatio: number = 0.2,
 ): string {
   const totalAxes = axes.length;
-  if (totalAxes === 0) return '';
+  if (totalAxes === 0) return "";
 
   const points: string[] = [];
 
@@ -100,7 +96,7 @@ export function calculatePolygonPoints(
     points.push(`${pt.x},${pt.y}`);
   });
 
-  return points.join(' ');
+  return points.join(" ");
 }
 
 export function generateBaselinePolygon(
@@ -108,14 +104,14 @@ export function generateBaselinePolygon(
   centerX: number = 150,
   centerY: number = 150,
   maxRadius: number = 100,
-  baselineRadiusRatio: number = 0.2
+  baselineRadiusRatio: number = 0.2,
 ): string {
   const axes: RadarAxisDefinition[] =
-    typeof axesOrCount === 'number'
+    typeof axesOrCount === "number"
       ? Array.from({ length: axesOrCount }, (_, i) => ({
           id: `axis_${i}`,
           label: `Axis ${i}`,
-          system: 'System',
+          system: "System",
           baselineValue: 0,
           maxAxisValue: 1,
         }))
@@ -125,14 +121,7 @@ export function generateBaselinePolygon(
   axes.forEach((a) => {
     zeroMap[a.id] = 0;
   });
-  return calculatePolygonPoints(
-    axes,
-    zeroMap,
-    centerX,
-    centerY,
-    maxRadius,
-    baselineRadiusRatio
-  );
+  return calculatePolygonPoints(axes, zeroMap, centerX, centerY, maxRadius, baselineRadiusRatio);
 }
 
 export function generatePatientPolygon(
@@ -141,17 +130,10 @@ export function generatePatientPolygon(
   centerX: number = 150,
   centerY: number = 150,
   maxRadius: number = 100,
-  baselineRadiusRatio: number = 0.2
+  baselineRadiusRatio: number = 0.2,
 ): string {
   const normalized = normalizeRadarValues(axes, values);
-  return calculatePolygonPoints(
-    axes,
-    normalized,
-    centerX,
-    centerY,
-    maxRadius,
-    baselineRadiusRatio
-  );
+  return calculatePolygonPoints(axes, normalized, centerX, centerY, maxRadius, baselineRadiusRatio);
 }
 
 export function generateGridRings(
@@ -159,7 +141,7 @@ export function generateGridRings(
   centerX: number = 150,
   centerY: number = 150,
   maxRadius: number = 100,
-  ringRatios: number[] = [0.2, 0.45, 0.7, 1.0]
+  ringRatios: number[] = [0.2, 0.45, 0.7, 1.0],
 ): string[] {
   const totalAxes = axes.length;
   if (totalAxes === 0) return [];
@@ -171,7 +153,7 @@ export function generateGridRings(
       const pt = polarToCartesian(centerX, centerY, r, angle);
       return `${pt.x},${pt.y}`;
     });
-    return pts.join(' ');
+    return pts.join(" ");
   });
 }
 
@@ -180,7 +162,7 @@ export function generateAxisSpokes(
   centerX: number = 150,
   centerY: number = 150,
   maxRadius: number = 100,
-  labelOffset: number = 22
+  labelOffset: number = 22,
 ): AxisSpoke[] {
   const totalAxes = axes.length;
   if (totalAxes === 0) return [];
@@ -189,12 +171,7 @@ export function generateAxisSpokes(
     const angleDeg = calculateAxisAngle(idx, totalAxes);
     const start = { x: centerX, y: centerY };
     const end = polarToCartesian(centerX, centerY, maxRadius, angleDeg);
-    const labelPos = polarToCartesian(
-      centerX,
-      centerY,
-      maxRadius + labelOffset,
-      angleDeg
-    );
+    const labelPos = polarToCartesian(centerX, centerY, maxRadius + labelOffset, angleDeg);
 
     return {
       axisId: axis.id,
@@ -213,30 +190,24 @@ export function getAxisLabelPositions(
   centerX: number = 150,
   centerY: number = 150,
   maxRadius: number = 100,
-  labelOffset: number = 24
+  labelOffset: number = 24,
 ): AxisLabelPosition[] {
-  const spokes = generateAxisSpokes(
-    axes,
-    centerX,
-    centerY,
-    maxRadius,
-    labelOffset
-  );
+  const spokes = generateAxisSpokes(axes, centerX, centerY, maxRadius, labelOffset);
 
   return spokes.map((spoke) => {
     const normAngle = ((spoke.angleDeg % 360) + 360) % 360;
-    let textAnchor: 'start' | 'middle' | 'end' = 'middle';
+    let textAnchor: "start" | "middle" | "end" = "middle";
     if (normAngle > 15 && normAngle < 165) {
-      textAnchor = 'start';
+      textAnchor = "start";
     } else if (normAngle > 195 && normAngle < 345) {
-      textAnchor = 'end';
+      textAnchor = "end";
     }
 
-    let dominantBaseline: 'auto' | 'middle' | 'hanging' = 'middle';
+    let dominantBaseline: "auto" | "middle" | "hanging" = "middle";
     if (normAngle <= 30 || normAngle >= 330) {
-      dominantBaseline = 'auto';
+      dominantBaseline = "auto";
     } else if (normAngle >= 150 && normAngle <= 210) {
-      dominantBaseline = 'hanging';
+      dominantBaseline = "hanging";
     }
 
     return {

@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
-import { Icon } from '../Icon';
-import { Badge } from '../ui/Badge';
+import type React from "react";
+import { useState } from "react";
 import type {
   HospitalBedPatientRecord,
   HospitalImagingExamEntry,
   HospitalLabPanelEntry,
-} from '../../core/domain/clinicalEntities';
+} from "../../core/domain/clinicalEntities";
 import {
   CANONICAL_LAB_MARKERS,
   computeLongitudinalLabDeltas,
@@ -13,13 +12,15 @@ import {
   parseDateBrOrIsoToIso,
   sortImagingChronologically,
   sortLabPanelsChronologically,
-} from '../../utils/hospital/hospitalEvolutionFormatter';
-import { HospitalAnalyticsDashboardSection } from './HospitalAnalyticsDashboardSection';
+} from "../../utils/hospital/hospitalEvolutionFormatter";
+import { Icon } from "../Icon";
+import { Badge } from "../ui/Badge";
+import { HospitalAnalyticsDashboardSection } from "./HospitalAnalyticsDashboardSection";
 
-export type DashboardMetricSource = 'labs' | 'scores';
+export type DashboardMetricSource = "labs" | "scores";
 
 export interface HospitalLabsAndAnalyticsPanelProps {
-  mode: 'longitudinal_labs' | 'analytics_dashboard';
+  mode: "longitudinal_labs" | "analytics_dashboard";
   bedRecord: HospitalBedPatientRecord;
   onUpdateBedRecord: (updated: HospitalBedPatientRecord) => void;
   initialMetricSource?: DashboardMetricSource;
@@ -31,17 +32,17 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
   mode,
   bedRecord,
   onUpdateBedRecord,
-  initialMetricSource = 'labs',
+  initialMetricSource = "labs",
   initialScoreAcronym = null,
   onOpenScoreboardForBed,
 }) => {
-  const [newLabDateBr, setNewLabDateBr] = useState('24/10/2026');
+  const [newLabDateBr, setNewLabDateBr] = useState("24/10/2026");
   const [newLabValues, setNewLabValues] = useState<Record<string, string>>({});
-  const [newImgDateBr, setNewImgDateBr] = useState('24/10/2026');
-  const [newImgModality, setNewImgModality] = useState('');
-  const [newImgFindings, setNewImgFindings] = useState('');
+  const [newImgDateBr, setNewImgDateBr] = useState("24/10/2026");
+  const [newImgModality, setNewImgModality] = useState("");
+  const [newImgFindings, setNewImgFindings] = useState("");
 
-  if (mode === 'analytics_dashboard') {
+  if (mode === "analytics_dashboard") {
     return (
       <HospitalAnalyticsDashboardSection
         bedRecord={bedRecord}
@@ -62,7 +63,7 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
     for (const [k, raw] of Object.entries(newLabValues)) {
       const clean = raw.trim();
       if (!clean) continue;
-      const num = Number(clean.replace(',', '.'));
+      const num = Number(clean.replace(",", "."));
       markers[k] = Number.isNaN(num) ? clean : num;
     }
     if (!newLabDateBr.trim() || Object.keys(markers).length === 0) return;
@@ -95,8 +96,8 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
       imagingExams: sortImagingChronologically([...bedRecord.imagingExams, entry]),
       updatedAt: Date.now(),
     });
-    setNewImgModality('');
-    setNewImgFindings('');
+    setNewImgModality("");
+    setNewImgFindings("");
   };
 
   const hasLabDraft = Object.values(newLabValues).some((v) => v.trim().length > 0);
@@ -122,32 +123,34 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {labDeltas.map((d) => {
             const arrowSymbol =
-              d.direction === 'up'
-                ? '↑ Elevação'
-                : d.direction === 'down'
-                  ? '↓ Queda'
-                  : '= Estável';
+              d.direction === "up"
+                ? "↑ Elevação"
+                : d.direction === "down"
+                  ? "↓ Queda"
+                  : "= Estável";
             return (
               <div
                 key={d.key}
                 className={`p-2.5 rounded-xl border space-y-1 ${
-                  d.alertLevel === 'critical'
-                    ? 'bg-[var(--surface-card-lit)] border-[var(--hairline)] border-l-[3px] border-l-[var(--status-danger)]'
-                    : d.alertLevel === 'abnormal'
-                      ? 'bg-[var(--surface-card-lit)] border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)]'
-                      : 'bg-[var(--surface-card)] border-[var(--hairline)]'
+                  d.alertLevel === "critical"
+                    ? "bg-[var(--surface-card-lit)] border-[var(--hairline)] border-l-[3px] border-l-[var(--status-danger)]"
+                    : d.alertLevel === "abnormal"
+                      ? "bg-[var(--surface-card-lit)] border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)]"
+                      : "bg-[var(--surface-card)] border-[var(--hairline)]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-extrabold text-[var(--ink-primary)]">{d.label}</span>
+                  <span className="text-xs font-extrabold text-[var(--ink-primary)]">
+                    {d.label}
+                  </span>
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-1.5 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-primary)] clinical-tabular-nums">
-                    {d.alertLevel !== 'normal' && (
+                    {d.alertLevel !== "normal" && (
                       <span
                         aria-hidden="true"
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          d.alertLevel === 'critical'
-                            ? 'bg-[var(--status-danger)]'
-                            : 'bg-[var(--accent-amber)]'
+                          d.alertLevel === "critical"
+                            ? "bg-[var(--status-danger)]"
+                            : "bg-[var(--accent-amber)]"
                         }`}
                       />
                     )}
@@ -155,12 +158,12 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
                   </span>
                 </div>
                 <p className="text-sm font-extrabold text-[var(--text-main)] clinical-unit clinical-tabular-nums">
-                  {String(d.latestValue).replace('.', ',')}{' '}
+                  {String(d.latestValue).replace(".", ",")}{" "}
                   <span className="text-[11px] font-normal text-[var(--text-muted)]">{d.unit}</span>
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)] clinical-tabular-nums">
                   {d.previousValue !== null
-                    ? `Ant: ${String(d.previousValue).replace('.', ',')} (${d.previousDateBr})`
+                    ? `Ant: ${String(d.previousValue).replace(".", ",")} (${d.previousDateBr})`
                     : `Coleta: ${d.latestDateBr}`}
                 </p>
               </div>
@@ -217,7 +220,10 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">
             <div>
-              <label htmlFor="hospital-lab-date-input" className="block text-[11px] font-bold text-[var(--text-muted)] mb-0.5">
+              <label
+                htmlFor="hospital-lab-date-input"
+                className="block text-[11px] font-bold text-[var(--text-muted)] mb-0.5"
+              >
                 Data (DD/MM/AAAA)
               </label>
               <input
@@ -232,14 +238,17 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
             </div>
             {CANONICAL_LAB_MARKERS.map((m) => (
               <div key={m.key}>
-                <label htmlFor={`hospital-lab-marker-${m.key}`} className="block text-[11px] font-bold text-[var(--text-muted)] mb-0.5">
+                <label
+                  htmlFor={`hospital-lab-marker-${m.key}`}
+                  className="block text-[11px] font-bold text-[var(--text-muted)] mb-0.5"
+                >
                   {m.label} ({m.unit})
                 </label>
                 <input
                   id={`hospital-lab-marker-${m.key}`}
                   name={`labMarker_${m.key}`}
                   type="text"
-                  value={newLabValues[m.key] || ''}
+                  value={newLabValues[m.key] || ""}
                   onChange={(e) =>
                     setNewLabValues((prev) => ({ ...prev, [m.key]: e.target.value }))
                   }
@@ -271,8 +280,8 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
             <button
               type="button"
               onClick={() => {
-                setNewImgModality('');
-                setNewImgFindings('');
+                setNewImgModality("");
+                setNewImgFindings("");
               }}
               className="touch-target btn-tactile-danger px-3 text-xs inline-flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               title="Limpar campos de novo exame de imagem"
@@ -291,7 +300,7 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
               <div>
                 <strong className="text-[var(--ink-clinical)] clinical-tabular-nums">
                   {img.dateBr} — {img.examModalityAndRegion}:
-                </strong>{' '}
+                </strong>{" "}
                 <span className="text-[var(--text-secondary)]">{img.findingsSummary}</span>
               </div>
               <button

@@ -1,14 +1,14 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import type { ActiveTab } from '../types';
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { DashboardMetricSource } from "../components/hospital/HospitalLabsAndAnalyticsPanel";
+import type { HospitalSubViewId } from "../components/hospital/HospitalWardModuleView";
 import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
-} from '../core/domain/clinicalEntities';
-import type { HospitalSubViewId } from '../components/hospital/HospitalWardModuleView';
-import type { DashboardMetricSource } from '../components/hospital/HospitalLabsAndAnalyticsPanel';
-import { clinicalRepository } from '../core/storage/clinicalRepository';
-import { DEFAULT_HOSPITAL_BEDS_SEED } from '../utils/hospital/hospitalMultimodalIngestor';
-import { sortScoreEntriesChronologically } from '../utils/hospital/hospitalEvolutionFormatter';
+} from "../core/domain/clinicalEntities";
+import { clinicalRepository } from "../core/storage/clinicalRepository";
+import type { ActiveTab } from "../types";
+import { sortScoreEntriesChronologically } from "../utils/hospital/hospitalEvolutionFormatter";
+import { DEFAULT_HOSPITAL_BEDS_SEED } from "../utils/hospital/hospitalMultimodalIngestor";
 
 interface UseHospitalWardSessionOptions {
   setActiveTab: (tab: ActiveTab) => void;
@@ -24,24 +24,20 @@ export function useHospitalWardSession({
   onShowToast,
 }: UseHospitalWardSessionOptions) {
   const [hospitalBeds, setHospitalBeds] = useState<HospitalBedPatientRecord[]>(
-    DEFAULT_HOSPITAL_BEDS_SEED
+    DEFAULT_HOSPITAL_BEDS_SEED,
   );
   const [activeHospitalBedId, setActiveHospitalBedId] = useState<string>(
-    DEFAULT_HOSPITAL_BEDS_SEED[0].id
+    DEFAULT_HOSPITAL_BEDS_SEED[0].id,
   );
-  const [hospitalSubView, setHospitalSubView] =
-    useState<HospitalSubViewId>('ward_map');
+  const [hospitalSubView, setHospitalSubView] = useState<HospitalSubViewId>("ward_map");
   const [hospitalDashboardMetricSource, setHospitalDashboardMetricSource] =
-    useState<DashboardMetricSource>('labs');
-  const [hospitalDashboardScoreAcronym, setHospitalDashboardScoreAcronym] =
-    useState<string | null>(null);
+    useState<DashboardMetricSource>("labs");
+  const [hospitalDashboardScoreAcronym, setHospitalDashboardScoreAcronym] = useState<string | null>(
+    null,
+  );
 
-  const pendingSavesRef = useRef<Map<string, HospitalBedPatientRecord>>(
-    new Map()
-  );
-  const debounceTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
-    new Map()
-  );
+  const pendingSavesRef = useRef<Map<string, HospitalBedPatientRecord>>(new Map());
+  const debounceTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const flushPendingBedSaves = useCallback(() => {
     debounceTimersRef.current.forEach((timer) => clearTimeout(timer));
@@ -55,45 +51,39 @@ export function useHospitalWardSession({
     pendingSavesRef.current.clear();
   }, []);
 
-  const scheduleBedPersistence = useCallback(
-    (updated: HospitalBedPatientRecord) => {
-      if (!clinicalRepository.saveHospitalBed) return;
-      pendingSavesRef.current.set(updated.id, updated);
+  const scheduleBedPersistence = useCallback((updated: HospitalBedPatientRecord) => {
+    if (!clinicalRepository.saveHospitalBed) return;
+    pendingSavesRef.current.set(updated.id, updated);
 
-      const existingTimer = debounceTimersRef.current.get(updated.id);
-      if (existingTimer) {
-        clearTimeout(existingTimer);
+    const existingTimer = debounceTimersRef.current.get(updated.id);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+    }
+
+    const timer = setTimeout(() => {
+      debounceTimersRef.current.delete(updated.id);
+      const latest = pendingSavesRef.current.get(updated.id);
+      if (latest) {
+        pendingSavesRef.current.delete(updated.id);
+        clinicalRepository.saveHospitalBed?.(latest);
       }
+    }, SAVE_BED_DEBOUNCE_MS);
 
-      const timer = setTimeout(() => {
-        debounceTimersRef.current.delete(updated.id);
-        const latest = pendingSavesRef.current.get(updated.id);
-        if (latest) {
-          pendingSavesRef.current.delete(updated.id);
-          clinicalRepository.saveHospitalBed?.(latest);
-        }
-      }, SAVE_BED_DEBOUNCE_MS);
-
-      debounceTimersRef.current.set(updated.id, timer);
-    },
-    []
-  );
+    debounceTimersRef.current.set(updated.id, timer);
+  }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
+    if (typeof window === "undefined") return undefined;
     const handleVisibilityOrUnload = () => {
-      if (document.visibilityState === 'hidden') {
+      if (document.visibilityState === "hidden") {
         flushPendingBedSaves();
       }
     };
-    window.addEventListener('beforeunload', flushPendingBedSaves);
-    document.addEventListener('visibilitychange', handleVisibilityOrUnload);
+    window.addEventListener("beforeunload", flushPendingBedSaves);
+    document.addEventListener("visibilitychange", handleVisibilityOrUnload);
     return () => {
-      window.removeEventListener('beforeunload', flushPendingBedSaves);
-      document.removeEventListener(
-        'visibilitychange',
-        handleVisibilityOrUnload
-      );
+      window.removeEventListener("beforeunload", flushPendingBedSaves);
+      document.removeEventListener("visibilitychange", handleVisibilityOrUnload);
       flushPendingBedSaves();
     };
   }, [flushPendingBedSaves]);
@@ -104,7 +94,7 @@ export function useHospitalWardSession({
     if (storedBeds && storedBeds.length > 0) {
       setHospitalBeds(storedBeds);
       setActiveHospitalBedId((prev) =>
-        storedBeds.some((b) => b.id === prev) ? prev : storedBeds[0].id
+        storedBeds.some((b) => b.id === prev) ? prev : storedBeds[0].id,
       );
     }
   }, []);
@@ -131,22 +121,17 @@ export function useHospitalWardSession({
 
   const handleUpdateHospitalBed = useCallback(
     (updated: HospitalBedPatientRecord) => {
-      setHospitalBeds((prev) =>
-        prev.map((b) => (b.id === updated.id ? updated : b))
-      );
+      setHospitalBeds((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
       scheduleBedPersistence(updated);
     },
-    [scheduleBedPersistence]
+    [scheduleBedPersistence],
   );
 
-  const handleCreateHospitalBed = useCallback(
-    (created: HospitalBedPatientRecord) => {
-      setHospitalBeds((prev) => [...prev, created]);
-      setActiveHospitalBedId(created.id);
-      clinicalRepository.saveHospitalBed?.(created);
-    },
-    []
-  );
+  const handleCreateHospitalBed = useCallback((created: HospitalBedPatientRecord) => {
+    setHospitalBeds((prev) => [...prev, created]);
+    setActiveHospitalBedId(created.id);
+    clinicalRepository.saveHospitalBed?.(created);
+  }, []);
 
   const handleDeleteHospitalBed = useCallback((bedId: string) => {
     const existingTimer = debounceTimersRef.current.get(bedId);
@@ -159,20 +144,14 @@ export function useHospitalWardSession({
     setHospitalBeds((prev) => {
       const next = prev.filter((b) => b.id !== bedId);
       const safeNext = next.length > 0 ? next : DEFAULT_HOSPITAL_BEDS_SEED;
-      setActiveHospitalBedId((currId) =>
-        currId === bedId ? safeNext[0].id : currId
-      );
+      setActiveHospitalBedId((currId) => (currId === bedId ? safeNext[0].id : currId));
       return safeNext;
     });
     clinicalRepository.deleteHospitalBed?.(bedId);
   }, []);
 
   const handleRecordScoreToHospitalBed = useCallback(
-    (
-      bedId: string,
-      entry: HospitalBedScoreEntry,
-      options?: { appendConductToBed?: boolean }
-    ) => {
+    (bedId: string, entry: HospitalBedScoreEntry, options?: { appendConductToBed?: boolean }) => {
       let targetWardAndBed = bedId;
       setHospitalBeds((prev) =>
         prev.map((bed) => {
@@ -188,9 +167,7 @@ export function useHospitalWardSession({
             entry.recommendedConducts.length > 0
               ? [
                   ...bed.conductList,
-                  ...entry.recommendedConducts.filter(
-                    (c) => !bed.conductList.includes(c)
-                  ),
+                  ...entry.recommendedConducts.filter((c) => !bed.conductList.includes(c)),
                 ]
               : bed.conductList;
 
@@ -202,24 +179,24 @@ export function useHospitalWardSession({
           };
           clinicalRepository.saveHospitalBed?.(updatedBed);
           return updatedBed;
-        })
+        }),
       );
       onShowToast(
-        `Escore ${entry.acronym} (${entry.scoreFormatted} pts) registrado no Leito ${targetWardAndBed}.`
+        `Escore ${entry.acronym} (${entry.scoreFormatted} pts) registrado no Leito ${targetWardAndBed}.`,
       );
     },
-    [onShowToast]
+    [onShowToast],
   );
 
   const handleNavigateToHospitalDashboardFromScore = useCallback(
     (bedId: string, scoreAcronym: string) => {
       setActiveHospitalBedId(bedId);
-      setHospitalSubView('analytics_dashboard');
-      setHospitalDashboardMetricSource('scores');
+      setHospitalSubView("analytics_dashboard");
+      setHospitalDashboardMetricSource("scores");
       setHospitalDashboardScoreAcronym(scoreAcronym);
-      setActiveTab('hospital');
+      setActiveTab("hospital");
     },
-    [setActiveTab]
+    [setActiveTab],
   );
 
   const handleOpenScoreboardForBed = useCallback(
@@ -228,9 +205,9 @@ export function useHospitalWardSession({
       if (calculatorId) {
         setSelectedScoreboardId(calculatorId);
       }
-      setActiveTab('scores');
+      setActiveTab("scores");
     },
-    [setActiveTab, setSelectedScoreboardId]
+    [setActiveTab, setSelectedScoreboardId],
   );
 
   return {

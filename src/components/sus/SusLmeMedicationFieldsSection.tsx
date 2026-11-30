@@ -1,16 +1,22 @@
-import React from 'react';
-import { SusFilledFormData } from '../../types';
-import { CAMPO_SUS, ROTULO_SUS } from './SusCommonIdentityFields';
+import type React from "react";
+import type { SusFilledFormData } from "../../types";
+import { CAMPO_SUS, ROTULO_SUS } from "./SusCommonIdentityFields";
 
-export const MESES_DA_LME = ['1º', '2º', '3º', '4º', '5º', '6º'];
-export const linhaVaziaDaLme = () => ({ name: '', quantities: MESES_DA_LME.map(() => '') });
+export const MESES_DA_LME = ["1º", "2º", "3º", "4º", "5º", "6º"];
+export const linhaVaziaDaLme = () => ({ name: "", quantities: MESES_DA_LME.map(() => "") });
 export type LmeMedicationRow = ReturnType<typeof linhaVaziaDaLme>;
 
 export interface SusLmeMedicationFieldsSectionProps {
   formData: SusFilledFormData;
   linhasDaLme: LmeMedicationRow[];
-  onFieldChange: <K extends keyof SusFilledFormData>(field: K, value: SusFilledFormData[K] | string) => void;
-  onAlterarLinhaDaLme: (indice: number, alterar: (linha: LmeMedicationRow) => LmeMedicationRow) => void;
+  onFieldChange: <K extends keyof SusFilledFormData>(
+    field: K,
+    value: SusFilledFormData[K] | string,
+  ) => void;
+  onAlterarLinhaDaLme: (
+    indice: number,
+    alterar: (linha: LmeMedicationRow) => LmeMedicationRow,
+  ) => void;
 }
 
 export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSectionProps> = ({
@@ -26,9 +32,7 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
         {linhasDaLme.map((linha, indice) => (
           <div key={indice} className="space-y-1.5">
             <div className="flex items-center gap-1.5">
-              <span className="w-4 text-xs font-bold text-[var(--text-muted)]">
-                {indice + 1}
-              </span>
+              <span className="w-4 text-xs font-bold text-[var(--text-muted)]">{indice + 1}</span>
               <input
                 id={`sus-lme-med-${indice}`}
                 name={`lmeMedName_${indice}`}
@@ -46,8 +50,8 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
                   type="button"
                   onClick={() =>
                     onFieldChange(
-                      'lmeMedications',
-                      linhasDaLme.filter((_, i) => i !== indice)
+                      "lmeMedications",
+                      linhasDaLme.filter((_, i) => i !== indice),
                     )
                   }
                   className="touch-target min-h-[44px] px-2 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-muted)] hover:text-rose-600 cursor-pointer"
@@ -65,12 +69,12 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
                   type="text"
                   inputMode="numeric"
                   aria-label={`Quantidade do ${mes} mês, medicamento ${indice + 1}`}
-                  value={linha.quantities[m] || ''}
+                  value={linha.quantities[m] || ""}
                   onChange={(e) =>
                     onAlterarLinhaDaLme(indice, (l) => ({
                       ...l,
                       quantities: MESES_DA_LME.map((_, i) =>
-                        i === m ? e.target.value : l.quantities[i] || ''
+                        i === m ? e.target.value : l.quantities[i] || "",
                       ),
                     }))
                   }
@@ -98,9 +102,7 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
         {linhasDaLme.length < 6 && (
           <button
             type="button"
-            onClick={() =>
-              onFieldChange('lmeMedications', [...linhasDaLme, linhaVaziaDaLme()])
-            }
+            onClick={() => onFieldChange("lmeMedications", [...linhasDaLme, linhaVaziaDaLme()])}
             className="touch-target min-h-[44px] px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] text-xs font-semibold text-[var(--text-main)] cursor-pointer"
           >
             Adicionar medicamento
@@ -117,8 +119,8 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
             id="lme-peso"
             type="text"
             inputMode="decimal"
-            value={formData.patientWeightKg || ''}
-            onChange={(e) => onFieldChange('patientWeightKg', e.target.value)}
+            value={formData.patientWeightKg || ""}
+            onChange={(e) => onFieldChange("patientWeightKg", e.target.value)}
             className={`${CAMPO_SUS} clinical-tabular-nums`}
           />
         </div>
@@ -130,8 +132,8 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
             id="lme-altura"
             type="text"
             inputMode="numeric"
-            value={formData.patientHeightCm || ''}
-            onChange={(e) => onFieldChange('patientHeightCm', e.target.value)}
+            value={formData.patientHeightCm || ""}
+            onChange={(e) => onFieldChange("patientHeightCm", e.target.value)}
             className={`${CAMPO_SUS} clinical-tabular-nums`}
           />
         </div>
@@ -143,8 +145,8 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
             id="lme-cns-medico"
             type="text"
             inputMode="numeric"
-            value={formData.doctorCns || ''}
-            onChange={(e) => onFieldChange('doctorCns', e.target.value)}
+            value={formData.doctorCns || ""}
+            onChange={(e) => onFieldChange("doctorCns", e.target.value)}
             placeholder="Ex.: 700 0000 0000 0000"
             className={`${CAMPO_SUS} font-mono clinical-tabular-nums`}
           />
@@ -158,8 +160,8 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
           </label>
           <select
             id="lme-tratamento"
-            value={formData.lmePreviousTreatment || ''}
-            onChange={(e) => onFieldChange('lmePreviousTreatment', e.target.value)}
+            value={formData.lmePreviousTreatment || ""}
+            onChange={(e) => onFieldChange("lmePreviousTreatment", e.target.value)}
             className={CAMPO_SUS}
           >
             <option value="">Deixar em branco</option>
@@ -167,7 +169,7 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
             <option value="sim">Sim (relatar)</option>
           </select>
         </div>
-        {formData.lmePreviousTreatment === 'sim' && (
+        {formData.lmePreviousTreatment === "sim" && (
           <div className="sm:col-span-2">
             <label htmlFor="lme-tratamento-relato" className={ROTULO_SUS}>
               Relato do tratamento prévio
@@ -175,8 +177,8 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
             <input
               id="lme-tratamento-relato"
               type="text"
-              value={formData.lmePreviousTreatmentReport || ''}
-              onChange={(e) => onFieldChange('lmePreviousTreatmentReport', e.target.value)}
+              value={formData.lmePreviousTreatmentReport || ""}
+              onChange={(e) => onFieldChange("lmePreviousTreatmentReport", e.target.value)}
               className={CAMPO_SUS}
             />
           </div>
@@ -190,8 +192,8 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
           </label>
           <select
             id="lme-incapaz"
-            value={formData.lmeIncapable || ''}
-            onChange={(e) => onFieldChange('lmeIncapable', e.target.value)}
+            value={formData.lmeIncapable || ""}
+            onChange={(e) => onFieldChange("lmeIncapable", e.target.value)}
             className={CAMPO_SUS}
           >
             <option value="">Deixar em branco</option>
@@ -199,7 +201,7 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
             <option value="sim">Sim (indicar responsável)</option>
           </select>
         </div>
-        {formData.lmeIncapable === 'sim' && (
+        {formData.lmeIncapable === "sim" && (
           <div className="sm:col-span-2">
             <label htmlFor="lme-responsavel" className={ROTULO_SUS}>
               Nome do responsável
@@ -207,8 +209,8 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
             <input
               id="lme-responsavel"
               type="text"
-              value={formData.lmeResponsibleName || ''}
-              onChange={(e) => onFieldChange('lmeResponsibleName', e.target.value)}
+              value={formData.lmeResponsibleName || ""}
+              onChange={(e) => onFieldChange("lmeResponsibleName", e.target.value)}
               className={CAMPO_SUS}
             />
           </div>
@@ -222,14 +224,16 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
         <input
           id="lme-email"
           type="email"
-          value={formData.patientEmail || ''}
-          onChange={(e) => onFieldChange('patientEmail', e.target.value)}
+          value={formData.patientEmail || ""}
+          onChange={(e) => onFieldChange("patientEmail", e.target.value)}
           className={CAMPO_SUS}
         />
       </div>
 
       <p className="text-xs text-[var(--text-muted)]">
-        Os campos 18 e 23 (quem preencheu os dados complementares e assinatura) ficam em branco para preenchimento à mão. A LME não tem campo de posologia: ela vai na receita que acompanha o laudo.
+        Os campos 18 e 23 (quem preencheu os dados complementares e assinatura) ficam em branco para
+        preenchimento à mão. A LME não tem campo de posologia: ela vai na receita que acompanha o
+        laudo.
       </p>
     </div>
   );

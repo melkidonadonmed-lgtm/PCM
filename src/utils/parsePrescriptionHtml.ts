@@ -1,16 +1,16 @@
-import { PrescriptionItem } from '../types';
+import type { PrescriptionItem } from "../types";
 
 /**
  * Remove tags HTML e decodifica entidades básicas para obter texto puro
  */
 function stripHtmlTags(html: string): string {
   return html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/?[^>]+(>|$)/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/?[^>]+(>|$)/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .trim();
 }
@@ -24,7 +24,7 @@ function stripHtmlTags(html: string): string {
  */
 export function parsePrescriptionHtmlToItems(
   html: string,
-  originalItems: PrescriptionItem[] = []
+  originalItems: PrescriptionItem[] = [],
 ): PrescriptionItem[] {
   if (!html || !html.trim()) {
     return originalItems;
@@ -32,9 +32,10 @@ export function parsePrescriptionHtmlToItems(
 
   // Extrai conteúdos de parágrafos <p>...</p> ou quebras de linha
   const paragraphMatches = html.match(/<p[^>]*>([\s\S]*?)<\/p>/gi);
-  const lines: string[] = paragraphMatches && paragraphMatches.length > 0
-    ? paragraphMatches.map(p => stripHtmlTags(p))
-    : html.split('\n').map(l => stripHtmlTags(l));
+  const lines: string[] =
+    paragraphMatches && paragraphMatches.length > 0
+      ? paragraphMatches.map((p) => stripHtmlTags(p))
+      : html.split("\n").map((l) => stripHtmlTags(l));
 
   const parsedItems: PrescriptionItem[] = [];
   let currentItem: {
@@ -54,24 +55,26 @@ export function parsePrescriptionHtmlToItems(
       quantity: string;
       instructions: string;
     },
-    fallbackName?: string
+    fallbackName?: string,
   ) => {
     const original = originalItems[itemIndex];
     parsedItems.push({
       id: original?.id || `item-parsed-${Date.now()}-${itemIndex}`,
-      name: draft.name || fallbackName || 'Medicamento',
-      presentation: draft.presentation || original?.presentation || '',
-      route: draft.route || original?.route || 'Uso Oral',
-      quantity: draft.quantity || original?.quantity || 'Conforme posologia',
-      instructions: draft.instructions || original?.instructions || 'Conforme orientação médica.',
+      name: draft.name || fallbackName || "Medicamento",
+      presentation: draft.presentation || original?.presentation || "",
+      route: draft.route || original?.route || "Uso Oral",
+      quantity: draft.quantity || original?.quantity || "Conforme posologia",
+      instructions: draft.instructions || original?.instructions || "Conforme orientação médica.",
       doseCalculatedText: original?.doseCalculatedText,
       frequencyText: original?.frequencyText,
-      scheduleInterval: original?.scheduleInterval || 'Conforme posologia',
+      scheduleInterval: original?.scheduleInterval || "Conforme posologia",
       scheduleTimes: original?.scheduleTimes || [],
       isContinuous: original?.isContinuous || false,
       isSpecialControl: original?.isSpecialControl || false,
       ...(original?.regimeReceita !== undefined ? { regimeReceita: original.regimeReceita } : {}),
-      ...(original?.calculatedFromWeight !== undefined ? { calculatedFromWeight: original.calculatedFromWeight } : {})
+      ...(original?.calculatedFromWeight !== undefined
+        ? { calculatedFromWeight: original.calculatedFromWeight }
+        : {}),
     });
     itemIndex++;
   };
@@ -90,29 +93,31 @@ export function parsePrescriptionHtmlToItems(
 
       const rawContent = itemHeaderMatch[2];
       let medName = rawContent;
-      let medRoute = '';
-      let medQuantity = '';
-      let medPresentation = '';
+      let medRoute = "";
+      let medQuantity = "";
+      let medPresentation = "";
 
       // Extrai quantidade após traços (ex.: "----------------- 30 cápsulas" ou "--- 1 frasco")
       const quantityMatch = medName.match(/[-—–]{2,}\s*(.+)$/);
       if (quantityMatch) {
         medQuantity = quantityMatch[1].trim();
-        medName = medName.replace(/[-—–]{2,}\s*(.+)$/, '').trim();
+        medName = medName.replace(/[-—–]{2,}\s*(.+)$/, "").trim();
       }
 
       // Extrai via (ex: (Uso Oral), (Uso Tópico))
-      const routeMatch = medName.match(/\((Uso\s+[^)]+|Oral|Tópico|Inalatório|Oftálmico|Nasal|Retal|Intravenoso|Intramuscular)\)/i);
+      const routeMatch = medName.match(
+        /\((Uso\s+[^)]+|Oral|Tópico|Inalatório|Oftálmico|Nasal|Retal|Intravenoso|Intramuscular)\)/i,
+      );
       if (routeMatch) {
         medRoute = routeMatch[1].trim();
-        medName = medName.replace(routeMatch[0], '').trim();
+        medName = medName.replace(routeMatch[0], "").trim();
       }
 
       // Extrai apresentação se estiver entre parênteses no nome (ex: (Cápsulas), (Gotas))
       const presMatch = medName.match(/\(([^)]+)\)$/);
       if (presMatch) {
         medPresentation = presMatch[1].trim();
-        medName = medName.replace(presMatch[0], '').trim();
+        medName = medName.replace(presMatch[0], "").trim();
       }
 
       currentItem = {
@@ -120,7 +125,7 @@ export function parsePrescriptionHtmlToItems(
         presentation: medPresentation,
         route: medRoute,
         quantity: medQuantity,
-        instructions: ''
+        instructions: "",
       };
       continue;
     }
@@ -128,18 +133,18 @@ export function parsePrescriptionHtmlToItems(
     // Se temos um item aberto, verifica se é encerramento ou continuação das instruções
     if (currentItem) {
       if (
-        text.startsWith('Orientações Gerais:') ||
-        text.startsWith('Recomendações Clínicas:') ||
-        text.startsWith('USO INTERNO') ||
-        text.startsWith('RECEITUÁRIO')
+        text.startsWith("Orientações Gerais:") ||
+        text.startsWith("Recomendações Clínicas:") ||
+        text.startsWith("USO INTERNO") ||
+        text.startsWith("RECEITUÁRIO")
       ) {
-        pushParsedItem(currentItem, 'Medicamento');
+        pushParsedItem(currentItem, "Medicamento");
         currentItem = null;
         continue;
       }
 
       // Ignora carimbo ou linhas informativas secundárias de horários
-      if (!text.startsWith('Horários recomendados:')) {
+      if (!text.startsWith("Horários recomendados:")) {
         currentItem.instructions = currentItem.instructions
           ? `${currentItem.instructions}\n${text}`
           : text;

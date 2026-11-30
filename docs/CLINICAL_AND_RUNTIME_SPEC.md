@@ -78,14 +78,18 @@ src/
       editorConfigAndFormatters.ts # Constantes tipográficas, temas de documento e geradores HTML (1 via e 2 vias)
       editorDocumentPayloads.ts # Payloads e serialização de rascunhos/modelos do Editor A4
       EditorTopActionsBar.tsx  # Barra superior do editor (alternância 1/2 vias, modelos, impressão, PDF e salvar)
-      EditorSheetConfigBar.tsx # Barra de configuração da folha (margens, espaçamento, timbre, logos, marca d'água e tema)
-      EditorLogoConfigDropdown.tsx # Seletor de alinhamento e tamanho dos logotipos institucionais no Editor A4
+      EditorSheetConfigBar.tsx # Barra de ajustes pontuais da folha no Editor A4 (overrides locais sem mutar WorkContext)
       EditorTextFormattingToolbar.tsx # Barra de formatação rich-text Tiptap (fontes, alinhamento, listas, tabelas e imagem)
       EditorSheetViewport.tsx  # Palco de visualização com zoom e área imprimível do Editor A4
-      EditorSingleViaCanvas.tsx # Folha A4 retrato (1 via) com cabeçalho editável, corpo ProseMirror e rodapé de assinatura
-      EditorTwoViasCanvas.tsx  # Folha A4 paisagem (2 vias: Controle Especial Portaria 344/98 e Antimicrobiano RDC 471/2021)
-      EditorModelsAndStylesDrawer.tsx # Gaveta lateral de modelos salvos, modelos clínicos predefinidos e estilos visuais
-      EditorStylesTabAndSaveModals.tsx # Aba de estilos e modais de salvamento de modelos do Editor A4
+      EditorSingleViaCanvas.tsx # Folha A4 (1 via) com cabeçalho editável, corpo ProseMirror e rodapé de assinatura
+      EditorTwoViasCanvas.tsx  # Folha A4 paisagem (2 vias) unificada sobre a casca canônica ReceitaViaShell
+      EditorModelsAndStylesDrawer.tsx # Gaveta lateral de modelos salvos, modelos clínicos predefinidos e estilos rápidos
+      EditorStylesTabAndSaveModals.tsx # Aba de estilos rápidos e modal de salvamento de modelos do Editor A4
+    settings/
+      PrescriptionConfigModal.tsx # Modal unificado de 3 abas (Médico, Locais & Timbre, Folha & Impressão)
+      DoctorIdentityTab.tsx    # Identidade pessoal/profissional do médico emitente
+      WorkContextsTab.tsx      # CRUD de locais de atuação, timbres (principal/secundário) e CNES
+      SheetAppearanceTab.tsx   # Layout da Receita Simples, 4 fontes canônicas, pré-timbrado, marca d'água e prévia A4 ao vivo
     hospital/
       HospitalWardModuleView.tsx # Bancada principal do Módulo Hospitalar (MOD-03, Alt+7), Mapa de Leitos e seletor rápido de round
       HospitalWardCensusGrid.tsx # Mapa de Leitos e Censo da Enfermaria (cards clínicos, filtro por setor e ações rápidas)
@@ -111,7 +115,8 @@ src/
     documento/
       FolhaA4.tsx              # Papel A4 em tamanho real (794×1123 px), reduzido por zoom para caber; impressão fiel
       DocumentoClinico.tsx     # ÚNICO desenho de receita, exames, atestado e encaminhamento
-      ReceitaDuasVias.tsx      # Receitas em paisagem (padrão PEC do SUS): simples (1 via), antimicrobiano (2 vias RDC 471/2021) e controle especial (2 vias Portaria 344/98)
+      ReceitaViaShell.tsx      # Casca regulatória única (Portaria 344/98 e RDC 471/2021) compartilhada entre Bancada e Editor A4
+      ReceitaDuasVias.tsx      # Receitas A4: simples (PEC meia-folha, retrato inteiro ou 2 vias), antimicrobiano (2 vias RDC 471/2021) e controle especial (2 vias Portaria 344/98)
       CabecalhoInstitucional.tsx  # Timbre: logo do órgão + local de atendimento + segundo logo (SUS na rede pública)
       FormularioOficialSus.tsx # Impresso oficial (APAC, LME) como fundo da folha, com os dados escritos por cima
       AssinaturaMedico.tsx     # Local, data e assinatura com nome/CRM do médico

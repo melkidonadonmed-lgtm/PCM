@@ -1,34 +1,35 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  X, 
-  Download, 
-  Upload, 
-  Database, 
-  Check, 
-  AlertTriangle, 
-  Building2, 
-  FileText, 
-  ShieldCheck, 
-  RefreshCw,
-  HardDrive,
-  FileCheck
-} from './Icon';
-import { DoctorProfile } from '../types';
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
+import { useModalAccessibility } from "../hooks/useModalAccessibility";
 /**
  * Modal de Backup e Restauração Portátil (.pcm.json).
  * Estados de UI cobertos: empty (nenhum arquivo selecionado), loading (carregando exportação/importação),
  * success (sucesso na restauração/exportação) e error (erro de validação do arquivo).
  */
-import { 
-  getLocalDatabaseStats, 
-  exportCompleteBackup, 
-  parseAndValidateBackup, 
+import {
+  type BackupStats,
+  exportCompleteBackup,
+  getLocalDatabaseStats,
   importBackupData,
-  PresCMedBackup,
-  BackupStats 
-} from '../services/backupService';
-import { ConfirmationModal } from './ConfirmationModal';
-import { useModalAccessibility } from '../hooks/useModalAccessibility';
+  type PresCMedBackup,
+  parseAndValidateBackup,
+} from "../services/backupService";
+import type { DoctorProfile } from "../types";
+import { ConfirmationModal } from "./ConfirmationModal";
+import {
+  AlertTriangle,
+  Building2,
+  Check,
+  Database,
+  Download,
+  FileCheck,
+  FileText,
+  HardDrive,
+  RefreshCw,
+  ShieldCheck,
+  Upload,
+  X,
+} from "./Icon";
 
 interface BackupModalProps {
   isOpen: boolean;
@@ -45,7 +46,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   darkMode,
   doctor,
   onUpdateDoctor,
-  onBackupRestored
+  onBackupRestored,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -55,7 +56,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     contextsCount: 0,
     documentsCount: 0,
     templatesCount: 0,
-    hospitalBedsCount: 0
+    hospitalBedsCount: 0,
   });
   const [isExporting, setIsExporting] = useState(false);
   const [exportFeedback, setExportFeedback] = useState<string | null>(null);
@@ -64,7 +65,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [parsedBackup, setParsedBackup] = useState<PresCMedBackup | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [importStrategy, setImportStrategy] = useState<'merge' | 'replace'>('merge');
+  const [importStrategy, setImportStrategy] = useState<"merge" | "replace">("merge");
   const [isImporting, setIsImporting] = useState(false);
   const [importSuccess, setImportSuccess] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -81,7 +82,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     if (isOpen) {
       getLocalDatabaseStats()
         .then(setStats)
-        .catch(err => console.error('Erro ao ler estatísticas do banco:', err));
+        .catch((err) => console.error("Erro ao ler estatísticas do banco:", err));
       setExportFeedback(null);
       setSelectedFile(null);
       setParsedBackup(null);
@@ -100,10 +101,12 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     setValidationError(null);
     try {
       const result = await exportCompleteBackup(doctor);
-      setExportFeedback(`Arquivo gerado: ${result.filename} (${(result.sizeBytes / 1024).toFixed(1)} kB)`);
+      setExportFeedback(
+        `Arquivo gerado: ${result.filename} (${(result.sizeBytes / 1024).toFixed(1)} kB)`,
+      );
     } catch (err) {
-      console.error('Falha ao exportar backup:', err);
-      setValidationError('Ocorreu um erro ao exportar os dados.');
+      console.error("Falha ao exportar backup:", err);
+      setValidationError("Ocorreu um erro ao exportar os dados.");
     } finally {
       setIsExporting(false);
     }
@@ -120,7 +123,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       const validated = await parseAndValidateBackup(file);
       setParsedBackup(validated);
     } catch (err: unknown) {
-      setValidationError(err instanceof Error ? err.message : 'Arquivo inválido.');
+      setValidationError(err instanceof Error ? err.message : "Arquivo inválido.");
     }
   };
 
@@ -154,7 +157,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       }
 
       setImportSuccess(
-        `Restauração concluída: ${result.importedContexts} locais, ${result.importedDocs} documentos/modelos e ${result.importedBeds} leitos hospitalares importados com sucesso!`
+        `Restauração concluída: ${result.importedContexts} locais, ${result.importedDocs} documentos/modelos e ${result.importedBeds} leitos hospitalares importados com sucesso!`,
       );
 
       // Notifica o aplicativo pai para atualizar contextos na tela
@@ -171,10 +174,11 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         setSelectedFile(null);
         setParsedBackup(null);
       }, 2500);
-
     } catch (err: unknown) {
-      console.error('Falha na restauração do backup:', err);
-      setValidationError(err instanceof Error ? err.message : 'Ocorreu um erro ao restaurar os dados.');
+      console.error("Falha na restauração do backup:", err);
+      setValidationError(
+        err instanceof Error ? err.message : "Ocorreu um erro ao restaurar os dados.",
+      );
     } finally {
       setIsImporting(false);
     }
@@ -184,7 +188,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   const handleExecuteImport = async () => {
     if (!parsedBackup) return;
 
-    if (importStrategy === 'replace') {
+    if (importStrategy === "replace") {
       setConfirmReplaceOpen(true);
       return;
     }
@@ -195,7 +199,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   return (
     <div
       ref={modalRef}
-      data-state={isExporting || isImporting ? 'loading' : 'idle'}
+      data-state={isExporting || isImporting ? "loading" : "idle"}
       aria-busy={isExporting || isImporting}
       className="fixed inset-0 z-[1100] flex items-center justify-center p-3 sm:p-5 bg-[var(--modal-scrim-bg)] isolate animate-backdrop-fade surface-raised"
       role="dialog"
@@ -203,7 +207,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       aria-labelledby="backup-modal-title"
       onClick={onClose}
     >
-      <div 
+      <div
         className="w-full max-w-2xl tactile-modal modal-content text-[var(--text-main)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring"
         onClick={(e) => e.stopPropagation()}
       >
@@ -234,7 +238,6 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 custom-scrollbar">
-
           {/* CARD 1: EXPORTAR BASE COMPLETA */}
           <div className="p-4 sm:p-5 rounded-2xl border border-[var(--hairline)] bg-[var(--bg-app)] shadow-tactile-sm space-y-4">
             <div className="flex items-start justify-between gap-3">
@@ -244,14 +247,18 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   <span>1. Exportar Base Completa (.pcm.json)</span>
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-                  Gera um arquivo com todos os seus locais de atuação, timbrados em SVG, credenciais e modelos de laudo para levar no pendrive.
+                  Gera um arquivo com todos os seus locais de atuação, timbrados em SVG, credenciais
+                  e modelos de laudo para levar no pendrive.
                 </p>
               </div>
 
               {/* Badges de Contagem */}
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="px-2 py-1 rounded-lg bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] text-xs font-bold flex items-center gap-1.5 clinical-tabular-nums">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                    aria-hidden="true"
+                  />
                   <Building2 className="w-3 h-3 text-[var(--ink-clinical)]" />
                   <span>{stats.contextsCount} locais</span>
                 </span>
@@ -294,7 +301,9 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 <span>2. Restaurar Base no Navegador</span>
               </h3>
               <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-                Carregue o arquivo <code className="font-mono text-[var(--ink-clinical)] font-bold">.pcm.json</code> gerado em outro computador para recuperar imediatamente seu ambiente.
+                Carregue o arquivo{" "}
+                <code className="font-mono text-[var(--ink-clinical)] font-bold">.pcm.json</code>{" "}
+                gerado em outro computador para recuperar imediatamente seu ambiente.
               </p>
             </div>
 
@@ -310,27 +319,41 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             />
 
             <div
-              onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragOver(true);
+              }}
               onDragLeave={() => setIsDragOver(false)}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click(); } }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
               tabIndex={0}
               role="button"
               aria-label="Selecionar arquivo de backup"
               className={`p-6 rounded-2xl border transition-colors cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
                 isDragOver || selectedFile
-                  ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] ring-1 ring-[var(--accent-focus)]/30'
-                  : 'border-[var(--border-control)] bg-[var(--surface-inset)] hover:bg-[var(--surface-hover)]'
+                  ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] ring-1 ring-[var(--accent-focus)]/30"
+                  : "border-[var(--border-control)] bg-[var(--surface-inset)] hover:bg-[var(--surface-hover)]"
               }`}
             >
               <div className="w-10 h-10 rounded-xl bg-[var(--surface-chip-muted)] border border-[var(--hairline)] flex items-center justify-center text-[var(--ink-muted)]">
-                {selectedFile ? <FileCheck className="w-5 h-5 text-[var(--ink-clinical)]" /> : <HardDrive className="w-5 h-5" />}
+                {selectedFile ? (
+                  <FileCheck className="w-5 h-5 text-[var(--ink-clinical)]" />
+                ) : (
+                  <HardDrive className="w-5 h-5" />
+                )}
               </div>
 
               <div>
                 <p className="text-xs font-bold">
-                  {selectedFile ? selectedFile.name : 'Clique para selecionar ou arraste o arquivo aqui'}
+                  {selectedFile
+                    ? selectedFile.name
+                    : "Clique para selecionar ou arraste o arquivo aqui"}
                 </p>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
                   Suporta arquivos com extensão .pcm.json ou .json
@@ -363,22 +386,38 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                     <span>Backup Válido ({parsedBackup.system})</span>
                   </span>
                   <span className="text-xs text-[var(--text-muted)]">
-                    Exportado em: {new Date(parsedBackup.exportedAt).toLocaleDateString('pt-BR')} às {new Date(parsedBackup.exportedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                    Exportado em: {new Date(parsedBackup.exportedAt).toLocaleDateString("pt-BR")} às{" "}
+                    {new Date(parsedBackup.exportedAt).toLocaleTimeString("pt-BR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-xs">
                   <div className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--hairline)]">
-                    <span className="text-xs text-[var(--text-muted)] uppercase font-semibold block">Locais de Atendimento</span>
-                    <strong className="text-sm font-bold text-[var(--text-main)] clinical-tabular-nums">{parsedBackup.data.workContexts?.length || 0}</strong>
+                    <span className="text-xs text-[var(--text-muted)] uppercase font-semibold block">
+                      Locais de Atendimento
+                    </span>
+                    <strong className="text-sm font-bold text-[var(--text-main)] clinical-tabular-nums">
+                      {parsedBackup.data.workContexts?.length || 0}
+                    </strong>
                   </div>
                   <div className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--hairline)]">
-                    <span className="text-xs text-[var(--text-muted)] uppercase font-semibold block">Modelos e Documentos</span>
-                    <strong className="text-sm font-bold text-[var(--text-main)] clinical-tabular-nums">{parsedBackup.data.savedDocuments?.length || 0}</strong>
+                    <span className="text-xs text-[var(--text-muted)] uppercase font-semibold block">
+                      Modelos e Documentos
+                    </span>
+                    <strong className="text-sm font-bold text-[var(--text-main)] clinical-tabular-nums">
+                      {parsedBackup.data.savedDocuments?.length || 0}
+                    </strong>
                   </div>
                   <div className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--hairline)]">
-                    <span className="text-xs text-[var(--text-muted)] uppercase font-semibold block">Leitos Hospitalares</span>
-                    <strong className="text-sm font-bold text-[var(--text-main)] clinical-tabular-nums">{parsedBackup.data.hospitalBeds?.length || 0}</strong>
+                    <span className="text-xs text-[var(--text-muted)] uppercase font-semibold block">
+                      Leitos Hospitalares
+                    </span>
+                    <strong className="text-sm font-bold text-[var(--text-main)] clinical-tabular-nums">
+                      {parsedBackup.data.hospitalBeds?.length || 0}
+                    </strong>
                   </div>
                 </div>
 
@@ -394,8 +433,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                         type="radio"
                         name="import_strategy"
                         value="merge"
-                        checked={importStrategy === 'merge'}
-                        onChange={() => setImportStrategy('merge')}
+                        checked={importStrategy === "merge"}
+                        onChange={() => setImportStrategy("merge")}
                         className="focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
                       />
                       <div>
@@ -413,8 +452,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                         type="radio"
                         name="import_strategy"
                         value="replace"
-                        checked={importStrategy === 'replace'}
-                        onChange={() => setImportStrategy('replace')}
+                        checked={importStrategy === "replace"}
+                        onChange={() => setImportStrategy("replace")}
                         className="focus-visible:ring-2 focus-visible:ring-[var(--status-danger)]"
                       />
                       <div>
@@ -436,9 +475,9 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                     onClick={handleExecuteImport}
                     disabled={isImporting}
                     className={`min-h-[44px] px-5 py-2.5 text-xs font-bold rounded-xl flex items-center gap-2 disabled:opacity-50 focus-visible:ring-2 focus-visible:outline-none ${
-                      importStrategy === 'replace'
-                        ? 'btn-tactile-danger focus-visible:ring-[var(--status-danger)]'
-                        : 'btn-tactile-primary focus-visible:ring-[var(--accent-focus)]'
+                      importStrategy === "replace"
+                        ? "btn-tactile-danger focus-visible:ring-[var(--status-danger)]"
+                        : "btn-tactile-primary focus-visible:ring-[var(--accent-focus)]"
                     }`}
                   >
                     {isImporting ? (
@@ -447,14 +486,15 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                       <Check className="w-4 h-4" />
                     )}
                     <span>
-                      {importStrategy === 'replace' ? 'Substituir e Restaurar' : 'Mesclar e Restaurar Dados'}
+                      {importStrategy === "replace"
+                        ? "Substituir e Restaurar"
+                        : "Mesclar e Restaurar Dados"}
                     </span>
                   </button>
                 </div>
               </div>
             )}
           </div>
-
         </div>
 
         {/* Modal Footer */}

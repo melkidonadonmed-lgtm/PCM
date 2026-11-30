@@ -1,51 +1,52 @@
-import React, { useState, useCallback, useEffect } from 'react';
-import type { Editor } from '@tiptap/react';
+import type { Editor } from "@tiptap/react";
+import type React from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
+  buildPresetQuickTemplatePayload,
+  interpolateMedicalTags,
+  type PresetQuickTemplateType,
+} from "../components/editor/editorConfigAndFormatters";
+import { ensureBootMigration } from "../services/configMigrationService";
+import { db } from "../services/db";
+import type {
   DoctorProfile,
-  Patient,
-  WorkContext,
-  PrescriptionItem,
-  MedicalCertificate,
-  MedicalReferral,
-  WatermarkType,
   DocumentHeaderConfig,
   DocumentLogoConfig,
-  SavedDocument,
   DocumentOrientation,
   DocumentViaLayout,
   EditorSheetOverrides,
-} from '../types';
-import { db } from '../services/db';
-import { ensureBootMigration } from '../services/configMigrationService';
-import { parsePrescriptionHtmlToItems } from '../utils/parsePrescriptionHtml';
-import {
-  PresetQuickTemplateType,
-  interpolateMedicalTags,
-  buildPresetQuickTemplatePayload,
-} from '../components/editor/editorConfigAndFormatters';
+  MedicalCertificate,
+  MedicalReferral,
+  Patient,
+  PrescriptionItem,
+  SavedDocument,
+  WatermarkType,
+  WorkContext,
+} from "../types";
+import { parsePrescriptionHtmlToItems } from "../utils/parsePrescriptionHtml";
 import {
   inferSavedDocumentKind,
   normalizeBaseFontSize,
   normalizeFontFamilyId,
-} from '../utils/prescriptionConfig';
-import { EditorConfirmDialogState } from './useDocumentLogoManager';
+} from "../utils/prescriptionConfig";
 import {
-  ActiveEditorModelMeta,
-  InitialDocumentToLoadPayload,
-  resolveDraftRecipeType,
-  resolveLegacyTypographyId,
+  type ActiveEditorModelMeta,
   hasEmbeddedInstitutionalHeader,
+  type InitialDocumentToLoadPayload,
   isEditorReady,
-  useDocumentActiveLoadersAndDraft,
-} from './useDocumentActiveLoadersAndDraft';
-
-export {
   resolveDraftRecipeType,
   resolveLegacyTypographyId,
+  useDocumentActiveLoadersAndDraft,
+} from "./useDocumentActiveLoadersAndDraft";
+import type { EditorConfirmDialogState } from "./useDocumentLogoManager";
+
+export type { ActiveEditorModelMeta, InitialDocumentToLoadPayload };
+export {
   hasEmbeddedInstitutionalHeader,
+  resolveDraftRecipeType,
+  resolveLegacyTypographyId,
   useDocumentActiveLoadersAndDraft,
 };
-export type { ActiveEditorModelMeta, InitialDocumentToLoadPayload };
 
 export interface UseDocumentTemplatesAndStylesParams {
   editor: Editor | null;
@@ -84,7 +85,10 @@ export interface UseDocumentTemplatesAndStylesParams {
     title: string;
   }>;
   triggerAutoSave: (
-    editorInstance: { getJSON?: () => Record<string, unknown> | null; getHTML?: () => string } | null | undefined,
+    editorInstance:
+      | { getJSON?: () => Record<string, unknown> | null; getHTML?: () => string }
+      | null
+      | undefined,
     updatedHeader?: DocumentHeaderConfig,
     updatedLogo?: DocumentLogoConfig,
     overrides?: Partial<{
@@ -93,9 +97,9 @@ export interface UseDocumentTemplatesAndStylesParams {
       orientation: DocumentOrientation;
       viaLayout: DocumentViaLayout;
       sheetOverrides: EditorSheetOverrides;
-    }>
+    }>,
   ) => void;
-  setSaveStatus: React.Dispatch<React.SetStateAction<'idle' | 'saving' | 'saved'>>;
+  setSaveStatus: React.Dispatch<React.SetStateAction<"idle" | "saving" | "saved">>;
   setLastSavedTime: React.Dispatch<React.SetStateAction<string | null>>;
   showToast: (msg: string) => void;
   setConfirmDialog: React.Dispatch<React.SetStateAction<EditorConfirmDialogState | null>>;
@@ -138,18 +142,18 @@ export function useDocumentTemplatesAndStyles({
 }: UseDocumentTemplatesAndStylesParams) {
   const [currentModel, setCurrentModel] = useState<ActiveEditorModelMeta>({
     id: null,
-    title: 'Documento Livre (Rascunho)',
+    title: "Documento Livre (Rascunho)",
     isPreset: false,
   });
   const [isEditingModelTitle, setIsEditingModelTitle] = useState(false);
-  const [tempModelTitle, setTempModelTitle] = useState('');
+  const [tempModelTitle, setTempModelTitle] = useState("");
 
   const [isSaveModelModalOpen, setIsSaveModelModalOpen] = useState(false);
-  const [newModelTitle, setNewModelTitle] = useState('');
+  const [newModelTitle, setNewModelTitle] = useState("");
   const [savedTemplates, setSavedTemplates] = useState<SavedDocument[]>([]);
-  const [templateSearch, setTemplateSearch] = useState('');
+  const [templateSearch, setTemplateSearch] = useState("");
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
-  const [editingTemplateTitle, setEditingTemplateTitle] = useState('');
+  const [editingTemplateTitle, setEditingTemplateTitle] = useState("");
 
   const {
     activeLoadedRecipeType,
@@ -188,11 +192,11 @@ export function useDocumentTemplatesAndStyles({
       await ensureBootMigration();
       const allDocs = await db.savedDocuments.toArray();
       const templates = allDocs
-        .filter((doc) => doc.isTemplate && inferSavedDocumentKind(doc) === 'editor_template')
+        .filter((doc) => doc.isTemplate && inferSavedDocumentKind(doc) === "editor_template")
         .sort((a, b) => b.updatedAt - a.updatedAt);
       setSavedTemplates(templates);
     } catch (err) {
-      console.error('Erro ao carregar modelos do Dexie:', err);
+      console.error("Erro ao carregar modelos do Dexie:", err);
     }
   }, []);
 
@@ -210,7 +214,7 @@ export function useDocumentTemplatesAndStyles({
         onUpdatePrescriptionItems(parsedItems);
       }
     } catch (err) {
-      console.warn('[PresCMed] Falha ao sincronizar HTML do editor com a receita ativa:', err);
+      console.warn("[PresCMed] Falha ao sincronizar HTML do editor com a receita ativa:", err);
     }
   }, [editor, onUpdatePrescriptionItems, prescriptionItems]);
 
@@ -228,9 +232,9 @@ export function useDocumentTemplatesAndStyles({
           title: currentModel.title,
           contentJson: editor.getJSON(),
           contentHtml: editor.getHTML(),
-          contextId: 'global',
+          contextId: "global",
           isTemplate: true,
-          documentKind: 'editor_template',
+          documentKind: "editor_template",
           headerConfig,
           logoConfig,
           typography: fontFamilyId,
@@ -243,17 +247,21 @@ export function useDocumentTemplatesAndStyles({
         };
         await db.savedDocuments.put(updatedDoc);
         await loadSavedTemplates();
-        setSaveStatus('saved');
-        setLastSavedTime(new Date(now).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+        setSaveStatus("saved");
+        setLastSavedTime(
+          new Date(now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+        );
         showToast(`Modelo "${currentModel.title}" atualizado!`);
       } catch (err) {
-        console.error('Erro ao atualizar modelo ativo:', err);
-        showToast('Falha ao atualizar o modelo.');
+        console.error("Erro ao atualizar modelo ativo:", err);
+        showToast("Falha ao atualizar o modelo.");
       }
     } else {
-      setSaveStatus('saved');
-      setLastSavedTime(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
-      showToast('Documento salvo e sincronizado!');
+      setSaveStatus("saved");
+      setLastSavedTime(
+        new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      );
+      showToast("Documento salvo e sincronizado!");
     }
   };
 
@@ -270,9 +278,9 @@ export function useDocumentTemplatesAndStyles({
         title: newModelTitle.trim(),
         contentJson: editor.getJSON(),
         contentHtml: editor.getHTML(),
-        contextId: 'global',
+        contextId: "global",
         isTemplate: true,
-        documentKind: 'editor_template',
+        documentKind: "editor_template",
         headerConfig,
         logoConfig,
         typography: fontFamilyId,
@@ -292,11 +300,11 @@ export function useDocumentTemplatesAndStyles({
         isPreset: false,
       });
       setIsSaveModelModalOpen(false);
-      setNewModelTitle('');
+      setNewModelTitle("");
       showToast(`Modelo "${templateDoc.title}" salvo com sucesso!`);
     } catch (err) {
-      console.error('Erro ao salvar modelo:', err);
-      showToast('Falha ao salvar modelo no banco local.');
+      console.error("Erro ao salvar modelo:", err);
+      showToast("Falha ao salvar modelo no banco local.");
     }
   };
 
@@ -304,19 +312,29 @@ export function useDocumentTemplatesAndStyles({
     if (!isEditorReady(editor)) return;
 
     if (tpl.contentHtml) {
-      const interpolated = interpolateMedicalTags(tpl.contentHtml, patient, prescriptionItems, doctor, activeContext);
+      const interpolated = interpolateMedicalTags(
+        tpl.contentHtml,
+        patient,
+        prescriptionItems,
+        doctor,
+        activeContext,
+      );
       editor.commands.setContent(interpolated);
       setEditorHtml(interpolated);
     } else if (tpl.contentJson) {
       editor.commands.setContent(tpl.contentJson);
-      setEditorHtml(tpl.contentHtml || '');
+      setEditorHtml(tpl.contentHtml || "");
     }
 
     if (tpl.headerConfig) {
       setHeaderConfig({
         ...buildDefaultHeader(),
         ...tpl.headerConfig,
-        dateText: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }),
+        dateText: new Date().toLocaleDateString("pt-BR", {
+          day: "2-digit",
+          month: "long",
+          year: "numeric",
+        }),
       });
     } else if (hasEmbeddedInstitutionalHeader(tpl.contentHtml)) {
       setHeaderConfig({
@@ -324,7 +342,11 @@ export function useDocumentTemplatesAndStyles({
         showHeader: false,
         showFooter: false,
         showPatientBanner: false,
-        dateText: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }),
+        dateText: new Date().toLocaleDateString("pt-BR", {
+          day: "2-digit",
+          month: "long",
+          year: "numeric",
+        }),
       });
     } else {
       setHeaderConfig((prev) => ({
@@ -362,34 +384,34 @@ export function useDocumentTemplatesAndStyles({
   const handleStartNewDocument = () => {
     if (!isEditorReady(editor)) return;
     setConfirmDialog({
-      title: 'Novo Documento em Branco',
-      description: 'Deseja iniciar um novo documento em branco na folha A4?',
-      confirmLabel: 'Iniciar em Branco',
-      variant: 'warning',
+      title: "Novo Documento em Branco",
+      description: "Deseja iniciar um novo documento em branco na folha A4?",
+      confirmLabel: "Iniciar em Branco",
+      variant: "warning",
       onConfirm: () => {
         if (!isEditorReady(editor)) return;
-        editor.commands.setContent('<p></p>');
-        setEditorHtml('<p></p>');
+        editor.commands.setContent("<p></p>");
+        setEditorHtml("<p></p>");
         setSheetOverrides({});
         setCurrentModel({
           id: null,
-          title: 'Novo Documento Livre',
+          title: "Novo Documento Livre",
           isPreset: false,
         });
         setHeaderConfig(buildDefaultHeader());
         triggerAutoSave(editor);
         setConfirmDialog(null);
-        showToast('Folha A4 pronta para novo documento.');
+        showToast("Folha A4 pronta para novo documento.");
       },
     });
   };
 
   const handleDeleteTemplate = (id: string, title: string) => {
     setConfirmDialog({
-      title: 'Excluir Modelo',
+      title: "Excluir Modelo",
       description: `Deseja realmente excluir o modelo "${title}"?`,
-      confirmLabel: 'Excluir Modelo',
-      variant: 'danger',
+      confirmLabel: "Excluir Modelo",
+      variant: "danger",
       onConfirm: async () => {
         try {
           await db.savedDocuments.delete(id);
@@ -397,13 +419,13 @@ export function useDocumentTemplatesAndStyles({
           if (currentModel.id === id) {
             setCurrentModel({
               id: null,
-              title: 'Documento Livre (Rascunho)',
+              title: "Documento Livre (Rascunho)",
               isPreset: false,
             });
           }
-          showToast('Modelo excluído.');
+          showToast("Modelo excluído.");
         } catch (err) {
-          console.error('Erro ao excluir modelo:', err);
+          console.error("Erro ao excluir modelo:", err);
         } finally {
           setConfirmDialog(null);
         }
@@ -432,10 +454,10 @@ export function useDocumentTemplatesAndStyles({
         }
       }
       setEditingTemplateId(null);
-      setEditingTemplateTitle('');
-      showToast('Modelo renomeado com sucesso.');
+      setEditingTemplateTitle("");
+      showToast("Modelo renomeado com sucesso.");
     } catch (err) {
-      console.error('Erro ao renomear modelo:', err);
+      console.error("Erro ao renomear modelo:", err);
     }
   };
 
@@ -444,7 +466,7 @@ export function useDocumentTemplatesAndStyles({
       setCurrentModel((prev) => ({ ...prev, title: tempModelTitle.trim() }));
       setIsEditingModelTitle(false);
       if (isEditorReady(editor)) triggerAutoSave(editor);
-      showToast('Nome do modelo atualizado.');
+      showToast("Nome do modelo atualizado.");
     }
   };
 
@@ -465,7 +487,13 @@ export function useDocumentTemplatesAndStyles({
     if (nextSize) nextOverrides.baseFontSize = normalizeBaseFontSize(nextSize);
     setSheetOverrides(nextOverrides);
 
-    const interpolated = interpolateMedicalTags(templateHtml, patient, prescriptionItems, doctor, activeContext);
+    const interpolated = interpolateMedicalTags(
+      templateHtml,
+      patient,
+      prescriptionItems,
+      doctor,
+      activeContext,
+    );
     editor.commands.setContent(interpolated);
     setEditorHtml(interpolated);
     setHeaderConfig((prev) => ({
@@ -485,7 +513,7 @@ export function useDocumentTemplatesAndStyles({
   };
 
   const filteredSavedTemplates = savedTemplates.filter((tpl) =>
-    tpl.title.toLowerCase().includes(templateSearch.toLowerCase())
+    tpl.title.toLowerCase().includes(templateSearch.toLowerCase()),
   );
 
   return {

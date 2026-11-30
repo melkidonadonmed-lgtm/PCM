@@ -1,10 +1,10 @@
-import React from 'react';
-import { Download, Eye } from '../Icon';
+import type React from "react";
+import { Download, Eye } from "../Icon";
 
-export type CentralSymbol = 'asclepius' | 'cross' | 'stethoscope' | 'ecg_heart' | 'monogram';
-export type FrameStyle = 'double_circle' | 'shield' | 'hexagon' | 'none';
-export type ColorPalette = 'petrol' | 'sus' | 'navy' | 'gold' | 'dark';
-export type TextLayout = 'curved' | 'bottom_banner';
+export type CentralSymbol = "asclepius" | "cross" | "stethoscope" | "ecg_heart" | "monogram";
+export type FrameStyle = "double_circle" | "shield" | "hexagon" | "none";
+export type ColorPalette = "petrol" | "sus" | "navy" | "gold" | "dark";
+export type TextLayout = "curved" | "bottom_banner";
 
 export interface PaletteConfig {
   name: string;
@@ -16,40 +16,40 @@ export interface PaletteConfig {
 
 export const PALETTES: Record<ColorPalette, PaletteConfig> = {
   petrol: {
-    name: 'Azul Petróleo',
-    primary: '#0284C7',
-    secondary: '#0369A1',
-    accent: '#38BDF8',
-    bgTint: '#F0F9FF'
+    name: "Azul Petróleo",
+    primary: "#0284C7",
+    secondary: "#0369A1",
+    accent: "#38BDF8",
+    bgTint: "#F0F9FF",
   },
   sus: {
-    name: 'Verde SUS',
-    primary: '#059669',
-    secondary: '#047857',
-    accent: '#34D399',
-    bgTint: '#ECFDF5'
+    name: "Verde SUS",
+    primary: "#059669",
+    secondary: "#047857",
+    accent: "#34D399",
+    bgTint: "#ECFDF5",
   },
   navy: {
-    name: 'Deep Navy',
-    primary: '#142032',
-    secondary: '#1E293B',
-    accent: '#0284C7',
-    bgTint: '#F8FAFC'
+    name: "Deep Navy",
+    primary: "#142032",
+    secondary: "#1E293B",
+    accent: "#0284C7",
+    bgTint: "#F8FAFC",
   },
   gold: {
-    name: 'Dourado Acetinado',
-    primary: '#D97706',
-    secondary: '#B45309',
-    accent: '#FBBF24',
-    bgTint: '#FFFBEB'
+    name: "Dourado Acetinado",
+    primary: "#D97706",
+    secondary: "#B45309",
+    accent: "#FBBF24",
+    bgTint: "#FFFBEB",
   },
   dark: {
-    name: 'Monocromático Escuro',
-    primary: '#1E293B',
-    secondary: '#0F172A',
-    accent: '#64748B',
-    bgTint: '#F8FAFC'
-  }
+    name: "Monocromático Escuro",
+    primary: "#1E293B",
+    secondary: "#0F172A",
+    accent: "#64748B",
+    bgTint: "#F8FAFC",
+  },
 };
 
 interface LogoSvgCanvasProps {
@@ -79,7 +79,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
   textLayout,
   previewDarkBg,
   onTogglePreviewDarkBg,
-  onDownloadSvg
+  onDownloadSvg,
 }) => {
   const primaryGradId = `prim_grad_${uniqueId}`;
   const secGradId = `sec_grad_${uniqueId}`;
@@ -98,14 +98,14 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
           onClick={onTogglePreviewDarkBg}
           className="min-h-[44px] px-1 text-xs hover:text-[var(--ink-primary)] underline cursor-pointer"
         >
-          Fundo {previewDarkBg ? 'Claro' : 'Escuro'}
+          Fundo {previewDarkBg ? "Claro" : "Escuro"}
         </button>
       </div>
 
       {/* SVG Render Box */}
       <div
         className={`w-full aspect-square max-w-[280px] sm:max-w-80 rounded-2xl p-4 flex items-center justify-center transition-colors shadow-[var(--elevation-medium)] border ${
-          previewDarkBg ? 'bg-slate-900 border-strong' : 'bg-white border-subtle'
+          previewDarkBg ? "bg-slate-900 border-strong" : "bg-white border-subtle"
         }`}
       >
         <svg
@@ -114,7 +114,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
           width="100%"
           height="100%"
           className="w-full h-full select-none"
-          style={{ overflow: 'visible' }}
+          style={{ overflow: "visible" }}
         >
           <defs>
             {/* Gradientes da Paleta */}
@@ -129,20 +129,12 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
             </linearGradient>
 
             {/* Caminhos circulares para texto curvo */}
-            <path
-              id={upperArcId}
-              d="M 46 150 A 104 104 0 0 1 254 150"
-              fill="none"
-            />
-            <path
-              id={lowerArcId}
-              d="M 254 150 A 104 104 0 0 1 46 150"
-              fill="none"
-            />
+            <path id={upperArcId} d="M 46 150 A 104 104 0 0 1 254 150" fill="none" />
+            <path id={lowerArcId} d="M 254 150 A 104 104 0 0 1 46 150" fill="none" />
           </defs>
 
           {/* 1. MOLDURA (FRAME) */}
-          {frame === 'double_circle' && (
+          {frame === "double_circle" && (
             <g>
               <circle
                 cx="150"
@@ -165,7 +157,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
             </g>
           )}
 
-          {frame === 'shield' && (
+          {frame === "shield" && (
             <g>
               <path
                 d="M 65 48 Q 150 36 235 48 C 235 152 215 220 150 268 C 85 220 65 152 65 48 Z"
@@ -184,7 +176,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
             </g>
           )}
 
-          {frame === 'hexagon' && (
+          {frame === "hexagon" && (
             <g>
               <polygon
                 points="150,18 266,85 266,215 150,282 34,215 34,85"
@@ -204,7 +196,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
           )}
 
           {/* 2. SÍMBOLO CENTRAL */}
-          {symbol === 'asclepius' && (
+          {symbol === "asclepius" && (
             <g id="symbol_asclepius" transform="translate(0, 0)">
               <rect
                 x="146.5"
@@ -234,7 +226,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
             </g>
           )}
 
-          {symbol === 'cross' && (
+          {symbol === "cross" && (
             <g id="symbol_cross">
               <path
                 d="M 135 95 C 135 91 138 88 142 88 L 158 88 C 162 88 165 91 165 95 L 165 135 L 205 135 C 209 135 212 138 212 142 L 212 158 C 212 162 209 165 205 165 L 165 165 L 165 205 C 165 209 162 212 158 212 L 142 212 C 138 212 135 209 135 205 L 135 165 L 95 165 C 91 165 88 162 88 158 L 88 142 C 88 138 91 135 95 135 L 135 135 Z"
@@ -248,7 +240,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
             </g>
           )}
 
-          {symbol === 'stethoscope' && (
+          {symbol === "stethoscope" && (
             <g id="symbol_stethoscope">
               <path
                 d="M 124 88 C 124 72 136 66 146 66 L 148 84"
@@ -287,7 +279,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
             </g>
           )}
 
-          {symbol === 'ecg_heart' && (
+          {symbol === "ecg_heart" && (
             <g id="symbol_ecg_heart">
               <path
                 d="M 150 226 C 105 186 80 152 80 118 C 80 88 104 68 132 68 C 142 68 147 73 150 78 C 153 73 158 68 168 68 C 196 68 220 88 220 118 C 220 152 195 186 150 226 Z"
@@ -307,7 +299,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
             </g>
           )}
 
-          {symbol === 'monogram' && (
+          {symbol === "monogram" && (
             <g id="symbol_monogram">
               <text
                 x="150"
@@ -320,7 +312,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
                 letterSpacing="3"
                 fill={`url(#${primaryGradId})`}
               >
-                {monogramText || 'PCM'}
+                {monogramText || "PCM"}
               </text>
               <path
                 d="M 105 188 L 195 188 M 120 193 L 180 193"
@@ -333,7 +325,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
           )}
 
           {/* 3. TIPOGRAFIA INTEGRADA */}
-          {frame === 'double_circle' && textLayout === 'curved' ? (
+          {frame === "double_circle" && textLayout === "curved" ? (
             <g>
               {institutionName && (
                 <text
@@ -396,7 +388,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
                     letterSpacing="1"
                   >
                     {institutionName.length > 32
-                      ? institutionName.substring(0, 30) + '...'
+                      ? institutionName.substring(0, 30) + "..."
                       : institutionName}
                   </text>
                 </g>
@@ -426,9 +418,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
         <p className="font-bold text-[var(--text-main)]">
           Vetor SVG Puro • Escalabilidade Infinita
         </p>
-        <p>
-          Compatível com timbrados A4, carimbos e impressão direta.
-        </p>
+        <p>Compatível com timbrados A4, carimbos e impressão direta.</p>
       </div>
 
       {/* Ações do Preview */}

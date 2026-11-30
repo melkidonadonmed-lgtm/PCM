@@ -1,7 +1,11 @@
-import React, { Suspense } from 'react';
-import { PrescriptionBuilder } from '../PrescriptionBuilder';
-import type { DocumentsSubTab } from '../ClinicalDocumentsHub';
-import {
+import React, { Suspense } from "react";
+import type {
+  HospitalBedPatientRecord,
+  HospitalBedScoreEntry,
+} from "../../core/domain/clinicalEntities";
+import type { UnifiedMedication } from "../../data/medicationDatabase";
+import type { DoctorUserProfile } from "../../services/cloud/cloudAuthService";
+import type {
   ActiveTab,
   DoctorProfile,
   ExamItem,
@@ -12,92 +16,84 @@ import {
   PrescriptionItem,
   SusDocumentId,
   WorkContext,
-} from '../../types';
-import type {
-  HospitalBedPatientRecord,
-  HospitalBedScoreEntry,
-} from '../../core/domain/clinicalEntities';
-import type { HospitalSubViewId } from '../hospital/HospitalWardModuleView';
-import type { DashboardMetricSource } from '../hospital/HospitalLabsAndAnalyticsPanel';
-import { UnifiedMedication } from '../../data/medicationDatabase';
-import { ConsultationReadinessBar } from '../bento/ConsultationReadinessBar';
-import { AsyncErrorBoundary } from '../AsyncErrorBoundary';
-import { LgpdLocalModeNotice } from '../lgpd/LgpdLocalModeNotice';
-import type { DoctorUserProfile } from '../../services/cloud/cloudAuthService';
-import type { TipoDocumento } from '../../utils/documentoClinico';
+} from "../../types";
+import type { TipoDocumento } from "../../utils/documentoClinico";
+import { AsyncErrorBoundary } from "../AsyncErrorBoundary";
+import { ConsultationReadinessBar } from "../bento/ConsultationReadinessBar";
+import type { DocumentsSubTab } from "../ClinicalDocumentsHub";
+import type { DashboardMetricSource } from "../hospital/HospitalLabsAndAnalyticsPanel";
+import type { HospitalSubViewId } from "../hospital/HospitalWardModuleView";
+import { LgpdLocalModeNotice } from "../lgpd/LgpdLocalModeNotice";
+import { PrescriptionBuilder } from "../PrescriptionBuilder";
 import {
   AppGlobalModalsAndOverlays,
-  AppGlobalModalsAndOverlaysProps,
+  type AppGlobalModalsAndOverlaysProps,
+  type UseAppLgpdAndCloudGovernanceParams,
   useAppLgpdAndCloudGovernance,
-  UseAppLgpdAndCloudGovernanceParams,
   useAppThemeAndSidebarViewport,
-} from './AppGlobalModalsAndOverlays';
+} from "./AppGlobalModalsAndOverlays";
 
-export {
-  AppGlobalModalsAndOverlays,
-  useAppLgpdAndCloudGovernance,
-  useAppThemeAndSidebarViewport,
-};
 export type { AppGlobalModalsAndOverlaysProps, UseAppLgpdAndCloudGovernanceParams };
+export { AppGlobalModalsAndOverlays, useAppLgpdAndCloudGovernance, useAppThemeAndSidebarViewport };
 
 // Carregamento sob demanda com retry resiliente contra falhas de rede ou cache antigo
-export const loadDocumentEditor = (): Promise<typeof import('../DocumentEditorView')> =>
-  import('../DocumentEditorView').catch((err) => {
-    console.warn('[PresCMed] Tentando carregar Editor novamente após falha inicial:', err);
-    return new Promise<typeof import('../DocumentEditorView')>((resolve) =>
-      setTimeout(() => resolve(import('../DocumentEditorView')), 400)
+export const loadDocumentEditor = (): Promise<typeof import("../DocumentEditorView")> =>
+  import("../DocumentEditorView").catch((err) => {
+    console.warn("[PresCMed] Tentando carregar Editor novamente após falha inicial:", err);
+    return new Promise<typeof import("../DocumentEditorView")>((resolve) =>
+      setTimeout(() => resolve(import("../DocumentEditorView")), 400),
     );
   });
 
 const DocumentEditorView = React.lazy(loadDocumentEditor);
-const PrintPreview = React.lazy(() => import('../PrintPreview'));
+const PrintPreview = React.lazy(() => import("../PrintPreview"));
 const PediatricCalculator = React.lazy(() =>
-  import('../PediatricCalculator').then((m) => ({ default: m.PediatricCalculator }))
+  import("../PediatricCalculator").then((m) => ({ default: m.PediatricCalculator })),
 );
 const ClinicalDocumentsHub = React.lazy(() =>
-  import('../ClinicalDocumentsHub').then((m) => ({ default: m.ClinicalDocumentsHub }))
+  import("../ClinicalDocumentsHub").then((m) => ({ default: m.ClinicalDocumentsHub })),
 );
 const ClinicalProtocolsView = React.lazy(() =>
-  import('../ClinicalProtocolsView').then((m) => ({ default: m.ClinicalProtocolsView }))
+  import("../ClinicalProtocolsView").then((m) => ({ default: m.ClinicalProtocolsView })),
 );
 export const loadScoreboardModule = () =>
-  import('../scores/ScoreboardModuleView').then((m) => ({ default: m.ScoreboardModuleView }));
+  import("../scores/ScoreboardModuleView").then((m) => ({ default: m.ScoreboardModuleView }));
 
 export const loadHospitalWardModule = () =>
-  import('../hospital/HospitalWardModuleView').then((m) => ({ default: m.HospitalWardModuleView }));
+  import("../hospital/HospitalWardModuleView").then((m) => ({ default: m.HospitalWardModuleView }));
 
 const ScoreboardModuleView = React.lazy(loadScoreboardModule);
 const HospitalWardModuleView = React.lazy(loadHospitalWardModule);
 
 const ONCOLOGY_SCREENING_EXAM_LABELS: Record<string, string> = {
-  mamografia: 'Mamografia Bilateral para Rastreamento (SIGTAP 02.04.03.018-8)',
-  'usg-mamas': 'Ultrassonografia de Mamas Bilateral (SIGTAP 02.05.02.009-7)',
-  papanicolaou: 'Exame Citopatológico Cervicovaginal / Papanicolaou (SIGTAP 02.03.01.008-6)',
-  psa: 'Dosagem de PSA Total e Livre (SIGTAP 02.02.03.010-5)',
+  mamografia: "Mamografia Bilateral para Rastreamento (SIGTAP 02.04.03.018-8)",
+  "usg-mamas": "Ultrassonografia de Mamas Bilateral (SIGTAP 02.05.02.009-7)",
+  papanicolaou: "Exame Citopatológico Cervicovaginal / Papanicolaou (SIGTAP 02.03.01.008-6)",
+  psa: "Dosagem de PSA Total e Livre (SIGTAP 02.02.03.010-5)",
 };
 
 export function buildOncologyScreeningExamItem(examId: string): ExamItem | null {
-  const cleanId = (examId || '').trim().toLowerCase();
+  const cleanId = (examId || "").trim().toLowerCase();
   const examName = ONCOLOGY_SCREENING_EXAM_LABELS[cleanId];
   if (!examName) return null;
 
   return {
     id: cleanId,
-    category: 'Rastreamento Oncológico (INCA/SUS)',
+    category: "Rastreamento Oncológico (INCA/SUS)",
     name: examName,
     selected: true,
-    urgency: 'routine',
+    urgency: "routine",
   };
 }
 
 export function resolveActiveDocumentsSubTab(
   activeTab: ActiveTab,
-  documentsSubTab: DocumentsSubTab
+  documentsSubTab: DocumentsSubTab,
 ): DocumentsSubTab {
-  if (activeTab === 'certificate') return 'certificate';
-  if (activeTab === 'referral') return 'referral';
-  if (activeTab === 'exams') return 'exams';
-  if (activeTab === 'sus') return 'sus';
+  if (activeTab === "certificate") return "certificate";
+  if (activeTab === "referral") return "referral";
+  if (activeTab === "exams") return "exams";
+  if (activeTab === "sus") return "sus";
   return documentsSubTab;
 }
 
@@ -132,7 +128,7 @@ export interface AppModuleWorkspaceSectionProps {
   editorCustomDoc: {
     html: string;
     title: string;
-    type?: 'prescription' | 'referral' | 'certificate' | 'sus' | 'custom';
+    type?: "prescription" | "referral" | "certificate" | "sus" | "custom";
   } | null;
   selectedScoreboardId: string | null;
   medicamentoPendente: UnifiedMedication | null;
@@ -157,10 +153,10 @@ export interface AppModuleWorkspaceSectionProps {
   handleNavigateToEditorWithHtml: (
     html: string,
     title: string,
-    type?: 'prescription' | 'referral' | 'certificate' | 'sus' | 'custom'
+    type?: "prescription" | "referral" | "certificate" | "sus" | "custom",
   ) => void;
   handleOpenDoctorModal: () => void;
-  handleOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
+  handleOpenConfigModal?: (tab?: "doctor" | "contexts" | "sheet") => void;
   handleOpenPatientModal: () => void;
   handleOpenBackupModal: () => void;
   handleOpenLgpdModal: () => void;
@@ -180,7 +176,7 @@ export interface AppModuleWorkspaceSectionProps {
   handleRecordScoreToHospitalBed: (
     bedId: string,
     entry: HospitalBedScoreEntry,
-    options?: { appendConductToBed?: boolean }
+    options?: { appendConductToBed?: boolean },
   ) => void;
   handleNavigateToHospitalDashboardFromScore: (bedId: string, scoreAcronym: string) => void;
   handleOpenScoreboardForBed: (bed: HospitalBedPatientRecord, calculatorId?: string) => void;
@@ -261,15 +257,17 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
   onShowToast,
 }) => {
   return (
-    <main id="conteudo-principal" tabIndex={-1} className="flex-1 min-w-0 pb-28 lg:pb-6 focus:outline-none">
+    <main
+      id="conteudo-principal"
+      tabIndex={-1}
+      className="flex-1 min-w-0 pb-28 lg:pb-6 focus:outline-none"
+    >
       <LgpdLocalModeNotice
         isCloudAuthenticated={Boolean(cloudUser)}
         sharedComputerMode={lgpdConsent.sharedComputerMode}
         isDismissed={Boolean(lgpdConsent.dismissedNoLoginNotice)}
         hasActiveClinicalData={
-          Boolean(patient?.name?.trim()) ||
-          prescriptionItems.length > 0 ||
-          selectedExams.length > 0
+          Boolean(patient?.name?.trim()) || prescriptionItems.length > 0 || selectedExams.length > 0
         }
         onOpenLgpdModal={handleOpenLgpdModal}
         onOpenBackupModal={handleOpenBackupModal}
@@ -288,10 +286,10 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
         hideSearchTrigger={true}
       />
       <div
-        key={activeTab === 'documents' && documentsSubTab === 'sus' ? 'documents-sus' : activeTab}
+        key={activeTab === "documents" && documentsSubTab === "sus" ? "documents-sus" : activeTab}
         className="animate-tab-fade"
       >
-        {activeTab === 'prescription' && (
+        {activeTab === "prescription" && (
           <PrescriptionBuilder
             darkMode={darkMode}
             doctor={doctor}
@@ -305,8 +303,8 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
             onToggleWeightCalc={handleToggleWeightCalc}
             onClearPrescription={handleClearPrescription}
             onClearPatient={handleClearPatient}
-            onNavigateToPrint={(type) => handleNavigateToPrint(type || 'prescription')}
-            onNavigateToPediatricCalc={() => setActiveTab('pediatric_calc')}
+            onNavigateToPrint={(type) => handleNavigateToPrint(type || "prescription")}
+            onNavigateToPediatricCalc={() => setActiveTab("pediatric_calc")}
             onNavigateToEditor={handleNavigateToEditor}
             onNavigateToCertificate={handleNavigateToCertificate}
             onNavigateToReferral={handleNavigateToReferral}
@@ -320,20 +318,28 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
           />
         )}
 
-        {activeTab === 'pediatric_calc' && (
-          <Suspense fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}>
+        {activeTab === "pediatric_calc" && (
+          <Suspense
+            fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}
+          >
             <PediatricCalculator
               darkMode={darkMode}
               patient={patient}
               onUpdatePatientWeight={handleUpdatePatientWeight}
               onAddPrescriptionItem={handleAddPrescriptionItem}
-              onNavigateToPrescription={() => setActiveTab('prescription')}
+              onNavigateToPrescription={() => setActiveTab("prescription")}
             />
           </Suspense>
         )}
 
-        {(activeTab === 'documents' || activeTab === 'certificate' || activeTab === 'referral' || activeTab === 'exams' || activeTab === 'sus') && (
-          <Suspense fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}>
+        {(activeTab === "documents" ||
+          activeTab === "certificate" ||
+          activeTab === "referral" ||
+          activeTab === "exams" ||
+          activeTab === "sus") && (
+          <Suspense
+            fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}
+          >
             <ClinicalDocumentsHub
               darkMode={darkMode}
               patient={patient}
@@ -359,23 +365,27 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
           </Suspense>
         )}
 
-        {activeTab === 'protocols' && (
-          <Suspense fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}>
+        {activeTab === "protocols" && (
+          <Suspense
+            fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}
+          >
             <ClinicalProtocolsView
               darkMode={darkMode}
               patient={patient}
               initialSearchQuery={protocolSearchQuery}
               onUpdatePatientWeight={handleUpdatePatientWeight}
               onAddPrescriptionItem={handleAddPrescriptionItem}
-              onNavigateToPrescription={() => setActiveTab('prescription')}
-              onNavigateToScores={() => handleSelectTab('scores')}
+              onNavigateToPrescription={() => setActiveTab("prescription")}
+              onNavigateToScores={() => handleSelectTab("scores")}
               onUsarMedicamento={handleUsarMedicamento}
             />
           </Suspense>
         )}
 
-        {activeTab === 'scores' && (
-          <Suspense fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}>
+        {activeTab === "scores" && (
+          <Suspense
+            fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}
+          >
             <ScoreboardModuleView
               patient={patient}
               initialCalculatorId={selectedScoreboardId}
@@ -386,7 +396,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
               }}
               onAddExamById={handleAddExamFromScoreboard}
               onSendToA4Editor={(html, title) =>
-                handleNavigateToEditorWithHtml(html, title || 'Escore Clínico', 'custom')
+                handleNavigateToEditorWithHtml(html, title || "Escore Clínico", "custom")
               }
               hospitalBeds={hospitalBeds}
               activeHospitalBedId={activeHospitalBedId}
@@ -395,20 +405,24 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
               onNavigateToHospitalDashboard={handleNavigateToHospitalDashboardFromScore}
               onReturnToHospitalBed={(bedId) => {
                 setActiveHospitalBedId(bedId);
-                setHospitalSubView('evolution_form');
-                setActiveTab('hospital');
+                setHospitalSubView("evolution_form");
+                setActiveTab("hospital");
               }}
             />
           </Suspense>
         )}
 
-        {activeTab === 'hospital' && (
-          <Suspense fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}>
+        {activeTab === "hospital" && (
+          <Suspense
+            fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}
+          >
             <HospitalWardModuleView
               darkMode={darkMode}
               doctor={doctor}
               patient={patient}
-              onSendToA4Editor={(html, title) => handleNavigateToEditorWithHtml(html, title, 'custom')}
+              onSendToA4Editor={(html, title) =>
+                handleNavigateToEditorWithHtml(html, title, "custom")
+              }
               beds={hospitalBeds}
               activeBedId={activeHospitalBedId}
               onSelectBedId={setActiveHospitalBedId}
@@ -423,7 +437,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
           </Suspense>
         )}
 
-        {activeTab === 'editor' && (
+        {activeTab === "editor" && (
           <AsyncErrorBoundary moduleName="o Editor de Prescrições e Documentos">
             <Suspense
               fallback={
@@ -434,7 +448,10 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
                   data-state="loading"
                   className="flex flex-col items-center justify-center p-12 text-center text-sm opacity-80 gap-3.5"
                 >
-                  <div className="w-8 h-8 border-3 border-[var(--clinical)] border-t-transparent rounded-full animate-spin" aria-hidden="true"></div>
+                  <div
+                    className="w-8 h-8 border-3 border-[var(--clinical)] border-t-transparent rounded-full animate-spin"
+                    aria-hidden="true"
+                  ></div>
                   <span className="font-medium text-slate-600 dark:text-slate-300">
                     Carregando processador de texto clínico e canvas A4...
                   </span>
@@ -452,7 +469,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
                 initialDocumentToLoad={editorCustomDoc}
                 activeContext={activeContext}
                 onSaveContext={saveContext}
-                onNavigateToPrint={() => handleNavigateToPrint('prescription')}
+                onNavigateToPrint={() => handleNavigateToPrint("prescription")}
                 onOpenDoctorModal={handleOpenDoctorModal}
                 onOpenConfigModal={handleOpenConfigModal}
                 editorInitialSyncTrigger={editorInitialSyncTrigger}
@@ -462,7 +479,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
           </AsyncErrorBoundary>
         )}
 
-        {activeTab === 'print_preview' && (
+        {activeTab === "print_preview" && (
           <AsyncErrorBoundary moduleName="a Prévia de Impressão">
             <Suspense
               fallback={
@@ -473,7 +490,10 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
                   data-state="loading"
                   className="flex flex-col items-center justify-center p-12 text-center text-sm opacity-80 gap-3.5"
                 >
-                  <div className="w-8 h-8 border-3 border-[var(--clinical)] border-t-transparent rounded-full animate-spin" aria-hidden="true"></div>
+                  <div
+                    className="w-8 h-8 border-3 border-[var(--clinical)] border-t-transparent rounded-full animate-spin"
+                    aria-hidden="true"
+                  ></div>
                   <span className="font-medium text-slate-600 dark:text-slate-300">
                     Carregando visualização médica e módulos de exportação...
                   </span>

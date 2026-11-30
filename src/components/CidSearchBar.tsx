@@ -1,11 +1,12 @@
-import React, { useState, useRef, useEffect, useId } from 'react';
-import { Icon } from './Icon';
-import { 
-  CIDItem, 
-  CID_CATEGORIES, 
-  CIDCategoryType, 
-  searchCID10
-} from '../data/cidCatalog';
+import type React from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  CID_CATEGORIES,
+  type CIDCategoryType,
+  type CIDItem,
+  searchCID10,
+} from "../data/cidCatalog";
+import { Icon } from "./Icon";
 
 /**
  * Busca preditiva de CID-10.
@@ -22,24 +23,24 @@ interface CidSearchBarProps {
   placeholder?: string;
   showQuickChips?: boolean;
   allowCustomEntry?: boolean;
-  variant?: 'certificate' | 'referral';
+  variant?: "certificate" | "referral";
   onAppendCid?: (cid: { code: string; description: string }) => void;
 }
 
 export const CidSearchBar: React.FC<CidSearchBarProps> = ({
-  selectedCode = '',
-  selectedDescription = '',
+  selectedCode = "",
+  selectedDescription = "",
   onSelectCid,
   onClearCid,
-  label = 'Buscador de Diagnóstico & Código CID-10',
-  placeholder = 'Ex.: Asma, Lombalgia, J00, Dengue, A09, Cefaleia, ITU...',
+  label = "Buscador de Diagnóstico & Código CID-10",
+  placeholder = "Ex.: Asma, Lombalgia, J00, Dengue, A09, Cefaleia, ITU...",
   showQuickChips = true,
   allowCustomEntry = true,
-  variant = 'certificate',
-  onAppendCid
+  variant = "certificate",
+  onAppendCid,
 }) => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<CIDCategoryType>('Todos');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<CIDCategoryType>("Todos");
   const [isOpen, setIsOpen] = useState(false);
   const [isQuickListOpen, setIsQuickListOpen] = useState(false);
   const cidInputId = useId();
@@ -56,17 +57,17 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
         setIsQuickListOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const handleSelect = (item: CIDItem) => {
     onSelectCid({
       code: item.code,
       description: item.description,
-      category: item.category
+      category: item.category,
     });
-    setSearchTerm('');
+    setSearchTerm("");
     setIsOpen(false);
   };
 
@@ -75,7 +76,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
     if (onAppendCid) {
       onAppendCid({
         code: item.code,
-        description: item.description
+        description: item.description,
       });
     } else {
       handleSelect(item);
@@ -90,37 +91,43 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
     if (codeMatch) {
       onSelectCid({
         code: codeMatch[1].toUpperCase(),
-        description: codeMatch[2] || cleanTerm
+        description: codeMatch[2] || cleanTerm,
       });
     } else {
       onSelectCid({
-        code: cleanTerm.length <= 6 && /^[a-z0-9.]+$/i.test(cleanTerm) ? cleanTerm.toUpperCase() : 'CID',
-        description: cleanTerm
+        code:
+          cleanTerm.length <= 6 && /^[a-z0-9.]+$/i.test(cleanTerm)
+            ? cleanTerm.toUpperCase()
+            : "CID",
+        description: cleanTerm,
       });
     }
-    setSearchTerm('');
+    setSearchTerm("");
     setIsOpen(false);
   };
 
   // Top quick suggestions
   const quickPicks: CIDItem[] = [
-    { code: 'J00', description: 'Nasofaringite (Resfriado)', category: 'Respiratório' },
-    { code: 'J06.9', description: 'IVAS', category: 'Respiratório' },
-    { code: 'A09', description: 'Gastroenterite / Diarreia', category: 'Digestivo' },
-    { code: 'M54.5', description: 'Lombalgia', category: 'Osteomuscular' },
-    { code: 'A90', description: 'Dengue clássico', category: 'Infecciosas' },
-    { code: 'J03.9', description: 'Amigdalite aguda', category: 'Respiratório' },
-    { code: 'N39.0', description: 'ITU (Infecção urinária)', category: 'Geniturinário' },
-    { code: 'F41.1', description: 'Ansiedade (TAG)', category: 'Saúde Mental' },
-    { code: 'R51', description: 'Cefaleia', category: 'Sintomas' },
-    { code: 'Z76.0', description: 'Receita repetição', category: 'Admin' }
+    { code: "J00", description: "Nasofaringite (Resfriado)", category: "Respiratório" },
+    { code: "J06.9", description: "IVAS", category: "Respiratório" },
+    { code: "A09", description: "Gastroenterite / Diarreia", category: "Digestivo" },
+    { code: "M54.5", description: "Lombalgia", category: "Osteomuscular" },
+    { code: "A90", description: "Dengue clássico", category: "Infecciosas" },
+    { code: "J03.9", description: "Amigdalite aguda", category: "Respiratório" },
+    { code: "N39.0", description: "ITU (Infecção urinária)", category: "Geniturinário" },
+    { code: "F41.1", description: "Ansiedade (TAG)", category: "Saúde Mental" },
+    { code: "R51", description: "Cefaleia", category: "Sintomas" },
+    { code: "Z76.0", description: "Receita repetição", category: "Admin" },
   ];
 
   return (
     <div data-state="idle" aria-busy={false} ref={containerRef} className="space-y-2.5">
       {/* Label and Quick Diagnoses Pop-up Trigger */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor={cidInputId} className="text-xs font-bold uppercase tracking-wide flex items-center gap-1.5 text-[var(--ink-muted)]">
+        <label
+          htmlFor={cidInputId}
+          className="text-xs font-bold uppercase tracking-wide flex items-center gap-1.5 text-[var(--ink-muted)]"
+        >
           <Icon name="search" className="text-[14px] text-[var(--ink-clinical)]" />
           <span>{label}</span>
         </label>
@@ -144,7 +151,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
               <Icon
                 name="expand_more"
                 size={15}
-                className={`text-[var(--ink-muted)] transition-transform duration-150 ${isQuickListOpen ? 'rotate-180' : ''}`}
+                className={`text-[var(--ink-muted)] transition-transform duration-150 ${isQuickListOpen ? "rotate-180" : ""}`}
               />
             </button>
 
@@ -154,9 +161,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                 aria-label="Diagnósticos mais frequentes"
                 className="absolute right-0 left-auto z-40 top-full mt-1.5 w-72 sm:w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-[var(--hairline)] bg-[var(--surface-card)] shadow-[var(--elevation-high)] overflow-hidden animate-tab-fade"
               >
-                <div
-                  className="px-3 py-2 border-b border-[var(--hairline)] bg-[var(--surface-card-lit)] flex items-center justify-between gap-2"
-                >
+                <div className="px-3 py-2 border-b border-[var(--hairline)] bg-[var(--surface-card-lit)] flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                     Diagnósticos frequentes (1 clique)
                   </span>
@@ -170,7 +175,11 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                   </button>
                 </div>
 
-                <ul className="max-h-64 overflow-y-auto divide-y divide-slate-500/10" role="listbox" aria-label="Lista de diagnósticos mais frequentes">
+                <ul
+                  className="max-h-64 overflow-y-auto divide-y divide-slate-500/10"
+                  role="listbox"
+                  aria-label="Lista de diagnósticos mais frequentes"
+                >
                   {quickPicks.map((pick) => {
                     const isSelected = selectedCode.toUpperCase() === pick.code.toUpperCase();
                     return (
@@ -180,21 +189,25 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                           role="option"
                           aria-selected={isSelected}
                           onClick={() => {
-                            onSelectCid({ code: pick.code, description: pick.description, category: pick.category });
+                            onSelectCid({
+                              code: pick.code,
+                              description: pick.description,
+                              category: pick.category,
+                            });
                             setIsQuickListOpen(false);
                           }}
                           className={`w-full min-h-[44px] px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-focus)] outline-none ${
                             isSelected
-                              ? 'bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-inset ring-[var(--accent-focus)]/30'
-                              : 'hover:bg-[var(--surface-hover)]'
+                              ? "bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-inset ring-[var(--accent-focus)]/30"
+                              : "hover:bg-[var(--surface-hover)]"
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span
                               className={`px-1.5 py-0.5 rounded font-mono font-bold text-xs shrink-0 clinical-tabular-nums border ${
                                 isSelected
-                                  ? 'bg-[var(--primary)] text-white border-transparent'
-                                  : 'bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border-[var(--hairline)]'
+                                  ? "bg-[var(--primary)] text-white border-transparent"
+                                  : "bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border-[var(--hairline)]"
                               }`}
                             >
                               {pick.code}
@@ -204,7 +217,11 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                             </span>
                           </div>
                           {isSelected && (
-                            <Icon name="check" size={15} className="text-[var(--ink-clinical)] shrink-0" />
+                            <Icon
+                              name="check"
+                              size={15}
+                              className="text-[var(--ink-clinical)] shrink-0"
+                            />
                           )}
                         </button>
                       </li>
@@ -219,22 +236,20 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
 
       {/* Selected CID Visual Summary Card (if present and in single selection mode) */}
       {selectedCode && (
-        <div 
-          className="p-3 rounded-xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] flex items-start justify-between gap-3 transition-colors animate-tab-fade"
-        >
+        <div className="p-3 rounded-xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] flex items-start justify-between gap-3 transition-colors animate-tab-fade">
           <div className="flex items-start gap-2.5 min-w-0">
-            <span 
+            <span
               className={`px-2.5 py-1 rounded-lg text-xs font-black tracking-wider flex-shrink-0 clinical-tabular-nums ${
-                variant === 'referral'
-                  ? 'bg-[var(--clinical)] text-white'
-                  : 'bg-[var(--primary)] text-white shadow-sm'
+                variant === "referral"
+                  ? "bg-[var(--clinical)] text-white"
+                  : "bg-[var(--primary)] text-white shadow-sm"
               }`}
             >
               {selectedCode}
             </span>
             <div className="min-w-0">
               <p className="text-xs sm:text-sm font-bold truncate leading-tight text-[var(--ink-primary)]">
-                {selectedDescription || 'Diagnóstico selecionado'}
+                {selectedDescription || "Diagnóstico selecionado"}
               </p>
               <p className="text-xs text-[var(--ink-muted)] mt-0.5">
                 Código CID-10 preenchido automaticamente no documento
@@ -293,7 +308,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
             }}
             placeholder={placeholder}
             className={`w-full min-h-[44px] pl-9 pr-24 py-2.5 rounded-xl border text-xs sm:text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input transition bg-[var(--surface-card)] dark:bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ${
-              isOpen ? 'border-[var(--accent-focus)]' : 'border-[var(--border-control)]'
+              isOpen ? "border-[var(--accent-focus)]" : "border-[var(--border-control)]"
             }`}
           />
 
@@ -303,7 +318,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                 type="button"
                 aria-label="Limpar busca de CID-10"
                 onClick={() => {
-                  setSearchTerm('');
+                  setSearchTerm("");
                   inputRef.current?.focus();
                 }}
                 className="touch-target w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
@@ -319,20 +334,19 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
               className="touch-target w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
               title="Abrir catálogo completo"
             >
-              <Icon name="expand_more" className={`text-[16px] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+              <Icon
+                name="expand_more"
+                className={`text-[16px] transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+              />
             </button>
           </div>
         </div>
 
         {/* Dropdown Floating Results Panel */}
         {isOpen && (
-          <div 
-            className="absolute z-30 top-full left-0 right-0 mt-1.5 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-card)] shadow-[var(--elevation-high)] overflow-hidden animate-tab-fade"
-          >
+          <div className="absolute z-30 top-full left-0 right-0 mt-1.5 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-card)] shadow-[var(--elevation-high)] overflow-hidden animate-tab-fade">
             {/* Category Filter Pills in Dropdown Header */}
-            <div 
-              className="p-2 border-b border-[var(--hairline)] bg-[var(--surface-card-lit)] overflow-x-auto flex items-center gap-1.5"
-            >
+            <div className="p-2 border-b border-[var(--hairline)] bg-[var(--surface-card-lit)] overflow-x-auto flex items-center gap-1.5">
               <div className="flex items-center gap-1 text-xs font-bold uppercase text-[var(--ink-muted)] pl-1 pr-1 flex-shrink-0">
                 <Icon name="filter_list" className="text-[14px]" />
                 <span>Filtro:</span>
@@ -345,9 +359,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                   aria-pressed={selectedCategory === cat}
                   onClick={() => setSelectedCategory(cat)}
                   className={`min-h-[44px] text-xs px-2.5 py-1 rounded-[10px] whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
-                    selectedCategory === cat
-                      ? 'pill-tactile-active font-bold'
-                      : 'chip-neutral'
+                    selectedCategory === cat ? "pill-tactile-active font-bold" : "chip-neutral"
                   }`}
                 >
                   {cat}
@@ -367,23 +379,23 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                       tabIndex={0}
                       onClick={() => handleSelect(item)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
+                        if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
                           handleSelect(item);
                         }
                       }}
                       className={`p-2.5 sm:p-3 flex items-center justify-between gap-3 cursor-pointer transition-colors group ${
-                        isCurrent 
-                          ? 'bg-[var(--surface-card-lit)] ring-1 ring-inset ring-[var(--accent-focus)]/30' 
-                          : 'hover:bg-[var(--surface-hover)]'
+                        isCurrent
+                          ? "bg-[var(--surface-card-lit)] ring-1 ring-inset ring-[var(--accent-focus)]/30"
+                          : "hover:bg-[var(--surface-hover)]"
                       }`}
                     >
                       <div className="flex items-start gap-2.5 min-w-0">
-                        <span 
+                        <span
                           className={`px-2 py-0.5 rounded-md font-mono font-bold text-xs flex-shrink-0 clinical-tabular-nums border ${
                             isCurrent
-                              ? 'bg-[var(--primary)] text-white border-transparent'
-                              : 'bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border-[var(--hairline)] group-hover:bg-[var(--surface-chip-muted-hover)]'
+                              ? "bg-[var(--primary)] text-white border-transparent"
+                              : "bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border-[var(--hairline)] group-hover:bg-[var(--surface-chip-muted-hover)]"
                           }`}
                         >
                           {item.code}
@@ -395,7 +407,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                           </p>
                           {item.keywords && item.keywords.length > 0 && (
                             <p className="text-xs text-[var(--ink-muted)] truncate mt-0.5">
-                              Termos: {item.keywords.slice(0, 3).join(', ')}
+                              Termos: {item.keywords.slice(0, 3).join(", ")}
                             </p>
                           )}
                         </div>
@@ -429,7 +441,8 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
               ) : (
                 <div className="p-6 text-center space-y-3">
                   <p className="text-xs text-[var(--ink-muted)]">
-                    Nenhum código CID-10 encontrado para "<span className="font-semibold text-[var(--ink-primary)]">{searchTerm}</span>".
+                    Nenhum código CID-10 encontrado para "
+                    <span className="font-semibold text-[var(--ink-primary)]">{searchTerm}</span>".
                   </p>
 
                   {allowCustomEntry && searchTerm && (
@@ -447,9 +460,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
             </div>
 
             {/* Footer summary & manual action */}
-            <div 
-              className="p-2.5 border-t border-[var(--hairline)] bg-[var(--surface-card-lit)] text-xs flex items-center justify-between text-[var(--ink-muted)]"
-            >
+            <div className="p-2.5 border-t border-[var(--hairline)] bg-[var(--surface-card-lit)] text-xs flex items-center justify-between text-[var(--ink-muted)]">
               <span className="clinical-tabular-nums">{results.length} resultados no catálogo</span>
 
               <button

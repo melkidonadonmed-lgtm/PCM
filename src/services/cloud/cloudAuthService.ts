@@ -1,7 +1,7 @@
-import { getFirebaseInstances } from './firebaseClient';
-import type { User } from 'firebase/auth';
-import { storageService } from '../storageService';
-import { lgpdConsentService, CLINICAL_SESSION_STORAGE_KEYS } from '../lgpdConsentService';
+import type { User } from "firebase/auth";
+import { CLINICAL_SESSION_STORAGE_KEYS, lgpdConsentService } from "../lgpdConsentService";
+import { storageService } from "../storageService";
+import { getFirebaseInstances } from "./firebaseClient";
 
 export interface DoctorUserProfile {
   uid: string;
@@ -12,19 +12,16 @@ export interface DoctorUserProfile {
 
 type AuthCallback = (user: DoctorUserProfile | null) => void;
 
-const CLOUD_AUTH_ACTIVE_KEY = 'prescmed_cloud_auth_active';
+const CLOUD_AUTH_ACTIVE_KEY = "prescmed_cloud_auth_active";
 
 /**
  * Identifica cancelamentos benignos de popup de login (quando o médico fecha a janela
  * ou clica duas vezes seguidas), evitando falsos erros vermelhos no console.
  */
 export function isBenignPopupAuthError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
+  if (!error || typeof error !== "object") return false;
   const code = (error as { code?: string }).code;
-  return (
-    code === 'auth/popup-closed-by-user' ||
-    code === 'auth/cancelled-popup-request'
-  );
+  return code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request";
 }
 
 class CloudAuthService {
@@ -41,10 +38,12 @@ class CloudAuthService {
     lgpdConsentService.saveConsent({ cloudAuthCookies: true }, { markConsentedNow: true });
 
     const { auth } = await getFirebaseInstances();
-    const { GoogleAuthProvider, signInWithPopup, signInWithRedirect } = await import('firebase/auth');
+    const { GoogleAuthProvider, signInWithPopup, signInWithRedirect } = await import(
+      "firebase/auth"
+    );
 
     const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
+    provider.setCustomParameters({ prompt: "select_account" });
 
     try {
       const result = await signInWithPopup(auth, provider);
@@ -54,10 +53,10 @@ class CloudAuthService {
         uid: user.uid,
         email: user.email,
         displayName: user.displayName,
-        photoURL: user.photoURL
+        photoURL: user.photoURL,
       };
 
-      storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, 'true');
+      storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
 
       this.notifyListeners();
       return this.currentUser;
@@ -68,10 +67,10 @@ class CloudAuthService {
 
       const code = (error as { code?: string })?.code;
       if (
-        code === 'auth/popup-blocked' ||
-        code === 'auth/operation-not-supported-in-this-environment'
+        code === "auth/popup-blocked" ||
+        code === "auth/operation-not-supported-in-this-environment"
       ) {
-        storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, 'true');
+        storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
         await signInWithRedirect(auth, provider);
         return null;
       }
@@ -88,10 +87,10 @@ class CloudAuthService {
   async logout(options?: { clearLocalSession?: boolean }): Promise<void> {
     try {
       const { auth } = await getFirebaseInstances();
-      const { signOut } = await import('firebase/auth');
+      const { signOut } = await import("firebase/auth");
       await signOut(auth);
     } catch (err) {
-      console.warn('[CloudAuth] Falha ao desconectar sessão Firebase:', err);
+      console.warn("[CloudAuth] Falha ao desconectar sessão Firebase:", err);
     } finally {
       this.currentUser = null;
       storageService.removeItem(CLOUD_AUTH_ACTIVE_KEY);
@@ -120,13 +119,14 @@ class CloudAuthService {
       };
     }
 
-    const hasPreviousSession = typeof window !== 'undefined' && localStorage.getItem(CLOUD_AUTH_ACTIVE_KEY) === 'true';
+    const hasPreviousSession =
+      typeof window !== "undefined" && localStorage.getItem(CLOUD_AUTH_ACTIVE_KEY) === "true";
 
     if (!this.isInitialized && hasPreviousSession) {
       this.isInitialized = true;
       try {
         const { auth } = await getFirebaseInstances();
-        const { onAuthStateChanged, getRedirectResult } = await import('firebase/auth');
+        const { onAuthStateChanged, getRedirectResult } = await import("firebase/auth");
 
         getRedirectResult(auth).catch(() => {});
 
@@ -136,7 +136,7 @@ class CloudAuthService {
               uid: user.uid,
               email: user.email,
               displayName: user.displayName,
-              photoURL: user.photoURL
+              photoURL: user.photoURL,
             };
           } else {
             this.currentUser = null;
@@ -145,7 +145,7 @@ class CloudAuthService {
           this.notifyListeners();
         });
       } catch (err) {
-        console.warn('[CloudAuth] Modo local ativo ou offline. Firebase não carregado.');
+        console.warn("[CloudAuth] Modo local ativo ou offline. Firebase não carregado.");
       }
     }
 
@@ -159,7 +159,7 @@ class CloudAuthService {
   }
 
   private notifyListeners(): void {
-    this.listeners.forEach(cb => cb(this.currentUser));
+    this.listeners.forEach((cb) => cb(this.currentUser));
   }
 }
 

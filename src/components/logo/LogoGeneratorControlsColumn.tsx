@@ -1,31 +1,23 @@
-import React from 'react';
+import type React from "react";
+import { Activity, Circle, Heart, Hexagon, Shield, Square, Type } from "../Icon";
 import {
-  Shield,
-  Activity,
-  Heart,
-  Type,
-  Circle,
-  Hexagon,
-  Square,
-} from '../Icon';
-import {
-  PALETTES,
   type CentralSymbol,
-  type FrameStyle,
   type ColorPalette,
+  type FrameStyle,
+  PALETTES,
   type TextLayout,
-} from './LogoSvgCanvas';
+} from "./LogoSvgCanvas";
 
 export function extractDoctorInitials(doctorName?: string): string {
-  if (!doctorName?.trim()) return 'PCM';
+  if (!doctorName?.trim()) return "PCM";
   const cleaned = doctorName
-    .replace(/^(Dr\.|Dra\.|Dr|Dra)\s*/i, '')
+    .replace(/^(Dr\.|Dra\.|Dr|Dra)\s*/i, "")
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((n) => n[0]?.toUpperCase())
-    .join('');
-  return cleaned || 'MD';
+    .join("");
+  return cleaned || "MD";
 }
 
 export interface LogoGeneratorControlsColumnProps {
@@ -73,11 +65,11 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <button
             type="button"
-            onClick={() => setSymbol('asclepius')}
+            onClick={() => setSymbol("asclepius")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-              symbol === 'asclepius'
-                ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30'
-                : 'border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
+              symbol === "asclepius"
+                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
             <Activity className="w-4 h-4 text-[var(--ink-clinical)] shrink-0" />
@@ -86,11 +78,11 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
 
           <button
             type="button"
-            onClick={() => setSymbol('cross')}
+            onClick={() => setSymbol("cross")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-              symbol === 'cross'
-                ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30'
-                : 'border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
+              symbol === "cross"
+                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
             <Shield className="w-4 h-4 text-[var(--ink-clinical)] shrink-0" />
@@ -99,11 +91,11 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
 
           <button
             type="button"
-            onClick={() => setSymbol('stethoscope')}
+            onClick={() => setSymbol("stethoscope")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-              symbol === 'stethoscope'
-                ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30'
-                : 'border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
+              symbol === "stethoscope"
+                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
             <Activity className="w-4 h-4 text-[var(--ink-clinical)] shrink-0" />
@@ -112,11 +104,11 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
 
           <button
             type="button"
-            onClick={() => setSymbol('ecg_heart')}
+            onClick={() => setSymbol("ecg_heart")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-              symbol === 'ecg_heart'
-                ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30'
-                : 'border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
+              symbol === "ecg_heart"
+                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
             <Heart className="w-4 h-4 text-[var(--status-danger)] shrink-0" />
@@ -125,11 +117,11 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
 
           <button
             type="button"
-            onClick={() => setSymbol('monogram')}
+            onClick={() => setSymbol("monogram")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer col-span-2 sm:col-span-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-              symbol === 'monogram'
-                ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30'
-                : 'border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
+              symbol === "monogram"
+                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
             <Type className="w-4 h-4 text-[var(--accent-amber)] shrink-0" />
@@ -137,7 +129,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
           </button>
         </div>
 
-        {symbol === 'monogram' && (
+        {symbol === "monogram" && (
           <div className="mt-2.5 flex items-center gap-2">
             <span className="text-xs text-[var(--ink-muted)] font-medium">Iniciais:</span>
             <input
@@ -164,11 +156,11 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button
             type="button"
-            onClick={() => setFrame('double_circle')}
+            onClick={() => setFrame("double_circle")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-colors cursor-pointer text-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-              frame === 'double_circle'
-                ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30'
-                : 'border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
+              frame === "double_circle"
+                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
             <Circle className="w-4 h-4" />
@@ -177,11 +169,11 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
 
           <button
             type="button"
-            onClick={() => setFrame('shield')}
+            onClick={() => setFrame("shield")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-colors cursor-pointer text-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-              frame === 'shield'
-                ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30'
-                : 'border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
+              frame === "shield"
+                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
             <Shield className="w-4 h-4" />
@@ -190,11 +182,11 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
 
           <button
             type="button"
-            onClick={() => setFrame('hexagon')}
+            onClick={() => setFrame("hexagon")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-colors cursor-pointer text-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-              frame === 'hexagon'
-                ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30'
-                : 'border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
+              frame === "hexagon"
+                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
             <Hexagon className="w-4 h-4" />
@@ -203,11 +195,11 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
 
           <button
             type="button"
-            onClick={() => setFrame('none')}
+            onClick={() => setFrame("none")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-colors cursor-pointer text-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-              frame === 'none'
-                ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30'
-                : 'border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
+              frame === "none"
+                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
             <Square className="w-4 h-4" />
@@ -235,8 +227,8 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
                 onClick={() => setPaletteKey(key)}
                 className={`min-h-[44px] p-2 rounded-xl border transition-colors cursor-pointer flex flex-col items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                   isSelected
-                    ? 'border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30'
-                    : 'border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
+                    ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                    : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
                 }`}
               >
                 <div className="flex items-center gap-1">
@@ -250,7 +242,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
                   />
                 </div>
                 <span className="text-xs font-bold text-center leading-tight">
-                  {pal.name.split(' ')[0]}
+                  {pal.name.split(" ")[0]}
                 </span>
               </button>
             );
@@ -296,15 +288,15 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
           />
         </div>
 
-        {frame === 'double_circle' && (
+        {frame === "double_circle" && (
           <div className="flex items-center gap-4 text-xs pt-1">
             <span className="text-[var(--ink-muted)] font-medium">Disposição do Texto:</span>
             <label className="flex items-center gap-1.5 cursor-pointer min-h-[44px]">
               <input
                 type="radio"
                 name="text_layout"
-                checked={textLayout === 'curved'}
-                onChange={() => setTextLayout('curved')}
+                checked={textLayout === "curved"}
+                onChange={() => setTextLayout("curved")}
                 className="text-[var(--clinical)] focus:ring-[var(--accent-focus)]"
               />
               <span>Arco Circular</span>
@@ -313,8 +305,8 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
               <input
                 type="radio"
                 name="text_layout"
-                checked={textLayout === 'bottom_banner'}
-                onChange={() => setTextLayout('bottom_banner')}
+                checked={textLayout === "bottom_banner"}
+                onChange={() => setTextLayout("bottom_banner")}
                 className="text-[var(--clinical)] focus:ring-[var(--accent-focus)]"
               />
               <span>Faixa Inferior</span>

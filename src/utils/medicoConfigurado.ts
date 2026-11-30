@@ -1,4 +1,4 @@
-import type { DoctorProfile } from '../types';
+import type { DoctorProfile } from "../types";
 
 // Documento médico só pode ser emitido (impressão, PDF ou texto compartilhado)
 // com nome e CRM do médico preenchidos. Os nomes de src/data/exemplos.ts

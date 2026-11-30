@@ -1,10 +1,7 @@
-import React from 'react';
-import { WorkContext } from '../types';
-import { Icon } from './Icon';
-import {
-  resolveEffectiveSheetConfig,
-  simpleRxLayoutShortBadge,
-} from '../utils/prescriptionConfig';
+import type React from "react";
+import type { WorkContext } from "../types";
+import { resolveEffectiveSheetConfig, simpleRxLayoutShortBadge } from "../utils/prescriptionConfig";
+import { Icon } from "./Icon";
 
 /**
  * Seletor de Local de Atuação (Multi-Instituição).
@@ -13,7 +10,7 @@ interface ContextSwitcherProps {
   contexts: WorkContext[];
   activeContext: WorkContext | null;
   onSwitchContext: (id: string) => void;
-  onOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
+  onOpenConfigModal?: (tab?: "doctor" | "contexts" | "sheet") => void;
   collapsed?: boolean;
 }
 
@@ -26,20 +23,28 @@ export const ContextSwitcher: React.FC<ContextSwitcherProps> = ({
 }) => {
   if (!activeContext) return null;
 
-  const effectiveSheet = resolveEffectiveSheetConfig(activeContext, 'receita_simples');
+  const effectiveSheet = resolveEffectiveSheetConfig(activeContext, "receita_simples");
   const layoutBadge = simpleRxLayoutShortBadge(effectiveSheet.simpleRxLayout);
 
   return (
     <div
       data-state="idle"
       aria-busy={false}
-      title={activeContext.clinicName ? `${activeContext.name} — ${activeContext.clinicName}` : activeContext.name}
-      className={`px-0.5 py-0.5 ${collapsed ? 'text-center' : ''}`}
+      title={
+        activeContext.clinicName
+          ? `${activeContext.name} — ${activeContext.clinicName}`
+          : activeContext.name
+      }
+      className={`px-0.5 py-0.5 ${collapsed ? "text-center" : ""}`}
     >
       {!collapsed && (
         <div className="flex items-center justify-between gap-2 mb-1 px-0.5 min-w-0">
           <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--sidebar-text-muted)] flex items-center gap-1 min-w-0 whitespace-nowrap">
-            <Icon name="verified_user" size={12} className="text-[var(--sidebar-text-muted)] shrink-0" />
+            <Icon
+              name="verified_user"
+              size={12}
+              className="text-[var(--sidebar-text-muted)] shrink-0"
+            />
             <span className="truncate">Local de Atuação</span>
           </span>
           <span className="text-[11px] font-medium text-[var(--sidebar-text-muted)] shrink-0 whitespace-nowrap leading-none clinical-tabular-nums">
@@ -76,7 +81,7 @@ export const ContextSwitcher: React.FC<ContextSwitcherProps> = ({
         {!collapsed && onOpenConfigModal && (
           <button
             type="button"
-            onClick={() => onOpenConfigModal('contexts')}
+            onClick={() => onOpenConfigModal("contexts")}
             aria-label="Configurar locais, timbres e folha A4"
             title="Configurar locais, timbres e folha A4"
             className="touch-target w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-[10px] border border-[oklch(1_0_0/0.12)] bg-[var(--sidebar-chip-bg)] hover:bg-[var(--sidebar-chip-hover)] text-[var(--sidebar-text-secondary)] hover:text-[var(--sidebar-text-primary)] flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors duration-150"

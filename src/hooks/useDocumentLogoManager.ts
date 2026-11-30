@@ -1,17 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import {
-  WorkContext,
-  LogoPosition,
-  DocumentHeaderConfig,
-  DocumentLogoConfig,
-} from '../types';
-import { LOGO_DO_SUS } from '../data/presetAssets';
+import type React from "react";
+import { useEffect, useState } from "react";
+import { LOGO_DO_SUS } from "../data/presetAssets";
+import type { DocumentHeaderConfig, DocumentLogoConfig, LogoPosition, WorkContext } from "../types";
 
 export interface EditorConfirmDialogState {
   title: string;
   description: string;
   confirmLabel: string;
-  variant?: 'danger' | 'warning';
+  variant?: "danger" | "warning";
   onConfirm: () => void;
 }
 
@@ -21,16 +17,19 @@ interface UseDocumentLogoManagerParams {
   sheetRef: React.RefObject<HTMLDivElement | null>;
   editor: { getJSON?: () => Record<string, unknown> | null; getHTML?: () => string } | null;
   triggerAutoSave: (
-    editorInstance: { getJSON?: () => Record<string, unknown> | null; getHTML?: () => string } | null | undefined,
+    editorInstance:
+      | { getJSON?: () => Record<string, unknown> | null; getHTML?: () => string }
+      | null
+      | undefined,
     updatedHeader?: DocumentHeaderConfig,
-    updatedLogo?: DocumentLogoConfig
+    updatedLogo?: DocumentLogoConfig,
   ) => void;
   showToast: (msg: string) => void;
 }
 
 function buildLogoConfigFromContext(activeContext: WorkContext | null): DocumentLogoConfig {
   const logo = activeContext?.logoDataUrl || undefined;
-  const localPublico = Boolean(activeContext) && activeContext!.sphere !== 'private';
+  const localPublico = Boolean(activeContext) && activeContext!.sphere !== "private";
   const secondary =
     activeContext?.secondaryLogoDataUrl === null
       ? undefined
@@ -40,18 +39,18 @@ function buildLogoConfigFromContext(activeContext: WorkContext | null): Document
   return {
     dataUrl: logo,
     position:
-      activeContext?.logoAlignment === 'center'
-        ? 'top-center'
-        : activeContext?.logoAlignment === 'right'
-          ? 'top-right'
-          : 'top-left',
+      activeContext?.logoAlignment === "center"
+        ? "top-center"
+        : activeContext?.logoAlignment === "right"
+          ? "top-right"
+          : "top-left",
     x: 4,
     y: 3,
-    size: 'md',
+    size: "md",
     visible: Boolean(logo),
     secondaryDataUrl: secondary,
-    secondaryPosition: 'header-right',
-    secondarySize: 'md',
+    secondaryPosition: "header-right",
+    secondarySize: "md",
     secondaryVisible: Boolean(secondary),
   };
 }
@@ -69,7 +68,7 @@ export function useDocumentLogoManager({
   showToast,
 }: UseDocumentLogoManagerParams) {
   const [logoConfig, setLogoConfig] = useState<DocumentLogoConfig>(() =>
-    buildLogoConfigFromContext(activeContext)
+    buildLogoConfigFromContext(activeContext),
   );
   const [isDraggingLogo, setIsDraggingLogo] = useState(false);
   const [logoSelected, setLogoSelected] = useState(false);
@@ -94,19 +93,19 @@ export function useDocumentLogoManager({
     setLogoConfig(updated);
     if (editor) triggerAutoSave(editor, headerConfig, updated);
     showToast(
-      position === 'free'
-        ? 'Modo Livre ativado: clique e arraste o logotipo neste documento.'
-        : 'Posição do logotipo ajustada neste documento.'
+      position === "free"
+        ? "Modo Livre ativado: clique e arraste o logotipo neste documento."
+        : "Posição do logotipo ajustada neste documento.",
     );
   };
 
-  const handleChangeLogoSize = (size: DocumentLogoConfig['size']) => {
+  const handleChangeLogoSize = (size: DocumentLogoConfig["size"]) => {
     const updated: DocumentLogoConfig = { ...logoConfig, size };
     setLogoConfig(updated);
     if (editor) triggerAutoSave(editor, headerConfig, updated);
   };
 
-  const handleChangeSecondaryLogoSize = (secondarySize: DocumentLogoConfig['size']) => {
+  const handleChangeSecondaryLogoSize = (secondarySize: DocumentLogoConfig["size"]) => {
     const updated: DocumentLogoConfig = { ...logoConfig, secondarySize };
     setLogoConfig(updated);
     if (editor) triggerAutoSave(editor, headerConfig, updated);
@@ -132,7 +131,7 @@ export function useDocumentLogoManager({
 
     setLogoConfig((prev) => ({
       ...prev,
-      position: 'free',
+      position: "free",
       x: Math.round(x * 10) / 10,
       y: Math.round(y * 10) / 10,
     }));

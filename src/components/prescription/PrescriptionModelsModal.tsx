@@ -1,10 +1,11 @@
-import React, { useRef } from 'react';
-import { PrescriptionItem } from '../../types';
-import { SavedDocument } from '../../services/db';
-import { UnifiedMedication } from '../../data/medicationDatabase';
-import { Icon } from '../Icon';
-import { ActionButton } from '../ui/ActionButton';
-import { useModalAccessibility } from '../../hooks/useModalAccessibility';
+import type React from "react";
+import { useRef } from "react";
+import type { UnifiedMedication } from "../../data/medicationDatabase";
+import { useModalAccessibility } from "../../hooks/useModalAccessibility";
+import type { SavedDocument } from "../../services/db";
+import type { PrescriptionItem } from "../../types";
+import { Icon } from "../Icon";
+import { ActionButton } from "../ui/ActionButton";
 
 export interface PrescriptionModelsModalProps {
   isSaveModelModalOpen: boolean;
@@ -29,7 +30,7 @@ export interface PrescriptionModelsModalProps {
   onRemoveCustomModelItem: (id: string) => void;
   onUpdateCustomModelItem: (id: string, updates: Partial<PrescriptionItem>) => void;
   onSaveCustomCreatedModel: () => void;
-  onApplyPrescriptionModel: (model: SavedDocument, mode: 'replace' | 'append') => void;
+  onApplyPrescriptionModel: (model: SavedDocument, mode: "replace" | "append") => void;
   onDeletePrescriptionModel: (modelId: string, modelTitle: string) => void;
 }
 
@@ -116,11 +117,18 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
             </div>
 
             <p className="text-xs text-[var(--ink-secondary)]">
-              Este modelo salvará os <strong className="clinical-tabular-nums text-[var(--ink-primary)]">{items.length} medicamentos</strong> prescritos para reutilização em 1 clique.
+              Este modelo salvará os{" "}
+              <strong className="clinical-tabular-nums text-[var(--ink-primary)]">
+                {items.length} medicamentos
+              </strong>{" "}
+              prescritos para reutilização em 1 clique.
             </p>
 
             <div>
-              <label htmlFor="model-name-input" className="block text-xs font-bold uppercase text-[var(--ink-muted)] mb-1">
+              <label
+                htmlFor="model-name-input"
+                className="block text-xs font-bold uppercase text-[var(--ink-muted)] mb-1"
+              >
                 Nome do modelo
               </label>
               <input
@@ -130,7 +138,7 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                 value={newModelName}
                 onChange={(e) => onChangeNewModelName(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') onSavePrescriptionModel();
+                  if (e.key === "Enter") onSavePrescriptionModel();
                 }}
                 placeholder="Ex.: Hipertensão inicial, GECA pediátrica, Amigdalite..."
                 className="tactile-input w-full min-h-[44px] p-3 rounded-xl text-xs sm:text-sm font-semibold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
@@ -138,11 +146,20 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
             </div>
 
             <div className="max-h-36 overflow-y-auto rounded-xl border border-[var(--hairline)] p-2.5 bg-[var(--surface-card-lit)] space-y-1.5 text-xs">
-              <span className="text-xs font-bold text-[var(--ink-muted)] uppercase block">Itens inclusos:</span>
+              <span className="text-xs font-bold text-[var(--ink-muted)] uppercase block">
+                Itens inclusos:
+              </span>
               {items.map((it, idx) => (
-                <div key={it.id} className="text-[var(--ink-secondary)] flex items-center gap-1.5 truncate">
-                  <span className="font-mono text-[var(--ink-muted)] clinical-tabular-nums">{idx + 1}.</span>
-                  <span className="font-semibold text-[var(--ink-primary)] truncate">{it.name}</span>
+                <div
+                  key={it.id}
+                  className="text-[var(--ink-secondary)] flex items-center gap-1.5 truncate"
+                >
+                  <span className="font-mono text-[var(--ink-muted)] clinical-tabular-nums">
+                    {idx + 1}.
+                  </span>
+                  <span className="font-semibold text-[var(--ink-primary)] truncate">
+                    {it.name}
+                  </span>
                   <span className="text-xs text-[var(--ink-muted)]">({it.quantity})</span>
                 </div>
               ))}
@@ -249,7 +266,10 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                     Adicionar medicamento ao modelo
                   </label>
                   <div className="relative">
-                    <Icon name="search" className="text-[16px] text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Icon
+                      name="search"
+                      className="text-[16px] text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    />
                     <input
                       id="custom-model-med-search"
                       name="customModelSearchTerm"
@@ -278,7 +298,10 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                               {sug.route} • {sug.defaultQuantity}
                             </span>
                           </div>
-                          <Icon name="add" className="text-[16px] text-[var(--ink-clinical)] shrink-0" />
+                          <Icon
+                            name="add"
+                            className="text-[16px] text-[var(--ink-clinical)] shrink-0"
+                          />
                         </button>
                       ))}
                     </div>
@@ -324,7 +347,9 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                               name={`customModelItemQty_${idx}`}
                               type="text"
                               value={item.quantity}
-                              onChange={(e) => onUpdateCustomModelItem(item.id, { quantity: e.target.value })}
+                              onChange={(e) =>
+                                onUpdateCustomModelItem(item.id, { quantity: e.target.value })
+                              }
                               placeholder="Ex.: 30 comp"
                               className="tactile-input w-full min-h-[44px] px-2.5 py-1 text-xs rounded-lg outline-none focus:border-[var(--accent-focus)] clinical-tabular-nums"
                             />
@@ -337,7 +362,9 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                               name={`customModelItemInstructions_${idx}`}
                               type="text"
                               value={item.instructions}
-                              onChange={(e) => onUpdateCustomModelItem(item.id, { instructions: e.target.value })}
+                              onChange={(e) =>
+                                onUpdateCustomModelItem(item.id, { instructions: e.target.value })
+                              }
                               placeholder="Ex.: Tomar 1 comprimido de 8 em 8 horas"
                               className="tactile-input w-full min-h-[44px] px-2.5 py-1 text-xs rounded-lg outline-none focus:border-[var(--accent-focus)]"
                             />
@@ -352,16 +379,24 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
               <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 custom-scrollbar">
                 {savedPrescriptionModels.length === 0 ? (
                   <div className="p-8 text-center rounded-xl bg-[var(--surface-inset)] border border-[var(--hairline)] space-y-3">
-                    <Icon name="bookmark_add" className="text-[32px] text-[var(--ink-muted)] mx-auto" />
+                    <Icon
+                      name="bookmark_add"
+                      className="text-[32px] text-[var(--ink-muted)] mx-auto"
+                    />
                     <div>
                       <p className="text-xs font-semibold text-[var(--ink-primary)]">
                         Nenhum modelo de receita salvo ainda.
                       </p>
                       <p className="text-xs text-[var(--ink-muted)] max-w-xs mx-auto mt-0.5">
-                        Você pode criar um modelo agora mesmo ou salvar uma receita ativa na consulta.
+                        Você pode criar um modelo agora mesmo ou salvar uma receita ativa na
+                        consulta.
                       </p>
                     </div>
-                    <ActionButton variant="primary" iconName="add" onClick={onStartCreateCustomModel}>
+                    <ActionButton
+                      variant="primary"
+                      iconName="add"
+                      onClick={onStartCreateCustomModel}
+                    >
                       Criar meu primeiro modelo
                     </ActionButton>
                   </div>
@@ -392,13 +427,13 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                       </div>
 
                       <p className="text-xs text-[var(--ink-secondary)] truncate">
-                        {model.prescriptionItems?.map((i) => i.name).join(' • ')}
+                        {model.prescriptionItems?.map((i) => i.name).join(" • ")}
                       </p>
 
                       <div className="flex items-center justify-end gap-2 pt-1 border-t border-[var(--hairline)]">
                         <button
                           type="button"
-                          onClick={() => onApplyPrescriptionModel(model, 'append')}
+                          onClick={() => onApplyPrescriptionModel(model, "append")}
                           className="btn-tactile-secondary touch-target min-h-[44px] px-3 py-1 rounded-lg text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
                           title="Adicionar estes medicamentos mantendo os que já estão na receita"
                         >
@@ -406,7 +441,7 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                         </button>
                         <button
                           type="button"
-                          onClick={() => onApplyPrescriptionModel(model, 'replace')}
+                          onClick={() => onApplyPrescriptionModel(model, "replace")}
                           className="touch-target btn-tactile-primary px-3 py-1 min-h-[44px] rounded-lg text-xs font-bold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
                           title="Substituir todos os medicamentos da receita por este modelo"
                         >

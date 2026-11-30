@@ -1,5 +1,4 @@
-import React from 'react';
-import type { RadarAxisDefinition, RiskSeverityLevel } from '../../utils/scores/scoreTypes';
+import type React from "react";
 import {
   generateAxisSpokes,
   generateBaselinePolygon,
@@ -8,7 +7,8 @@ import {
   getAxisLabelPositions,
   normalizeRadarValues,
   polarToCartesian,
-} from '../../utils/scores/radarEngine';
+} from "../../utils/scores/radarEngine";
+import type { RadarAxisDefinition, RiskSeverityLevel } from "../../utils/scores/scoreTypes";
 
 interface ScorePhysiologicalRadarProps {
   axes: RadarAxisDefinition[];
@@ -19,39 +19,36 @@ interface ScorePhysiologicalRadarProps {
 
 const formatRadarAxisLabel = (label: string): string => {
   const compact = label
-    .replace(/Pressão Arterial Sistólica/gi, 'PA Sistólica')
-    .replace(/Frequência Respiratória/gi, 'Freq. Respiratória')
-    .replace(/Frequência Cardíaca/gi, 'Freq. Cardíaca')
-    .replace(/Nível de Consciência/gi, 'Consciência');
+    .replace(/Pressão Arterial Sistólica/gi, "PA Sistólica")
+    .replace(/Frequência Respiratória/gi, "Freq. Respiratória")
+    .replace(/Frequência Cardíaca/gi, "Freq. Cardíaca")
+    .replace(/Nível de Consciência/gi, "Consciência");
   return compact.length > 22 ? `${compact.slice(0, 20)}…` : compact;
 };
 
-const SEVERITY_COLORS: Record<
-  RiskSeverityLevel,
-  { stroke: string; fill: string }
-> = {
+const SEVERITY_COLORS: Record<RiskSeverityLevel, { stroke: string; fill: string }> = {
   low: {
-    stroke: '#0F766E',
-    fill: 'rgba(15, 118, 110, 0.20)',
+    stroke: "#0F766E",
+    fill: "rgba(15, 118, 110, 0.20)",
   },
   intermediate: {
-    stroke: '#B45309',
-    fill: 'rgba(180, 83, 9, 0.22)',
+    stroke: "#B45309",
+    fill: "rgba(180, 83, 9, 0.22)",
   },
   high: {
-    stroke: '#C2410C',
-    fill: 'rgba(194, 65, 12, 0.24)',
+    stroke: "#C2410C",
+    fill: "rgba(194, 65, 12, 0.24)",
   },
   critical: {
-    stroke: '#9F1239',
-    fill: 'rgba(159, 18, 57, 0.24)',
+    stroke: "#9F1239",
+    fill: "rgba(159, 18, 57, 0.24)",
   },
 };
 
 export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = ({
   axes,
   values,
-  severityLevel = 'low',
+  severityLevel = "low",
   size = 300,
 }) => {
   if (!axes || axes.length === 0) return null;
@@ -61,26 +58,15 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
   const maxRadius = size * 0.27;
   const baselineRatio = 0.22;
 
-  const gridRings = generateGridRings(axes, centerX, centerY, maxRadius, [
-    0.22,
-    0.48,
-    0.74,
-    1.0,
-  ]);
-  const baselinePoints = generateBaselinePolygon(
-    axes,
-    centerX,
-    centerY,
-    maxRadius,
-    baselineRatio
-  );
+  const gridRings = generateGridRings(axes, centerX, centerY, maxRadius, [0.22, 0.48, 0.74, 1.0]);
+  const baselinePoints = generateBaselinePolygon(axes, centerX, centerY, maxRadius, baselineRatio);
   const patientPoints = generatePatientPolygon(
     axes,
     values,
     centerX,
     centerY,
     maxRadius,
-    baselineRatio
+    baselineRatio,
   );
   const spokes = generateAxisSpokes(axes, centerX, centerY, maxRadius, 22);
   const labels = getAxisLabelPositions(axes, centerX, centerY, maxRadius, 24);
@@ -129,7 +115,7 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
             stroke="currentColor"
             className="text-slate-300/70 dark:text-slate-700"
             strokeWidth={idx === 0 ? 1.2 : 0.75}
-            strokeDasharray={idx === 0 ? '3 2' : undefined}
+            strokeDasharray={idx === 0 ? "3 2" : undefined}
           />
         ))}
 
@@ -160,8 +146,7 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
           stroke={colors.stroke}
           strokeWidth={2.25}
           style={{
-            transition:
-              'fill 200ms ease, stroke 200ms ease, opacity 200ms ease',
+            transition: "fill 200ms ease, stroke 200ms ease, opacity 200ms ease",
           }}
         />
 
@@ -169,12 +154,7 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
           const val = normalizedValues[axis.id] ?? 0;
           const effectiveRatio = baselineRatio + val * (1 - baselineRatio);
           const angle = (360 / axes.length) * idx;
-          const pt = polarToCartesian(
-            centerX,
-            centerY,
-            maxRadius * effectiveRatio,
-            angle
-          );
+          const pt = polarToCartesian(centerX, centerY, maxRadius * effectiveRatio, angle);
 
           return (
             <circle
@@ -182,11 +162,11 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
               cx={pt.x}
               cy={pt.y}
               r={val > 0 ? 4 : 3}
-              fill={val > 0 ? colors.stroke : '#0F766E'}
+              fill={val > 0 ? colors.stroke : "#0F766E"}
               stroke="#0f172a"
               strokeWidth={1.2}
               style={{
-                transition: 'cx 240ms ease, cy 240ms ease, fill 200ms ease',
+                transition: "cx 240ms ease, cy 240ms ease, fill 200ms ease",
               }}
             />
           );

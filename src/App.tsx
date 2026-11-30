@@ -1,31 +1,31 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Header } from './components/Header';
-import { Sidebar } from './components/Sidebar';
-import { MobileBottomNav } from './components/MobileBottomNav';
+import React, { useEffect, useRef, useState } from 'react';
 import type { DocumentsSubTab } from './components/ClinicalDocumentsHub';
-import { PuxarParaAtualizar } from './components/PuxarParaAtualizar';
-import { ActiveTab, PrescriptionItem, SusDocumentId } from './types';
-import { ClinicalKit } from './data/clinicalKits';
-import { montarItensDoKit } from './utils/montarItensDoKit';
-import { UnifiedMedication } from './data/medicationDatabase';
-import { usePrescriptionSession } from './hooks/usePrescriptionSession';
-import { useWorkContext } from './hooks/useWorkContext';
-import { usePwaInstall } from './hooks/usePwaInstall';
-import { useNavigationSync, runTabViewTransition } from './hooks/useNavigationSync';
-import { useModalAccessibility } from './hooks/useModalAccessibility';
-import { useHospitalWardSession } from './hooks/useHospitalWardSession';
-import { db } from './services/db';
+import { Header } from './components/Header';
 import {
-  AppModuleWorkspaceSection,
   AppGlobalModalsAndOverlays,
+  AppModuleWorkspaceSection,
+  buildOncologyScreeningExamItem,
+  loadDocumentEditor,
+  loadHospitalWardModule,
+  loadScoreboardModule,
   useAppLgpdAndCloudGovernance,
   useAppThemeAndSidebarViewport,
-  loadDocumentEditor,
-  loadScoreboardModule,
-  loadHospitalWardModule,
-  buildOncologyScreeningExamItem,
 } from './components/layout/AppWorkspaceAndModals';
+import { MobileBottomNav } from './components/MobileBottomNav';
+import { PuxarParaAtualizar } from './components/PuxarParaAtualizar';
+import { Sidebar } from './components/Sidebar';
+import type { ClinicalKit } from './data/clinicalKits';
+import type { UnifiedMedication } from './data/medicationDatabase';
+import { useHospitalWardSession } from './hooks/useHospitalWardSession';
+import { useModalAccessibility } from './hooks/useModalAccessibility';
+import { runTabViewTransition, useNavigationSync } from './hooks/useNavigationSync';
+import { usePrescriptionSession } from './hooks/usePrescriptionSession';
+import { usePwaInstall } from './hooks/usePwaInstall';
+import { useWorkContext } from './hooks/useWorkContext';
+import { db } from './services/db';
+import type { ActiveTab, PrescriptionItem, SusDocumentId } from './types';
 import type { TipoDocumento } from './utils/documentoClinico';
+import { montarItensDoKit } from './utils/montarItensDoKit';
 
 const preloadDocumentEditorSilently = () => {
   loadDocumentEditor().catch(() => {});

@@ -20,7 +20,7 @@ export interface SolutionRecipe {
   indication?: string;
 }
 
-export type InfusionDoseUnit = 'mcg/kg/min' | 'UI/min' | 'mcg/min';
+export type InfusionDoseUnit = "mcg/kg/min" | "UI/min" | "mcg/min";
 
 export interface InfusionProtocol {
   drugId?: string;
@@ -35,7 +35,7 @@ export interface InfusionProtocol {
   defaultDose: number;
   isFixedDose: boolean;
   administrationRoute: string;
-  containerCompatibility?: 'vidro_polietileno_obrigatorio' | 'qualquer';
+  containerCompatibility?: "vidro_polietileno_obrigatorio" | "qualquer";
   nursingPrecautions: string;
   titrationAdvice?: string;
   weaningCriteria?: string;
@@ -94,11 +94,7 @@ export interface ParameterOption {
   description?: string;
 }
 
-export type ParameterInputType =
-  | 'single_choice'
-  | 'boolean'
-  | 'numeric_input'
-  | 'pupil_reactivity';
+export type ParameterInputType = "single_choice" | "boolean" | "numeric_input" | "pupil_reactivity";
 
 export interface ParameterGroup {
   id: string;
@@ -144,7 +140,7 @@ export interface NonPharmacologicalAction {
   laboratoryPanel?: string;
 }
 
-export type RiskSeverityLevel = 'low' | 'intermediate' | 'high' | 'critical';
+export type RiskSeverityLevel = "low" | "intermediate" | "high" | "critical";
 
 export interface RiskTier {
   id: string;
@@ -163,10 +159,7 @@ export interface RiskTier {
 // 5. CALCULADORA COMPLETA & BLOCO MONOGRÁFICO
 // ==========================================
 
-export type CalculationType =
-  | 'additive_points'
-  | 'continuous_formula'
-  | 'branching_decision';
+export type CalculationType = "additive_points" | "continuous_formula" | "branching_decision";
 
 export interface Calculator {
   id: string;

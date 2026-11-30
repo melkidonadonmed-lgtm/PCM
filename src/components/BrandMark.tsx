@@ -1,4 +1,5 @@
-import React, { useId } from 'react';
+import type React from "react";
+import { useId } from "react";
 
 interface BrandMarkProps {
   className?: string;
@@ -8,8 +9,8 @@ interface BrandMarkProps {
  * Proprietary Swiss Clinical Monogram: satin top-lit Mineral Slate Navy plate
  * with a clean, unbroken precision clinical cross.
  */
-export const BrandMark: React.FC<BrandMarkProps> = ({ className = 'w-8 h-8' }) => {
-  const uid = useId().replace(/:/g, '');
+export const BrandMark: React.FC<BrandMarkProps> = ({ className = "w-8 h-8" }) => {
+  const uid = useId().replace(/:/g, "");
   const plateId = `pcm-plate-${uid}`;
   const rimId = `pcm-rim-${uid}`;
   const crossId = `pcm-cross-${uid}`;
@@ -23,16 +24,37 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ className = 'w-8 h-8' }) =
       className={className}
     >
       <defs>
-        <linearGradient id={plateId} x1="18" y1="1.5" x2="18" y2="34.5" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={plateId}
+          x1="18"
+          y1="1.5"
+          x2="18"
+          y2="34.5"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#2C4057" />
           <stop offset="52%" stopColor="#1E2F43" />
           <stop offset="100%" stopColor="#142030" />
         </linearGradient>
-        <linearGradient id={rimId} x1="18" y1="1.5" x2="18" y2="34.5" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={rimId}
+          x1="18"
+          y1="1.5"
+          x2="18"
+          y2="34.5"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="rgba(255, 255, 255, 0.30)" />
           <stop offset="100%" stopColor="rgba(255, 255, 255, 0.08)" />
         </linearGradient>
-        <linearGradient id={crossId} x1="18" y1="8.5" x2="18" y2="27.5" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={crossId}
+          x1="18"
+          y1="8.5"
+          x2="18"
+          y2="27.5"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#FFFFFF" />
           <stop offset="100%" stopColor="#E4ECF4" />
         </linearGradient>

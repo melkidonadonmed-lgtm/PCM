@@ -1,20 +1,13 @@
-import React, { useState } from 'react';
-import {
-  Award,
-  Share2,
-  Download,
-  AlertCircle,
-  FileText,
-  Send,
-  Icon,
-} from './Icon';
-import { MedicalCertificate, MedicalReferral, Patient, DoctorProfile } from '../types';
-import { CidSearchBar } from './CidSearchBar';
-import { medicoConfigurado } from '../utils/medicoConfigurado';
-import { dataLocalISO } from '../utils/documentoClinico';
-import { escapeHtml } from '../utils/sanitizeHtml';
-import { formatarAtestadoWhatsAppTexto } from '../utils/compartilhamentoTexto';
-import { ReferralFormSection } from './ReferralFormSection';
+import type React from "react";
+import { useState } from "react";
+import type { DoctorProfile, MedicalCertificate, MedicalReferral, Patient } from "../types";
+import { formatarAtestadoWhatsAppTexto } from "../utils/compartilhamentoTexto";
+import { dataLocalISO } from "../utils/documentoClinico";
+import { medicoConfigurado } from "../utils/medicoConfigurado";
+import { escapeHtml } from "../utils/sanitizeHtml";
+import { CidSearchBar } from "./CidSearchBar";
+import { AlertCircle, Award, Download, FileText, Icon, Send, Share2 } from "./Icon";
+import { ReferralFormSection } from "./ReferralFormSection";
 
 /**
  * Gera o HTML sanitizado (escapeHtml) do Atestado Médico para carregamento no Editor Livre A4,
@@ -22,36 +15,36 @@ import { ReferralFormSection } from './ReferralFormSection';
  */
 export function buildCertificateEditorHtml(
   patient: Patient,
-  certificate: MedicalCertificate
+  certificate: MedicalCertificate,
 ): string {
   const pName = escapeHtml(
-    certificate.patientName?.trim() || patient?.name?.trim() || '______________________________'
+    certificate.patientName?.trim() || patient?.name?.trim() || "______________________________",
   );
   const pDoc = escapeHtml(
-    certificate.documentNumber || patient?.documentNumber || '____________________'
+    certificate.documentNumber || patient?.documentNumber || "____________________",
   );
   const days = certificate.daysOff || 1;
-  const daysText = escapeHtml(days === 1 ? '1 (um) dia' : `${days} dias`);
+  const daysText = escapeHtml(days === 1 ? "1 (um) dia" : `${days} dias`);
   const period = escapeHtml(
-    certificate.periodText || 'por motivo de doença e necessidade de repouso'
+    certificate.periodText || "por motivo de doença e necessidade de repouso",
   );
   const today = escapeHtml(
     certificate.date ||
-      new Date().toLocaleDateString('pt-BR', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-      })
+      new Date().toLocaleDateString("pt-BR", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      }),
   );
   const cidText =
     certificate.includeCID && certificate.cid10Code
       ? `<p><strong>Diagnóstico (CID-10):</strong> ${escapeHtml(certificate.cid10Code)}${
-          certificate.cid10Description ? ` - ${escapeHtml(certificate.cid10Description)}` : ''
+          certificate.cid10Description ? ` - ${escapeHtml(certificate.cid10Description)}` : ""
         } <em>(Expressamente autorizado pelo paciente)</em></p><p></p>`
-      : '';
+      : "";
   const obsText = certificate.observations
     ? `<p><strong>Observações:</strong> ${escapeHtml(certificate.observations)}</p><p></p>`
-    : '';
+    : "";
 
   return `
       <p style="text-align: center;"><strong>ATESTADO MÉDICO</strong></p>
@@ -80,14 +73,14 @@ interface CertificateAndReferralProps {
   onUpdateCertificate: (cert: MedicalCertificate) => void;
   referral: MedicalReferral;
   onUpdateReferral: (ref: MedicalReferral) => void;
-  activeSubTab?: 'certificate' | 'referral';
-  initialSubTab?: 'certificate' | 'referral';
-  onSelectSubTab?: (tab: 'certificate' | 'referral') => void;
-  onNavigateToPrint: (docType?: 'certificate' | 'referral') => void;
+  activeSubTab?: "certificate" | "referral";
+  initialSubTab?: "certificate" | "referral";
+  onSelectSubTab?: (tab: "certificate" | "referral") => void;
+  onNavigateToPrint: (docType?: "certificate" | "referral") => void;
   onNavigateToEditorWithHtml?: (
     html: string,
     title: string,
-    type?: 'referral' | 'certificate'
+    type?: "referral" | "certificate",
   ) => void;
   hideSubNav?: boolean;
 }
@@ -108,8 +101,8 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
   onNavigateToEditorWithHtml,
   hideSubNav = false,
 }) => {
-  const [internalSubTab, setInternalSubTab] = useState<'certificate' | 'referral'>(
-    initialSubTab || activeSubTab || 'certificate'
+  const [internalSubTab, setInternalSubTab] = useState<"certificate" | "referral">(
+    initialSubTab || activeSubTab || "certificate",
   );
   const currentSubTab = activeSubTab || internalSubTab;
 
@@ -129,7 +122,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
     }
   };
 
-  const handleSwitchTab = (tab: 'certificate' | 'referral') => {
+  const handleSwitchTab = (tab: "certificate" | "referral") => {
     setInternalSubTab(tab);
     if (onSelectSubTab) onSelectSubTab(tab);
   };
@@ -146,14 +139,14 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
   const handleClearCidCertificate = () => {
     onUpdateCertificate({
       ...certificate,
-      cid10Code: '',
-      cid10Description: '',
+      cid10Code: "",
+      cid10Description: "",
     });
   };
 
   const handleDaysChange = (days: number) => {
     const validDays = Math.max(0, isNaN(days) ? 0 : days);
-    const startBase = certificate.startDate ? certificate.startDate + 'T12:00:00' : undefined;
+    const startBase = certificate.startDate ? certificate.startDate + "T12:00:00" : undefined;
     const start = startBase ? new Date(startBase) : new Date();
     const end = new Date(start);
     end.setDate(start.getDate() + (validDays > 0 ? validDays - 1 : 0));
@@ -171,7 +164,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
       return;
     }
     const validDays = Math.max(0, Number(certificate.daysOff) || 0);
-    const start = new Date(newStartDate + 'T12:00:00');
+    const start = new Date(newStartDate + "T12:00:00");
     const end = new Date(start);
     end.setDate(start.getDate() + (validDays > 0 ? validDays - 1 : 0));
 
@@ -185,30 +178,33 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
   const handleSendCertificateWhatsApp = () => {
     if (!medicoConfigurado(doctor)) return;
     const msg = formatarAtestadoWhatsAppTexto(doctor, patient, certificate);
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank");
   };
 
   const handleOpenCertificateInEditor = () => {
     if (!onNavigateToEditorWithHtml) return;
     const certHtml = buildCertificateEditorHtml(patient, certificate);
-    onNavigateToEditorWithHtml(certHtml, 'Atestado Médico', 'certificate');
+    onNavigateToEditorWithHtml(certHtml, "Atestado Médico", "certificate");
   };
 
   return (
-    <div data-state="idle" aria-busy={false} id="certificate-and-referral-section" className="space-y-3">
+    <div
+      data-state="idle"
+      aria-busy={false}
+      id="certificate-and-referral-section"
+      className="space-y-3"
+    >
       {/* Subtabs Switcher (apenas quando não estiver sob o ClinicalDocumentsHub) */}
       {!hideSubNav && (
-        <div
-          className="tactile-card p-1.5 rounded-2xl flex items-center gap-1.5 max-w-sm mx-auto bg-[var(--surface-card)] border border-[var(--border-subtle)]"
-        >
+        <div className="tactile-card p-1.5 rounded-2xl flex items-center gap-1.5 max-w-sm mx-auto bg-[var(--surface-card)] border border-[var(--border-subtle)]">
           <button
             type="button"
-            aria-pressed={currentSubTab === 'certificate'}
-            onClick={() => handleSwitchTab('certificate')}
+            aria-pressed={currentSubTab === "certificate"}
+            onClick={() => handleSwitchTab("certificate")}
             className={`flex-1 py-2.5 min-h-[44px] rounded-[10px] font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-              currentSubTab === 'certificate'
-                ? 'pill-tactile-active'
-                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]'
+              currentSubTab === "certificate"
+                ? "pill-tactile-active"
+                : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
             }`}
           >
             <Award className="w-4 h-4 icon-sculpted" strokeWidth={1.75} />
@@ -217,12 +213,12 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
 
           <button
             type="button"
-            aria-pressed={currentSubTab === 'referral'}
-            onClick={() => handleSwitchTab('referral')}
+            aria-pressed={currentSubTab === "referral"}
+            onClick={() => handleSwitchTab("referral")}
             className={`flex-1 py-2.5 min-h-[44px] rounded-[10px] font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-              currentSubTab === 'referral'
-                ? 'pill-tactile-active'
-                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]'
+              currentSubTab === "referral"
+                ? "pill-tactile-active"
+                : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
             }`}
           >
             <Share2 className="w-4 h-4 icon-sculpted" strokeWidth={1.75} />
@@ -232,16 +228,19 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
       )}
 
       {/* ATESTADO MÉDICO FORM */}
-      {currentSubTab === 'certificate' && (
+      {currentSubTab === "certificate" && (
         <div className="flex flex-col gap-3">
           <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col gap-3">
             {/* Header Enxuto */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-subtle dark:border-strong pb-2.5">
               <div className="flex items-center gap-2 min-w-0">
-                <Award className="w-4.5 h-4.5 text-[var(--ink-clinical)] shrink-0" strokeWidth={1.75} />
-                <h3 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
+                <Award
+                  className="w-4.5 h-4.5 text-[var(--ink-clinical)] shrink-0"
+                  strokeWidth={1.75}
+                />
+                <h2 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
                   Emissão de Atestado Médico
-                </h3>
+                </h2>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap lg:flex-nowrap lg:shrink-0">
@@ -252,8 +251,8 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   className="btn-tactile-secondary min-h-[44px] text-xs flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
                   title={
                     medicoConfigurado(doctor)
-                      ? 'Enviar o atestado médico diretamente pelo WhatsApp'
-                      : 'Configure nome e CRM do médico para emitir documentos'
+                      ? "Enviar o atestado médico diretamente pelo WhatsApp"
+                      : "Configure nome e CRM do médico para emitir documentos"
                   }
                 >
                   <Send className="w-4 h-4" strokeWidth={2} />
@@ -274,7 +273,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => onNavigateToPrint('certificate')}
+                  onClick={() => onNavigateToPrint("certificate")}
                   className="btn-tactile-primary min-h-[44px] text-xs flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
                 >
                   <Download className="w-4 h-4" strokeWidth={1.75} />
@@ -295,7 +294,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                 <input
                   id="certificate-patient-name"
                   type="text"
-                  value={patient?.name ?? certificate.patientName ?? ''}
+                  value={patient?.name ?? certificate.patientName ?? ""}
                   onChange={(e) => handlePatientNameChange(e.target.value)}
                   placeholder="Ex.: Maria de Oliveira Santos"
                   className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input"
@@ -312,7 +311,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                 <input
                   id="certificate-patient-doc"
                   type="text"
-                  value={patient?.documentNumber ?? certificate.documentNumber ?? ''}
+                  value={patient?.documentNumber ?? certificate.documentNumber ?? ""}
                   onChange={(e) => handlePatientDocChange(e.target.value)}
                   placeholder="Ex.: 000.000.000-00"
                   className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input clinical-tabular-nums"
@@ -476,7 +475,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                         id="certificate-cid-code"
                         aria-label="Código CID-10"
                         type="text"
-                        value={certificate.cid10Code || ''}
+                        value={certificate.cid10Code || ""}
                         onChange={(e) =>
                           onUpdateCertificate({
                             ...certificate,
@@ -499,7 +498,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                         id="certificate-cid-desc"
                         aria-label="Descrição do diagnóstico CID-10"
                         type="text"
-                        value={certificate.cid10Description || ''}
+                        value={certificate.cid10Description || ""}
                         onChange={(e) =>
                           onUpdateCertificate({
                             ...certificate,
@@ -514,8 +513,8 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                 </div>
               ) : (
                 <p className="py-1.5 text-center text-xs text-[var(--text-muted)]">
-                  Inclusão de CID desativada. O atestado será gerado sem a informação codificada
-                  da doença.
+                  Inclusão de CID desativada. O atestado será gerado sem a informação codificada da
+                  doença.
                 </p>
               )}
             </div>
@@ -545,7 +544,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
       )}
 
       {/* ENCAMINHAMENTO MÉDICO FORM */}
-      {currentSubTab === 'referral' && (
+      {currentSubTab === "referral" && (
         <ReferralFormSection
           darkMode={darkMode}
           patient={patient}

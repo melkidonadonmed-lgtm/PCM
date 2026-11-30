@@ -3,34 +3,34 @@ import type {
   Calculator,
   ManifestItem,
   ScoreBlockMeta,
-} from '../../utils/scores/scoreTypes';
+} from "../../utils/scores/scoreTypes";
+import block01Json from "./blocks/block_01.json";
+import block02Json from "./blocks/block_02.json";
+import block03Json from "./blocks/block_03.json";
+import block04Json from "./blocks/block_04.json";
+import block05Json from "./blocks/block_05.json";
+import block06Json from "./blocks/block_06.json";
+import block07Json from "./blocks/block_07.json";
+import block08Json from "./blocks/block_08.json";
+import block09Json from "./blocks/block_09.json";
 import {
   DEFAULT_QUICK_PIN_IDS,
+  getManifestItemByIdOrSlug,
   SCOREBOARD_BLOCKS_META,
   SCOREBOARD_MANIFEST,
   SCOREBOARD_TOTAL_COUNT,
-  getManifestItemByIdOrSlug,
   searchScoreboardCatalog,
-} from './scoreboardManifest';
-import block01Json from './blocks/block_01.json';
-import block02Json from './blocks/block_02.json';
-import block03Json from './blocks/block_03.json';
-import block04Json from './blocks/block_04.json';
-import block05Json from './blocks/block_05.json';
-import block06Json from './blocks/block_06.json';
-import block07Json from './blocks/block_07.json';
-import block08Json from './blocks/block_08.json';
-import block09Json from './blocks/block_09.json';
+} from "./scoreboardManifest";
 
+export type { ManifestItem, ScoreBlockMeta };
 export {
   DEFAULT_QUICK_PIN_IDS,
+  getManifestItemByIdOrSlug,
   SCOREBOARD_BLOCKS_META,
   SCOREBOARD_MANIFEST,
   SCOREBOARD_TOTAL_COUNT,
-  getManifestItemByIdOrSlug,
   searchScoreboardCatalog,
 };
-export type { ManifestItem, ScoreBlockMeta };
 
 const BLOCK_DATA_MAP: Record<string, BlockData> = {
   block_01: block01Json as BlockData,
@@ -45,7 +45,7 @@ const BLOCK_DATA_MAP: Record<string, BlockData> = {
 };
 
 export const ALL_SCOREBOARD_CALCULATORS: Calculator[] = Object.values(BLOCK_DATA_MAP).flatMap(
-  (block) => block.calculators
+  (block) => block.calculators,
 );
 
 const CALCULATOR_BY_ID = new Map<string, Calculator>();
@@ -57,7 +57,7 @@ for (const calc of ALL_SCOREBOARD_CALCULATORS) {
 }
 
 export function getCalculatorByIdOrSlug(idOrSlug: string): Calculator | undefined {
-  if (typeof idOrSlug !== 'string') {
+  if (typeof idOrSlug !== "string") {
     return undefined;
   }
   const normalized = idOrSlug.trim();

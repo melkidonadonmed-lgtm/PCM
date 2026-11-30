@@ -6,7 +6,7 @@ import type {
   Patient,
   PrescriptionItem,
   WorkContext,
-} from '../../types';
+} from "../../types";
 
 /**
  * Identificadores canônicos dos Macro-Módulos da Plataforma PresCMed.
@@ -14,7 +14,7 @@ import type {
  * - `evolution_pep`: Módulo de Evolução Clínica / Prontuário Eletrônico SOAP (Arquitetura preparada).
  * - `hospital`: Módulo Hospitalar / Internação, Prescrição por Horário e Alta (Arquitetura preparada).
  */
-export type ClinicalModuleId = 'prescription' | 'evolution_pep' | 'hospital';
+export type ClinicalModuleId = "prescription" | "evolution_pep" | "hospital";
 
 export interface ClinicalModuleDescriptor {
   id: ClinicalModuleId;
@@ -23,42 +23,42 @@ export interface ClinicalModuleDescriptor {
   shortTitle: string;
   description: string;
   iconName: string;
-  status: 'active' | 'planned';
+  status: "active" | "planned";
   requiresSecureBackend: boolean;
 }
 
 export const CLINICAL_MODULES_REGISTRY: readonly ClinicalModuleDescriptor[] = [
   {
-    id: 'prescription',
-    code: 'MOD-01',
-    title: 'Módulo Clínico & Prescrição Ambulatorial',
-    shortTitle: 'Clínico & Prescrição',
+    id: "prescription",
+    code: "MOD-01",
+    title: "Módulo Clínico & Prescrição Ambulatorial",
+    shortTitle: "Clínico & Prescrição",
     description:
-      'Receituário inteligente (Simples, Antimicrobiano RDC 471/2021 e Controle Especial Portaria 344/98), Calculadora Pediátrica, Exames, Atestados CFM e 9 Guias Oficiais do SUS.',
-    iconName: 'stethoscope',
-    status: 'active',
+      "Receituário inteligente (Simples, Antimicrobiano RDC 471/2021 e Controle Especial Portaria 344/98), Calculadora Pediátrica, Exames, Atestados CFM e 9 Guias Oficiais do SUS.",
+    iconName: "stethoscope",
+    status: "active",
     requiresSecureBackend: false,
   },
   {
-    id: 'evolution_pep',
-    code: 'MOD-02',
-    title: 'Módulo de Evolução Clínica & Prontuário (PEP)',
-    shortTitle: 'Evolução / PEP',
+    id: "evolution_pep",
+    code: "MOD-02",
+    title: "Módulo de Evolução Clínica & Prontuário (PEP)",
+    shortTitle: "Evolução / PEP",
     description:
-      'Registro longitudinal de consultas em formato SOAP, curva de sinais vitais, linha do tempo clínica por paciente e anexos de exames.',
-    iconName: 'clinical_notes',
-    status: 'planned',
+      "Registro longitudinal de consultas em formato SOAP, curva de sinais vitais, linha do tempo clínica por paciente e anexos de exames.",
+    iconName: "clinical_notes",
+    status: "planned",
     requiresSecureBackend: true,
   },
   {
-    id: 'hospital',
-    code: 'MOD-03',
-    title: 'Módulo Hospitalar & Gestão de Pacientes',
-    shortTitle: 'Hospitalar',
+    id: "hospital",
+    code: "MOD-03",
+    title: "Módulo Hospitalar & Gestão de Pacientes",
+    shortTitle: "Hospitalar",
     description:
-      'Gestão de leitos (EF/LT), admissão manual e multimodal via IA sem alucinação, evolução clínica inteligente (categorias fixas + livres), monitoramento longitudinal de exames, agente Conduta x Evolução, Chat Live e Agente Science.',
-    iconName: 'local_hospital',
-    status: 'active',
+      "Gestão de leitos (EF/LT), admissão manual e multimodal via IA sem alucinação, evolução clínica inteligente (categorias fixas + livres), monitoramento longitudinal de exames, agente Conduta x Evolução, Chat Live e Agente Science.",
+    iconName: "local_hospital",
+    status: "active",
     requiresSecureBackend: false,
   },
 ] as const;
@@ -67,12 +67,12 @@ export const CLINICAL_MODULES_REGISTRY: readonly ClinicalModuleDescriptor[] = [
  * Especialidade / Setor de adaptação do Modelo Padronizado de Evolução / Admissão.
  */
 export type HospitalSpecialtyTemplate =
-  | 'enfermaria_clinica'
-  | 'ortopedia'
-  | 'pediatria'
-  | 'uti'
-  | 'gineco_obstetricia'
-  | 'cirurgia_geral';
+  | "enfermaria_clinica"
+  | "ortopedia"
+  | "pediatria"
+  | "uti"
+  | "gineco_obstetricia"
+  | "cirurgia_geral";
 
 /**
  * Hipótese Diagnóstica estruturada em árvore (1 - Doença + data / 1.1 - Subitem + data).
@@ -95,9 +95,9 @@ export interface DiagnosticHypothesisItem {
 export interface MedicationOrDeviceEntry {
   id: string;
   nameAndDetails: string; // ex: "Ceftriaxona 1g EV 12/12h" ou "Acesso Venoso Central (JID)"
-  kind: 'medication' | 'device';
+  kind: "medication" | "device";
   durationAndDates: string; // ex: "D5 (20/10/2026 - atual)" ou "7 dias (10/10/2026 a 17/10/2026)"
-  status: 'fez_uso' | 'em_uso';
+  status: "fez_uso" | "em_uso";
 }
 
 /**
@@ -176,7 +176,7 @@ export interface HospitalBedScoreEntry {
   scoreFormatted: string; // ex: "2" ou "3,5"
   minPossibleScore: number;
   maxPossibleScore: number;
-  severityLevel: 'low' | 'intermediate' | 'high' | 'critical';
+  severityLevel: "low" | "intermediate" | "high" | "critical";
   riskLabel: string; // ex: "Alto Risco de Desfecho Desfavorável"
   findingsSummary?: string;
   recommendedConducts?: string[];
@@ -188,8 +188,8 @@ export interface HospitalBedScoreEntry {
  */
 export interface HospitalBedChatMessage {
   id: string;
-  role: 'user' | 'assistant' | 'science';
-  channel: 'bed_copilot' | 'science_protocol' | 'live_voice';
+  role: "user" | "assistant" | "science";
+  channel: "bed_copilot" | "science_protocol" | "live_voice";
   content: string;
   createdAtIso: string;
   attachedFileName?: string;
@@ -270,7 +270,7 @@ export interface ClinicalEncounterEntity {
   startedAt: number;
   updatedAt: number;
   closedAt?: number;
-  status: 'open' | 'signed' | 'archived';
+  status: "open" | "signed" | "archived";
   prescriptionItems: PrescriptionItem[];
   selectedExams: ExamItem[];
   certificate?: MedicalCertificate;
@@ -314,7 +314,7 @@ export interface HospitalAdmissionEntity {
   allergiesVerified: boolean;
   dietOrders: Array<{
     id: string;
-    route: 'oral' | 'enteral' | 'parenteral' | 'zero';
+    route: "oral" | "enteral" | "parenteral" | "zero";
     description: string;
     observations?: string;
   }>;
@@ -327,11 +327,11 @@ export interface HospitalAdmissionEntity {
   }>;
   medicationOrders: PrescriptionItem[];
   nursingCareOrders: string[];
-  vteProphylaxisStatus: 'mechanical' | 'pharmacological' | 'contraindicated' | 'low_risk';
+  vteProphylaxisStatus: "mechanical" | "pharmacological" | "contraindicated" | "low_risk";
   vitalSignsHistory: VitalSignsRecord[];
   dischargeSummary?: {
     dischargedAtIso: string;
-    outcome: 'improved' | 'transferred' | 'ama' | 'deceased';
+    outcome: "improved" | "transferred" | "ama" | "deceased";
     admissionSummary: string;
     hospitalCourseSummary: string;
     dischargeMedications: PrescriptionItem[];

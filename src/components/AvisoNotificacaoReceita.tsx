@@ -1,7 +1,7 @@
-import React from 'react';
-import { PrescriptionItem } from '../types';
-import { descreverNotificacao, notificacaoExigida } from '../utils/notificacaoDeReceita';
-import { Icon } from './Icon';
+import type React from "react";
+import type { PrescriptionItem } from "../types";
+import { descreverNotificacao, notificacaoExigida } from "../utils/notificacaoDeReceita";
+import { Icon } from "./Icon";
 
 interface AvisoNotificacaoReceitaProps {
   items: PrescriptionItem[];
@@ -22,23 +22,32 @@ export const AvisoNotificacaoReceita: React.FC<AvisoNotificacaoReceitaProps> = (
   const varios = exigencias.length > 1;
 
   return (
-    <div data-state="idle" aria-busy={false}
+    <div
+      data-state="idle"
+      aria-busy={false}
       role="status"
       className="no-print px-3.5 py-3 rounded-xl border text-xs bg-[var(--surface-chip-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] flex items-start gap-2.5 surface-raised"
     >
-      <Icon name="warning" className="text-amber-600 dark:text-amber-400 text-[18px] shrink-0 mt-0.5" />
+      <Icon
+        name="warning"
+        className="text-amber-600 dark:text-amber-400 text-[18px] shrink-0 mt-0.5"
+      />
       <div className="min-w-0 space-y-1">
-        <p className="font-bold text-slate-900 dark:text-white">A folha de controle especial não substitui a Notificação de Receita</p>
+        <p className="font-bold text-slate-900 dark:text-white">
+          A folha de controle especial não substitui a Notificação de Receita
+        </p>
         <p className="font-medium">
-          Pela Portaria SVS/MS nº 344/98, a dispensação {varios ? 'destes medicamentos' : 'deste medicamento'} em
-          farmácia exige Notificação de Receita, em talonário específico que o PresCMed não emite. A notificação
-          acompanha a receita e é ela que fica retida na farmácia
-          {varios ? '; cada notificação leva um único medicamento' : ''}.
+          Pela Portaria SVS/MS nº 344/98, a dispensação{" "}
+          {varios ? "destes medicamentos" : "deste medicamento"} em farmácia exige Notificação de
+          Receita, em talonário específico que o PresCMed não emite. A notificação acompanha a
+          receita e é ela que fica retida na farmácia
+          {varios ? "; cada notificação leva um único medicamento" : ""}.
         </p>
         <ul className="list-disc pl-4 space-y-0.5">
           {exigencias.map(({ id, nome, notificacao }) => (
             <li key={id}>
-              <span className="font-bold text-slate-900 dark:text-white">{nome}</span>: {descreverNotificacao(notificacao)}.
+              <span className="font-bold text-slate-900 dark:text-white">{nome}</span>:{" "}
+              {descreverNotificacao(notificacao)}.
             </li>
           ))}
         </ul>
