@@ -4,7 +4,7 @@ persist_path: .context/visual-audits/round-1.md
 audit_mode: code-blind-visual-judge
 verdict: REJECTED
 aesthetic_quality_score: 55/100
-plan_contract: C:\Users\melki\dev\repos\PCM\DESIGN.md
+plan_contract: DESIGN.md
 media_audited:
   - steps/562/media_0.png  # Desktop Light 1440x900 — Receitas (#prescription)
   - steps/567/media_0.png  # Desktop Dark 1440x900 — Receitas (#prescription)

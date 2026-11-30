@@ -17,11 +17,13 @@ import { lgpdConsentService } from '../../services/lgpdConsentService';
 import { storageService } from '../../services/storageService';
 import { cloudAuthService, type DoctorUserProfile } from '../../services/cloud/cloudAuthService';
 
+import type { PrescriptionConfigTab } from '../settings/PrescriptionConfigModal';
+
 const CommandPaletteModal = React.lazy(() =>
   import('./CommandPaletteModal').then((m) => ({ default: m.CommandPaletteModal }))
 );
 const PatientModal = React.lazy(() => import('../PatientModal'));
-const DoctorProfileModal = React.lazy(() => import('../DoctorProfileModal'));
+const PrescriptionConfigModal = React.lazy(() => import('../settings/PrescriptionConfigModal'));
 const BackupModal = React.lazy(() => import('../BackupModal'));
 const LgpdSecurityModal = React.lazy(() => import('../lgpd/LgpdSecurityModal'));
 
@@ -232,7 +234,15 @@ export interface AppGlobalModalsAndOverlaysProps {
   patient: Patient;
   setPatient: React.Dispatch<React.SetStateAction<Patient>>;
   activeContext: WorkContext | null;
+  contexts?: WorkContext[];
   saveContext: (ctx: WorkContext) => Promise<void>;
+  createContext?: (
+    draft: Omit<WorkContext, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+    options?: { activate?: boolean }
+  ) => Promise<WorkContext>;
+  deleteContext?: (id: string) => Promise<boolean>;
+  switchContext?: (id: string) => void;
+  configModalTab?: PrescriptionConfigTab;
   hospitalBeds: HospitalBedPatientRecord[];
   setActiveHospitalBedId: React.Dispatch<React.SetStateAction<string>>;
   setHospitalSubView: React.Dispatch<React.SetStateAction<HospitalSubViewId>>;
@@ -283,7 +293,12 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   patient,
   setPatient,
   activeContext,
+  contexts = [],
   saveContext,
+  createContext,
+  deleteContext,
+  switchContext,
+  configModalTab = 'doctor',
   hospitalBeds,
   setActiveHospitalBedId,
   setHospitalSubView,
@@ -364,13 +379,18 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
 
       {isDoctorModalOpen && (
         <Suspense fallback={null}>
-          <DoctorProfileModal
+          <PrescriptionConfigModal
             darkMode={darkMode}
             doctor={doctor}
             onSaveDoctor={setDoctor}
             onClose={handleCloseDoctorModal}
+            contexts={contexts}
             activeContext={activeContext}
             onSaveContext={saveContext}
+            onCreateContext={createContext}
+            onDeleteContext={deleteContext}
+            onSwitchContext={switchContext}
+            initialTab={configModalTab}
           />
         </Suspense>
       )}

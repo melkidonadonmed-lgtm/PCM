@@ -451,7 +451,7 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
                   type="text"
                   value={formData.patientCity}
                   onChange={(e) => onFieldChange('patientCity', e.target.value)}
-                  placeholder="Ex.: Porto Velho"
+                  placeholder="Ex.: Município"
                   className="w-full min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-control)] text-[var(--text-main)] outline-none focus:border-[var(--accent-focus)]"
                 />
               </div>

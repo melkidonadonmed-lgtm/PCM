@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { UNIFIED_MEDICATIONS } from '../data/medicationDatabase';
-import { PRESET_CLINICAL_TEMPLATES } from '../data/presetClinicalTemplates';
+import { buildPresetQuickTemplatePayload } from '../components/editor/editorDocumentPayloads';
 import { classificarReceita } from '../utils/isSpecialControlOrAntibiotic';
 import { TERMOS_COM_NOTIFICACAO, avisoTextoNotificacao, descreverNotificacao, notificacaoExigida } from '../utils/notificacaoDeReceita';
 import { AvisoNotificacaoReceita } from '../components/AvisoNotificacaoReceita';
@@ -206,12 +206,17 @@ describe('Aviso de Notificação de Receita na tela', () => {
     expect(texto).not.toContain('Fluoxetina');
   });
 
-  it('modelo predefinido de Receituário de Controle Especial usa fármaco da Lista C1 (sem exigir talonário de Notificação)', () => {
-    const tpl = PRESET_CLINICAL_TEMPLATES.find((t) => t.id === 'tpl-receituario-controle-especial');
-    expect(tpl).toBeDefined();
-    expect(tpl!.contentHtml).toContain('Amitriptilina');
-    expect(tpl!.contentHtml).not.toMatch(/clonazepam/i);
-    expect(tpl!.prescriptionItems?.every((i) => notificacaoExigida(i) === null)).toBe(true);
+  it('modelo rápido de Receituário de Controle Especial usa fármacos da Lista C1 (sem exigir talonário de Notificação)', () => {
+    const payload = buildPresetQuickTemplatePayload(
+      'receita_especial',
+      { id: 'p1', name: 'Paciente Teste', weightKg: 70, gender: 'other', allergies: [] },
+      []
+    );
+    expect(payload.templateHtml).toContain('Amitriptilina');
+    expect(payload.templateHtml).toContain('Sertralina');
+    expect(payload.templateHtml).not.toMatch(/clonazepam/i);
+    expect(notificacaoExigida('Cloridrato de Amitriptilina 25 mg')).toBeNull();
+    expect(notificacaoExigida('Sertralina 50 mg')).toBeNull();
   });
 });
 

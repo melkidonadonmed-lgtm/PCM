@@ -1,6 +1,6 @@
-# AGENTS.md — Repository Delta & Clinical YMYL Invariants (`PCM` / PresCMed v2.1)
+# AGENTS.md — Repository Delta & Clinical YMYL Invariants (`PCM` / PresCMed v2.0.0)
 
-> **Global Kernel Inheritance:** Universal Golden Rules (1–8), `Managed Antigravity Agent` constraints, Technical English internals / **Portuguese (`pt-BR`)** user bridge, and the Self-Refine Closing Block inherit from `quality-efficiency-guidelines.md` (`always_on`).
+> **Workspace Inheritance:** Inherits workspace hygiene, anti-pollution invariants, and coding standards from `$HOME\dev\AGENTS.md`. Keep Technical English internals and **Portuguese (`pt-BR`)** user dialogue.
 
 ## 0. PROJECT CONTEXT & COMMANDS
 
@@ -10,10 +10,10 @@
   - `npm ci` — Reproducible install from `package-lock.json`
   - `npm run dev` — Vite dev server on port `3001` (`host 0.0.0.0`)
   - `npm run lint` — Strict type-check (`tsc --noEmit`)
-  - `npm run design:lint` — Validate [`DESIGN.md`](file:///C:/Users/melki/dev/repos/PCM/DESIGN.md) compliance
-  - `npm run test` — Full Vitest suite (`30` suites / `286` deterministic tests)
+  - `npm run design:lint` — Validate [`DESIGN.md`](DESIGN.md) compliance
+  - `npm run test` — Full Vitest suite (`30` suites / `288` deterministic tests)
   - `npm run build` — Production build in `dist/`
-- **State Triad:** [`.context/context.md`](file:///C:/Users/melki/dev/repos/PCM/.context/context.md) | [`.context/spec.md`](file:///C:/Users/melki/dev/repos/PCM/.context/spec.md) | [`docs/CLINICAL_AND_RUNTIME_SPEC.md`](file:///C:/Users/melki/dev/repos/PCM/docs/CLINICAL_AND_RUNTIME_SPEC.md)
+- **State Triad:** [`.context/context.md`](.context/context.md) | [`.context/spec.md`](.context/spec.md) | [`docs/CLINICAL_AND_RUNTIME_SPEC.md`](docs/CLINICAL_AND_RUNTIME_SPEC.md)
 
 ## 1. NON-NEGOTIABLE CLINICAL (YMYL) & A4 PRINT INVARIANTS
 

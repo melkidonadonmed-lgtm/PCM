@@ -36,8 +36,21 @@ service cloud.firestore {
              (data.isTemplate == true || data._deleted == true);
     }
 
+    function isValidDoctorProfileDoc(data) {
+      return data.keys().size() <= 20 &&
+             data.name is string && data.name.size() <= 200 &&
+             data.crm is string && data.crm.size() <= 32 &&
+             data.crmState is string && data.crmState.size() <= 8;
+    }
+
     match /users/{userId} {
       allow read, write: if isAuthenticatedOwner(userId);
+
+      // Perfil profissional do médico (zero dados de pacientes — LGPD)
+      match /profile/{profileId} {
+        allow read, delete: if isAuthenticatedOwner(userId) && profileId == 'doctor';
+        allow create, update: if isAuthenticatedOwner(userId) && profileId == 'doctor' && isValidDoctorProfileDoc(incoming());
+      }
 
       // Postos de trabalho e timbrados institucionais (sem dados de pacientes)
       match /work_contexts/{contextId} {

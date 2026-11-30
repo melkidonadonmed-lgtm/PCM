@@ -29,7 +29,8 @@ const ANTIMICROBIANOS = [
   'penicilina', 'benzetacil', 'ampicilina', 'oxacilina',
   'gentamicina', 'amicacina', 'tobramicina', 'tobrex', 'tobradex',
   'rifampicina', 'isoniazida', 'pirazinamida', 'etambutol',
-  'linezolida', 'vancomicina', 'meropenem', 'imipenem'
+  'linezolida', 'vancomicina', 'meropenem', 'imipenem',
+  'cefepime', 'piperacilina', 'teicoplanina', 'polimixina', 'ertapenem'
 ];
 
 /** Medicamentos sob controle especial (Portaria 344/98 — Listas A, B e C). */
@@ -74,8 +75,10 @@ const CONTROLADOS = [
   // Estimulantes do SNC (Lista A3; modafinila está na B1)
   'metilfenidato', 'ritalina', 'concerta', 'lisdexanfetamina', 'venvanse', 'modafinila', 'stavigile',
 
-  // Retinoides, imunomoduladores (Lista C3) e anorexígenos
-  'isotretinoina', 'roacutan', 'acitretina', 'talidomida', 'lenalidomida', 'sibutramina', 'anfepramona', 'femproporex', 'mazindol'
+  // Retinoides, imunomoduladores (Lista C3), canabinoides, cetamina/escetamina e anorexígenos
+  'isotretinoina', 'roacutan', 'acitretina', 'talidomida', 'lenalidomida',
+  'canabidiol', 'esketamina', 'cetamina',
+  'sibutramina', 'anfepramona', 'femproporex', 'mazindol'
 ];
 
 // Termos curtos só valem como palavra inteira, para não casar dentro de outras
@@ -157,4 +160,30 @@ export function classificarReceita(med?: MedicamentoClassificavel): RegimeReceit
  */
 export function isSpecialControlOrAntibiotic(med?: MedicamentoClassificavel): boolean {
   return classificarReceita(med) !== 'simples';
+}
+
+const REGIME_RANK: Record<RegimeReceita, number> = {
+  simples: 0,
+  antimicrobiano: 1,
+  controle_especial: 2,
+};
+
+/**
+ * Catraca sanitária unidirecional: promove `simples -> antimicrobiano | controle_especial`
+ * ou `antimicrobiano -> controle_especial`, mas NUNCA rebaixa um medicamento já classificado
+ * em regime mais restritivo.
+ */
+export function escalarRegimeItem(
+  item: PrescriptionItem,
+  targetRegime: RegimeReceita
+): PrescriptionItem {
+  const atual = classificarReceita(item);
+  if (REGIME_RANK[targetRegime] <= REGIME_RANK[atual]) {
+    return item;
+  }
+  return {
+    ...item,
+    regimeReceita: targetRegime,
+    isSpecialControl: true,
+  };
 }

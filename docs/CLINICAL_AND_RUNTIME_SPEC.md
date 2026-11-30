@@ -4,12 +4,13 @@
 
 ---
 
-## 1. Árvore Completa de Código (`src/` — 219 Arquivos)
+## 1. Árvore Completa de Código (`src/` — 220 Arquivos)
 
 ```text
 index.html                     # Entry HTML com script inline de tema e fontes
 vite.config.ts                 # Plugins React + Tailwind + VitePWA; code-splitting granular e alias '@' → raiz
 src/
+  vite-env.d.ts                # Declarações de ambiente Vite/PWA (ambient types)
   main.tsx                     # Bootstrap React 19 (StrictMode)
   App.tsx                      # Estado global da aplicação + roteamento por abas (activeTab)
   types.ts                     # Interfaces de domínio (DoctorProfile, Patient, PrescriptionItem, etc.)
@@ -34,6 +35,7 @@ src/
   components/
     Header.tsx                 # Header superior (fundo claro no Light, Command Bar unificada, perfil e nuvem)
     Sidebar.tsx                # Menu lateral de navegação, macro-módulos e kits clínicos de plantão (deep navy contínuo)
+    SidebarKitsAndFooterSection.tsx # Gaveta de kits clínicos e rodapé de utilidades da sidebar
     MobileBottomNav.tsx        # Barra de navegação inferior mobile com 5 destinos (Receitas, Documentos, Hospitalar, Editor, Mais)
     ui/
       SurfaceCard.tsx          # Primitiva de superfície com estados FSM (idle, loading, success, empty, error)
@@ -41,6 +43,8 @@ src/
       ActionButton.tsx         # Botão semântico reutilizável com variantes e estado de loading
       Badge.tsx                # Pílula de status com suporte a alinhamento tabular (tabular-nums)
     layout/
+      AppGlobalModalsAndOverlays.tsx # Camada global de modais (Paciente, Médico, Backup, LGPD, Confirmação) e atalhos
+      AppWorkspaceAndModals.tsx # Casca principal da área de trabalho (#conteudo-principal) e transições de aba
       CommandPaletteModal.tsx  # Paleta de comandos global (Ctrl+K) para medicamentos, kits, protocolos e guias SUS
     bento/
       ConsultationReadinessBar.tsx # Barra de prontidão clínica (Emitente, Paciente/Peso, Conduta e Busca Ctrl+K)
@@ -51,43 +55,58 @@ src/
       PrescribedItemsList.tsx  # Lista reordenável de medicamentos prescritos por regime sanitário e modelos
       PrescriptionModelsModal.tsx # Modal de biblioteca e criação de modelos reutilizáveis de prescrição
       PrescriptionPreviewColumn.tsx # Coluna direita: alternância de regime (Simples/2 Vias), FolhaA4 e barra de ações
+      prescriptionComposerHelpers.ts # Helpers puros de composição posológica e formatação de itens
     AcoesDaReceita.tsx         # Barra de ações única da receita (Imprimir/PDF, Editor, WhatsApp, Copiar)
     PediatricCalculator.tsx    # Calculadora pediátrica dedicada por peso (mg/kg → mL/gotas)
     ExamRequester.tsx          # Solicitação de exames laboratoriais e diagnósticos por imagem
     CertificateAndReferral.tsx # Emissão de atestados médicos e encaminhamentos com conformidade CFM
+    ReferralFormSection.tsx    # Seção modular do formulário de encaminhamento clínico
     ClinicalDocumentsHub.tsx   # Central de Documentos: abas Atestado, Encaminhamento, Pedidos de Exames e Documentos SUS
     SusDocumentsFiller.tsx     # Catálogo e preenchimento dos documentos SUS (orquestrador de estado e impressão/PDF)
     sus/
       SusCatalogListView.tsx   # Grade filtrável dos 9 formulários SUS (APAC, LME, SISREG, GAL/LACEN, SISCAN, TRM-TB)
       SusCommonIdentityFields.tsx # Campos comuns de identificação (unidade/CNES, paciente/CNS, CID-10 e justificativa)
       SusRegulatorySpecificFields.tsx # Campos específicos de LME (anamnese, 1º–6º mês, incapaz) e APAC (procedimentos/oncologia/nefrologia)
+      SusLmeMedicationFieldsSection.tsx # Seção de medicamentos e quantidades mensais da LME
       SusInteractiveVectorSheet.tsx # Grade vetorial interativa de 12 colunas (.sus-grid) para edição direta na folha SUS
+      SusSheetPreviewAndActionsColumn.tsx # Coluna de prévia A4 SUS e ações de impressão/PDF
+      SusVectorSheetBlocks.tsx # Blocos vetoriais componíveis da grade oficial SUS
     AvisoNotificacaoReceita.tsx # Aviso de tela (.no-print) para controlados que exigem Notificação de Receita
     ClinicalProtocolsView.tsx  # Protocolos de conduta clínica e catálogo por classes terapêuticas SUS/RENAME
     DocumentEditorView.tsx     # Editor visual avançado para laudos e documentos médicos livres (orquestrador Tiptap)
     editor/
       editorConfigAndFormatters.ts # Constantes tipográficas, temas de documento e geradores HTML (1 via e 2 vias)
+      editorDocumentPayloads.ts # Payloads e serialização de rascunhos/modelos do Editor A4
       EditorTopActionsBar.tsx  # Barra superior do editor (alternância 1/2 vias, modelos, impressão, PDF e salvar)
       EditorSheetConfigBar.tsx # Barra de configuração da folha (margens, espaçamento, timbre, logos, marca d'água e tema)
+      EditorLogoConfigDropdown.tsx # Seletor de alinhamento e tamanho dos logotipos institucionais no Editor A4
       EditorTextFormattingToolbar.tsx # Barra de formatação rich-text Tiptap (fontes, alinhamento, listas, tabelas e imagem)
+      EditorSheetViewport.tsx  # Palco de visualização com zoom e área imprimível do Editor A4
       EditorSingleViaCanvas.tsx # Folha A4 retrato (1 via) com cabeçalho editável, corpo ProseMirror e rodapé de assinatura
       EditorTwoViasCanvas.tsx  # Folha A4 paisagem (2 vias: Controle Especial Portaria 344/98 e Antimicrobiano RDC 471/2021)
       EditorModelsAndStylesDrawer.tsx # Gaveta lateral de modelos salvos, modelos clínicos predefinidos e estilos visuais
+      EditorStylesTabAndSaveModals.tsx # Aba de estilos e modais de salvamento de modelos do Editor A4
     hospital/
       HospitalWardModuleView.tsx # Bancada principal do Módulo Hospitalar (MOD-03, Alt+7), Mapa de Leitos e seletor rápido de round
       HospitalWardCensusGrid.tsx # Mapa de Leitos e Censo da Enfermaria (cards clínicos, filtro por setor e ações rápidas)
       HospitalQuickAdmissionModal.tsx # Modal de Nova Admissão Rápida (manual essencial ou prontuário colado em novo leito)
       HospitalEvolutionFormPanel.tsx # Formulário padronizado de evolução/admissão hospitalar em acordeão e exportação A4
+      HospitalAdmissionIdentitySection.tsx # Seção de identificação e dados de admissão do paciente internado
+      HospitalPhysicalExamAndConductSection.tsx # Seção de exame físico estruturado e plano terapêutico do leito
       HospitalLabsAndAnalyticsPanel.tsx # Monitoramento longitudinal de exames, escores CDSS e Dashboard Conduta x Evolução
+      HospitalAnalyticsDashboardSection.tsx # Painel analítico Conduta × Evolução em 6 eixos terapêuticos
       HospitalBedChatAndSciencePanel.tsx # Copiloto do leito (Live API) e Agente Science de protocolos e evidências
       HospitalMultimodalImportModal.tsx # Modal de ingestão multimodal (PDF, DOC, imagem, voz e texto) sem alucinação
     scores/
       ScoreboardModuleView.tsx # Bancada principal do Scoreboard CDSS (Alt+8, 114 calculadoras em 9 blocos) e ponte com leitos
+      ScoreCatalogTabSection.tsx # Catálogo filtrável por blocos de especialidade e busca do Scoreboard CDSS
       ScoreCalculatorDetailView.tsx # Calculadora interativa com interpretação, condutas, BIC, Radar e envio p/ Receita/Leito/A4
       EparadaAndScreeningPanel.tsx # Painel EPARADA (PCR ACLS/PALS + 5H/5T) e Rastreio Oncológico Rápido INCA/MS
+      OncologyScreeningSubPanel.tsx # Subpainel de rastreio oncológico INCA/MS (Mama, Colo e Próstata)
       ScoreBicInfusionCard.tsx # Calculadora de Bomba de Infusão Contínua (mcg/kg/min <-> mL/h)
       ScoreParameterGroupInput.tsx # Controles segmentados e numéricos dos parâmetros de escores
       ScorePhysiologicalRadar.tsx # Radar fisiológico SVG multissistêmico
+      ScoreExportAndBedBridgeCard.tsx # Exportação SOAP/SBAR para prontuário, Editor A4 e vínculo direto ao leito hospitalar
     PrintPreview.tsx           # Tela de emissão: folha A4 + ações (baixar PDF, imprimir, WhatsApp, copiar)
     documento/
       FolhaA4.tsx              # Papel A4 em tamanho real (794×1123 px), reduzido por zoom para caber; impressão fiel
@@ -105,6 +124,7 @@ src/
     ContextSwitcher.tsx        # Seletor rápido de postos de trabalho e contextos clínicos do médico
     LogoGeneratorModal.tsx     # Utilitário para personalização de cabeçalho e monograma de receituário
     logo/
+      LogoGeneratorControlsColumn.tsx # Controles de personalização cromática, tipográfica e simbólica do logotipo
       LogoSvgCanvas.tsx        # Renderizador SVG vetorial parametrizado para logotipos e monogramas médicos
     lgpd/
       LgpdConsentBanner.tsx    # Banner inferior não-bloqueante de 1º acesso para seleção de cookies e aviso LGPD
@@ -116,8 +136,10 @@ src/
     Icon.tsx                   # Componente canônico anti-mutação baseado no Google Material Symbols
   data/
     pediatricMeds.ts           # Catálogo de fármacos pediátricos com faixas de dosagem (mg/kg)
+    pediatricHospitalAndProtocols.ts # Protocolos pediátricos hospitalares e regimes clínicos complementares
     examCatalog.ts             # Catálogo de exames laboratoriais e procedimentos diagnósticos
     cidCatalog.ts              # Base de códigos e descrições CID-10 com termos de busca
+    cidSpecialtyAndAdminItems.ts # Itens especializados de CID-10 e cadastros administrativos complementares
     clinicalKits.ts            # Kits clínicos de plantão ambulatorial (amigdalite, GECA, IVAS, ITU, etc.)
     clinicalProtocols.ts       # Protocolos patológicos com doses de emergência e cálculo de hidratação
     medicationDatabase.ts      # Ponto único de agregação (barrel) da base de medicamentos SUS/RENAME
@@ -198,7 +220,7 @@ src/
     sanitizeHtml.ts            # Sanitizador anti-XSS (DOMPurify + escapeHtml preservando operadores < e >)
     compartilhamentoTexto.ts   # Formatadores puros de texto para cópia e WhatsApp por regime sanitário
     susFormSync.ts             # Sincronização 0ms bidirecional entre Paciente, Médico, Posto e Formulários SUS
-  __tests__/                   # 30 suítes Vitest (286 testes Nível 4) cobrindo cálculo pediátrico, Portaria 344/98, RDC 471/2021, CFM CID-10, APAC/LME, Módulo Hospitalar (MOD-03), Scoreboard CDSS (114 escores) e UI/A11y/PWA
+  __tests__/                   # 30 suítes Vitest (288 testes Nível 4 + 1 snapshot) cobrindo cálculo pediátrico, Portaria 344/98, RDC 471/2021, CFM CID-10, APAC/LME, Módulo Hospitalar (MOD-03), Scoreboard CDSS (114 escores) e UI/A11y/PWA
 ```
 
 ---

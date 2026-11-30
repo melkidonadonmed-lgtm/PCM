@@ -34,6 +34,8 @@ interface PrintPreviewProps {
   certificate: MedicalCertificate;
   referral: MedicalReferral;
   activeContext?: WorkContext | null;
+  onSaveContext?: (ctx: WorkContext) => Promise<void>;
+  onOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
   initialDocType?: TipoDocumento;
   onBack: () => void;
   onAbrirPerfilMedico?: () => void;
@@ -60,6 +62,8 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   certificate,
   referral,
   activeContext = null,
+  onSaveContext,
+  onOpenConfigModal,
   initialDocType = 'prescription',
   onBack,
   onAbrirPerfilMedico
@@ -113,6 +117,22 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   const patientName = nomeDoPaciente(patient, identidade.exemplo, [certificate?.patientName, referral?.patientName]);
   const patientWeight = patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : null;
 
+  const orientacaoAtual = orientacaoDoDocumento(docType, activeContext);
+
+  const handleWatermarkChange = async (nextType: WatermarkType) => {
+    setDocWatermark(nextType);
+    if (activeContext && onSaveContext) {
+      try {
+        await onSaveContext({
+          ...activeContext,
+          watermarkType: nextType,
+        });
+      } catch (err) {
+        console.warn('[PrintPreview] Falha ao persistir marca d’água no local ativo:', err);
+      }
+    }
+  };
+
   const handleExportPDF = async () => {
     if (!folhaRef.current) return;
 
@@ -120,7 +140,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
       setIsExportingPdf(true);
       setPdfError(null);
       await exportarFolhaPdf(folhaRef.current, nomeArquivoDocumento(docType, patientName, emissao), {
-        orientation: orientacaoDoDocumento(docType)
+        orientation: orientacaoAtual
       });
       setExportSuccess(true);
       setTimeout(() => setExportSuccess(false), 3000);
@@ -172,7 +192,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   };
 
   const handlePrint = () => {
-    prepararRaizDeImpressao(folhaRef.current, orientacaoDoDocumento(docType));
+    prepararRaizDeImpressao(folhaRef.current, orientacaoAtual);
     window.print();
   };
 
@@ -341,7 +361,19 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <WatermarkSelector currentType={docWatermark} onChange={setDocWatermark} />
+          <WatermarkSelector currentType={docWatermark} onChange={handleWatermarkChange} />
+
+          {onOpenConfigModal && (
+            <button
+              type="button"
+              onClick={() => onOpenConfigModal('sheet')}
+              className="btn-tactile-secondary touch-target px-3 py-2 min-h-[44px] rounded-xl text-xs font-semibold flex items-center gap-1.5 flex-shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+              title="Configurar layout, fonte e cabeçalho da folha"
+            >
+              <Icon name="tune" className="text-[16px]" />
+              <span className="hidden sm:inline">Folha</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -371,7 +403,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
         <FolhaA4
           ref={folhaRef}
           id="printable-a4-sheet"
-          orientacao={orientacaoDoDocumento(docType)}
+          orientacao={orientacaoAtual}
           ajustarALargura={ajustarATela}
           imprimivel
         >

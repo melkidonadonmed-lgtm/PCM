@@ -1,4 +1,4 @@
-# SPEC.MD — Contrato de Implementação: PresCMed (`PCM` v2.0)
+# SPEC.MD — Contrato de Implementação: PresCMed (`PCM` v2.0.0)
 
 ## 1. Objetivo e Fronteiras (Scope Lock)
 - **O que construir:**
@@ -27,16 +27,11 @@
 ## 3. Critério de Aceite e Parada (Definition of Done)
 - [x] Passar no linter/typecheck sem erros (`npm run lint` / `tsc --noEmit`).
 - [x] Passar no linter de design tokens sem erros ou avisos (`npm run design:lint`).
-- [x] Passar em 100% da suíte determinística Vitest (`npm run test` — `30/30` suítes, `286/286` testes).
+- [x] Passar em 100% da suíte determinística Vitest (`npm run test` — `30/30` suítes, `288/288` testes).
 - [x] Gerar build de produção e service worker PWA sem erros (`npm run build`).
 
-## 4. Active Feature Contract: `TASK-20` — Full UI/A11y Gatekeeper Sanitization (`2026-11-18`), Governance Triad Hygiene & `Docs-vs-Disk` Parity
+## 4. Active Feature Contract: `TASK-26C` — Precision Clinical Minimalist OKLCH AAA, Sculpted Tactile Craft & Governance Parity (`2026-11-28`)
 - **Scope:**
-  1. **UI/A11y Gatekeeper Compliance (`verify_raw_frontend.py`, `ui_judge_gatekeeper.py --wcag AAA`, `frontend_inventory_and_slop_scanner.py`):**
-     - Expand `src/vite-env.d.ts` above `100` bytes with ambient Vite/PWA JSDoc header.
-     - Replace the 3 remaining pseudo-icons (`⋮` in `AppGlobalModalsAndOverlays.tsx` -> `<Icon name="more_vert" />`, `+` in `EditorTextFormattingToolbar.tsx` and `HospitalEvolutionFormPanel.tsx` -> `<Icon name="add" />`).
-     - Remediate the 3 unsemantic `<div onClick>` / `<div onPointerDown>` elements (`CidSearchBar.tsx`, `DocumentEditorView.tsx`, `EditorSheetViewport.tsx`) with `role="button" tabIndex={0} onKeyDown`, `role="presentation"`, and `role="group" aria-label`.
-     - Upgrade all 55 remaining `< 40px` interactive controls across 20 components to `.touch-target min-h-[44px]` (and `min-w-[44px]` on compact/icon/stepper/switch controls) without `@layer utilities` size overrides (`h-6..h-9`, `min-h-[28..40px]`).
-  2. **Governance Triad v2.1 & Directory Hygiene:** Remove obsolete `.context/{CURRENT_STATE,SESSION_LOG,ANALISE_CALIBRACAO_SKILLS}.md`, duplicate root `agents/`, and September 2026 drafts (`docs/historico/`, `docs/superpowers/`), plus redundant `@source not` lines in `src/index.css`.
-  3. **`Docs-vs-Disk` Parity:** Synchronize `README.md`, `docs/CLINICAL_AND_RUNTIME_SPEC.md`, `AGENTS.md`, `.context/{context,spec}.md`, and Obsidian `PCM.md` to exact disk inventory (`219` files in `src/`, `30/30` Vitest suites / `286` tests, `< 5 MB` PWA) and record the build-only upstream `picomatch <=4.0.7` advisory (`GHSA-fc5q-39xc-vjpf`).
-- **Verification Gate (`TASK-20`):** `verify_raw_frontend.py --run-tsc` `[PASS]`, `ui_judge_gatekeeper.py --wcag AAA` `PASSED`, `frontend_inventory_and_slop_scanner.py` `[PASS] slop=0/100`, `npm run lint`, `npm run design:lint`, `npm run test` (`30/30`, `286/286`), and `npm run build` (`dist/sw.js < 5,000,000` B).
+  1. **Precision Clinical Minimalist UI & WCAG 2.2 AAA (`DESIGN.md` v8.0.0):** Explicit `:root` and `:root.dark` 3-tier OKLCH tokens (`0.185 < 0.245 < 0.295` Dark Mode ladder, zero `light-dark()` for `html2canvas-pro` fidelity, `IBM Plex Sans` + `JetBrains Mono`), 100% matte Header/Modals, sculpted `.btn-tactile-*` keycaps with synchronous active contrast, `.touch-target` (`>= 44px` fine / `48px` coarse), and zero-pastel/zero-slop sweep (`slop=0/100`, `min_cr=7.46:1`).
+  2. **Governance, Portable Skills & `Docs-vs-Disk` Parity:** Remove obsolete Windows absolute user paths and `file://` absolute links, empty stale external entries in `.agents/skills.json`, consolidate the design draft into `DESIGN.md`, align `.github/copilot-instructions.md` and `.agents/agents/*`, and sync `AGENTS.md`, `README.md`, `docs/CLINICAL_AND_RUNTIME_SPEC.md`, and `.context/spec.md` to exact disk inventory (`220` files in `src/`, `30/30` Vitest suites / `288` deterministic tests, `v2.0.0`).
+- **Verification Gate:** `npm run lint` (`tsc --noEmit`), `npm run test` (`30/30`, `288/288`), `npm run design:lint`, and `npm run build` (`dist/sw.js < 5,000,000` B).

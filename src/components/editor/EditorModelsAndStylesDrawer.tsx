@@ -11,14 +11,7 @@ import {
   Pencil,
   Trash2,
 } from '../Icon';
-import {
-  DocumentHeaderConfig,
-  DocumentOrientation,
-  DocumentViaLayout,
-  PrescriptionStyle,
-  SavedDocument,
-  WorkContext,
-} from '../../types';
+import { PrescriptionStyle, SavedDocument } from '../../types';
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 import {
   DEFAULT_PRESCRIPTION_STYLES,
@@ -37,7 +30,6 @@ export interface EditorModelsAndStylesDrawerProps {
   setDrawerTab: React.Dispatch<React.SetStateAction<'padrao' | 'salvos' | 'estilos'>>;
   savedTemplates: SavedDocument[];
   filteredSavedTemplates: SavedDocument[];
-  customStyles: PrescriptionStyle[];
   templateSearch: string;
   setTemplateSearch: React.Dispatch<React.SetStateAction<string>>;
   applyPresetTemplate: (type: PresetQuickTemplateType) => void;
@@ -56,24 +48,11 @@ export interface EditorModelsAndStylesDrawerProps {
   handleStartRename: (tpl: SavedDocument) => void;
   handleDeleteTemplate: (id: string, title: string) => void;
   handleApplyTemplate: (tpl: SavedDocument) => void;
-  setIsSaveStyleModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  handleDeleteCustomStyle: (id: string, name: string) => void;
   handleApplyStyle: (style: PrescriptionStyle) => void;
   isSaveModelModalOpen: boolean;
   handleSaveAsTemplate: (e: React.FormEvent) => void;
   newModelTitle: string;
-  activeContext: WorkContext | null;
-  saveAsGlobal: boolean;
-  setSaveAsGlobal: React.Dispatch<React.SetStateAction<boolean>>;
-  isSaveStyleModalOpen: boolean;
-  handleSaveCustomStyle: (e: React.FormEvent) => void;
-  newStyleTitle: string;
-  setNewStyleTitle: React.Dispatch<React.SetStateAction<string>>;
-  fontFamilyId: string;
-  baseFontSize: number;
-  pageOrientation: DocumentOrientation;
-  viaLayout: DocumentViaLayout;
-  headerConfig: DocumentHeaderConfig;
+  onOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
 }
 
 export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerProps> = ({
@@ -83,7 +62,6 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
   setDrawerTab,
   savedTemplates,
   filteredSavedTemplates,
-  customStyles,
   templateSearch,
   setTemplateSearch,
   applyPresetTemplate,
@@ -98,24 +76,11 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
   handleStartRename,
   handleDeleteTemplate,
   handleApplyTemplate,
-  setIsSaveStyleModalOpen,
-  handleDeleteCustomStyle,
   handleApplyStyle,
   isSaveModelModalOpen,
   handleSaveAsTemplate,
   newModelTitle,
-  activeContext,
-  saveAsGlobal,
-  setSaveAsGlobal,
-  isSaveStyleModalOpen,
-  handleSaveCustomStyle,
-  newStyleTitle,
-  setNewStyleTitle,
-  fontFamilyId,
-  baseFontSize,
-  pageOrientation,
-  viaLayout,
-  headerConfig,
+  onOpenConfigModal,
 }) => {
   const drawerRef = useRef<HTMLDivElement>(null);
 
@@ -127,7 +92,6 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
 
   return (
     <>
-      {/* DRAWER LATERAL: Modelos & Histórico Clínico */}
       {isModelsDrawerOpen && (
         <div
           role="dialog"
@@ -135,7 +99,6 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
           aria-labelledby="editor-models-drawer-title"
           className="fixed inset-0 z-50 overflow-hidden flex justify-end no-print"
         >
-          {/* Backdrop */}
           <div
             className="fixed inset-0 bg-[oklch(0.14_0.02_252/0.56)] transition-opacity cursor-pointer"
             onClick={() => setIsModelsDrawerOpen(false)}
@@ -145,7 +108,6 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
             ref={drawerRef}
             className="relative w-full max-w-md bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--elevation-high)] border-l border-[var(--hairline)] flex flex-col h-full z-10 animate-tab-fade"
           >
-            {/* Header do Drawer */}
             <div className="p-3.5 sm:p-4 border-b border-[var(--hairline)] flex items-center justify-between">
               <div>
                 <h2 id="editor-models-drawer-title" className="text-sm font-semibold flex items-center gap-2">
@@ -153,7 +115,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                   <span>Modelos & Estilos</span>
                 </h2>
                 <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                  Modelos de referência, rascunhos salvos e formatos de prescrição
+                  Modelos de referência, templates salvos e formatos rápidos
                 </p>
               </div>
               <button
@@ -166,7 +128,6 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
               </button>
             </div>
 
-            {/* ABAS DO DRAWER */}
             <div className="grid grid-cols-3 p-1.5 bg-[var(--surface-canvas)] border-b border-[var(--hairline)] gap-1">
               <button
                 type="button"
@@ -202,13 +163,11 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                 }`}
               >
                 <LayoutTemplate className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Estilos ({DEFAULT_PRESCRIPTION_STYLES.length + customStyles.length})</span>
+                <span className="truncate">Estilos ({DEFAULT_PRESCRIPTION_STYLES.length})</span>
               </button>
             </div>
 
-            {/* CONTEÚDO DAS ABAS */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-              {/* ABA 1: MODELOS PADRÃO DO SISTEMA */}
               {drawerTab === 'padrao' && (
                 <div className="space-y-3">
                   <div className="relative mb-2">
@@ -225,7 +184,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                   </div>
 
                   {PRESET_STANDARD_MODELS
-                    .filter(m => !templateSearch || m.title.toLowerCase().includes(templateSearch.toLowerCase()) || m.desc.toLowerCase().includes(templateSearch.toLowerCase()))
+                    .filter((m) => !templateSearch || m.title.toLowerCase().includes(templateSearch.toLowerCase()) || m.desc.toLowerCase().includes(templateSearch.toLowerCase()))
                     .map((item) => (
                       <div
                         key={item.id}
@@ -235,13 +194,9 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                           <span className={`px-1.5 py-0.5 rounded text-white text-xs font-extrabold uppercase ${item.badgeColor}`}>
                             {item.badge}
                           </span>
-                          <h4 className="text-xs font-bold text-[var(--ink-primary)]">
-                            {item.title}
-                          </h4>
+                          <h4 className="text-xs font-bold text-[var(--ink-primary)]">{item.title}</h4>
                         </div>
-                        <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-                          {item.desc}
-                        </p>
+                        <p className="text-xs text-[var(--ink-muted)] leading-relaxed">{item.desc}</p>
                         <div className="pt-1.5 border-t border-[var(--hairline)] flex items-center justify-between">
                           <button
                             type="button"
@@ -257,7 +212,6 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                 </div>
               )}
 
-              {/* ABA 2: MEUS MODELOS SALVOS */}
               {drawerTab === 'salvos' && (
                 <div className="space-y-3">
                   <div className="flex flex-col gap-2">
@@ -268,7 +222,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                         type="text"
                         value={templateSearch}
                         onChange={(e) => setTemplateSearch(e.target.value)}
-                        placeholder="Ex.: Laudo cardiológico, receita padrão..."
+                        placeholder="Ex.: Laudo cardiológico, parecer padrão..."
                         aria-label="Buscar em meus modelos salvos"
                         className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs rounded-xl border border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] transition"
                       />
@@ -350,16 +304,6 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                                     {new Date(tpl.updatedAt).toLocaleDateString('pt-BR')} às{' '}
                                     {new Date(tpl.updatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                                   </span>
-                                  {tpl.contextId && tpl.contextId !== 'global' ? (
-                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] font-semibold">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
-                                      <span>Local</span>
-                                    </span>
-                                  ) : (
-                                    <span className="px-1.5 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border border-[var(--hairline)] font-medium">
-                                      Global
-                                    </span>
-                                  )}
                                 </div>
                               </div>
 
@@ -403,14 +347,11 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                 </div>
               )}
 
-              {/* ABA 3: ESTILOS DE RECEITA (FORMATAÇÃO RÁPIDA & PERSONALIZADA) */}
               {drawerTab === 'estilos' && (
                 <EditorStylesDrawerTab
-                  customStyles={customStyles}
                   setIsModelsDrawerOpen={setIsModelsDrawerOpen}
-                  setIsSaveStyleModalOpen={setIsSaveStyleModalOpen}
-                  handleDeleteCustomStyle={handleDeleteCustomStyle}
                   handleApplyStyle={handleApplyStyle}
+                  onOpenConfigModal={onOpenConfigModal}
                 />
               )}
             </div>
@@ -418,26 +359,12 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
         </div>
       )}
 
-      {/* MODAIS: Salvar como Modelo Personalizado e Salvar Estilo */}
       <EditorSaveModelAndStyleModals
         isSaveModelModalOpen={isSaveModelModalOpen}
         setIsSaveModelModalOpen={setIsSaveModelModalOpen}
         handleSaveAsTemplate={handleSaveAsTemplate}
         newModelTitle={newModelTitle}
         setNewModelTitle={setNewModelTitle}
-        activeContext={activeContext}
-        saveAsGlobal={saveAsGlobal}
-        setSaveAsGlobal={setSaveAsGlobal}
-        isSaveStyleModalOpen={isSaveStyleModalOpen}
-        setIsSaveStyleModalOpen={setIsSaveStyleModalOpen}
-        handleSaveCustomStyle={handleSaveCustomStyle}
-        newStyleTitle={newStyleTitle}
-        setNewStyleTitle={setNewStyleTitle}
-        fontFamilyId={fontFamilyId}
-        baseFontSize={baseFontSize}
-        pageOrientation={pageOrientation}
-        viaLayout={viaLayout}
-        headerConfig={headerConfig}
       />
     </>
   );

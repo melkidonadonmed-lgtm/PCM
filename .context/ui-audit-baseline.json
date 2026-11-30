@@ -1,6 +1,6 @@
 {
   "verdict": "[FAIL]",
-  "target": "C:\\Users\\melki\\dev\\repos\\PCM\\src",
+  "target": "src",
   "files_scanned": 178,
   "detected_stack": [
     "React",

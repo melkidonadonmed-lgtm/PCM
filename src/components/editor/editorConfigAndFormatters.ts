@@ -15,6 +15,11 @@ import {
   rotuloApresentacao,
   separarPorRegime,
 } from '../../utils/documentoClinico';
+import {
+  CANONICAL_FONT_OPTIONS,
+  SHEET_CONFIG_PRESETS,
+  resolveEffectiveSheetConfig,
+} from '../../utils/prescriptionConfig';
 import { escapeHtml } from '../../utils/sanitizeHtml';
 import type { RegimeReceita } from '../../utils/isSpecialControlOrAntibiotic';
 
@@ -29,74 +34,21 @@ export type PresetQuickTemplateType =
   | 'relatorio_circunstanciado'
   | 'declaracao_comparecimento';
 
-export const DEFAULT_PRESCRIPTION_STYLES: PrescriptionStyle[] = [
-  {
-    id: 'padrao_simples',
-    name: 'Receita Simples Ambulatorial (IBM Plex 11pt • 1 Via)',
-    fontFamilyId: 'ibm-plex',
-    baseFontSize: 11,
-    pageOrientation: 'portrait',
-    viaLayout: '1-via',
-    showHeader: true,
-    showFooter: true,
-    watermarkType: 'none',
-  },
-  {
-    id: 'especial_2vias',
-    name: 'Controle Especial 2 Vias (Portaria 344/98 • Paisagem)',
-    fontFamilyId: 'ibm-plex',
-    baseFontSize: 10,
-    pageOrientation: 'landscape',
-    viaLayout: '2-vias',
-    showHeader: true,
-    showFooter: true,
-    watermarkType: 'none',
-  },
-  {
-    id: 'sus',
-    name: 'Receita SUS / Atenção Básica (1 Via • Retrato)',
-    fontFamilyId: 'ibm-plex',
-    baseFontSize: 11,
-    pageOrientation: 'portrait',
-    viaLayout: '1-via',
-    showHeader: true,
-    showFooter: true,
-    watermarkType: 'sus_double',
-  },
-  {
-    id: 'classico',
-    name: 'Receita Clássica Nobre (Cormorant 12pt • Retrato)',
-    fontFamilyId: 'cormorant',
-    baseFontSize: 12,
-    pageOrientation: 'portrait',
-    viaLayout: '1-via',
-    showHeader: true,
-    showFooter: true,
-    watermarkType: 'none',
-  },
-  {
-    id: 'hospitalar',
-    name: 'Receita Hospitalar / Clínica (IBM Plex 11pt • Retrato)',
-    fontFamilyId: 'ibm-plex',
-    baseFontSize: 11,
-    pageOrientation: 'portrait',
-    viaLayout: '1-via',
-    showHeader: true,
-    showFooter: true,
-    watermarkType: 'none',
-  },
-  {
-    id: 'pre_timbrado',
-    name: 'Papel Pré-Timbrado da Gráfica (Sem Cabeçalho/Rodapé)',
-    fontFamilyId: 'ibm-plex',
-    baseFontSize: 11,
-    pageOrientation: 'portrait',
-    viaLayout: '1-via',
-    showHeader: false,
-    showFooter: false,
-    watermarkType: 'none',
-  },
-];
+export const DEFAULT_PRESCRIPTION_STYLES: PrescriptionStyle[] = SHEET_CONFIG_PRESETS.map((preset) => {
+  const isTwoVias = preset.sheetConfig.simpleRxLayout === 'two_vias_landscape';
+  const isPortrait = preset.sheetConfig.simpleRxLayout === 'portrait_full';
+  return {
+    id: preset.id,
+    name: preset.name,
+    fontFamilyId: preset.sheetConfig.fontFamilyId,
+    baseFontSize: preset.sheetConfig.baseFontSize,
+    pageOrientation: isPortrait ? 'portrait' : 'landscape',
+    viaLayout: isTwoVias ? '2-vias' : '1-via',
+    showHeader: preset.sheetConfig.showHeader,
+    showFooter: preset.sheetConfig.showFooter,
+    watermarkType: preset.watermarkType,
+  };
+});
 
 // Extensão Tiptap Customizada para Sublinhado (Ctrl+U)
 export const CustomUnderline = Mark.create({
@@ -122,11 +74,6 @@ export const CustomUnderline = Mark.create({
   },
 });
 
-/**
- * HTML renderizado pelo TipTap, ou null se o editor ainda não foi montado.
- * No TipTap 3, `editor.view` lança exceção quando acessado antes da montagem
- * (o `?.` não protege), o que derrubava a tela do Editor ao abrir.
- */
 export function htmlDoEditorMontado(
   ed: { isDestroyed: boolean; view: { dom: Element } } | null | undefined
 ): string | null {
@@ -140,7 +87,6 @@ export function htmlDoEditorMontado(
 
 export const REGIMES_RECEITA: RegimeReceita[] = ['simples', 'antimicrobiano', 'controle_especial'];
 
-/** Como cada tipo de receita é montado no editor. */
 export const RECEITA_NO_EDITOR: Record<
   RegimeReceita,
   { botao: string; titulo: string; selo: string; modelo: string; aviso: string }
@@ -150,7 +96,7 @@ export const RECEITA_NO_EDITOR: Record<
     titulo: 'RECEITUÁRIO MÉDICO',
     selo: 'RECEITUÁRIO MÉDICO',
     modelo: 'Receita Médica (Consulta)',
-    aviso: 'Receita simples (1 via) carregada no editor.',
+    aviso: 'Receita simples carregada no editor.',
   },
   antimicrobiano: {
     botao: 'Antimicrobiano',
@@ -172,31 +118,20 @@ export interface FontOption {
   id: string;
   name: string;
   family: string;
-  category: 'Serif' | 'Sans' | 'Mono';
+  defaultWeight: 400 | 500;
+  category: 'Serif' | 'Sans';
 }
 
-export const FONT_OPTIONS: FontOption[] = [
-  { id: 'ibm-plex', name: 'IBM Plex Sans (Clínica Padrão)', family: "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", category: 'Sans' },
-  { id: 'arial', name: 'Arial (Padrão Universal)', family: 'Arial, Helvetica, sans-serif', category: 'Sans' },
-  { id: 'jakarta', name: 'Sem Serifa Hospitalar (IBM Plex)', family: "'IBM Plex Sans', 'Segoe UI', sans-serif", category: 'Sans' },
-  { id: 'inter', name: 'Técnica / Neutra (Sistema)', family: "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", category: 'Sans' },
-  { id: 'georgia', name: 'Georgia (Editorial / Serif)', family: "Georgia, Cambria, 'Times New Roman', serif", category: 'Serif' },
-  { id: 'times', name: 'Times New Roman (Pericial)', family: "'Times New Roman', Times, serif", category: 'Serif' },
-  { id: 'cormorant', name: 'Cormorant Garamond (Clássica)', family: "'Cormorant Garamond', Georgia, serif", category: 'Serif' },
-  { id: 'jetbrains', name: 'JetBrains Mono (Técnica / Mono)', family: "'JetBrains Mono', 'Courier New', monospace", category: 'Mono' },
-];
+export const FONT_OPTIONS: FontOption[] = CANONICAL_FONT_OPTIONS.map((opt) => ({
+  id: opt.id,
+  name: `${opt.label} (${opt.description})`,
+  family: opt.cssFamily,
+  defaultWeight: opt.defaultWeight,
+  category: opt.id === 'georgia' || opt.id === 'cormorant' ? 'Serif' : 'Sans',
+}));
 
-export const INITIAL_EDITOR_CONTENT = `
-  <p style="text-align: center;"><strong>RECEITUÁRIO MÉDICO</strong></p>
-  <p></p>
-  <p><strong>1. Amoxicilina 500mg</strong> (Uso Oral) &nbsp;—&nbsp; <strong>1 caixa</strong></p>
-  <p style="margin-left: 20px; color: #334155;">Tomar 1 cápsula por via oral a cada 8 horas durante 7 dias.</p>
-  <p></p>
-  <p><strong>2. Dipirona 500mg/mL (Gotas)</strong> (Uso Oral) &nbsp;—&nbsp; <strong>1 frasco</strong></p>
-  <p style="margin-left: 20px; color: #334155;">Tomar 30 a 40 gotas por via oral até de 6 em 6 horas se febre ou dor.</p>
-  <p></p>
-  <p><strong>Recomendações Clínicas:</strong> Repouso, hidratação oral vigorosa (mínimo 2 litros de água/dia) e retorno imediato ao serviço se sinais de alarme ou piora respiratória.</p>
-`;
+/** Folha em branco por padrão — nunca pré-popula antibióticos ou analgésicos fictícios. */
+export const INITIAL_EDITOR_CONTENT = '<p></p>';
 
 export function getLogoSizeClass(size: DocumentLogoConfig['size']): string {
   switch (size) {
@@ -218,14 +153,11 @@ export function buildDefaultHeaderConfig(
   activeContext: WorkContext | null
 ): DocumentHeaderConfig {
   const { cabecalho } = resolverIdentidade(doctor, activeContext);
-  const rawCrm = (doctor?.crm || activeContext?.doctorCredentials?.crm || '').trim();
-  const docCrmState = (doctor?.crmState || activeContext?.doctorCredentials?.uf || 'SP').trim();
-  const docRqe = (doctor?.rqe || activeContext?.doctorCredentials?.rqe || '').trim();
-  const docSpecialty = (
-    doctor?.specialty ||
-    activeContext?.doctorCredentials?.specialty ||
-    ''
-  ).trim();
+  const sheet = resolveEffectiveSheetConfig(activeContext, 'editor');
+  const rawCrm = (doctor?.crm || '').trim();
+  const docCrmState = (doctor?.crmState || 'SP').trim();
+  const docRqe = (doctor?.rqe || '').trim();
+  const docSpecialty = (doctor?.specialty || '').trim();
   const docName = doctor?.name?.trim() || '';
   const crmFormatted = rawCrm ? `CRM-${docCrmState} ${rawCrm}${docRqe ? ` • RQE ${docRqe}` : ''}` : '';
   const today = new Date().toLocaleDateString('pt-BR', {
@@ -242,8 +174,8 @@ export function buildDefaultHeaderConfig(
     clinicAddress: cabecalho.linhas.join(' • '),
     badgeText: 'DOCUMENTO CLÍNICO LIVRE',
     dateText: today,
-    showHeader: true,
-    showFooter: true,
+    showHeader: sheet.showHeader,
+    showFooter: sheet.showFooter,
     showPatientBanner: true,
     patientCustomText: '',
     footerDocName: docName,
@@ -314,12 +246,10 @@ export function interpolateMedicalTags(
       ? `CRM ${doctor.crm}${doctor.crmState ? `/${doctor.crmState}` : ''}`
       : 'CRM: ____________'
   );
-  const docSpec = escapeHtml(
-    doctor?.specialty?.trim() || activeContext?.doctorCredentials?.specialty || 'Medicina Geral'
-  );
-  const clinicName = escapeHtml(activeContext?.clinicName || doctor?.clinicName || 'Clínica Médica');
+  const docSpec = escapeHtml(doctor?.specialty?.trim() || 'Medicina Geral');
+  const clinicName = escapeHtml(activeContext?.clinicName || doctor?.clinicName || 'Serviço de Saúde');
   const clinicAddress = escapeHtml(activeContext?.clinicAddress || doctor?.address || '');
-  const clinicPhone = escapeHtml(doctor?.phone || '');
+  const clinicPhone = escapeHtml(activeContext?.clinicPhone || doctor?.phone || '');
   const clinicCnes = escapeHtml(activeContext?.cnes || doctor?.cnes || '');
 
   return rawHtml
@@ -344,7 +274,8 @@ export function buildActivePrescriptionPayload(
   prescriptionItems: PrescriptionItem[],
   patient: Patient,
   currentHeader: DocumentHeaderConfig,
-  targetMode: 'auto' | RegimeReceita = 'auto'
+  targetMode: 'auto' | RegimeReceita = 'auto',
+  activeContext: WorkContext | null = null
 ) {
   const allItems = prescriptionItems || [];
   const grupos = separarPorRegime(allItems);
@@ -354,19 +285,18 @@ export function buildActivePrescriptionPayload(
     targetMode !== 'auto'
       ? targetMode
       : comItens.length > 0
-      ? comItens[comItens.length - 1]
-      : 'simples';
-  const isSpecial = regime !== 'simples';
+        ? comItens[comItens.length - 1]
+        : 'simples';
   const receita = RECEITA_NO_EDITOR[regime];
   const itemsToLoad = grupos[regime];
+  const effective = resolveEffectiveSheetConfig(activeContext, regime);
 
   const pName = escapeHtml(patient?.name?.trim() || '______________________________');
   const pDoc = patient?.documentNumber ? ` • Doc: ${escapeHtml(patient.documentNumber)}` : '';
-  const pAge =
-    patient?.ageText
-      ? escapeHtml(patient.ageText)
-      : patient?.birthDate
-      ? ` • Idade: ${escapeHtml(patient.ageText || patient.birthDate)}`
+  const pAge = patient?.ageText
+    ? escapeHtml(patient.ageText)
+    : patient?.birthDate
+      ? ` • Idade: ${escapeHtml(patient.birthDate)}`
       : '';
   const pWeight = patient?.weightKg > 0 ? ` • Peso: ${escapeHtml(patient.weightKg)} kg` : '';
   const today = new Date().toLocaleDateString('pt-BR', {
@@ -375,9 +305,9 @@ export function buildActivePrescriptionPayload(
     year: 'numeric',
   });
 
-  const nextViaLayout: DocumentViaLayout = isSpecial ? '2-vias' : '1-via';
-  const nextOrientation: DocumentOrientation = 'landscape';
-  const nextFontSize = 10;
+  const nextViaLayout: DocumentViaLayout = effective.viaLayout;
+  const nextOrientation: DocumentOrientation = effective.orientation;
+  const nextFontSize = effective.effectiveFontSizePt;
 
   const itemsHtml =
     itemsToLoad && itemsToLoad.length > 0
@@ -410,13 +340,12 @@ export function buildActivePrescriptionPayload(
     ? ''
     : `<p><strong>Paciente:</strong> ${pName}${pDoc}${pAge}${pWeight}</p><p></p>`;
 
-  const tituloCorpoHtml = currentHeader.showHeader
+  const tituloCorpoHtml = effective.showHeader
     ? ''
     : `<p style="text-align: center;"><strong>${escapeHtml(receita.titulo)}</strong></p>`;
 
   const newHtml = `
     ${tituloCorpoHtml}
-    ${regime === 'antimicrobiano' ? '<p style="text-align: center; font-size: 0.85em; color: #475569;">Antimicrobiano — receita válida por 10 dias a contar da data de emissão (RDC Anvisa nº 471/2021).</p>' : ''}
     ${patientLineHtml}
     <p><strong>PRESCRIÇÃO:</strong></p>
     <p></p>
@@ -425,8 +354,8 @@ export function buildActivePrescriptionPayload(
 
   const nextHeader: DocumentHeaderConfig = {
     ...currentHeader,
-    showHeader: true,
-    showFooter: true,
+    showHeader: effective.showHeader,
+    showFooter: effective.showFooter,
     showPatientBanner: true,
     badgeText: receita.selo,
     dateText: today,
@@ -448,4 +377,3 @@ export {
   buildActiveCertificatePayload,
   buildPresetQuickTemplatePayload,
 } from './editorDocumentPayloads';
-

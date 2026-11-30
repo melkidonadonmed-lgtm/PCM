@@ -20,12 +20,16 @@ export const CLINICAL_SESSION_STORAGE_KEYS = [
   'prescmed_draft_certificate',
 ] as const;
 
+export const LGPD_CANCEL_AUTOSAVE_EVENT = 'prescmed:cancel-pending-autosaves';
+
 /**
  * Todas as chaves de aplicativo no localStorage sujeitas ao Direito de Eliminação (Art. 18, VI da LGPD).
  */
 export const ALL_PRESCMED_STORAGE_KEYS = [
   ...CLINICAL_SESSION_STORAGE_KEYS,
   'prescmed_doctor',
+  'prescmed_active_context_id',
+  'pcm_active_context_id',
   'prescmed_show_kits',
   'prescmed_custom_styles',
   'prescmed_cloud_auth_active',
@@ -170,6 +174,9 @@ class LgpdConsentService {
    * preservando os timbrados institucionais e o perfil profissional do médico.
    */
   sanitizeSharedShiftClinicalData(): void {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(LGPD_CANCEL_AUTOSAVE_EVENT));
+    }
     CLINICAL_SESSION_STORAGE_KEYS.forEach((key) => {
       storageService.removeItem(key);
     });
@@ -183,6 +190,9 @@ class LgpdConsentService {
    * Remove todos os dados locais do PresCMed (localStorage + IndexedDB Dexie v3).
    */
   async eraseAllLocalData(): Promise<void> {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(LGPD_CANCEL_AUTOSAVE_EVENT));
+    }
     ALL_PRESCMED_STORAGE_KEYS.forEach((key) => {
       storageService.removeItem(key);
     });
@@ -192,7 +202,7 @@ class LgpdConsentService {
         const keysToRemove: string[] = [];
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && k.startsWith('prescmed_')) {
+          if (k && (k.startsWith('prescmed_') || k.startsWith('pcm_'))) {
             keysToRemove.push(k);
           }
         }

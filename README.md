@@ -5,7 +5,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
 [![Dexie v4](https://img.shields.io/badge/IndexedDB-Dexie%20v4-f59e0b?style=flat-square)](https://dexie.org/)
-[![Vitest](https://img.shields.io/badge/Testes-286%2F286%20Vitest%20(30%20suítes)-22c55e?style=flat-square&logo=vitest)](#8-testes-automatizados-e-portões-de-qualidade-30-suítes--286-testes)
+[![Vitest](https://img.shields.io/badge/Testes-288%2F288%20Vitest%20(30%20suítes)-22c55e?style=flat-square&logo=vitest)](#8-testes-automatizados-e-portões-de-qualidade-30-suítes--288-testes)
 [![LGPD & CFM](https://img.shields.io/badge/Privacidade-LGPD%20%26%20Sigilo%20CFM-10b981?style=flat-square)](#3-segurança-seleção-de-cookies-e-conformidade-regulatória-lgpd-cfm-e-anvisa)
 [![Design System](https://img.shields.io/badge/DESIGN.md-v8.0.0%20OKLCH-0284c7?style=flat-square)](DESIGN.md)
 [![PWA](https://img.shields.io/badge/PWA-100%25%20Offline--First-8b5cf6?style=flat-square)](https://web.dev/progressive-web-apps/)
@@ -31,10 +31,10 @@ Integra em uma única bancada de alta precisão:
 2. [Macro-Módulos e Funcionalidades Clínicas](#2-macro-módulos-e-funcionalidades-clínicas)
 3. [Segurança, Seleção de Cookies e Conformidade Regulatória (LGPD, CFM e Anvisa)](#3-segurança-seleção-de-cookies-e-conformidade-regulatória-lgpd-cfm-e-anvisa)
 4. [Stack Tecnológica](#4-stack-tecnológica)
-5. [Estrutura do Repositório (`219` arquivos em `src/`)](#5-estrutura-do-repositório-219-arquivos-em-src)
+5. [Estrutura do Repositório (`220` arquivos em `src/`)](#5-estrutura-do-repositório-220-arquivos-em-src)
 6. [Atalhos Globais de Produtividade](#6-atalhos-globais-de-produtividade)
 7. [Como Executar Localmente](#7-como-executar-localmente)
-8. [Testes Automatizados e Portões de Qualidade (`30` suítes / `286` testes)](#8-testes-automatizados-e-portões-de-qualidade-30-suítes--286-testes)
+8. [Testes Automatizados e Portões de Qualidade (`30` suítes / `288` testes)](#8-testes-automatizados-e-portões-de-qualidade-30-suítes--288-testes)
 9. [Deploy em Produção (Google Cloud Run & Firebase Hosting)](#9-deploy-em-produção-google-cloud-run--firebase-hosting)
 10. [Termo de Responsabilidade Clínica](#10-termo-de-responsabilidade-clínica)
 
@@ -162,18 +162,18 @@ O PresCMed implementa **Privacidade desde a Concepção (*Privacy by Design & by
 | Camada | Tecnologias |
 | :--- | :--- |
 | **Frontend & UI** | React 19 (`19.0.1`), TypeScript `~5.8.2`, Tailwind CSS v4 (`@tailwindcss/vite` `4.3.5`) e Google Material Symbols (100% offline via `<Icon />` + subset WOFF2 `39,5 KB`) |
-| **Bundler & Code-Splitting** | Vite 6 (`6.4.6`) com chunks isolados (`vendor-react`, `vendor-tiptap`, `vendor-dexie`, `vendor-firebase`, `vendor-pdf-canvas`, `scores-manifest`, `scores-block-01..09`, `clinical-catalogs`, `pediatric-catalog`, `cid-catalog`) |
+| **Bundler & Code-Splitting** | Vite 6 (`^6.4.4`) com chunks isolados (`vendor-react`, `vendor-tiptap`, `vendor-dexie`, `vendor-firebase`, `vendor-pdf-canvas`, `scores-manifest`, `scores-block-01..09`, `clinical-catalogs`, `pediatric-catalog`, `cid-catalog`) |
 | **Editor Rich-Text A4** | Tiptap 3 (`@tiptap/react`, `starter-kit`, `extension-text-align`, `extension-placeholder`) |
 | **Persistência Local** | Dexie.js 4 (`4.4.7` — IndexedDB esquema v3: `workContexts`, `savedDocuments`, `hospitalBeds`) + `localStorage` |
 | **Motor de PDF Vetorial/A4** | `html2canvas-pro` (`2.4.5`, suporte nativo a cores `oklch()`) + `jsPDF` (`4.2.1`) sob demanda |
 | **PWA / Offline** | `vite-plugin-pwa` (`1.3.0` / Workbox `generateSW`, precache `< 5 MB`) |
 | **Nuvem Opcional** | Firebase 12 (`12.19.0` — Google Auth + Cloud Firestore sob demanda, governado por consentimento LGPD) |
-| **Qualidade & Testes** | Vitest 5 (`5.1.0` — 30 suítes, 286 testes determinísticos) + `@google/design.md` (`DESIGN.md` v8.0.0) |
+| **Qualidade & Testes** | Vitest 5 (`5.1.0` — 30 suítes, 288 testes determinísticos) + `@google/design.md` (`DESIGN.md` v8.0.0) |
 | **Infraestrutura** | Google Cloud Run (`southamerica-east1`) + Firebase Hosting (`precmed.web.app`), container `node:24-alpine` -> `nginx:alpine` |
 
 ---
 
-## 5. Estrutura do Repositório (`219` arquivos em `src/`)
+## 5. Estrutura do Repositório (`220` arquivos em `src/`)
 
 ```plaintext
 PCM/
@@ -195,7 +195,7 @@ PCM/
 │   ├── formularios-sus-offline.html # Catálogo HTML standalone para consulta/impressão offline de guias SUS
 │   ├── logos/                       # Brasões e logos institucionais (sus.png, semusa.png, sesau-ro.png, rondonia-brasao.svg)
 │   └── watermarks/                  # Marcas d'água institucionais em PDF
-└── src/                             # 219 arquivos de código-fonte, assets e testes automatizados
+└── src/                             # 220 arquivos de código-fonte, assets e testes automatizados
     ├── main.tsx                     # Bootstrap React 19 (StrictMode)
     ├── App.tsx                      # Orquestrador de estado global, modais, leitos hospitalares, LGPD e abas
     ├── types.ts                     # Contratos globais (DoctorProfile, Patient, PrescriptionItem, LgpdConsentPreferences, etc.)
@@ -225,7 +225,7 @@ PCM/
     ├── hooks/                       # 10 hooks customizados de sessão, modelos, contexto, hospital, acessibilidade e navegação
     ├── services/                    # db.ts (Dexie v3), storageService.ts, lgpdConsentService.ts, backupService.ts e cloud/
     ├── utils/                       # Motores clínicos determinísticos (doses, regimes, notificações, escores, evolução hospitalar e PDF)
-    └── __tests__/                   # 30 suítes Vitest (286 testes determinísticos Nível 4)
+    └── __tests__/                   # 30 suítes Vitest (288 testes determinísticos Nível 4)
 ```
 
 ---
@@ -271,11 +271,11 @@ O aplicativo funciona 100% localmente sem necessidade de cadastro ou chaves exte
 
 ---
 
-## 8. Testes Automatizados e Portões de Qualidade (`30` suítes / `286` testes)
+## 8. Testes Automatizados e Portões de Qualidade (`30` suítes / `288` testes)
 
 ```powershell
 npm run lint         # Type-check estrito: tsc --noEmit (zero erros de tipagem)
-npm run test         # Suíte completa Vitest (30 suítes, 286 testes determinísticos)
+npm run test         # Suíte completa Vitest (30 suítes, 288 testes determinísticos)
 npm run test:watch   # Execução contínua em modo watch
 npm run design:lint  # Validação do contrato arquitetural DESIGN.md (@google/design.md)
 npm run build        # Compilação otimizada de produção e geração do Service Worker PWA em dist/

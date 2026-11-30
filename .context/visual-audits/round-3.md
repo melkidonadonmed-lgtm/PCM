@@ -5,8 +5,8 @@ audit_mode: code-blind-visual-judge
 verdict: REJECTED
 escalation_status: HITL_ESCALATION_REQUIRED
 aesthetic_quality_score: 89/100
-plan_contract: C:\Users\melki\dev\repos\PCM\DESIGN.md
-previous_audit: C:\Users\melki\dev\repos\PCM\.context\visual-audits\round-2.md
+plan_contract: DESIGN.md
+previous_audit: .context/visual-audits/round-2.md
 media_audited:
   - steps/1134/media_0.png  # Desktop Light 1440x900 — Receitas (#prescription)
   - steps/1138/media_0.png  # Desktop Dark 1440x900 — Receitas (#prescription)

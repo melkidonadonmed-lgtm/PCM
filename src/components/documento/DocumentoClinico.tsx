@@ -7,7 +7,7 @@ import type {
   Patient,
   PrescriptionItem,
   WatermarkType,
-  WorkContext
+  WorkContext,
 } from '../../types';
 import {
   dataCurta,
@@ -15,12 +15,13 @@ import {
   numeroPorExtenso,
   resolverIdentidade,
   tituloDoDocumento,
-  type TipoDocumento
+  type TipoDocumento,
 } from '../../utils/documentoClinico';
 import { CabecalhoInstitucional } from './CabecalhoInstitucional';
 import { AssinaturaMedico } from './AssinaturaMedico';
 import { ReceitaDuasVias } from './ReceitaDuasVias';
 import { WatermarkOverlay } from '../WatermarkOverlay';
+import { resolveEffectiveSheetConfig } from '../../utils/prescriptionConfig';
 
 export interface DocumentoClinicoProps {
   tipo: TipoDocumento;
@@ -42,7 +43,6 @@ const TINTA = '#0F172A';
 const TINTA_SUAVE = '#334155';
 const TINTA_APAGADA = '#64748B';
 const FILETE = '#CBD5E1';
-const SERIFA = 'var(--font-serif-doc)';
 
 const rotulo: React.CSSProperties = {
   margin: 0,
@@ -50,13 +50,13 @@ const rotulo: React.CSSProperties = {
   fontWeight: 700,
   letterSpacing: '0.08em',
   textTransform: 'uppercase',
-  color: TINTA_APAGADA
+  color: TINTA_APAGADA,
 };
 
 const Secao: React.FC<{ titulo: string; children: React.ReactNode }> = ({ titulo, children }) => (
   <section className="print-avoid-break" style={{ marginTop: 18 }}>
     <p style={rotulo}>{titulo}</p>
-    <div style={{ marginTop: 4, fontFamily: SERIFA, fontSize: 16, lineHeight: 1.55, color: TINTA, whiteSpace: 'pre-wrap' }}>
+    <div style={{ marginTop: 4, fontFamily: 'inherit', fontSize: 13.5, lineHeight: 1.6, color: TINTA, whiteSpace: 'pre-wrap' }}>
       {children}
     </div>
   </section>
@@ -78,17 +78,24 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
   certificate,
   referral,
   marcaDagua,
-  emissao = new Date()
+  emissao = new Date(),
 }) => {
-  const identidade = resolverIdentidade(doctor, activeContext);
+  const identidade = resolverIdentidade(doctor, activeContext, tipo);
+  const folha = identidade.folha ?? resolveEffectiveSheetConfig(activeContext, 'receita_simples');
   const paciente = nomeDoPaciente(patient, identidade.exemplo, [certificate?.patientName, referral?.patientName]);
   const documentoPaciente =
     patient?.documentNumber?.trim() || certificate?.documentNumber?.trim() || referral?.documentNumber?.trim() || '';
   const idade = patient?.ageText?.trim() || '';
   const peso = patient?.weightKg && patient.weightKg > 0 ? `${String(patient.weightKg).replace('.', ',')} kg` : '';
-  const marca = marcaDagua ?? activeContext?.watermarkType ?? 'none';
+  const marca = marcaDagua ?? folha.watermarkType ?? 'none';
 
-  const fundo = <WatermarkOverlay type={marca} opacity={activeContext?.watermarkOpacity} />;
+  const fundo = (
+    <WatermarkOverlay
+      type={marca}
+      opacity={folha.watermarkOpacity}
+      orientation={folha.orientation}
+    />
+  );
 
   if (tipo === 'prescription' || tipo === 'special_prescription' || tipo === 'antimicrobial_prescription') {
     const regime =
@@ -115,25 +122,42 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
   const dadosPaciente = [
     documentoPaciente && { rotulo: 'Documento', valor: documentoPaciente },
     idade && { rotulo: 'Idade', valor: idade },
-    peso && { rotulo: 'Peso', valor: peso }
+    peso && { rotulo: 'Peso', valor: peso },
   ].filter(Boolean) as Array<{ rotulo: string; valor: string }>;
+
+  const escala = folha.baseFontSizePt / 11;
 
   return (
     <>
       {fundo}
-      <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', flex: 1 }}>
-        <CabecalhoInstitucional cabecalho={identidade.cabecalho} />
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          fontFamily: folha.fontFamilyCss,
+          fontWeight: folha.fontWeight,
+          color: TINTA,
+        }}
+      >
+        {folha.showHeader ? (
+          <CabecalhoInstitucional cabecalho={identidade.cabecalho} />
+        ) : folha.headerSpacerMm > 0 ? (
+          <div aria-hidden="true" style={{ height: `${folha.headerSpacerMm}mm`, flexShrink: 0 }} />
+        ) : null}
 
         <h1
           style={{
             margin: '20px 0 0',
             textAlign: 'center',
-            fontFamily: SERIFA,
-            fontSize: 22,
+            fontFamily: 'inherit',
+            fontSize: 18,
             fontWeight: 700,
-            letterSpacing: '0.14em',
+            letterSpacing: '0.09em',
             textTransform: 'uppercase',
-            color: TINTA
+            color: TINTA,
           }}
         >
           {tituloDoDocumento(tipo, activeContext)}
@@ -149,7 +173,7 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
             justifyContent: 'space-between',
             gap: 20,
             borderTop: `1px solid ${FILETE}`,
-            borderBottom: `1px solid ${FILETE}`
+            borderBottom: `1px solid ${FILETE}`,
           }}
         >
           <p style={{ margin: 0, fontSize: 13.5, color: TINTA, minWidth: 0, flex: 1, display: 'flex', alignItems: 'baseline', gap: 6 }}>
@@ -186,12 +210,21 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
               ) : (
                 <section style={{ marginTop: 18 }}>
                   <p style={rotulo}>Exames solicitados</p>
-                  <ol style={{ margin: '8px 0 0', paddingLeft: 26, fontFamily: SERIFA, fontSize: 16.5, lineHeight: 1.5, color: TINTA }}>
+                  <ol
+                    style={{
+                      margin: '8px 0 0',
+                      paddingLeft: 26,
+                      fontFamily: 'inherit',
+                      fontSize: Math.round(14 * escala * 10) / 10,
+                      lineHeight: 1.55,
+                      color: TINTA,
+                    }}
+                  >
                     {exams.map((exam) => (
                       <li key={exam.id} className="print-avoid-break" style={{ marginTop: 5, paddingLeft: 4 }}>
                         <span style={{ fontWeight: 600 }}>{exam.name}</span>
                         {exam.urgency === 'urgent' && (
-                          <span style={{ marginLeft: 8, fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                          <span style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
                             Urgente
                           </span>
                         )}
@@ -204,53 +237,70 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
           )}
 
           {/* 3. Atestado médico */}
-          {tipo === 'certificate' && certificate && (() => {
-            const dias = Math.max(1, certificate.daysOff || 1);
-            const documento = certificate.documentNumber?.trim() || documentoPaciente;
-            const nomeAtestado = certificate.patientName?.trim() || paciente || '________________________________________';
-            return (
-              <div style={{ marginTop: 34, padding: '0 16px', fontFamily: SERIFA, color: TINTA }}>
-                <p style={{ margin: 0, fontSize: 18, lineHeight: 2, textAlign: 'justify', textIndent: 44 }}>
-                  Atesto para os devidos fins de direito que o(a) paciente{' '}
-                  <strong style={{ fontWeight: 700, textTransform: 'uppercase' }}>{nomeAtestado}</strong>,{' '}
-                  {documento ? `portador(a) do documento nº ${documento}, ` : ''}
-                  esteve sob meus cuidados médicos profissionais no dia {dataCurta(certificate.startDate, emissao)},{' '}
-                  necessitando de <strong style={{ fontWeight: 700 }}>{dias} ({numeroPorExtenso(dias)}) dia(s)</strong> de repouso e
-                  afastamento de suas atividades habituais{certificate.periodText?.trim() ? ` ${certificate.periodText.trim()}` : ''},
-                  com retorno previsto a partir de {dataCurta(certificate.endDate, emissao)}.
-                </p>
-
-                {/* CID-10 somente com consentimento expresso do paciente (Res. CFM nº 1.658/2002) */}
-                {certificate.includeCID && certificate.cid10Code && (
-                  <div className="print-avoid-break" style={{ marginTop: 26, paddingLeft: 14, borderLeft: `2px solid ${TINTA}` }}>
-                    <p style={{ margin: 0, fontSize: 16 }}>
-                      <strong style={{ fontWeight: 700 }}>CID-10: </strong>
-                      {certificate.cid10Code}
-                      {certificate.cid10Description ? ` — ${certificate.cid10Description}` : ''}
-                    </p>
-                    <p style={{ margin: '2px 0 0', fontFamily: 'var(--font-sans)', fontSize: 10, color: TINTA_APAGADA }}>
-                      * Inclusão do CID expressamente solicitada e autorizada pelo(a) paciente (Resolução CFM nº 1.658/2002).
-                    </p>
-                  </div>
-                )}
-
-                {certificate.observations?.trim() && (
-                  <p style={{ margin: '24px 0 0', fontSize: 16, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
-                    <strong style={{ fontWeight: 700 }}>Observações: </strong>
-                    {certificate.observations}
+          {tipo === 'certificate' &&
+            certificate &&
+            (() => {
+              const dias = Math.max(1, certificate.daysOff || 1);
+              const documento = certificate.documentNumber?.trim() || documentoPaciente;
+              const nomeAtestado =
+                certificate.patientName?.trim() || paciente || '________________________________________';
+              return (
+                <div style={{ marginTop: 34, padding: '0 16px', fontFamily: 'inherit', color: TINTA }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: Math.round(14.5 * escala * 10) / 10,
+                      lineHeight: 1.85,
+                      textAlign: 'justify',
+                      textIndent: 40,
+                    }}
+                  >
+                    Atesto para os devidos fins de direito que o(a) paciente{' '}
+                    <strong style={{ fontWeight: 700, textTransform: 'uppercase' }}>{nomeAtestado}</strong>,{' '}
+                    {documento ? `portador(a) do documento nº ${documento}, ` : ''}
+                    esteve sob meus cuidados médicos profissionais no dia {dataCurta(certificate.startDate, emissao)},{' '}
+                    necessitando de{' '}
+                    <strong style={{ fontWeight: 700 }}>
+                      {dias} ({numeroPorExtenso(dias)}) dia(s)
+                    </strong>{' '}
+                    de repouso e afastamento de suas atividades habituais
+                    {certificate.periodText?.trim() ? ` ${certificate.periodText.trim()}` : ''}, com retorno previsto a
+                    partir de {dataCurta(certificate.endDate, emissao)}.
                   </p>
-                )}
-              </div>
-            );
-          })()}
+
+                  {/* CID-10 somente com consentimento expresso do paciente (Res. CFM nº 1.658/2002) */}
+                  {certificate.includeCID && certificate.cid10Code && (
+                    <div className="print-avoid-break" style={{ marginTop: 26, paddingLeft: 14, borderLeft: `2px solid ${TINTA}` }}>
+                      <p style={{ margin: 0, fontSize: 13.5 }}>
+                        <strong style={{ fontWeight: 700 }}>CID-10: </strong>
+                        {certificate.cid10Code}
+                        {certificate.cid10Description ? ` — ${certificate.cid10Description}` : ''}
+                      </p>
+                      <p style={{ margin: '2px 0 0', fontSize: 10, color: TINTA_APAGADA }}>
+                        * Inclusão do CID expressamente solicitada e autorizada pelo(a) paciente (Resolução CFM nº 1.658/2002).
+                      </p>
+                    </div>
+                  )}
+
+                  {certificate.observations?.trim() && (
+                    <p style={{ margin: '24px 0 0', fontSize: 13.5, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                      <strong style={{ fontWeight: 700 }}>Observações: </strong>
+                      {certificate.observations}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
 
           {/* 4. Encaminhamento: só entra o que o médico escreveu (campos vazios não geram texto) */}
           {tipo === 'referral' && referral && (
             <>
               <Secao titulo="Ao serviço especializado de">
-                <strong style={{ fontWeight: 700, fontSize: 18 }}>{referral.destinationSpecialty?.trim() || '—'}</strong>
+                <strong style={{ fontWeight: 700, fontSize: 15.5 }}>{referral.destinationSpecialty?.trim() || '—'}</strong>
                 {referral.destinationInstitution?.trim() && (
-                  <span style={{ display: 'block', fontSize: 15, color: TINTA_SUAVE }}>{referral.destinationInstitution}</span>
+                  <span style={{ display: 'block', fontSize: 13.5, color: TINTA_SUAVE }}>
+                    {referral.destinationInstitution}
+                  </span>
                 )}
               </Secao>
               {referral.reason?.trim() && <Secao titulo="Motivo da solicitação">{referral.reason}</Secao>}
@@ -261,7 +311,7 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
           )}
         </main>
 
-        <AssinaturaMedico medico={identidade.medico} emissao={emissao} />
+        {folha.showFooter && <AssinaturaMedico medico={identidade.medico} emissao={emissao} />}
       </div>
     </>
   );

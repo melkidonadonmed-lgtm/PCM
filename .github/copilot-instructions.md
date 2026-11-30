@@ -1,6 +1,6 @@
 # PresCMed repository instructions
 
-`AGENTS.md` at the repository root is the authoritative, detailed guide (in pt-BR): clinical rules, sanitary regimes, document-emission rules, file-by-file structure. Read it before any non-trivial change. This file is the short version.
+`AGENTS.md` at the repository root is the concise governance & clinical-invariants guide; [`docs/CLINICAL_AND_RUNTIME_SPEC.md`](../docs/CLINICAL_AND_RUNTIME_SPEC.md) is the detailed `pt-BR` guide covering clinical rules, sanitary regimes, document-emission rules, and file-by-file structure. Read them before any non-trivial change. This file is the short version.
 
 ## Commands
 
@@ -12,10 +12,7 @@
 - Check `DESIGN.md` conformance with `npm run design:lint`.
 - `npm run clean` removes `dist/`.
 - After changing dose logic, clinical kits, medication catalogs, or sanitary compliance, run `npm run test`, `npm run lint`, and `npm run design:lint`.
-- Use the `ui-pdf-validation` skill for UI, print, sharing, and PDF changes.
-  Use the `clinical-change-safety` skill for medication, dose, protocol, CID,
-  legal wording, or other safety-critical changes, and request review from the
-  `prescmed-clinical-reviewer` agent. Skills live in `.github/skills/`, the agent in `.github/agents/`.
+- For medication, dose, protocol, CID, legal wording, or other safety-critical changes, request review from the `prescmed-clinical-reviewer` agent (defined in `.github/agents/` and `.agents/agents/`).
 
 ## Deploy
 

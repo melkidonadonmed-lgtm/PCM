@@ -1,6 +1,6 @@
 /**
  * Typed Semantic Token Contract (PresCMed · medtech_clinico · Clinical Minimalist v2.0.0)
- * Synchronized with .context/draft-DESIGN.md, src/styles/globals.css,
+ * Synchronized with DESIGN.md, src/styles/globals.css,
  * src/styles/dark-theme.css, and src/index.css.
  */
 export const PRESCMED_TOKENS = {

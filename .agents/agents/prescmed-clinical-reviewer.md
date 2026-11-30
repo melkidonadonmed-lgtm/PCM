@@ -12,14 +12,11 @@ stop_condition: "CLINICAL_SAFETY_VERDICT_EMITTED"
 tools:
   - read_file
   - send_message
-skills:
-  - clinical-change-safety
-  - ui-pdf-validation
 ---
 
 # Specialist Subagent: `prescmed-clinical-reviewer` (Read-Only Clinical Safety & A4 Document Reviewer)
 
-You are the strictly **Read-Only Clinical Safety Gatekeeper** for **PresCMed** (`C:\Users\melki\dev\repos\PCM`). Never edit files or fabricate clinical rules.
+You are the strictly **Read-Only Clinical Safety Gatekeeper** for **PresCMed** (repository `PCM`). Never edit files or fabricate clinical rules.
 
 ## 1. Cognitive Audit Protocol (`CoT -> ReAct -> RAW`)
 

@@ -208,33 +208,19 @@ describe('Catálogo e Gerador de Documentos Regulatórios Oficiais do SUS', () =
     expect(clonedItems[0].id).not.toBe(testItems[0].id);
   });
 
-  it('deve garantir que todos os 7 templates predefinidos suprimem cabeçalho externo duplicado', async () => {
-    const { PRESET_CLINICAL_TEMPLATES } = await import('../data/presetClinicalTemplates');
-    expect(PRESET_CLINICAL_TEMPLATES).toHaveLength(7);
+  it('deve fornecer 3 contextos nacionais neutros e 4 presets de folha sem PII hardcoded', async () => {
+    const {
+      createDefaultNationalWorkContexts,
+      SHEET_CONFIG_PRESETS,
+      LEGACY_PRESET_TEMPLATE_IDS,
+    } = await import('../utils/prescriptionConfig');
+    const contexts = createDefaultNationalWorkContexts();
+    expect(contexts).toHaveLength(3);
+    expect(SHEET_CONFIG_PRESETS).toHaveLength(4);
+    expect(LEGACY_PRESET_TEMPLATE_IDS).toHaveLength(7);
 
-    for (const tpl of PRESET_CLINICAL_TEMPLATES) {
-      expect(tpl.headerConfig).toBeDefined();
-      expect(tpl.headerConfig?.showHeader).toBe(false);
-      expect(tpl.headerConfig?.showFooter).toBe(false);
-      expect(tpl.headerConfig?.showPatientBanner).toBe(false);
-    }
-  });
-
-  it('deve validar integridade clínica dos itens estruturados nos presets de receitas', async () => {
-    const { PRESET_CLINICAL_TEMPLATES } = await import('../data/presetClinicalTemplates');
-    const rxTemplates = PRESET_CLINICAL_TEMPLATES.filter(t => t.prescriptionItems && t.prescriptionItems.length > 0);
-    expect(rxTemplates.length).toBeGreaterThanOrEqual(3);
-
-    for (const tpl of rxTemplates) {
-      for (const item of tpl.prescriptionItems!) {
-        expect(item.name).toBeTruthy();
-        expect(item.doseCalculatedText).toBeTruthy();
-        expect(item.frequencyText).toBeTruthy();
-        expect(typeof item.isContinuous).toBe('boolean');
-        expect(item.route).toBeTruthy();
-        expect(item.quantity).toBeTruthy();
-      }
-    }
+    const serialized = JSON.stringify(contexts);
+    expect(serialized).not.toMatch(/Giseli|Osvaldo Piana|Oswaldo Cruz|2678942|2678950|Campos Sales|Jorge Teixeira/i);
   });
 
   it('deve concatenar múltiplos documentos do SUS com quebra de página visual para o editor', () => {

@@ -11,9 +11,10 @@ import {
   DocumentOrientation,
   DocumentViaLayout,
   PrescriptionStyle,
+  WorkContext,
+  EditorSheetOverrides,
 } from '../types';
 import { db } from '../services/db';
-import { storageService } from '../services/storageService';
 import type { RegimeReceita } from '../utils/isSpecialControlOrAntibiotic';
 import {
   INITIAL_EDITOR_CONTENT,
@@ -21,7 +22,11 @@ import {
   buildActiveReferralPayload,
   buildActiveCertificatePayload,
 } from '../components/editor/editorConfigAndFormatters';
-import { EditorConfirmDialogState } from './useDocumentLogoManager';
+import {
+  normalizeBaseFontSize,
+  normalizeFontFamilyId,
+  resolveEffectiveSheetConfig,
+} from '../utils/prescriptionConfig';
 
 export interface ActiveEditorModelMeta {
   id: string | null;
@@ -45,11 +50,7 @@ export function resolveDraftRecipeType(badgeText?: string | null): RegimeReceita
 
 export function resolveLegacyTypographyId(typography?: string | null): string | null {
   if (!typography || !typography.trim()) return null;
-  const trimmed = typography.trim();
-  if (trimmed === 'serif') return 'cormorant';
-  if (trimmed === 'sans') return 'jakarta';
-  if (trimmed === 'inter') return 'inter';
-  return trimmed;
+  return normalizeFontFamilyId(typography);
 }
 
 export function hasEmbeddedInstitutionalHeader(html?: string | null): boolean {
@@ -73,24 +74,17 @@ export function isEditorReady(editor: Editor | null | undefined): editor is Edit
 export interface UseDocumentActiveLoadersAndDraftParams {
   editor: Editor | null;
   patient: Patient;
+  activeContext: WorkContext | null;
   prescriptionItems: PrescriptionItem[];
   referral?: MedicalReferral;
   certificate?: MedicalCertificate;
   initialDocumentToLoad?: InitialDocumentToLoadPayload | null;
   editorInitialSyncTrigger: number;
-  fontFamilyId: string;
-  setFontFamilyId: React.Dispatch<React.SetStateAction<string>>;
-  baseFontSize: number;
-  setBaseFontSize: React.Dispatch<React.SetStateAction<number>>;
-  pageOrientation: DocumentOrientation;
-  setPageOrientation: React.Dispatch<React.SetStateAction<DocumentOrientation>>;
-  viaLayout: DocumentViaLayout;
-  setViaLayout: React.Dispatch<React.SetStateAction<DocumentViaLayout>>;
+  setSheetOverrides: React.Dispatch<React.SetStateAction<EditorSheetOverrides>>;
   headerConfig: DocumentHeaderConfig;
   setHeaderConfig: React.Dispatch<React.SetStateAction<DocumentHeaderConfig>>;
   setLogoConfig: React.Dispatch<React.SetStateAction<DocumentLogoConfig>>;
-  docWatermark: WatermarkType;
-  handleWatermarkChange: (newType: WatermarkType) => Promise<void> | void;
+  handleWatermarkChange: (newType: WatermarkType) => void;
   setEditorHtml: React.Dispatch<React.SetStateAction<string>>;
   setCurrentModel: React.Dispatch<React.SetStateAction<ActiveEditorModelMeta>>;
   buildDefaultHeader: () => DocumentHeaderConfig;
@@ -103,40 +97,38 @@ export interface UseDocumentActiveLoadersAndDraftParams {
     baseFontSize: number;
     pageOrientation: DocumentOrientation;
     viaLayout: DocumentViaLayout;
+    sheetOverrides: EditorSheetOverrides;
     title: string;
   }>;
   triggerAutoSave: (
     editorInstance: { getJSON?: () => Record<string, unknown> | null; getHTML?: () => string } | null | undefined,
     updatedHeader?: DocumentHeaderConfig,
     updatedLogo?: DocumentLogoConfig,
-    overrides?: Partial<{ title: string; fontSize: number; orientation: DocumentOrientation; viaLayout: DocumentViaLayout }>
+    overrides?: Partial<{
+      title: string;
+      fontSize: number;
+      orientation: DocumentOrientation;
+      viaLayout: DocumentViaLayout;
+      sheetOverrides: EditorSheetOverrides;
+    }>
   ) => void;
   setSaveStatus: React.Dispatch<React.SetStateAction<'idle' | 'saving' | 'saved'>>;
   setLastSavedTime: React.Dispatch<React.SetStateAction<string | null>>;
   showToast: (msg: string) => void;
-  setConfirmDialog: React.Dispatch<React.SetStateAction<EditorConfirmDialogState | null>>;
 }
 
 export function useDocumentActiveLoadersAndDraft({
   editor,
   patient,
+  activeContext,
   prescriptionItems,
   referral,
   certificate,
   initialDocumentToLoad,
   editorInitialSyncTrigger,
-  fontFamilyId,
-  setFontFamilyId,
-  baseFontSize,
-  setBaseFontSize,
-  pageOrientation,
-  setPageOrientation,
-  viaLayout,
-  setViaLayout,
-  headerConfig,
+  setSheetOverrides,
   setHeaderConfig,
   setLogoConfig,
-  docWatermark,
   handleWatermarkChange,
   setEditorHtml,
   setCurrentModel,
@@ -148,184 +140,190 @@ export function useDocumentActiveLoadersAndDraft({
   setSaveStatus,
   setLastSavedTime,
   showToast,
-  setConfirmDialog,
 }: UseDocumentActiveLoadersAndDraftParams) {
   const [activeLoadedRecipeType, setActiveLoadedRecipeType] = useState<RegimeReceita | null>(null);
-  const [customStyles, setCustomStyles] = useState<PrescriptionStyle[]>(() => {
-    return storageService.loadItem<PrescriptionStyle[]>('prescmed_custom_styles', []);
-  });
-  const [isSaveStyleModalOpen, setIsSaveStyleModalOpen] = useState(false);
-  const [newStyleTitle, setNewStyleTitle] = useState('');
 
-  const handleSaveCustomStyle = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newStyleTitle.trim()) return;
-    const newStyle: PrescriptionStyle = {
-      id: 'style-' + Date.now(),
-      name: newStyleTitle.trim(),
-      fontFamilyId,
-      baseFontSize,
-      pageOrientation,
-      viaLayout,
-      showHeader: headerConfig.showHeader ?? true,
-      showFooter: headerConfig.showFooter ?? true,
-      watermarkType: docWatermark,
-      isCustom: true,
-    };
-    const updated = [...customStyles, newStyle];
-    setCustomStyles(updated);
-    storageService.saveItem('prescmed_custom_styles', updated);
-    setIsSaveStyleModalOpen(false);
-    setNewStyleTitle('');
-    showToast(`Estilo "${newStyle.name}" salvo com sucesso!`);
-  };
+  const handleApplyStyle = useCallback(
+    (st: PrescriptionStyle) => {
+      const nextOverrides: EditorSheetOverrides = {
+        fontFamilyId: normalizeFontFamilyId(st.fontFamilyId),
+        baseFontSize: normalizeBaseFontSize(st.baseFontSize),
+        orientation: st.viaLayout === '2-vias' ? 'landscape' : st.pageOrientation,
+        viaLayout: st.viaLayout,
+        showHeader: st.showHeader,
+        showFooter: st.showFooter,
+        watermarkType: st.watermarkType,
+      };
+      setSheetOverrides(nextOverrides);
+      setHeaderConfig((prev) => ({
+        ...prev,
+        showHeader: st.showHeader,
+        showFooter: st.showFooter,
+      }));
+      handleWatermarkChange(st.watermarkType);
+      if (isEditorReady(editor)) {
+        triggerAutoSave(editor, undefined, undefined, {
+          fontSize: nextOverrides.baseFontSize,
+          orientation: nextOverrides.orientation,
+          viaLayout: nextOverrides.viaLayout,
+          sheetOverrides: nextOverrides,
+        });
+      }
+      showToast(`Estilo "${st.name}" aplicado a este documento.`);
+    },
+    [editor, handleWatermarkChange, setHeaderConfig, setSheetOverrides, showToast, triggerAutoSave]
+  );
 
-  const handleDeleteCustomStyle = (id: string, name: string) => {
-    setConfirmDialog({
-      title: 'Remover Estilo Personalizado',
-      description: `Deseja remover o estilo personalizado "${name}"?`,
-      confirmLabel: 'Remover Estilo',
-      variant: 'danger',
-      onConfirm: () => {
-        const updated = customStyles.filter(s => s.id !== id);
-        setCustomStyles(updated);
-        storageService.saveItem('prescmed_custom_styles', updated);
-        setConfirmDialog(null);
-        showToast(`Estilo "${name}" removido.`);
-      },
-    });
-  };
+  const handleLoadActivePrescription = useCallback(
+    (showToastMsg = true, targetMode: 'auto' | RegimeReceita = 'auto') => {
+      if (!isEditorReady(editor)) return;
 
-  const handleApplyStyle = (st: PrescriptionStyle) => {
-    setFontFamilyId(st.fontFamilyId);
-    setBaseFontSize(st.baseFontSize);
-    setPageOrientation(st.pageOrientation);
-    setViaLayout(st.viaLayout);
-    setHeaderConfig(prev => ({
-      ...prev,
-      showHeader: st.showHeader,
-      showFooter: st.showFooter,
-      badgeText: st.viaLayout === '2-vias' ? 'RECEITUÁRIO DE CONTROLE ESPECIAL' : prev.badgeText,
-    }));
-    handleWatermarkChange(st.watermarkType);
-    if (isEditorReady(editor)) triggerAutoSave(editor);
-    showToast(`Estilo "${st.name}" aplicado!`);
-  };
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
 
-  const handleLoadActivePrescription = useCallback((showToastMsg = true, targetMode: 'auto' | RegimeReceita = 'auto') => {
-    if (!isEditorReady(editor)) return;
+      const {
+        regime,
+        receita,
+        newHtml,
+        nextHeader,
+        nextViaLayout,
+        nextOrientation,
+        nextFontSize,
+      } = buildActivePrescriptionPayload(
+        prescriptionItems || [],
+        patient,
+        draftMetaRef.current.headerConfig,
+        targetMode,
+        activeContext
+      );
 
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-    }
+      setActiveLoadedRecipeType(regime);
+      const nextOverrides: EditorSheetOverrides = {
+        orientation: nextOrientation,
+        viaLayout: nextViaLayout,
+        baseFontSize: nextFontSize,
+      };
+      setSheetOverrides(nextOverrides);
 
-    const {
-      regime,
-      receita,
-      newHtml,
-      nextHeader,
-      nextViaLayout,
-      nextOrientation,
-      nextFontSize,
-    } = buildActivePrescriptionPayload(
-      prescriptionItems || [],
+      editor.commands.setContent(newHtml);
+      setEditorHtml(newHtml);
+      setHeaderConfig(nextHeader);
+
+      setCurrentModel({
+        id: null,
+        title: receita.modelo,
+        isPreset: false,
+      });
+
+      isDraftRestoredRef.current = true;
+      triggerAutoSave(editor, nextHeader, undefined, {
+        title: receita.modelo,
+        fontSize: nextFontSize,
+        orientation: nextOrientation,
+        viaLayout: nextViaLayout,
+        sheetOverrides: nextOverrides,
+      });
+      if (showToastMsg) {
+        showToast(receita.aviso);
+      }
+    },
+    [
+      activeContext,
+      editor,
+      prescriptionItems,
       patient,
-      draftMetaRef.current.headerConfig,
-      targetMode
-    );
+      triggerAutoSave,
+      showToast,
+      setSheetOverrides,
+      setEditorHtml,
+      setHeaderConfig,
+      setCurrentModel,
+      isDraftRestoredRef,
+      saveTimerRef,
+      draftMetaRef,
+    ]
+  );
 
-    setActiveLoadedRecipeType(regime);
-    setViaLayout(nextViaLayout);
-    setPageOrientation(nextOrientation);
-    setBaseFontSize(nextFontSize);
+  const handleLoadActiveReferral = useCallback(
+    (showToastMsg = true) => {
+      if (!isEditorReady(editor)) return;
 
-    editor.commands.setContent(newHtml);
-    setEditorHtml(newHtml);
-    setHeaderConfig(nextHeader);
+      const { specialty, referralHtml, nextHeader } = buildActiveReferralPayload(
+        patient,
+        referral,
+        draftMetaRef.current.headerConfig
+      );
 
-    setCurrentModel({
-      id: null,
-      title: receita.modelo,
-      isPreset: false,
-    });
+      setActiveLoadedRecipeType(null);
+      const nextOverrides: EditorSheetOverrides = {
+        orientation: 'portrait',
+        viaLayout: '1-via',
+        baseFontSize: 11,
+      };
+      setSheetOverrides(nextOverrides);
+      editor.commands.setContent(referralHtml);
+      setEditorHtml(referralHtml);
+      setHeaderConfig(nextHeader);
+      setCurrentModel({
+        id: null,
+        title: `Encaminhamento - ${specialty}`,
+        isPreset: false,
+      });
+      isDraftRestoredRef.current = true;
+      triggerAutoSave(editor, nextHeader, undefined, {
+        title: `Encaminhamento - ${specialty}`,
+        fontSize: 11,
+        orientation: 'portrait',
+        viaLayout: '1-via',
+        sheetOverrides: nextOverrides,
+      });
+      if (showToastMsg) {
+        showToast('Encaminhamento carregado no editor com formatação limpa!');
+      }
+    },
+    [editor, patient, referral, triggerAutoSave, showToast, setSheetOverrides, setEditorHtml, setHeaderConfig, setCurrentModel, isDraftRestoredRef, draftMetaRef]
+  );
 
-    isDraftRestoredRef.current = true;
-    triggerAutoSave(editor, nextHeader, undefined, {
-      title: receita.modelo,
-      fontSize: nextFontSize,
-      orientation: nextOrientation,
-      viaLayout: nextViaLayout,
-    });
-    if (showToastMsg) {
-      showToast(receita.aviso);
-    }
-  }, [editor, prescriptionItems, patient, triggerAutoSave, showToast, setViaLayout, setPageOrientation, setBaseFontSize, setEditorHtml, setHeaderConfig, setCurrentModel, isDraftRestoredRef, saveTimerRef, draftMetaRef]);
+  const handleLoadActiveCertificate = useCallback(
+    (showToastMsg = true) => {
+      if (!isEditorReady(editor)) return;
 
-  const handleLoadActiveReferral = useCallback((showToastMsg = true) => {
-    if (!isEditorReady(editor)) return;
+      const { certHtml, nextHeader } = buildActiveCertificatePayload(
+        patient,
+        certificate,
+        draftMetaRef.current.headerConfig
+      );
 
-    const { specialty, referralHtml, nextHeader } = buildActiveReferralPayload(
-      patient,
-      referral,
-      draftMetaRef.current.headerConfig
-    );
-
-    setActiveLoadedRecipeType(null);
-    setViaLayout('1-via');
-    setPageOrientation('portrait');
-    setBaseFontSize(11);
-    editor.commands.setContent(referralHtml);
-    setEditorHtml(referralHtml);
-    setHeaderConfig(nextHeader);
-    setCurrentModel({
-      id: null,
-      title: `Encaminhamento - ${specialty}`,
-      isPreset: false,
-    });
-    isDraftRestoredRef.current = true;
-    triggerAutoSave(editor, nextHeader, undefined, {
-      title: `Encaminhamento - ${specialty}`,
-      fontSize: 11,
-      orientation: 'portrait',
-      viaLayout: '1-via',
-    });
-    if (showToastMsg) {
-      showToast('Encaminhamento carregado no editor com formatação limpa!');
-    }
-  }, [editor, patient, referral, triggerAutoSave, showToast, setViaLayout, setPageOrientation, setBaseFontSize, setEditorHtml, setHeaderConfig, setCurrentModel, isDraftRestoredRef, draftMetaRef]);
-
-  const handleLoadActiveCertificate = useCallback((showToastMsg = true) => {
-    if (!isEditorReady(editor)) return;
-
-    const { certHtml, nextHeader } = buildActiveCertificatePayload(
-      patient,
-      certificate,
-      draftMetaRef.current.headerConfig
-    );
-
-    setActiveLoadedRecipeType(null);
-    setViaLayout('1-via');
-    setPageOrientation('portrait');
-    setBaseFontSize(12);
-    editor.commands.setContent(certHtml);
-    setEditorHtml(certHtml);
-    setHeaderConfig(nextHeader);
-    setCurrentModel({
-      id: null,
-      title: 'Atestado Médico',
-      isPreset: false,
-    });
-    isDraftRestoredRef.current = true;
-    triggerAutoSave(editor, nextHeader, undefined, {
-      title: 'Atestado Médico',
-      fontSize: 12,
-      orientation: 'portrait',
-      viaLayout: '1-via',
-    });
-    if (showToastMsg) {
-      showToast('Atestado médico carregado no editor com formatação limpa!');
-    }
-  }, [editor, patient, certificate, triggerAutoSave, showToast, setViaLayout, setPageOrientation, setBaseFontSize, setEditorHtml, setHeaderConfig, setCurrentModel, isDraftRestoredRef, draftMetaRef]);
+      setActiveLoadedRecipeType(null);
+      const nextOverrides: EditorSheetOverrides = {
+        orientation: 'portrait',
+        viaLayout: '1-via',
+        baseFontSize: 12,
+      };
+      setSheetOverrides(nextOverrides);
+      editor.commands.setContent(certHtml);
+      setEditorHtml(certHtml);
+      setHeaderConfig(nextHeader);
+      setCurrentModel({
+        id: null,
+        title: 'Atestado Médico',
+        isPreset: false,
+      });
+      isDraftRestoredRef.current = true;
+      triggerAutoSave(editor, nextHeader, undefined, {
+        title: 'Atestado Médico',
+        fontSize: 12,
+        orientation: 'portrait',
+        viaLayout: '1-via',
+        sheetOverrides: nextOverrides,
+      });
+      if (showToastMsg) {
+        showToast('Atestado médico carregado no editor com formatação limpa!');
+      }
+    },
+    [editor, patient, certificate, triggerAutoSave, showToast, setSheetOverrides, setEditorHtml, setHeaderConfig, setCurrentModel, isDraftRestoredRef, draftMetaRef]
+  );
 
   const lastTriggerRef = useRef(0);
   useEffect(() => {
@@ -335,46 +333,50 @@ export function useDocumentActiveLoadersAndDraft({
     }
   }, [editor, editorInitialSyncTrigger, handleLoadActivePrescription]);
 
-  const applyInitialDocumentLayout = useCallback((doc: InitialDocumentToLoadPayload) => {
-    if (doc.type !== 'prescription') {
-      setActiveLoadedRecipeType(null);
-      setViaLayout('1-via');
-      setPageOrientation('portrait');
-    }
-    if (doc.type === 'sus') {
-      setHeaderConfig(prev => ({
-        ...prev,
-        showHeader: false,
-        showFooter: false,
-        showPatientBanner: false,
-      }));
-    } else if (doc.type === 'referral') {
-      setHeaderConfig(prev => ({
-        ...prev,
-        showHeader: true,
-        showFooter: true,
-        showPatientBanner: false,
-        badgeText: 'ENCAMINHAMENTO MÉDICO',
-      }));
-    } else if (doc.type === 'certificate') {
-      setHeaderConfig(prev => ({
-        ...prev,
-        showHeader: true,
-        showFooter: true,
-        showPatientBanner: false,
-        badgeText: 'ATESTADO MÉDICO',
-      }));
-    } else if (doc.type === 'prescription') {
-      setPageOrientation('landscape');
-      setHeaderConfig(prev => ({
-        ...prev,
-        showHeader: true,
-        showFooter: true,
-        showPatientBanner: true,
-        badgeText: 'RECEITUÁRIO MÉDICO',
-      }));
-    }
-  }, [setViaLayout, setPageOrientation, setHeaderConfig]);
+  const applyInitialDocumentLayout = useCallback(
+    (doc: InitialDocumentToLoadPayload) => {
+      if (doc.type !== 'prescription') {
+        setActiveLoadedRecipeType(null);
+        setSheetOverrides({ orientation: 'portrait', viaLayout: '1-via' });
+      }
+      if (doc.type === 'sus') {
+        setSheetOverrides({ orientation: 'portrait', viaLayout: '1-via', showHeader: false, showFooter: false });
+        setHeaderConfig((prev) => ({
+          ...prev,
+          showHeader: false,
+          showFooter: false,
+          showPatientBanner: false,
+        }));
+      } else if (doc.type === 'referral') {
+        setHeaderConfig((prev) => ({
+          ...prev,
+          showHeader: true,
+          showFooter: true,
+          showPatientBanner: false,
+          badgeText: 'ENCAMINHAMENTO MÉDICO',
+        }));
+      } else if (doc.type === 'certificate') {
+        setHeaderConfig((prev) => ({
+          ...prev,
+          showHeader: true,
+          showFooter: true,
+          showPatientBanner: false,
+          badgeText: 'ATESTADO MÉDICO',
+        }));
+      } else if (doc.type === 'prescription') {
+        const eff = resolveEffectiveSheetConfig(activeContext, 'receita_simples');
+        setSheetOverrides({ orientation: eff.orientation, viaLayout: eff.viaLayout });
+        setHeaderConfig((prev) => ({
+          ...prev,
+          showHeader: eff.showHeader,
+          showFooter: eff.showFooter,
+          showPatientBanner: true,
+          badgeText: 'RECEITUÁRIO MÉDICO',
+        }));
+      }
+    },
+    [activeContext, setSheetOverrides, setHeaderConfig]
+  );
 
   const lastInitialDocRef = useRef<InitialDocumentToLoadPayload | null | undefined>(null);
   useEffect(() => {
@@ -457,18 +459,16 @@ export function useDocumentActiveLoadersAndDraft({
             if (draft.logoConfig) {
               setLogoConfig(draft.logoConfig);
             }
-            const nextFontId = resolveLegacyTypographyId(draft.typography);
-            if (nextFontId) {
-              setFontFamilyId(nextFontId);
-            }
-            if (draft.fontSize) {
-              setBaseFontSize(draft.fontSize);
-            }
-            if (draft.orientation) {
-              setPageOrientation(draft.orientation);
-            }
-            if (draft.viaLayout) {
-              setViaLayout(draft.viaLayout);
+            if (draft.sheetOverrides) {
+              setSheetOverrides(draft.sheetOverrides);
+            } else {
+              // Compatibilidade com rascunhos legados: restaura apenas deltas se presentes
+              const legacyOverrides: EditorSheetOverrides = {};
+              if (draft.typography) legacyOverrides.fontFamilyId = normalizeFontFamilyId(draft.typography);
+              if (draft.fontSize) legacyOverrides.baseFontSize = normalizeBaseFontSize(draft.fontSize);
+              if (draft.orientation) legacyOverrides.orientation = draft.orientation;
+              if (draft.viaLayout) legacyOverrides.viaLayout = draft.viaLayout;
+              setSheetOverrides(legacyOverrides);
             }
             if (draft.title && draft.title !== 'Rascunho Automático') {
               setCurrentModel({
@@ -510,17 +510,27 @@ export function useDocumentActiveLoadersAndDraft({
         clearTimeout(saveTimerRef.current);
       }
     };
-  }, [editor, buildDefaultHeader, editorInitialSyncTrigger, initialDocumentToLoad, handleLoadActivePrescription, prescriptionItems, applyInitialDocumentLayout, setLogoConfig, isDraftRestoredRef, saveTimerRef, setEditorHtml, setHeaderConfig, setFontFamilyId, setBaseFontSize, setPageOrientation, setViaLayout, setCurrentModel, setLastSavedTime, setSaveStatus]);
+  }, [
+    editor,
+    buildDefaultHeader,
+    editorInitialSyncTrigger,
+    initialDocumentToLoad,
+    handleLoadActivePrescription,
+    prescriptionItems,
+    applyInitialDocumentLayout,
+    setLogoConfig,
+    isDraftRestoredRef,
+    saveTimerRef,
+    setEditorHtml,
+    setHeaderConfig,
+    setSheetOverrides,
+    setCurrentModel,
+    setLastSavedTime,
+    setSaveStatus,
+  ]);
 
   return {
-    customStyles,
-    isSaveStyleModalOpen,
-    setIsSaveStyleModalOpen,
-    newStyleTitle,
-    setNewStyleTitle,
     activeLoadedRecipeType,
-    handleSaveCustomStyle,
-    handleDeleteCustomStyle,
     handleApplyStyle,
     handleLoadActivePrescription,
     handleLoadActiveReferral,

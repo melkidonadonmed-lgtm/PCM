@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import { PrescriptionItem, Patient, DoctorProfile, WorkContext } from '../../types';
 import { type RegimeReceita } from '../../utils/isSpecialControlOrAntibiotic';
-import { DOCUMENTO_DO_REGIME } from '../../utils/documentoClinico';
+import { DOCUMENTO_DO_REGIME, orientacaoDoDocumento } from '../../utils/documentoClinico';
 import { notificacaoExigida } from '../../utils/notificacaoDeReceita';
 import { FolhaA4 } from '../documento/FolhaA4';
 import { DocumentoClinico } from '../documento/DocumentoClinico';
@@ -119,9 +119,14 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
           </div>
         )}
 
-        {/* Folha A4 da bancada: o mesmo documento que será impresso / exportado em PDF (sempre paisagem no padrão PEC do SUS) */}
+        {/* Folha A4 da bancada: o mesmo documento que será impresso / exportado em PDF */}
         <div className="a4-bench-stage">
-          <FolhaA4 ref={folhaRef} id="printable-a4-sheet" orientacao="landscape" imprimivel>
+          <FolhaA4
+            ref={folhaRef}
+            id="printable-a4-sheet"
+            orientacao={orientacaoDoDocumento(DOCUMENTO_DO_REGIME[regimeAtivo], activeContext)}
+            imprimivel
+          >
             <DocumentoClinico
               tipo={DOCUMENTO_DO_REGIME[regimeAtivo]}
               doctor={doctor}

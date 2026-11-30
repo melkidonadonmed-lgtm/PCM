@@ -160,6 +160,7 @@ export interface AppModuleWorkspaceSectionProps {
     type?: 'prescription' | 'referral' | 'certificate' | 'sus' | 'custom'
   ) => void;
   handleOpenDoctorModal: () => void;
+  handleOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
   handleOpenPatientModal: () => void;
   handleOpenBackupModal: () => void;
   handleOpenLgpdModal: () => void;
@@ -237,6 +238,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
   handleNavigateToSus,
   handleNavigateToEditorWithHtml,
   handleOpenDoctorModal,
+  handleOpenConfigModal,
   handleOpenPatientModal,
   handleOpenBackupModal,
   handleOpenLgpdModal,
@@ -452,6 +454,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
                 onSaveContext={saveContext}
                 onNavigateToPrint={() => handleNavigateToPrint('prescription')}
                 onOpenDoctorModal={handleOpenDoctorModal}
+                onOpenConfigModal={handleOpenConfigModal}
                 editorInitialSyncTrigger={editorInitialSyncTrigger}
                 onNavigateBack={() => setActiveTab(returnNavigationTab)}
               />
@@ -486,6 +489,8 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
                 certificate={certificate}
                 referral={referral}
                 activeContext={activeContext}
+                onSaveContext={saveContext}
+                onOpenConfigModal={handleOpenConfigModal}
                 initialDocType={printDocType}
                 onBack={() => setActiveTab(returnNavigationTab)}
                 onAbrirPerfilMedico={handleOpenDoctorModal}

@@ -9,12 +9,14 @@ import {
   prepararRaizDeImpressao,
 } from '../../utils/folhaA4';
 import {
+  DoctorProfile,
   DocumentHeaderConfig,
   DocumentLogoConfig,
   DocumentOrientation,
   DocumentViaLayout,
   Patient,
   WatermarkType,
+  WorkContext,
 } from '../../types';
 import { type RegimeReceita } from '../../utils/isSpecialControlOrAntibiotic';
 import { FontOption, getLogoSizeClass } from './editorConfigAndFormatters';
@@ -84,10 +86,13 @@ export function mergeHeaderConfigWithDoctorProfile(
 interface EditorSheetViewportProps {
   sheetRef: React.RefObject<HTMLDivElement | null>;
   editor: Editor | null;
+  doctor: DoctorProfile;
+  activeContext: WorkContext | null;
   pageOrientation: DocumentOrientation;
   viaLayout: DocumentViaLayout;
   selectedFont: FontOption;
   baseFontSize: number;
+  headerSpacerMm?: number;
   docWatermark: WatermarkType;
   watermarkOpacity?: number;
   headerConfig: DocumentHeaderConfig;
@@ -114,10 +119,13 @@ interface EditorSheetViewportProps {
 export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
   sheetRef,
   editor,
+  doctor,
+  activeContext,
   pageOrientation,
   viaLayout,
   selectedFont,
   baseFontSize,
+  headerSpacerMm = 0,
   docWatermark,
   watermarkOpacity,
   headerConfig,
@@ -140,8 +148,9 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
   const molduraEditorRef = useRef<HTMLDivElement>(null);
   const [sheetZoom, setSheetZoom] = useState<number>(1);
 
-  const larguraFolhaEditor = larguraFolhaPx(pageOrientation);
-  const alturaFolhaEditor = alturaFolhaPx(pageOrientation);
+  const effectiveOrientation: DocumentOrientation = viaLayout === '2-vias' ? 'landscape' : pageOrientation;
+  const larguraFolhaEditor = larguraFolhaPx(effectiveOrientation);
+  const alturaFolhaEditor = alturaFolhaPx(effectiveOrientation);
 
   useEffect(() => {
     const moldura = molduraEditorRef.current;
@@ -171,8 +180,7 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
   }, [larguraFolhaEditor]);
 
   useEffect(() => {
-    const orientacao = pageOrientation === 'landscape' ? 'landscape' : 'portrait';
-    const preparar = () => prepararRaizDeImpressao(sheetRef.current, orientacao);
+    const preparar = () => prepararRaizDeImpressao(sheetRef.current, effectiveOrientation);
     const limpar = () => limparRaizDeImpressao();
 
     window.addEventListener('beforeprint', preparar);
@@ -182,18 +190,14 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
       window.removeEventListener('afterprint', limpar);
       limpar();
     };
-  }, [pageOrientation, sheetRef]);
+  }, [effectiveOrientation, sheetRef]);
 
-  const viasDeAntimicrobiano = /antimicrobiano/i.test(headerConfig.badgeText || '');
-  const viasDeControleEspecial =
-    /controle especial/i.test(headerConfig.badgeText || '') ||
-    activeLoadedRecipeType === 'controle_especial';
-  const rotuloVia1 = viasDeAntimicrobiano
-    ? '1ª via — Paciente'
-    : '1ª via — Farmácia (retenção)';
-  const rotuloVia2 = viasDeAntimicrobiano
-    ? '2ª via — Farmácia (retenção)'
-    : '2ª via — Paciente (orientação)';
+  const regimeDuasVias: RegimeReceita =
+    activeLoadedRecipeType === 'controle_especial' || /controle especial/i.test(headerConfig.badgeText || '')
+      ? 'controle_especial'
+      : activeLoadedRecipeType === 'antimicrobiano' || /antimicrobiano/i.test(headerConfig.badgeText || '')
+        ? 'antimicrobiano'
+        : 'simples';
 
   return (
     <div ref={molduraEditorRef} className="w-full overflow-hidden py-2">
@@ -201,7 +205,7 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
         ref={sheetRef}
         id="printable-a4-sheet"
         className={`a4-editor-canvas shrink-0 bg-white text-slate-900 rounded-lg folha-a4-shadow relative transition duration-200 ${
-          pageOrientation === 'landscape' ? 'canvas-landscape' : 'canvas-portrait'
+          effectiveOrientation === 'landscape' ? 'canvas-landscape' : 'canvas-portrait'
         } ${viaLayout === '2-vias' ? 'vias-2' : ''}`}
         style={
           {
@@ -209,7 +213,7 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
             minHeight: `${alturaFolhaEditor}px`,
             '--sheet-zoom': sheetZoom,
             marginInline: 'auto',
-            padding: pageOrientation === 'landscape' ? '10mm 14mm' : '20mm',
+            padding: effectiveOrientation === 'landscape' ? '10mm 14mm' : '20mm',
             boxSizing: 'border-box',
             backgroundColor: '#FFFFFF',
             color: '#0F172A',
@@ -218,14 +222,19 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
             justifyContent: 'space-between',
             position: 'relative',
             fontFamily: selectedFont.family,
+            fontWeight: selectedFont.defaultWeight,
             fontSize: `${baseFontSize}pt`,
           } as React.CSSProperties
         }
       >
-        <WatermarkOverlay type={docWatermark} opacity={watermarkOpacity} />
+        <WatermarkOverlay
+          type={docWatermark}
+          opacity={watermarkOpacity}
+          orientation={effectiveOrientation}
+        />
 
-        {/* LOGOTIPO NO MODO LIVRE (Arrastável / Drag & Drop em qualquer coordenada) */}
-        {logoConfig.dataUrl && logoConfig.visible && logoConfig.position === 'free' && (
+        {/* LOGOTIPO NO MODO LIVRE (apenas 1-via) */}
+        {viaLayout === '1-via' && logoConfig.dataUrl && logoConfig.visible && logoConfig.position === 'free' && (
           <div
             role="group"
             aria-label="Logotipo institucional posicionável"
@@ -251,8 +260,8 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
             />
 
             <div className="no-print opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 left-0 bg-slate-900 text-white rounded-lg px-2 py-1 flex items-center gap-1.5 shadow-[var(--elevation-high)] text-xs whitespace-nowrap">
-              <Icon name="move" size={12} className="text-teal-300" />
-              <span>Arraste para onde quiser</span>
+              <Icon name="open_with" size={12} className="text-teal-300" />
+              <span>Arraste para posicionar</span>
               <button
                 type="button"
                 onClick={(e) => {
@@ -270,29 +279,33 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
 
         {/* AVISO E RESTAURAÇÃO DE CABEÇALHO OCULTADO (no-print) */}
         {!headerConfig.showHeader && (
-          <div className="no-print mb-4 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Icon name="visibility_off" size={16} className="text-[var(--accent-amber)] shrink-0" />
-              <span>
-                <strong className="text-[var(--ink-primary)]">Cabeçalho Ocultado:</strong> A folha será impressa sem cabeçalho (ideal
-                para papel timbrado físico).
-              </span>
+          <>
+            <div className="no-print mb-4 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Icon name="visibility_off" size={16} className="text-[var(--accent-amber)] shrink-0" />
+                <span>
+                  <strong className="text-[var(--ink-primary)]">Cabeçalho Ocultado:</strong> Espaço superior reservado para papel pré-timbrado.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleHeaderFieldChange('showHeader', true)}
+                className="btn-tactile-secondary min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <Icon name="visibility" size={14} />
+                <span>Restaurar Cabeçalho</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => handleHeaderFieldChange('showHeader', true)}
-              className="btn-tactile-secondary min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
-            >
-              <Icon name="visibility" size={14} />
-              <span>Restaurar Cabeçalho</span>
-            </button>
-          </div>
+            {viaLayout === '1-via' && headerSpacerMm > 0 && (
+              <div aria-hidden="true" style={{ height: `${headerSpacerMm}mm`, flexShrink: 0 }} />
+            )}
+          </>
         )}
 
         {viaLayout === '1-via' && (
           <EditorSingleViaCanvas
             editor={editor}
-            pageOrientation={pageOrientation}
+            pageOrientation={effectiveOrientation}
             headerConfig={headerConfig}
             logoConfig={logoConfig}
             patient={patient}
@@ -307,21 +320,21 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
         {viaLayout === '2-vias' && (
           <EditorTwoViasCanvas
             editor={editor}
-            pageOrientation={pageOrientation}
+            doctor={doctor}
+            activeContext={activeContext}
             headerConfig={headerConfig}
             logoConfig={logoConfig}
             patient={patient}
             editorDomHtml={editorDomHtml}
             editorHtml={editorHtml}
-            rotuloVia1={rotuloVia1}
-            rotuloVia2={rotuloVia2}
-            viasDeControleEspecial={viasDeControleEspecial}
-            handleHeaderFieldChange={handleHeaderFieldChange}
+            regime={regimeDuasVias}
+            fontFamilyId={selectedFont.id}
+            baseFontSize={baseFontSize}
           />
         )}
 
         {/* AVISO E RESTAURAÇÃO DE RODAPÉ OCULTADO (no-print) */}
-        {!headerConfig.showFooter && (
+        {!headerConfig.showFooter && viaLayout === '1-via' && (
           <div className="no-print mt-4 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--border-control)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Icon name="visibility_off" size={14} className="text-[var(--ink-muted)] shrink-0" />

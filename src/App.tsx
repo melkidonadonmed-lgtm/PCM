@@ -59,6 +59,7 @@ export default function App() {
   // Modais
   const [isPatientModalOpen, setIsPatientModalOpen] = useState(false);
   const [isDoctorModalOpen, setIsDoctorModalOpen] = useState(false);
+  const [configModalTab, setConfigModalTab] = useState<'doctor' | 'contexts' | 'sheet'>('doctor');
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isLgpdModalOpen, setIsLgpdModalOpen] = useState(false);
@@ -82,27 +83,25 @@ export default function App() {
     startNewConsultation
   } = usePrescriptionSession();
 
-  // Governança institucional multi-esfera (Local-First via Dexie/IndexedDB)
-  const doctorCredentials = React.useMemo(() => ({
-    crm: doctor.crm,
-    uf: doctor.crmState,
-    rqe: doctor.rqe,
-    specialty: doctor.specialty,
-  }), [doctor.crm, doctor.crmState, doctor.rqe, doctor.specialty]);
-
   const {
     contexts: workContexts,
     activeContext,
     switchContext,
     saveContext,
+    createContext,
+    deleteContext,
     loadContexts
-  } = useWorkContext(doctorCredentials);
+  } = useWorkContext();
 
   // Capacidade de instalação do PWA
   const { isInstallable, installApp, showInstallHelp, closeInstallHelp } = usePwaInstall();
 
   // Callbacks estáveis para modais
-  const handleOpenDoctorModal = React.useCallback(() => setIsDoctorModalOpen(true), []);
+  const handleOpenConfigModal = React.useCallback((tab: 'doctor' | 'contexts' | 'sheet' = 'doctor') => {
+    setConfigModalTab(tab);
+    setIsDoctorModalOpen(true);
+  }, []);
+  const handleOpenDoctorModal = React.useCallback(() => handleOpenConfigModal('doctor'), [handleOpenConfigModal]);
   const handleCloseDoctorModal = React.useCallback(() => setIsDoctorModalOpen(false), []);
   const handleOpenPatientModal = React.useCallback(() => setIsPatientModalOpen(true), []);
   const handleClosePatientModal = React.useCallback(() => setIsPatientModalOpen(false), []);
@@ -419,6 +418,7 @@ export default function App() {
           contexts={workContexts}
           activeContext={activeContext}
           onSwitchContext={switchContext}
+          onOpenConfigModal={handleOpenConfigModal}
           onOpenDoctorModal={handleOpenDoctorModal}
           onOpenPatientModal={handleOpenPatientModal}
           onOpenBackupModal={handleOpenBackupModal}
@@ -482,6 +482,7 @@ export default function App() {
           handleNavigateToSus={handleNavigateToSus}
           handleNavigateToEditorWithHtml={handleNavigateToEditorWithHtml}
           handleOpenDoctorModal={handleOpenDoctorModal}
+          handleOpenConfigModal={handleOpenConfigModal}
           handleOpenPatientModal={handleOpenPatientModal}
           handleOpenBackupModal={handleOpenBackupModal}
           handleOpenLgpdModal={handleOpenLgpdModal}
@@ -522,7 +523,12 @@ export default function App() {
         patient={patient}
         setPatient={setPatient}
         activeContext={activeContext}
+        contexts={workContexts}
         saveContext={saveContext}
+        createContext={createContext}
+        deleteContext={deleteContext}
+        switchContext={switchContext}
+        configModalTab={configModalTab}
         hospitalBeds={hospitalBeds}
         setActiveHospitalBedId={setActiveHospitalBedId}
         setHospitalSubView={setHospitalSubView}

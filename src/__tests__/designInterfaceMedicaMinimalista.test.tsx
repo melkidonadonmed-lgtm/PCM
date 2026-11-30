@@ -240,7 +240,8 @@ describe('Design Interface Médica Minimalista (v3.0.0) — Regressão Mobile & 
     const designMd = fs.readFileSync(path.resolve(__dirname, '../../DESIGN.md'), 'utf8');
     expect(designMd).toContain('design-md v8.0.0');
     expect(designMd).toContain('tier_2_spa_feature_driven');
-    expect(designMd).toContain('light-dark(');
+    expect(designMd).toContain(':root.dark');
+    expect(designMd).not.toMatch(/:\s*light-dark\(/);
     expect(designMd).toContain('color-mix(in oklab');
     expect(designMd).toContain('--elevation-low');
     expect(designMd).toContain('--elevation-medium');

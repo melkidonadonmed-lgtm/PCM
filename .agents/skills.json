@@ -1,32 +1,3 @@
 {
-  "entries": [
-    {
-      "path": "C:/Users/melki/dev/repos/franklin-quebragalho/skills",
-      "include_only": [
-        "html-pdf-converter",
-        "technical-markdown-writer"
-      ]
-    },
-    {
-      "path": "C:/Users/melki/.gemini/skill-catalog/user-skills",
-      "include_only": [
-        "clinical-change-safety",
-        "ui-pdf-validation",
-        "vercel-react-best-practices",
-        "web-design-guidelines",
-        "ai-sdk",
-        "live-api-function-auditor"
-      ]
-    },
-    {
-      "path": "C:/Users/melki/.gemini/config/plugins/firebase/skills",
-      "include_only": [
-        "firebase_firestore",
-        "firebase_auth_basics",
-        "firebase_hosting_basics",
-        "firestore_rules_creation",
-        "firebase_security_rules_auditor"
-      ]
-    }
-  ]
+  "entries": []
 }

@@ -326,26 +326,16 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
     const editorDrawerHtml = renderToStaticMarkup(
       <EditorModelsAndStylesDrawer
         isModelsDrawerOpen={true} setIsModelsDrawerOpen={vi.fn()} drawerTab="padrao" setDrawerTab={vi.fn()}
-        savedTemplates={[]} filteredSavedTemplates={[]} customStyles={[]} templateSearch="" setTemplateSearch={vi.fn()}
+        savedTemplates={[]} filteredSavedTemplates={[]} templateSearch="" setTemplateSearch={vi.fn()}
         applyPresetTemplate={vi.fn()} currentModel={{ id: 'doc-1', title: 'Rascunho', isPreset: false }}
         setNewModelTitle={vi.fn()} setIsSaveModelModalOpen={vi.fn()} editingTemplateId={null} editingTemplateTitle=""
         setEditingTemplateTitle={vi.fn()} handleSaveRename={vi.fn()} setEditingTemplateId={vi.fn()}
         handleStartRename={vi.fn()} handleDeleteTemplate={vi.fn()} handleApplyTemplate={vi.fn()}
-        setNewStyleTitle={vi.fn()} setIsSaveStyleModalOpen={vi.fn()} handleDeleteCustomStyle={vi.fn()}
         handleApplyStyle={vi.fn()} isSaveModelModalOpen={true} handleSaveAsTemplate={vi.fn()} newModelTitle=""
-        activeContext={null} saveAsGlobal={true} setSaveAsGlobal={vi.fn()} isSaveStyleModalOpen={true}
-        handleSaveCustomStyle={vi.fn()} newStyleTitle="" fontFamilyId="inter" baseFontSize={11}
-        pageOrientation="portrait" viaLayout="1-via"
-        headerConfig={{
-          showHeader: true, showFooter: true, showPatientBanner: true, clinicName: '', clinicAddress: '',
-          doctorName: '', doctorCrm: '', doctorSpecialty: '', badgeText: 'RECEITUÁRIO', dateText: '',
-          footerDocName: '', footerCrm: '', footerSpecialty: '', footerSubtext: '', patientCustomText: '',
-        }}
       />
     );
     expect(editorDrawerHtml).toContain('aria-labelledby="editor-models-drawer-title"');
     expect(editorDrawerHtml).toContain('aria-labelledby="editor-save-model-modal-title"');
-    expect(editorDrawerHtml).toContain('aria-labelledby="editor-save-style-modal-title"');
     expect(editorDrawerHtml).not.toContain('py-0.2');
 
     const susCatalogHtml = renderToStaticMarkup(

@@ -140,11 +140,11 @@ O **PresCMed (`PCM`)** é uma plataforma clínica assistencial de **precisão ci
      - **Arquétipo 1 (`Workbench Split-View`) + Arquétipo 6 (`Folha Vetorial de Impressão A4`)**: Aplicado no Construtor de Receitas (`PrescriptionBuilder`), Central de Documentos (`ClinicalDocumentsHub`) e Guias SUS (`SusFormsHub`), combinando painel de parâmetros à esquerda (`xl:col-span-7`) com a bancada A4 ao vivo à direita (`xl:col-span-5`, `xl:sticky xl:top-20`).
      - **Arquétipo 3 (`Command Center / Data Grid de Alta Densidade`) + Arquétipo 2 (`Bento Grid Assimétrico 12 Colunas`)**: Aplicado no Módulo Hospitalar (`MOD-03`, `Alt+7`) e no Scoreboard CDSS (`Alt+8`), com cabeçalhos `sticky`, métricas em `tabular-nums`, cruzamento Conduta × Evolução em 6 eixos e gavetas contextuais (*Slide-over Drawers*).
 2. **Polaridade Luminosa Assistencial (`clinical-day` & `clinical-night`)**:
-   - **Modo Diurno (`clinical-day`)**: Superfície Clean Slate (`#F8FAFC` / `oklch(0.985 0.004 255)`) com cartões em branco puro (`#FFFFFF` / `oklch(1 0 0)`) e contraste $\ge 10:1$ para doses, fármacos e alertas sanitários.
-   - **Modo Plantão Noturno (`clinical-night`)**: Elevação por clareamento progressivo da luminosidade $L$ em `OKLCH` (`L = 0.14 -> 0.18 -> 0.22` / `0.16 -> 0.22 -> 0.27`, correspondendo a `#0F172A -> #1E293B -> #27354A`), eliminando pretos abissais (`#000000`) que causam *OLED smearing* e evitando branco puro (`#FFFFFF`) em textos corridos para reduzir fadiga visual (APCA).
+   - **Modo Diurno (`clinical-day`)**: Superfície mineral alabastro (`oklch(0.962 0.006 248)`) com cartões em branco puro (`#FFFFFF` / `oklch(1.000 0.000 0)`) e contraste AAA (`>= 7.0:1`, `> 15:1` em texto primário) para doses, fármacos e alertas sanitários.
+   - **Modo Plantão Noturno (`clinical-night`)**: Elevação monotônica por clareamento progressivo da luminosidade $L$ em `OKLCH` (`L = 0.185 -> 0.245 -> 0.295`, `Delta L >= 0.05`, via `--surface-canvas < --surface-card < --surface-card-lit`), eliminando pretos abissais (`#000000`) que causam *OLED smearing* e preservando contraste WCAG 2.2 AAA (`>= 7.46:1`).
 3. **Chrome Estrutural Esculpido & Imutabilidade da Folha Física A4**:
-   - **`Header` Command Bar (`64px` / `h-16`)**: Superfície adaptativa (`--surface-card` com `backdrop-blur-md`), integrando o **Segmented Workspace Track** (`Alt+1..8`) e o **Command & Context Cluster** (`Ctrl+K`, Paciente, Peso, CRM, Nuvem, Tema).
-   - **`Sidebar` & `MobileBottomNav` em Deep Navy (`.panel-navy`)**: Ancoram o perímetro de navegação em ambos os temas (`#0F172A`), com barra luminosa vertical (`3px` em `#38BDF8`) e seletor de Macro-Módulos (`MOD-01`, `MOD-02`, `MOD-03`).
+   - **`Header` Command Bar (`64px` / `h-16`)**: Superfície fosca adaptativa (`--surface-card`, 100% matte sem `backdrop-blur-*`), integrando o **Segmented Workspace Track** (`Alt+1..8`) e o **Command & Context Cluster** (`Ctrl+K`, Paciente, Peso, CRM, Nuvem, Tema).
+   - **`Sidebar` & `MobileBottomNav` em Deep Navy (`.panel-navy`)**: Ancoram o perímetro de navegação em ambos os temas (`--sidebar-surface-bg: oklch(0.205 0.022 252)` Light / `oklch(0.225 0.024 252)` Dark), com borda de acento discreta e seletor de Macro-Módulos (`MOD-01`, `MOD-02`, `MOD-03`).
    - **Folha Física A4 (`#printable-a4-sheet`, `.folha-a4`, `.sus-grid`)**: Simula papel físico real (`210mm × 297mm` retrato / `297mm × 210mm` paisagem) e permanece **incondicionalmente branca (`#FFFFFF`) com tinta escura (`#0F172A`)** em qualquer tema.
 
 ### 1. Estrutura de Diretórios e Organização de Arquivos (*Feature-Driven + Colocation*)
@@ -180,6 +180,7 @@ PCM/
 ```
 
 #### Convenção Equivalente para Evolução Fullstack (Next.js 15+ App Router) & Regras de Colocalização
+
 1. **Regra de Proximidade (*Colocation*)**: Componentes (`.tsx`), estilos (`.module.css` ou camadas `@layer components`), testes (`.test.tsx`) e tipos (`.types.ts`) devem permanecer colocalizados por domínio.
 2. **Isolamento de Rotas e Pastas Privadas (`_components`)**: Em arquiteturas App Router (`src/app/(dashboard)/`), componentes pesados exclusivos de uma rota residem em pastas privadas `_components/` para não expor rotas públicas acidentais, enquanto domínios de negócio ficam encapsulados em `src/features/<dominio>/{api,components,hooks,types}/`.
 
@@ -189,107 +190,115 @@ PCM/
 
 O sistema cromático opera no espaço perceptual **`OKLCH` (`oklch(L C H)`)** em **3 Camadas Hierárquicas** (*1. Primitivos*, *2. Semânticos Reativos*, *3. Componentes*), harmonizando a **Regra 60-30-10** (proporção espacial de superfícies) com a **Regra Clínica 90 / 8 / 2** (`90%` superfícies neutras calmeantes, `8%` estrutura/bordas sutis e `2%` acento sólido restrito ao único CTA primário da vista) (`[AUDIT-DESIGN-02]`).
 
-### 1. Tokens em 3 Camadas (`OKLCH`, `light-dark()`, `color-mix()` e Sintaxe de Cor Relativa `from`)
+### 1. Tokens em 3 Camadas (`OKLCH`, `:root` / `:root.dark` Explícitos, `color-mix()` e Sintaxe de Cor Relativa `from`)
 
-- **Primary (`#243447` / `oklch(0.32 0.04 248)`)**: Mineral Slate Navy sólido e refinado (zero azul cobalto elétrico), reservado ao CTA primário de emissão/impressão e ao anel `:focus-visible`.
-- **Secondary (`#334155` / `oklch(0.34 0.03 255)`)**: Slate estrutural para ações secundárias, barras segmentadas e controles de apoio.
-- **Clinical (`#115E59` / `oklch(0.45 0.075 186)`)**: Mineral Sage Teal sóbrio (sem verde neon, contraste WCAG AA $> 4.5:1$ com `#FFFFFF`) para confirmação de posologia, inclusão na receita e prontidão assistencial.
-- **Neutral & Surface (`#F3F5F8` / `#FFFFFF` no Light; `#141C27` / `#243042` no Dark)**: Base fosca mineral de 60% (`--bg-app` / `--bg-canvas`) e 30% (`--bg-surface` / `--bg-card` / `--surface-card`), com cartões mais claros (`#243042` / `oklch(0.30 0.024 252)`) no modo escuro.
-- **Rose (`#9F1239` / `oklch(0.47 0.15 16)`)**: Carmim farmacêutico sólido **estritamente reservado** a alergias medicamentosas, doses acima do teto seguro, interações graves e exclusão destrutiva.
+- **Primary (`#243447` / `oklch(0.300 0.036 248)`):** Mineral Slate Navy sólido e refinado (zero azul cobalto elétrico), reservado ao CTA primário de emissão/impressão e ao anel `:focus-visible`.
+- **Secondary (`#334155` / `oklch(0.315 0.022 252)`):** Slate estrutural para ações secundárias, barras segmentadas e controles de apoio.
+- **Clinical (`#115E59` / `oklch(0.415 0.072 186)`):** Mineral Sage Teal sóbrio (sem verde neon, contraste WCAG AAA `>= 7.4:1` com `#FFFFFF`) para confirmação de posologia, inclusão na receita e prontidão assistencial.
+- **Neutral & Surface (`oklch(0.962 0.006 248)` / `#FFFFFF` no Light; `oklch(0.185 0.015 248)` / `oklch(0.245 0.018 248)` / `oklch(0.295 0.020 248)` no Dark):** Escada monotônica fosca mineral (`Delta L >= 0.05` no Dark Mode), utilizando seletores explícitos `:root` e `:root.dark, [data-theme="dark"]` (zero `light-dark()` para garantir fidelidade de captura no `html2canvas-pro`).
+- **Rose (`#9F1239` / `oklch(0.445 0.185 18)` Light · `oklch(0.785 0.145 18)` Dark):** Carmim farmacêutico sólido **estritamente reservado** a alergias medicamentosas, doses acima do teto seguro, interações graves e exclusão destrutiva.
 
 ```css
 /* ==========================================================================
-   ARQUITETURA DE TOKENS EM 3 CAMADAS (OKLCH + light-dark + color-mix + RCS)
-   Sincronizado com <meta name="color-scheme" content="light dark">
+   ARQUITETURA DE TOKENS EM 3 CAMADAS (OKLCH + :root/:root.dark + color-mix + RCS)
+   Zero light-dark() para compatibilidade integral com html2canvas-pro
    ========================================================================== */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  /* --- CAMADA 1: TOKENS PRIMITIVOS (Paleta Mineral Refinada, Sólida e Sem Cobalto/Neon) --- */
-  --primitive-navy-700: oklch(0.32 0.04 248);      /* #243447 Mineral Slate Navy */
-  --primitive-blue-500: oklch(0.46 0.06 245);      /* #3B526B Steel Slate Sóbrio */
-  --primitive-teal-600: oklch(0.45 0.075 186);     /* #115E59 Mineral Sage Teal */
-  --primitive-emerald-500: oklch(0.52 0.08 180);   /* #1D7A73 Sage Clínico Sólido */
-  --primitive-amber-600: oklch(0.58 0.12 64);      /* #B45309 Ocre Âmbar Sóbrio */
-  --primitive-rose-700: oklch(0.47 0.15 16);       /* #9F1239 Carmim Farmacêutico */
+  /* --- CAMADA 1: TOKENS PRIMITIVOS (Paleta Mineral Refinada, Sem Cobalto/Neon) --- */
+  --p-navy-700: oklch(0.300 0.036 248);
+  --p-navy-800: oklch(0.245 0.032 248);
+  --p-teal-600: oklch(0.415 0.072 186);
+  --p-teal-700: oklch(0.365 0.068 186);
+  --p-rose-700: oklch(0.445 0.185 18);
+  --p-amber-700: oklch(0.490 0.125 60);
 
-  --primitive-neutral-50: oklch(0.968 0.005 252);  /* #F3F5F8 Matte Mineral Stone */
-  --primitive-neutral-100: oklch(0.952 0.007 252); /* #EEF2F6 Matte Inset Light */
-  --primitive-neutral-800: oklch(0.30 0.024 252);  /* #243042 Lighter Matte Surface Dark */
-  --primitive-neutral-900: oklch(0.21 0.020 252);  /* #141C27 Matte Canvas Dark */
+  --primitive-navy-700: var(--p-navy-700);
+  --primitive-blue-500: oklch(0.390 0.042 248);
+  --primitive-teal-600: var(--p-teal-600);
+  --primitive-emerald-500: oklch(0.455 0.074 184);
+  --primitive-amber-600: var(--p-amber-700);
+  --primitive-rose-700: var(--p-rose-700);
 
-  /* --- CAMADA 2: TOKENS SEMÂNTICOS REATIVOS (60-30-10 & light-dark) --- */
-  --brand-primary: var(--primitive-navy-700);
-  --brand-accent: var(--primitive-teal-600);
-  --color-success: var(--primitive-teal-600);
-  --color-warning: var(--primitive-amber-600);
-  --color-danger: var(--primitive-rose-700);
+  --primitive-neutral-50: oklch(0.962 0.006 248);
+  --primitive-neutral-100: oklch(0.942 0.008 248);
+  --primitive-neutral-800: oklch(0.295 0.020 248);
+  --primitive-neutral-900: oklch(0.185 0.015 248);
+
+  /* --- CAMADA 2: TOKENS SEMÂNTICOS (60-30-10 & WCAG 2.2 AAA >= 7.0:1) --- */
+  --brand-primary: var(--p-navy-700);
+  --brand-accent: var(--p-teal-600);
+  --color-success: var(--p-teal-600);
+  --color-warning: var(--p-amber-700);
+  --color-danger: var(--p-rose-700);
 
   /* 60% Superfície Dominante (Nível 0) */
-  --bg-app: light-dark(var(--primitive-neutral-50), oklch(0.14 0.02 260));
-  --bg-canvas: var(--bg-app);
-  --surface-canvas: var(--bg-canvas);
+  --surface-canvas: oklch(0.962 0.006 248);
+  --bg-app: var(--surface-canvas);
+  --bg-canvas: var(--surface-canvas);
 
-  /* 30% Superfícies Secundárias (Nível 1 e Nível 2 com clareamento L no Dark Mode) */
-  --bg-surface: light-dark(oklch(1.0 0 0), oklch(0.18 0.02 260));
-  --bg-surface-1: var(--bg-surface);
-  --surface-card: var(--bg-surface);
+  /* 30% Superfícies Secundárias (Nível 1 e Nível 2) */
+  --surface-card: oklch(1.000 0.000 0);
+  --surface-card-lit: oklch(0.985 0.004 248);
+  --bg-surface: var(--surface-card);
+  --bg-surface-1: var(--surface-card);
+  --bg-card: var(--surface-card);
+  --bg-surface-2: var(--surface-card-lit);
+  --surface-elevated: var(--surface-card-lit);
+  --surface-sunken: oklch(0.942 0.008 248);
+  --surface-glass: var(--surface-card);
 
-  --bg-card: light-dark(oklch(0.96 0.01 250), oklch(0.22 0.03 260));
-  --bg-surface-2: light-dark(
-    var(--primitive-neutral-100),
-    oklch(from var(--primitive-neutral-800) calc(l + 0.05) c h)
-  );
-  --surface-elevated: var(--bg-surface-2);
-  --surface-sunken: light-dark(oklch(0.94 0.01 250), oklch(0.11 0.02 260));
-  --surface-glass: oklch(from var(--bg-surface-1) l c h / 0.80);
+  /* Tipografia e Tinta Semântica (WCAG 2.2 AAA > 15:1 texto principal) */
+  --ink-primary: oklch(0.195 0.024 252);
+  --ink-secondary: oklch(0.315 0.022 252);
+  --ink-muted: oklch(0.390 0.016 248);
+  --ink-accent: oklch(0.300 0.036 248);
+  --ink-clinical: oklch(0.395 0.072 186);
+  --status-danger: oklch(0.445 0.185 18);
+  --text-primary: var(--ink-primary);
+  --text-secondary: var(--ink-secondary);
+  --text-muted: var(--ink-muted);
 
-  /* Tipografia e Tinta Semântica (APCA / WCAG AAA > 13:1 para doses) */
-  --text-primary: light-dark(
-    color-mix(in oklab, var(--brand-primary) 15%, oklch(0.15 0.02 255)),
-    oklch(0.96 0.01 250)
-  );
-  --text-secondary: light-dark(oklch(0.40 0.02 250), oklch(0.75 0.02 250));
-  --text-muted: light-dark(oklch(0.52 0.02 250), oklch(0.66 0.02 250));
-  --ink-primary: var(--text-primary);
-  --ink-secondary: var(--text-secondary);
-  --ink-muted: var(--text-muted);
+  /* Bordas e Divisores */
+  --border-control: oklch(0.575 0.020 248);
+  --hairline: color-mix(in oklab, var(--ink-primary) 10%, transparent);
+  --border-subtle: var(--hairline);
 
-  /* Bordas e Luz Especular Zenital */
-  --border-subtle: light-dark(oklch(0.20 0.02 255 / 0.08), oklch(1.0 0 0 / 0.12));
-  --catch-light: inset 0px 1px 0px 0px light-dark(oklch(1 0 0 / 0.85), oklch(1 0 0 / 0.12));
-
-  /* --- CAMADA 3: TOKENS DE COMPONENTE DERIVADOS VIA RCS (from) --- */
-  --btn-primary-bg: var(--brand-primary);
-  --btn-primary-hover: oklch(from var(--brand-primary) calc(l - 0.08) c h);
-  --btn-primary-active: oklch(from var(--brand-primary) calc(l - 0.14) c h);
-  --badge-bg: oklch(from var(--brand-primary) l c h / 0.12);
+  /* --- CAMADA 3: TOKENS DE COMPONENTE DERIVADOS --- */
+  --btn-primary-bg: var(--p-navy-700);
+  --btn-primary-hover: var(--p-navy-800);
+  --btn-primary-active: oklch(0.215 0.030 248);
+  --badge-bg: color-mix(in oklab, var(--ink-accent) 12%, transparent);
 }
 
-/* Reconfiguração explícita para Dark Mode (Mídia e Atributo [data-theme="dark"]) */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-app: oklch(0.14 0.02 260);        /* Nível 0: Canvas Escuro (sem #000 puro) */
-    --bg-surface: oklch(0.18 0.02 260);    /* Nível 1: Painéis e Headers */
-    --bg-card: oklch(0.22 0.03 260);       /* Nível 2: Cartões e Modais */
-    --surface-sunken: oklch(0.11 0.02 260);/* Poços e Inputs em recesso */
-    --text-primary: oklch(0.96 0.01 250);
-    --text-secondary: oklch(0.75 0.02 250);
-    --text-muted: oklch(0.58 0.015 250);
-    --border-subtle: oklch(1.0 0 0 / 0.12);
-    --btn-primary-bg: oklch(from var(--brand-primary) calc(l + 0.06) c h);
-    --btn-primary-hover: oklch(from var(--brand-primary) calc(l + 0.12) c h);
-    --btn-primary-active: var(--brand-primary);
-  }
-}
-
-[data-theme="light"] { color-scheme: light; }
-[data-theme="dark"], .dark {
+/* Reconfiguração explícita para Dark Mode (Escada Monotônica OKLCH AAA) */
+:root.dark,
+.dark:is(.dark),
+[data-theme="dark"]:is([data-theme="dark"]) {
   color-scheme: dark;
-  --bg-app: oklch(0.14 0.02 260);
-  --bg-surface: oklch(0.18 0.02 260);
-  --bg-card: oklch(0.22 0.03 260);
-  --surface-sunken: oklch(0.11 0.02 260);
+  --p-navy-700: oklch(0.390 0.052 246);
+  --p-navy-800: oklch(0.440 0.054 246);
+  --p-teal-600: oklch(0.435 0.074 186);
+  --p-rose-700: oklch(0.785 0.145 18);
+
+  --surface-canvas: oklch(0.185 0.015 248);  /* Nível 0: Canvas Escuro (sem #000 puro) */
+  --surface-card: oklch(0.245 0.018 248);    /* Nível 1: Cartões e Modais (+0.060 L) */
+  --surface-card-lit: oklch(0.295 0.020 248);/* Nível 2: Hover/Inputs (+0.050 L) */
+  --surface-sunken: oklch(0.155 0.014 248);  /* Poço da bancada A4 */
+
+  --ink-primary: oklch(0.975 0.004 248);
+  --ink-secondary: oklch(0.865 0.012 248);
+  --ink-muted: oklch(0.790 0.014 248);
+  --ink-accent: oklch(0.860 0.045 245);
+  --ink-clinical: oklch(0.840 0.110 180);
+  --status-danger: oklch(0.785 0.145 18);
+
+  --border-control: oklch(0.610 0.024 248);
+  --hairline: color-mix(in oklab, var(--ink-primary) 12%, transparent);
+  --btn-primary-bg: var(--p-navy-700);
+  --btn-primary-hover: var(--p-navy-800);
+  --btn-primary-active: oklch(from var(--p-navy-700) calc(l - 0.05) c h);
 }
 ```
 
@@ -301,15 +310,15 @@ A tipografia do PresCMed combina **3 famílias tipográficas especializadas**, *
 
 ### 1. Motores Tipográficos e Escala Fluida (`clamp()`)
 
-1. **Plus Jakarta Sans (`--font-sans` — UI & Clinical Narrative Engine)**:
-   - Utilizada na casca da aplicação, modais, prontuário hospitalar e formulários (`line-height: 1.5` a `1.6`, medida confortável limitada a `max-inline-size: 60ch`–`65ch`).
-   - **Escala Tipográfica Fluida**:
+1. **IBM Plex Sans (`--font-sans` — UI & Clinical Narrative Engine)**:
+   - Utilizada na casca da aplicação, modais, prontuário hospitalar e formulários (`line-height: 1.55`, medida confortável limitada a `max-inline-size: 60ch`–`65ch`).
+   - **Escala Tipográfica Fluida (`1.2` Clinical Compact)**:
      - `--step--2` / `--text-xs`: `clamp(0.6875rem, 0.65rem + 0.15vw, 0.75rem)` (`11–12px`)
-     - `--step--1` / `--text-sm`: `clamp(0.8125rem, 0.78rem + 0.16vw, 0.9rem)` (`13–14.4px`)
-     - `--step-0` / `--text-base`: `clamp(1rem, 0.95rem + 0.25vw, 1.125rem)` (`16–18px`)
-     - `--step-1` / `--text-lg`: `clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem)` (`20–24px`)
-     - `--step-2` / `--text-xl`: `clamp(1.5625rem, 1.4rem + 0.8vw, 2rem)` (`25–32px`)
-     - `--step-3` / `--text-2xl`: `clamp(1.953rem, 1.7rem + 1.25vw, 2.665rem)` (`31–42px`)
+     - `--step--1` / `--text-sm`: `clamp(0.8125rem, 0.78rem + 0.16vw, 0.875rem)` (`13–14px`)
+     - `--step-0` / `--text-base`: `clamp(0.9375rem, 0.90rem + 0.20vw, 1rem)` (`15–16px`)
+     - `--step-1` / `--text-lg`: `clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem)` (`18–20px`)
+     - `--step-2` / `--text-xl`: `clamp(1.375rem, 1.20rem + 0.45vw, 1.5625rem)` (`22–25px`)
+     - `--step-3` / `--text-2xl`: `clamp(1.625rem, 1.45rem + 0.75vw, 2rem)` (`26–32px`)
 2. **JetBrains Mono / IBM Plex Mono (`--font-mono` — Precision Tabular Engine)**:
    - Obrigatória com `font-variant-numeric: tabular-nums` em todas as doses (`mg`, `mL`, `gotas`), pesos (`kg`), escores CDSS, vazões de bomba de infusão (`mL/h`, `mcg/kg/min`), códigos `CID-10`/`SIGTAP`, `CNS`/`CNES` e atalhos (`Alt+1..8`, `Ctrl+K`).
    - **Blindagem de Unidades (`.clinical-unit`)**: Unidades clínicas usam `white-space: nowrap; flex-shrink: 0` para jamais quebrar linha separadas do algarismo.
@@ -319,6 +328,7 @@ A tipografia do PresCMed combina **3 famílias tipográficas especializadas**, *
 ### 2. Nitidez Anti-Borrão GPU, `text-wrap` e Hierarquia Squint Test
 
 - **Travas de Renderização de Subpixel e GPU**:
+
   ```css
   html, body {
     -webkit-font-smoothing: antialiased;
@@ -348,6 +358,7 @@ A tipografia do PresCMed combina **3 famílias tipográficas especializadas**, *
     font-variant-numeric: tabular-nums;
   }
   ```
+
 - **Proibição de `scale()` Fracionário em Textos**: É proibido animar containers de texto com `transform: scale(0.97)` ou valores fracionários em repouso/hover que borrem a rasterização de glifos na GPU; utilize `translateY(-1px)` / `translateY(0px)`.
 - **Hierarquia em 3 Níveis (Squint Test)**:
   - *Nível 1 (Âncora Primária)*: Título da vista, dose calculada e o único CTA sólido.
@@ -513,6 +524,7 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
    - Trilhos segmentados côncavos (`.nav-segmented-track` + `.nav-segmented-pill-active`) com `role="tablist"` e `role="tab"` (`aria-selected`, `aria-controls`) na Central de Documentos (`Atestado`, `Encaminhamento`, `Exames`, `Guias SUS`), nos 9 blocos de especialidade do `ScoreboardView` e nas sub-abas do paciente internado (`MOD-03`).
 3. **Camada 3 — Navegação Estrutural e Breadcrumbs Silenciosos**:
    - Estruturada com `<nav aria-label="Caminho de navegação">` e lista ordenada `<ol role="list" class="breadcrumbsList">`, injetando separadores `/` via CSS (`::before`) para não poluir leitores de tela e marcando a página ativa com `aria-current="page"`:
+
    ```html
    <nav aria-label="Caminho de navegação">
      <ol role="list" class="breadcrumbsList">
@@ -522,6 +534,7 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
      </ol>
    </nav>
    ```
+
    ```css
    .breadcrumbsList {
      display: flex;
@@ -560,6 +573,7 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
 
 - **Sincronização de Tema sem FOUC**: O estado `darkMode` sincroniza a classe `.dark` e o atributo `data-theme="light|dark"` em `document.documentElement` e persiste em `localStorage` (`prescmed_theme`).
 - **Badges Semânticos com `color-mix(in oklab)`**:
+
   ```css
   .badgeInfo {
     background-color: color-mix(in oklab, var(--brand-primary) 15%, transparent);
@@ -577,15 +591,17 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
 ## Do's and Don'ts
 
 ### Do's (Práticas Obrigatórias)
-- **Do** estruturar tokens nas 3 camadas (`Primitivos OKLCH` -> `Semânticos light-dark() / color-mix() / RCS from` -> `Componente`) mantendo a regra `60-30-10` e a contenção de acento `90 / 8 / 2`.
+
+- **Do** estruturar tokens nas 3 camadas (`Primitivos OKLCH` -> `Semânticos :root / :root.dark + color-mix() / RCS from` -> `Componente`) mantendo a regra `60-30-10` e a contenção de acento `90 / 8 / 2` (zero `light-dark()` para fidelidade do `html2canvas-pro`).
 - **Do** manter o `Header` com superfície adaptativa (`--surface-card`) e reservar o acabamento Deep Navy (`.panel-navy`) para `Sidebar` e `MobileBottomNav`.
 - **Do** manter a folha A4 (`FolhaA4.tsx` e `.sus-grid`) estritamente em fundo `#FFFFFF` e tinta `#0F172A` nos dois temas.
 - **Do** aplicar `font-variant-numeric: tabular-nums` e `.clinical-unit` (`white-space: nowrap`) em todas as doses, pesos, contadores, escores CDSS e atalhos.
 - **Do** usar propriedades lógicas (`inline-size`, `padding-inline`, `margin-block`), `display: flow-root`, `100dvh`, `text-wrap: balance/pretty` e `font-synthesis: none`.
-- **Do** garantir alvos de toque $\ge 44\times 44\text{px}$ (`48\times 48\text{px}$ em `any-pointer: coarse`), Ordem DOM = Ordem Visual, anel `:focus-visible` e suporte a `@media (prefers-reduced-motion: reduce)`.
+- **Do** garantir alvos de toque $\ge 44\times 44\text{px}$ (`48\times 48\text{px}$ em`any-pointer: coarse`), Ordem DOM = Ordem Visual, anel`:focus-visible` e suporte a `@media (prefers-reduced-motion: reduce)`.
 - **Do** formatar doses em miligramas com vírgula decimal e zero separador de milhar (`"7,5 mg"`, `"1000 mg"`).
 
 ### Don'ts (Práticas Proibidas)
+
 - **Don't** usar emojis decorativos em controles, alertas, cabeçalhos ou badges (`AUDIT-VIS-EMOJI`).
 - **Don't** usar `#000000` puro em fundos de modo escuro ou sombras simples lavadas de camada única (`0 4px 12px rgba(0,0,0,0.4)`).
 - **Don't** aplicar `transform: scale()` fracionário em textos ou usar `order` / `row-reverse` quebrando a sequência da tecla `Tab`.
@@ -596,8 +612,8 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
 ### Checklist de Qualidade de Design e Acessibilidade (10 Itens Verificáveis)
 
 - [x] **1. Modelo de Caixa e BFC**: Reset `box-sizing: border-box`, propriedades lógicas (`inline-size`, `margin-inline`, `padding-block`), `display: flow-root` e `gap` no pai ativos.
-- [x] **2. Tokens em 3 Camadas OKLCH**: Primitivos, Semânticos (`light-dark()`, `color-mix(in oklab)`, RCS `from`) e Componente com Regra 60-30-10.
-- [x] **3. Modo Escuro Progressivo**: Superfícies com luminosidade $L$ progressiva (`0.14 -> 0.18 -> 0.22`) e Catch-Light especular `oklch(1 0 0 / 0.12)` sem `#000000` puro.
+- [x] **2. Tokens em 3 Camadas OKLCH**: Primitivos, Semânticos (`:root` / `:root.dark` explícitos, `color-mix(in oklab)`, RCS `from`) e Componente com Regra 60-30-10.
+- [x] **3. Modo Escuro Progressivo**: Superfícies com luminosidade $L$ progressiva (`0.185 -> 0.245 -> 0.295`) e topo zenital sutil sem `#000000` puro.
 - [x] **4. Arquitetura Macro/Micro**: Macrolayouts em CSS Grid (`100dvh`) e Microlayouts autônomos com `@container` (`container-type: inline-size` + `cqw`).
 - [x] **5. Leitura e Nitidez GPU**: Extensão limitada a `60ch`–`65ch`, `text-wrap: balance/pretty`, `antialiased`, `font-synthesis: none` e `tabular-nums` (`.clinical-unit`).
 - [x] **6. Acessibilidade de Foco**: Anel `:focus-visible` nítido e Regra LVHA sem remoção global de contorno.
@@ -613,15 +629,20 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
 Diretrizes técnicas especializadas para os subdomínios atuais e expansões modulares do PresCMed:
 
 ### 8.1. Adendo A: Canvas Infinito, Geometria, Nós Reativos e Editores Visuais (`Canvas, Nodes, Geometry, Resize`)
+
 Aplicável a mapas clínicos de evolução, fluxogramas de protocolos assistenciais, árvore de decisão CDSS e editores visuais:
+
 - **Grelha de Fundo (`.canvasPattern`)**:
+
   ```css
   .canvasPattern {
     background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
     background-size: 24px 24px;
   }
   ```
+
 - **Redimensionamento Nativo de Nós (`.nodeResizable`)**:
+
   ```css
   .nodeResizable {
     resize: both;
@@ -632,7 +653,9 @@ Aplicável a mapas clínicos de evolução, fluxogramas de protocolos assistenci
     max-height: 500px;
   }
   ```
+
 - **Sinalização Reativa em Tempo Real (`.nodeFlashing`)**: Destaca atualizações de sinais vitais, exames ou nós de conduta sem re-renderizar a árvore inteira:
+
   ```css
   @keyframes flashYellow {
     0% {
@@ -650,10 +673,13 @@ Aplicável a mapas clínicos de evolução, fluxogramas de protocolos assistenci
     animation: flashYellow 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   }
   ```
+
 - **Alta Escala (+1.000 nós)**: Ative `onlyRenderVisibleElements={true}`, processe layouts automáticos (Dagre/ELK) em **Web Workers** fora da *main thread* e encapsule nós em `React.memo`.
 
 ### 8.2. Adendo B: Transições Discretas (`allow-discrete` + `@starting-style`) e Scroll-Driven Animations
+
 Aplicável a modais nativos (`PatientModal`, `DoctorProfileModal`, `CommandPaletteModal`) e revelação progressiva de cartões:
+
 ```css
 .modalOverlay {
   display: none;
@@ -688,6 +714,7 @@ Aplicável a modais nativos (`PatientModal`, `DoctorProfileModal`, `CommandPalet
 ```
 
 ### 8.3. Adendo C: Sombras Limpas, Dark Mode Glow, `text-shadow` e Variáveis Tipadas (`@property`)
+
 ```css
 :root {
   --shadow-clean-card:
@@ -728,7 +755,9 @@ Aplicável a modais nativos (`PatientModal`, `DoctorProfileModal`, `CommandPalet
 ```
 
 ### 8.4. Adendo D: Grid Sliders com CSS Scroll Snap e `TabControl` Acessível
+
 Aplicável a carrosséis de kits clínicos de plantão, filtros de categorias pediátricas e barras de abas com rolagem horizontal:
+
 ```css
 .sliderGrid {
   display: grid;
@@ -787,8 +816,10 @@ Aplicável a carrosséis de kits clínicos de plantão, filtros de categorias pe
 ```
 
 ### 8.6. Adendo F: Cascata `@layer`, Grid Responsivo Intrínseco (RAM Pattern) e CSS Subgrid
+
 - **Ordem Explícita de Camadas**: `@layer reset, tokens, base, layouts, components, utilities, overrides;` eliminando conflitos de especificidade.
 - **RAM Pattern & CSS Subgrid**: Alinha cabeçalhos, corpos e rodapés de cartões clínicos vizinhos no Scoreboard CDSS e no painel de leitos (`MOD-03`):
+
 ```css
 .bentoGrid {
   display: grid;
@@ -809,6 +840,7 @@ Aplicável a carrosséis de kits clínicos de plantão, filtros de categorias pe
 ```
 
 ### 8.7. Adendo G: Geometria Concêntrica, Bordas `conic-gradient` (`background-clip`) e Trigonometria CSS (`sin()`, `cos()`)
+
 ```css
 .outerCard {
   --radius-outer: 16px;
@@ -841,8 +873,10 @@ Aplicável a carrosséis de kits clínicos de plantão, filtros de categorias pe
 ```
 
 ### 8.8. Adendo H: Primitivas HTML Semânticas (`<dialog>`, `popover="auto"`, `inert`), Validação Tardia (`:user-invalid`) e View Transitions
+
 - **Primitivas Nativas**: Uso de `<dialog>` modal, `popover="auto"`, acordeões `<details name="grupo-clinico">` e atributo `inert` no fundo quando gavetas modais estiverem ativas.
 - **Validação Tardia (`:user-invalid` / `:user-valid`)**: Nunca marque campos obrigatórios vazios como vermelhos antes da interação do médico; utilize `:user-invalid`:
+
 ```css
 .inputField {
   inline-size: 100%;
@@ -870,10 +904,13 @@ Aplicável a carrosséis de kits clínicos de plantão, filtros de categorias pe
   border-color: var(--color-success);
 }
 ```
+
 - **View Transitions API**: Trocas de aba principal (`runTabViewTransition` em `useNavigationSync.ts`) invocam `document.startViewTransition(() => updateState())` respeitando `prefers-reduced-motion`.
 
 ### 8.9. Adendo I: Sistemas Agênticos Clínicos (AI/LLM UI no `MOD-03`), Next.js 15+ Server/Client e Grafos em Tempo Real (`Batch 150ms + LOD Zoom`)
+
 Aplicável ao **Ingestor Multimodal sob Diretriz de Rigor Terapêutico**, **Chat Live API** e **Agente Science** do Módulo Hospitalar (`MOD-03`):
+
 1. **Streaming e Raciocínio Clínico Progressivo**: Blocos de raciocínio (*Chain-of-Thought*) são encapsulados em `<details class="reasoningAccordion">` colapsáveis com *Scroll Lock Override* (o auto-scroll pausa imediatamente se o médico rolar para cima para ler uma evidência).
 2. **Cartões de Inspeção de Tool Calls & Evidências**: Exibem status semântico (`pending`, `running`, `success`, `error`), parâmetros estruturados e latência em `tabular-nums`.
 3. **Portões de Aprovação Humana (HITL Approval Gates)**: Nenhuma sugestão de admissão ou cruzamento Conduta × Evolução altera a prescrição ou o leito sem confirmação explícita do médico responsável (`approval_token` + `idempotency_key`, zero alucinação de dados não informados).
@@ -894,8 +931,8 @@ Aplicável ao **Ingestor Multimodal sob Diretriz de Rigor Terapêutico**, **Chat
 | **Componente adaptável a qualquer coluna ou gaveta** | `@container` (`container-type: inline-size`) + unidades `cqw` (Microlayout) |
 | **Alinhamento interno entre cards de escores/leitos** | `display: grid` + `grid-template-rows: subgrid` (`grid-row: span 3`) |
 | **Grade responsiva sem Media Queries** | `grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))` (RAM Pattern) |
-| **Paleta de cores consistente e acessível** | Espaço `oklch(L C H)` em 3 camadas + Regra 60-30-10 / 90-8-2 + `light-dark()` / `color-mix()` / RCS |
-| **Elevação no Modo Escuro (`clinical-night`)** | Clareamento progressivo de $L$ em OKLCH (`0.14 -> 0.18 -> 0.22`) + Catch-Light `oklch(1 0 0 / 0.12)` |
+| **Paleta de cores consistente e acessível** | Espaço `oklch(L C H)` em 3 camadas + Regra 60-30-10 / 90-8-2 + `:root` / `:root.dark` + `color-mix()` / RCS |
+| **Elevação no Modo Escuro (`clinical-night`)** | Clareamento progressivo de $L$ em OKLCH (`0.185 -> 0.245 -> 0.295`) + topo zenital sutil (`Delta L >= 0.05`) |
 | **Arredondamento de card com item interno** | Raios concêntricos: $R_{\text{interno}} = \max(0, R_{\text{externo}} - P_{\text{padding}})$ |
 | **Animação de entrada de `<dialog>` / Modal** | `transition: display 0.25s allow-discrete` + `@starting-style` |
 | **Validação visual de campos clínicos** | Pseudoclasses `:user-invalid` e `:user-valid` + placeholders iniciados por `"Ex.:"` |

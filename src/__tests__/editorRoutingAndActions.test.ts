@@ -48,10 +48,7 @@ import {
   stripSaltPrefix,
   extractCommercialBrands,
 } from '../utils/fuzzySearch';
-import {
-  EditorLogoConfigDropdown,
-  resolveLogoBadgeLabel,
-} from '../components/editor/EditorSheetConfigBar';
+import { EditorSheetConfigBar } from '../components/editor/EditorSheetConfigBar';
 import { VALID_DIRECT_TABS, parseTabFromHash } from '../hooks/useNavigationSync';
 
 describe('Governança de Rotas e Navegação do Editor', () => {
@@ -408,14 +405,11 @@ describe('Governança de Rotas e Navegação do Editor', () => {
 
     const stylesTabHtml = renderToStaticMarkup(
       React.createElement(EditorStylesDrawerTab, {
-        customStyles: [],
         setIsModelsDrawerOpen: vi.fn(),
-        setIsSaveStyleModalOpen: vi.fn(),
-        handleDeleteCustomStyle: vi.fn(),
         handleApplyStyle: vi.fn(),
       })
     );
-    expect(stylesTabHtml).toContain('Estilos Padrão de Fábrica');
+    expect(stylesTabHtml).toContain('Estilos Rápidos (1 clique)');
 
     // 3. SusRegulatorySpecificFields + SusLmeMedicationFieldsSection
     expect(buscarDescricaoCid('m54.5')).toContain('Dor lombar baixa');
@@ -506,8 +500,8 @@ describe('Governança de Rotas e Navegação do Editor', () => {
     expect(resolveDraftRecipeType('')).toBeNull();
 
     expect(resolveLegacyTypographyId('serif')).toBe('cormorant');
-    expect(resolveLegacyTypographyId('sans')).toBe('jakarta');
-    expect(resolveLegacyTypographyId('inter')).toBe('inter');
+    expect(resolveLegacyTypographyId('sans')).toBe('ibm-plex');
+    expect(resolveLegacyTypographyId('inter')).toBe('ibm-plex');
     expect(resolveLegacyTypographyId('   ')).toBeNull();
 
     expect(hasEmbeddedInstitutionalHeader('<div style="border-bottom: 2px solid #000">UBS</div>')).toBe(true);
@@ -538,45 +532,29 @@ describe('Governança de Rotas e Navegação do Editor', () => {
     expect(stripSaltPrefix('sulfato ferroso')).toBe('sulfato ferroso');
     expect(stripSaltPrefix('sulfato de zinco')).toBe('sulfato de zinco');
 
-    // 5. EditorLogoConfigDropdown: selo de contagem de logos e renderização do menu aberto
-    expect(resolveLogoBadgeLabel({ dataUrl: undefined, position: 'header-left', size: 'md', visible: true })).toBeNull();
-    expect(resolveLogoBadgeLabel({ dataUrl: 'data:image/png;base64,AAA', position: 'header-left', size: 'md', visible: true })).toBe('1 Logo');
-    expect(
-      resolveLogoBadgeLabel({
-        dataUrl: 'data:image/png;base64,AAA',
-        position: 'header-left',
-        size: 'md',
-        visible: true,
-        secondaryDataUrl: 'data:image/png;base64,BBB',
-        secondaryVisible: true,
-      })
-    ).toBe('Duplo');
-
-    const logoDropdownHtml = renderToStaticMarkup(
-      React.createElement(EditorLogoConfigDropdown, {
-        logoConfig: { dataUrl: 'data:image/png;base64,AAA', position: 'header-left', size: 'md', visible: true },
-        isLogoMenuOpen: true,
-        setIsLogoMenuOpen: vi.fn(),
-        activeLogoTab: 'left',
-        setActiveLogoTab: vi.fn(),
-        handleChangeLogoPosition: vi.fn(),
-        handleChangeLogoSize: vi.fn(),
-        fileInputRef: { current: null },
-        handleLogoUpload: vi.fn(),
-        logoUploading: false,
-        setIsLogoGeneratorOpen: vi.fn(),
-        handleApplyPresetLogo: vi.fn(),
-        handleRemoveLogo: vi.fn(),
-        handleChangeSecondaryLogoSize: vi.fn(),
-        secondaryFileInputRef: { current: null },
-        handleSecondaryLogoUpload: vi.fn(),
-        secondaryLogoUploading: false,
-        handleApplySecondaryPresetLogo: vi.fn(),
-        handleRemoveSecondaryLogo: vi.fn(),
+    // 5. EditorSheetConfigBar: barra unificada sem mutação silenciosa do WorkContext
+    const sheetBarHtml = renderToStaticMarkup(
+      React.createElement(EditorSheetConfigBar, {
+        handleApplyStyle: vi.fn(),
+        fontFamilyId: 'ibm-plex',
+        onChangeFontFamily: vi.fn(),
+        pageOrientation: 'portrait',
+        onChangeOrientation: vi.fn(),
+        viaLayout: '1-via',
+        onChangeViaLayout: vi.fn(),
+        hasLocalOverrides: true,
+        onResetToContextDefaults: vi.fn(),
+        onOpenConfigModal: vi.fn(),
+        headerConfig: { showHeader: true, showFooter: true },
+        handleHeaderFieldChange: vi.fn(),
+        handleLoadActivePrescription: vi.fn(),
+        prescriptionItems: [],
+        docWatermark: 'none',
+        handleWatermarkChange: vi.fn(),
       })
     );
-    expect(logoDropdownHtml).toContain('Timbrado / Logotipos');
-    expect(logoDropdownHtml).toContain('Remover Logo Esquerdo');
+    expect(sheetBarHtml).toContain('Padrão do local');
+    expect(sheetBarHtml).toContain('Configurar local');
   });
 });
 

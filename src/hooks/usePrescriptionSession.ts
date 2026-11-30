@@ -10,6 +10,7 @@ import {
 import { storageService } from '../services/storageService';
 import { db } from '../services/db';
 import { dataLocalISO } from '../utils/documentoClinico';
+import { DOCTOR_PROFILE_SYNCED_EVENT } from '../services/cloud/cloudSyncManager';
 
 export const DEFAULT_DOCTOR: DoctorProfile = {
   name: '',
@@ -225,6 +226,19 @@ export function usePrescriptionSession() {
   useEffect(() => {
     storageService.saveItem('prescmed_doctor', doctor);
   }, [doctor]);
+
+  // Recebe atualização do perfil médico vinda do Firestore (sync multi-dispositivo)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleRemoteDoctorSync = (event: Event) => {
+      const synced = (event as CustomEvent<DoctorProfile>).detail;
+      if (synced && typeof synced === 'object') {
+        setDoctor(synced);
+      }
+    };
+    window.addEventListener(DOCTOR_PROFILE_SYNCED_EVENT, handleRemoteDoctorSync);
+    return () => window.removeEventListener(DOCTOR_PROFILE_SYNCED_EVENT, handleRemoteDoctorSync);
+  }, [setDoctor]);
 
   useEffect(() => {
     storageService.saveItem('prescmed_patient', patient);

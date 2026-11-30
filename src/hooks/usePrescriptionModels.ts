@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { PrescriptionItem } from '../types';
 import { db, SavedDocument } from '../services/db';
+import { ensureBootMigration } from '../services/configMigrationService';
 import { searchUnifiedMedicationsFuzzy } from '../utils/fuzzySearch';
 import { UNIFIED_MEDICATIONS, UnifiedMedication } from '../data/medicationDatabase';
-import { PRESET_CLINICAL_TEMPLATES } from '../data/presetClinicalTemplates';
 import { parsePrescriptionHtmlToItems } from '../utils/parsePrescriptionHtml';
+import { classificarReceita } from '../utils/isSpecialControlOrAntibiotic';
+import { inferSavedDocumentKind } from '../utils/prescriptionConfig';
 
 export interface ConfirmActionState {
   title: string;
@@ -17,6 +19,29 @@ interface UsePrescriptionModelsParams {
   items: PrescriptionItem[];
   onUpdateItems: (items: PrescriptionItem[]) => void;
   setConfirmAction: React.Dispatch<React.SetStateAction<ConfirmActionState | null>>;
+}
+
+function generateFreshItemId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `rx-${crypto.randomUUID()}`;
+  }
+  return `rx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * Clona itens de um modelo gerando IDs únicos e reclassificando o regime sanitário
+ * para evitar colisão de keys no React ou rebaixamento acidental ao aplicar/anexar.
+ */
+export function clonePrescriptionModelItems(sourceItems: PrescriptionItem[]): PrescriptionItem[] {
+  return sourceItems.map((item) => {
+    const regimeReceita = classificarReceita(item);
+    return {
+      ...item,
+      id: generateFreshItemId(),
+      regimeReceita,
+      isSpecialControl: regimeReceita !== 'simples',
+    };
+  });
 }
 
 export function usePrescriptionModels({
@@ -35,7 +60,6 @@ export function usePrescriptionModels({
     setTimeout(() => setPrescriptionModelToast(null), 3000);
   }, []);
 
-  // Estado para criar modelo diretamente sem precisar gerar receita na consulta
   const [isCreatingCustomModel, setIsCreatingCustomModel] = useState(false);
   const [customModelDraftTitle, setCustomModelDraftTitle] = useState('');
   const [customModelDraftItems, setCustomModelDraftItems] = useState<PrescriptionItem[]>([]);
@@ -53,8 +77,9 @@ export function usePrescriptionModels({
   };
 
   const handleAddCustomModelItem = (med: UnifiedMedication) => {
+    const regimeReceita = classificarReceita(med);
     const newItem: PrescriptionItem = {
-      id: `draft-rx-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      id: generateFreshItemId(),
       name: med.name,
       presentation: med.route || 'Uso Oral',
       quantity: med.defaultQuantity || '1 caixa',
@@ -65,7 +90,8 @@ export function usePrescriptionModels({
       scheduleInterval: 'Conforme posologia',
       scheduleTimes: [],
       isContinuous: false,
-      isSpecialControl: med.isSpecialControl || false,
+      regimeReceita,
+      isSpecialControl: regimeReceita !== 'simples',
     };
     setCustomModelDraftItems((prev) => [...prev, newItem]);
     setCustomModelSearchTerm('');
@@ -77,32 +103,35 @@ export function usePrescriptionModels({
   };
 
   const handleUpdateCustomModelItem = (id: string, updates: Partial<PrescriptionItem>) => {
-    setCustomModelDraftItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...updates } : i)));
+    setCustomModelDraftItems((prev) =>
+      prev.map((i) => {
+        if (i.id !== id) return i;
+        const next = { ...i, ...updates };
+        const regimeReceita = classificarReceita(next);
+        return { ...next, regimeReceita, isSpecialControl: regimeReceita !== 'simples' };
+      })
+    );
   };
 
   const loadPrescriptionModels = useCallback(async () => {
     try {
+      await ensureBootMigration();
       const allDocs = await db.savedDocuments.toArray();
       const models = allDocs.filter((d) => {
         if (!d.isTemplate) return false;
-        if (d.prescriptionItems && d.prescriptionItems.length > 0) return true;
-        if (d.contentHtml) {
-          const parsed = parsePrescriptionHtmlToItems(d.contentHtml);
-          if (parsed && parsed.length > 0) {
-            d.prescriptionItems = parsed;
-            return true;
+        const kind = inferSavedDocumentKind(d);
+        if (kind === 'prescription_model') {
+          if (d.prescriptionItems && d.prescriptionItems.length > 0) return true;
+          if (d.contentHtml) {
+            const parsed = parsePrescriptionHtmlToItems(d.contentHtml);
+            if (parsed && parsed.length > 0) {
+              d.prescriptionItems = parsed;
+              return true;
+            }
           }
+          return false;
         }
         return false;
-      });
-
-      // Também inclui os presets de presetClinicalTemplates se não estiverem no banco
-      PRESET_CLINICAL_TEMPLATES.forEach((preset) => {
-        if (preset.prescriptionItems && preset.prescriptionItems.length > 0) {
-          if (!models.some((m) => m.id === preset.id)) {
-            models.push(preset);
-          }
-        }
       });
 
       setSavedPrescriptionModels(models.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)));
@@ -117,17 +146,19 @@ export function usePrescriptionModels({
 
   const handleSaveCustomCreatedModel = async () => {
     if (!customModelDraftTitle.trim() || customModelDraftItems.length === 0) return;
-    const docId = `rx-model-${Date.now()}`;
+    const now = Date.now();
+    const docId = `rx-model-${now}`;
     const newDoc: SavedDocument = {
       id: docId,
       title: customModelDraftTitle.trim(),
       contentJson: null,
       contentHtml: '',
-      contextId: 'general',
+      contextId: 'global',
       isTemplate: true,
-      prescriptionItems: [...customModelDraftItems],
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
+      documentKind: 'prescription_model',
+      prescriptionItems: clonePrescriptionModelItems(customModelDraftItems),
+      createdAt: now,
+      updatedAt: now,
     };
     try {
       await db.savedDocuments.put(newDoc);
@@ -144,17 +175,19 @@ export function usePrescriptionModels({
 
   const handleSavePrescriptionModel = async () => {
     if (!newModelName.trim() || items.length === 0) return;
-    const docId = `rx-model-${Date.now()}`;
+    const now = Date.now();
+    const docId = `rx-model-${now}`;
     const newDoc: SavedDocument = {
       id: docId,
       title: newModelName.trim(),
       contentJson: null,
       contentHtml: '',
-      contextId: 'general',
+      contextId: 'global',
       isTemplate: true,
-      prescriptionItems: [...items],
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
+      documentKind: 'prescription_model',
+      prescriptionItems: clonePrescriptionModelItems(items),
+      createdAt: now,
+      updatedAt: now,
     };
     await db.savedDocuments.put(newDoc);
     setIsSaveModelModalOpen(false);
@@ -165,11 +198,12 @@ export function usePrescriptionModels({
 
   const handleApplyPrescriptionModel = (model: SavedDocument, mode: 'replace' | 'append') => {
     if (!model.prescriptionItems || model.prescriptionItems.length === 0) return;
+    const cloned = clonePrescriptionModelItems(model.prescriptionItems);
     if (mode === 'replace') {
-      onUpdateItems([...model.prescriptionItems]);
+      onUpdateItems(cloned);
       showNotice(`Modelo "${model.title}" aplicado na receita!`);
     } else {
-      onUpdateItems([...items, ...model.prescriptionItems]);
+      onUpdateItems([...items, ...cloned]);
       showNotice(`Medicamentos do modelo "${model.title}" adicionados à receita!`);
     }
     setIsLoadModelModalOpen(false);

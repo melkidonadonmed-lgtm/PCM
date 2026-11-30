@@ -8,18 +8,26 @@ import { exportarFolhaPdf, prepararRaizDeImpressao } from '../utils/folhaA4';
 import {
   DoctorProfile, Patient, WorkContext, PrescriptionItem, MedicalCertificate,
   MedicalReferral, WatermarkType, DocumentHeaderConfig, DocumentLogoConfig,
-  DocumentOrientation, DocumentViaLayout,
+  DocumentOrientation, DocumentViaLayout, EditorSheetOverrides,
 } from '../types';
 import { db } from '../services/db';
 import { separarPorRegime } from '../utils/documentoClinico';
+import { LGPD_CANCEL_AUTOSAVE_EVENT } from '../services/lgpdConsentService';
+import {
+  normalizeBaseFontSize,
+  normalizeFontFamilyId,
+  resolveEffectiveSheetConfig,
+} from '../utils/prescriptionConfig';
+import { parsePrescriptionHtmlToItems } from '../utils/parsePrescriptionHtml';
+import { notificacaoExigida } from '../utils/notificacaoDeReceita';
 import { ConfirmationModal } from './ConfirmationModal';
-import LogoGeneratorModal from './LogoGeneratorModal';
+import { AvisoNotificacaoReceita } from './AvisoNotificacaoReceita';
 import {
   PresetQuickTemplateType, DEFAULT_PRESCRIPTION_STYLES, CustomUnderline,
   htmlDoEditorMontado, REGIMES_RECEITA, FontOption, FONT_OPTIONS, buildDefaultHeaderConfig,
 } from './editor/editorConfigAndFormatters';
 import { useDocumentLogoManager, EditorConfirmDialogState } from '../hooks/useDocumentLogoManager';
-import { useDocumentTemplatesAndStyles } from '../hooks/useDocumentTemplatesAndStyles';
+import { resolveDraftRecipeType, useDocumentTemplatesAndStyles } from '../hooks/useDocumentTemplatesAndStyles';
 import { EditorTopActionsBar } from './editor/EditorTopActionsBar';
 import { EditorSheetConfigBar } from './editor/EditorSheetConfigBar';
 import { EditorTextFormattingToolbar } from './editor/EditorTextFormattingToolbar';
@@ -42,42 +50,32 @@ interface DocumentEditorViewProps {
   onSaveContext?: (updatedContext: WorkContext) => Promise<void>;
   onNavigateToPrint?: () => void;
   onOpenDoctorModal?: () => void;
+  onOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
   editorInitialSyncTrigger?: number;
   onNavigateBack?: () => void;
 }
 
 export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
-  darkMode,
-  doctor,
-  patient,
-  prescriptionItems = [],
-  onUpdatePrescriptionItems,
-  referral,
-  certificate,
-  initialDocumentToLoad,
-  activeContext,
-  onSaveContext,
-  editorInitialSyncTrigger = 0,
-  onNavigateBack,
+  darkMode, doctor, patient, prescriptionItems = [], onUpdatePrescriptionItems,
+  referral, certificate, initialDocumentToLoad, activeContext, onOpenConfigModal,
+  editorInitialSyncTrigger = 0, onNavigateBack,
 }) => {
-  const [fontFamilyId, setFontFamilyId] = useState<string>('ibm-plex');
-  const [baseFontSize, setBaseFontSize] = useState<number>(11);
-  const [pageOrientation, setPageOrientation] = useState<DocumentOrientation>('portrait');
-  const [viaLayout, setViaLayout] = useState<DocumentViaLayout>('1-via');
+  const [sheetOverrides, setSheetOverrides] = useState<EditorSheetOverrides>({});
   const [drawerTab, setDrawerTab] = useState<'padrao' | 'salvos' | 'estilos'>('padrao');
   const [editorHtml, setEditorHtml] = useState<string>('');
   const [editorDomHtml, setEditorDomHtml] = useState<string>('');
-
-  const selectedFont = useMemo(
-    () => FONT_OPTIONS.find((f) => f.id === fontFamilyId) || FONT_OPTIONS[0],
-    [fontFamilyId]
-  );
-
-  const sheetRef = useRef<HTMLDivElement>(null);
+  const [isModelsDrawerOpen, setIsModelsDrawerOpen] = useState(false);
+  const [isSheetConfigOpen, setIsSheetConfigOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<EditorConfirmDialogState | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+
+  const sheetRef = useRef<HTMLDivElement>(null);
   const isDraftRestoredRef = useRef(false);
   const saveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isMountedRef = useRef(false);
   const activeContextRef = useRef(activeContext);
   activeContextRef.current = activeContext;
 
@@ -96,113 +94,111 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
     setHeaderConfig((prev) => mergeHeaderConfigWithDoctorProfile(prev, fresh, prevDefault));
   }, [buildDefaultHeader]);
 
-  const [isLogoGeneratorOpen, setIsLogoGeneratorOpen] = useState(false);
-  const [isModelsDrawerOpen, setIsModelsDrawerOpen] = useState(false);
-  const [isSheetConfigOpen, setIsSheetConfigOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [confirmDialog, setConfirmDialog] = useState<EditorConfirmDialogState | null>(null);
-  const [docWatermark, setDocWatermark] = useState<WatermarkType>(activeContext?.watermarkType || 'none');
-
-  useEffect(() => {
-    if (activeContext?.watermarkType !== undefined) {
-      setDocWatermark(activeContext.watermarkType);
-    }
-  }, [activeContext?.watermarkType]);
-
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3200);
   }, []);
 
-  const handleWatermarkChange = async (newType: WatermarkType) => {
-    setDocWatermark(newType);
-    if (activeContext && onSaveContext) {
-      await onSaveContext({ ...activeContext, watermarkType: newType });
-      showToast("Marca d'água atualizada!");
-    }
-  };
+  const effectiveTarget = useMemo(
+    () => resolveDraftRecipeType(headerConfig.badgeText) ?? 'editor',
+    [headerConfig.badgeText]
+  );
+
+  const effectiveSheet = useMemo(
+    () => resolveEffectiveSheetConfig(activeContext, effectiveTarget, sheetOverrides),
+    [activeContext, effectiveTarget, sheetOverrides]
+  );
+
+  const fontFamilyId = effectiveSheet.fontFamilyId;
+  const baseFontSize = effectiveSheet.effectiveFontSizePt;
+  const pageOrientation = effectiveSheet.orientation;
+  const viaLayout = effectiveSheet.viaLayout;
+  const docWatermark = effectiveSheet.watermarkType;
+  const hasLocalOverrides = Object.keys(sheetOverrides).length > 0;
+
+  const selectedFont = useMemo(
+    () => FONT_OPTIONS.find((f) => f.id === fontFamilyId) || FONT_OPTIONS[0],
+    [fontFamilyId]
+  );
+
+  const handleWatermarkChange = useCallback((newType: WatermarkType) => {
+    setSheetOverrides((prev) => ({ ...prev, watermarkType: newType }));
+  }, []);
 
   const draftMetaRef = useRef<{
-    headerConfig: DocumentHeaderConfig;
-    logoConfig: DocumentLogoConfig;
-    fontFamilyId: string;
-    baseFontSize: number;
-    pageOrientation: DocumentOrientation;
-    viaLayout: DocumentViaLayout;
-    title: string;
+    headerConfig: DocumentHeaderConfig; logoConfig: DocumentLogoConfig; fontFamilyId: string;
+    baseFontSize: number; pageOrientation: DocumentOrientation; viaLayout: DocumentViaLayout;
+    sheetOverrides: EditorSheetOverrides; title: string;
   }>({
     headerConfig,
     logoConfig: {
-      dataUrl: activeContext?.logoDataUrl || undefined,
-      position: 'top-left',
-      x: 4,
-      y: 3,
-      size: 'md',
-      visible: true,
+      dataUrl: activeContext?.logoDataUrl || undefined, position: 'top-left',
+      x: 4, y: 3, size: 'md', visible: Boolean(activeContext?.logoDataUrl),
     },
-    fontFamilyId,
-    baseFontSize,
-    pageOrientation,
-    viaLayout,
+    fontFamilyId, baseFontSize, pageOrientation, viaLayout, sheetOverrides,
     title: 'Documento Livre (Rascunho)',
   });
 
-  const triggerAutoSave = useCallback((
-    editorInstance: { getJSON?: () => Record<string, unknown> | null; getHTML?: () => string } | null | undefined,
-    updatedHeader?: DocumentHeaderConfig,
-    updatedLogo?: DocumentLogoConfig,
-    overrides?: Partial<{ title: string; fontSize: number; orientation: DocumentOrientation; viaLayout: DocumentViaLayout }>
-  ) => {
-    if (!isDraftRestoredRef.current) return;
-    setSaveStatus('saving');
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+  const triggerAutoSave = useCallback(
+    (
+      editorInstance: { getJSON?: () => Record<string, unknown> | null; getHTML?: () => string } | null | undefined,
+      updatedHeader?: DocumentHeaderConfig,
+      updatedLogo?: DocumentLogoConfig,
+      overrides?: Partial<{
+        title: string; fontSize: number; orientation: DocumentOrientation;
+        viaLayout: DocumentViaLayout; sheetOverrides: EditorSheetOverrides;
+      }>
+    ) => {
+      if (!isDraftRestoredRef.current) return;
+      setSaveStatus('saving');
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
 
-    if (updatedHeader) draftMetaRef.current.headerConfig = updatedHeader;
-    if (updatedLogo) draftMetaRef.current.logoConfig = updatedLogo;
-    if (overrides) {
-      if (overrides.title !== undefined) draftMetaRef.current.title = overrides.title;
-      if (overrides.fontSize !== undefined) draftMetaRef.current.baseFontSize = overrides.fontSize;
-      if (overrides.orientation !== undefined) draftMetaRef.current.pageOrientation = overrides.orientation;
-      if (overrides.viaLayout !== undefined) draftMetaRef.current.viaLayout = overrides.viaLayout;
-    }
-
-    saveTimerRef.current = setTimeout(async () => {
-      try {
-        if (!editorInstance || (editorInstance as { isDestroyed?: boolean }).isDestroyed) return;
-        const meta = draftMetaRef.current;
-        const now = Date.now();
-        await db.savedDocuments.put({
-          id: 'draft-current',
-          title: meta.title || 'Rascunho Automático',
-          contentJson: editorInstance?.getJSON?.() || null,
-          contentHtml: editorInstance?.getHTML?.() || '',
-          contextId: activeContextRef.current?.id || 'global',
-          isTemplate: false,
-          headerConfig: meta.headerConfig,
-          logoConfig: meta.logoConfig,
-          typography: meta.fontFamilyId,
-          fontSize: meta.baseFontSize,
-          orientation: meta.pageOrientation,
-          viaLayout: meta.viaLayout,
-          createdAt: now,
-          updatedAt: now,
-        });
-        setSaveStatus('saved');
-        setLastSavedTime(new Date(now).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
-      } catch (err) {
-        console.error('Falha no auto-save do rascunho:', err);
-        setSaveStatus('idle');
+      if (updatedHeader) draftMetaRef.current.headerConfig = updatedHeader;
+      if (updatedLogo) draftMetaRef.current.logoConfig = updatedLogo;
+      if (overrides) {
+        if (overrides.title !== undefined) draftMetaRef.current.title = overrides.title;
+        if (overrides.fontSize !== undefined) draftMetaRef.current.baseFontSize = overrides.fontSize;
+        if (overrides.orientation !== undefined) draftMetaRef.current.pageOrientation = overrides.orientation;
+        if (overrides.viaLayout !== undefined) draftMetaRef.current.viaLayout = overrides.viaLayout;
+        if (overrides.sheetOverrides !== undefined) draftMetaRef.current.sheetOverrides = overrides.sheetOverrides;
       }
-    }, 600);
-  }, []);
 
-  const isMountedRef = useRef(false);
+      saveTimerRef.current = setTimeout(async () => {
+        try {
+          if (!editorInstance || (editorInstance as { isDestroyed?: boolean }).isDestroyed) return;
+          const meta = draftMetaRef.current;
+          const now = Date.now();
+          await db.savedDocuments.put({
+            id: 'draft-current', title: meta.title || 'Rascunho Automático',
+            contentJson: editorInstance?.getJSON?.() || null, contentHtml: editorInstance?.getHTML?.() || '',
+            contextId: activeContextRef.current?.id || 'global', isTemplate: false, documentKind: 'draft',
+            headerConfig: meta.headerConfig, logoConfig: meta.logoConfig, typography: meta.fontFamilyId,
+            fontSize: meta.baseFontSize, orientation: meta.pageOrientation, viaLayout: meta.viaLayout,
+            sheetOverrides: meta.sheetOverrides, createdAt: now, updatedAt: now,
+          });
+          setSaveStatus('saved');
+          setLastSavedTime(new Date(now).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+        } catch (err) {
+          console.error('Falha no auto-save do rascunho:', err);
+          setSaveStatus('idle');
+        }
+      }, 600);
+    },
+    []
+  );
 
   useEffect(() => {
     isMountedRef.current = true;
+    const cancelAutosaves = () => {
+      if (saveTimerRef.current) { clearTimeout(saveTimerRef.current); saveTimerRef.current = null; }
+      isDraftRestoredRef.current = false;
+      setSaveStatus('idle');
+    };
+    window.addEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, cancelAutosaves);
     return () => {
       isMountedRef.current = false;
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      window.removeEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, cancelAutosaves);
+      cancelAutosaves();
     };
   }, []);
 
@@ -210,17 +206,11 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
     extensions: [
       StarterKit.configure({ underline: false }),
       CustomUnderline,
-      Placeholder.configure({
-        placeholder: 'Digite ou cole o texto da receita médica, laudo ou parecer clínico livre aqui...',
-      }),
+      Placeholder.configure({ placeholder: 'Digite ou cole o texto da receita médica, laudo ou parecer clínico livre aqui...' }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
     ],
     content: '',
-    editorProps: {
-      attributes: {
-        class: 'min-h-48 leading-relaxed text-inherit selection:bg-teal-200/70',
-      },
-    },
+    editorProps: { attributes: { class: 'min-h-48 leading-relaxed text-inherit selection:bg-teal-200/70' } },
     onCreate: ({ editor: ed }) => {
       if (!isMountedRef.current || !ed || (ed as { isDestroyed?: boolean }).isDestroyed) return;
       const html = htmlDoEditorMontado(ed);
@@ -235,45 +225,32 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   });
 
   const {
-    logoConfig, setLogoConfig, activeLogoTab, setActiveLogoTab, logoUploading,
-    secondaryLogoUploading, isLogoMenuOpen, setIsLogoMenuOpen, logoSelected,
-    setLogoSelected, fileInputRef, secondaryFileInputRef, handleLogoUpload,
-    handleApplyPresetLogo, handleChangeLogoPosition, handleChangeLogoSize,
-    handleRemoveLogo, handleSecondaryLogoUpload, handleApplySecondaryPresetLogo,
-    handleChangeSecondaryLogoSize, handleRemoveSecondaryLogo, handleLogoPointerDown,
+    logoConfig, setLogoConfig, logoSelected, setLogoSelected, handleChangeLogoPosition,
+    handleChangeLogoSize, handleChangeSecondaryLogoSize, handleLogoPointerDown,
     handleLogoPointerMove, handleLogoPointerUp,
-  } = useDocumentLogoManager({
-    activeContext, onSaveContext, headerConfig, sheetRef, editor,
-    triggerAutoSave, showToast, setConfirmDialog,
-  });
+  } = useDocumentLogoManager({ activeContext, headerConfig, sheetRef, editor, triggerAutoSave, showToast });
 
   const {
-    currentModel, isEditingModelTitle, setIsEditingModelTitle, tempModelTitle,
-    setTempModelTitle, isSaveModelModalOpen, setIsSaveModelModalOpen, newModelTitle,
-    setNewModelTitle, saveAsGlobal, setSaveAsGlobal, savedTemplates,
-    filteredSavedTemplates, templateSearch, setTemplateSearch, editingTemplateId,
-    setEditingTemplateId, editingTemplateTitle, setEditingTemplateTitle,
-    customStyles, isSaveStyleModalOpen, setIsSaveStyleModalOpen, newStyleTitle,
-    setNewStyleTitle, activeLoadedRecipeType, handleSaveCustomStyle,
-    handleDeleteCustomStyle, handleApplyStyle, handleLoadActivePrescription,
-    handleLoadActiveReferral, handleLoadActiveCertificate, syncWithActivePrescription,
-    handleSaveModelDirectly, handleSaveAsTemplate, handleApplyTemplate,
-    handleStartNewDocument, handleDeleteTemplate, handleStartRename, handleSaveRename,
-    handleSaveCurrentModelTitle, applyPresetTemplate,
+    currentModel, isEditingModelTitle, setIsEditingModelTitle, tempModelTitle, setTempModelTitle,
+    isSaveModelModalOpen, setIsSaveModelModalOpen, newModelTitle, setNewModelTitle,
+    savedTemplates, filteredSavedTemplates, templateSearch, setTemplateSearch,
+    editingTemplateId, setEditingTemplateId, editingTemplateTitle, setEditingTemplateTitle,
+    activeLoadedRecipeType, handleApplyStyle, handleLoadActivePrescription, handleLoadActiveReferral,
+    handleLoadActiveCertificate, syncWithActivePrescription, handleSaveModelDirectly,
+    handleSaveAsTemplate, handleApplyTemplate, handleStartNewDocument, handleDeleteTemplate,
+    handleStartRename, handleSaveRename, handleSaveCurrentModelTitle, applyPresetTemplate,
   } = useDocumentTemplatesAndStyles({
-    editor, doctor, patient, prescriptionItems, onUpdatePrescriptionItems,
-    referral, certificate, initialDocumentToLoad, activeContext,
-    editorInitialSyncTrigger, fontFamilyId, setFontFamilyId, baseFontSize,
-    setBaseFontSize, pageOrientation, setPageOrientation, viaLayout, setViaLayout,
-    headerConfig, setHeaderConfig, logoConfig, setLogoConfig, docWatermark,
-    handleWatermarkChange, setEditorHtml, buildDefaultHeader, isDraftRestoredRef,
-    saveTimerRef, draftMetaRef, triggerAutoSave, setSaveStatus, setLastSavedTime,
-    showToast, setConfirmDialog, setIsModelsDrawerOpen,
+    editor, doctor, patient, prescriptionItems, onUpdatePrescriptionItems, referral, certificate,
+    initialDocumentToLoad, activeContext, editorInitialSyncTrigger, fontFamilyId, baseFontSize,
+    pageOrientation, viaLayout, sheetOverrides, setSheetOverrides, headerConfig, setHeaderConfig,
+    logoConfig, setLogoConfig, handleWatermarkChange, setEditorHtml, buildDefaultHeader,
+    isDraftRestoredRef, saveTimerRef, draftMetaRef, triggerAutoSave, setSaveStatus,
+    setLastSavedTime, showToast, setConfirmDialog, setIsModelsDrawerOpen,
   });
 
   draftMetaRef.current = {
-    headerConfig, logoConfig, fontFamilyId, baseFontSize,
-    pageOrientation, viaLayout, title: currentModel.title,
+    headerConfig, logoConfig, fontFamilyId, baseFontSize, pageOrientation, viaLayout, sheetOverrides,
+    title: currentModel.title,
   };
 
   useEffect(() => {
@@ -284,7 +261,28 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   const itensPorRegime = useMemo(() => separarPorRegime(prescriptionItems || []), [prescriptionItems]);
   const regimesNaConsulta = REGIMES_RECEITA.filter((regime) => itensPorRegime[regime].length > 0);
 
+  // Detecta substâncias sob Notificação de Receita (.no-print) mesmo em texto digitado livremente
+  const itensComNotificacaoNoEditor = useMemo(() => {
+    const parsed = parsePrescriptionHtmlToItems(editorHtml || '', prescriptionItems);
+    if (parsed.length > 0) {
+      return parsed.filter((it) => notificacaoExigida(it) !== null);
+    }
+    const plain = (editorHtml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const candidates: PrescriptionItem[] = [...prescriptionItems];
+    if (plain) {
+      candidates.push({
+        id: 'editor-free-text', name: plain, presentation: '', route: 'Oral',
+        quantity: '', doseCalculatedText: '', frequencyText: '', scheduleInterval: '',
+        scheduleTimes: [], instructions: '', isContinuous: false,
+      });
+    }
+    return candidates.filter((it) => notificacaoExigida(it) !== null);
+  }, [editorHtml, prescriptionItems]);
+
   const handleHeaderFieldChange = <K extends keyof DocumentHeaderConfig>(field: K, value: DocumentHeaderConfig[K]) => {
+    if (field === 'showHeader' || field === 'showFooter') {
+      setSheetOverrides((prev) => ({ ...prev, [field]: Boolean(value) }));
+    }
     setHeaderConfig((prev) => {
       const next = { ...prev, [field]: value };
       if (editor) triggerAutoSave(editor, next, logoConfig);
@@ -296,33 +294,30 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
     const fresh = buildDefaultHeader();
     setHeaderConfig(fresh);
     if (editor) triggerAutoSave(editor, fresh, logoConfig);
-    showToast('Cabeçalho sincronizado com os dados do seu Perfil Médico!');
+    showToast('Cabeçalho sincronizado com o local e perfil médico ativos!');
+  };
+
+  const handleResetOverridesToContext = () => {
+    setSheetOverrides({});
+    const fresh = buildDefaultHeader();
+    setHeaderConfig(fresh);
+    if (editor) triggerAutoSave(editor, fresh, logoConfig, { sheetOverrides: {} });
+    showToast('Ajustes pontuais removidos: folha restaurada para o padrão do local.');
   };
 
   const handlePrint = () => {
-    const orientacao = pageOrientation === 'landscape' ? 'landscape' : 'portrait';
-    prepararRaizDeImpressao(sheetRef.current, orientacao);
+    prepararRaizDeImpressao(sheetRef.current, pageOrientation);
     window.print();
   };
 
-  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const handleDownloadPdf = async () => {
-    if (!sheetRef.current) {
-      handlePrint();
-      return;
-    }
-
+    if (!sheetRef.current) { handlePrint(); return; }
     try {
       setIsExportingPdf(true);
       showToast('Renderizando PDF com tipografia e alta fidelidade...');
-
       const cleanDocTitle = (currentModel.title || 'Documento_PresCMed').replace(/[^a-zA-Z0-9À-ÿ_-]/g, '_');
       const cleanPatient = (patient?.name || 'Paciente').replace(/[^a-zA-Z0-9À-ÿ_-]/g, '_');
-
-      await exportarFolhaPdf(sheetRef.current, `${cleanDocTitle}_${cleanPatient}.pdf`, {
-        orientation: pageOrientation === 'landscape' ? 'landscape' : 'portrait',
-      });
-
+      await exportarFolhaPdf(sheetRef.current, `${cleanDocTitle}_${cleanPatient}.pdf`, { orientation: pageOrientation });
       showToast('PDF de alta fidelidade baixado com sucesso!');
     } catch (err) {
       console.error('Erro ao gerar PDF no editor:', err);
@@ -335,198 +330,101 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   return (
     <div role="presentation" className="w-full max-w-7xl mx-auto flex flex-col gap-3.5 sm:gap-4 pb-16 transition" onClick={() => setLogoSelected(false)}>
       {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          data-state="idle"
-          aria-busy={false}
-          className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-[var(--elevation-high)] text-xs font-semibold flex items-center gap-2 border border-strong animate-tab-fade no-print"
-        >
+        <div role="status" aria-live="polite" data-state="idle" aria-busy={false} className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-[var(--elevation-high)] text-xs font-semibold flex items-center gap-2 border border-strong animate-tab-fade no-print">
           <Icon name="check" size={16} className="text-emerald-400" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       <EditorTopActionsBar
-        doctor={doctor}
-        currentModel={currentModel}
-        isEditingModelTitle={isEditingModelTitle}
-        setIsEditingModelTitle={setIsEditingModelTitle}
-        tempModelTitle={tempModelTitle}
-        setTempModelTitle={setTempModelTitle}
-        handleSaveCurrentModelTitle={handleSaveCurrentModelTitle}
-        saveStatus={saveStatus}
-        lastSavedTime={lastSavedTime}
-        isExportingPdf={isExportingPdf}
-        savedTemplates={savedTemplates}
-        onNavigateBack={onNavigateBack}
-        syncWithActivePrescription={syncWithActivePrescription}
-        handlePrint={handlePrint}
-        handleDownloadPdf={handleDownloadPdf}
-        handleLoadActivePrescription={handleLoadActivePrescription}
-        handleLoadActiveReferral={handleLoadActiveReferral}
-        handleLoadActiveCertificate={handleLoadActiveCertificate}
-        handleStartNewDocument={handleStartNewDocument}
-        handleSaveModelDirectly={handleSaveModelDirectly}
-        setNewModelTitle={setNewModelTitle}
-        setIsSaveModelModalOpen={setIsSaveModelModalOpen}
+        doctor={doctor} currentModel={currentModel} isEditingModelTitle={isEditingModelTitle}
+        setIsEditingModelTitle={setIsEditingModelTitle} tempModelTitle={tempModelTitle}
+        setTempModelTitle={setTempModelTitle} handleSaveCurrentModelTitle={handleSaveCurrentModelTitle}
+        saveStatus={saveStatus} lastSavedTime={lastSavedTime} isExportingPdf={isExportingPdf}
+        savedTemplates={savedTemplates} onNavigateBack={onNavigateBack}
+        syncWithActivePrescription={syncWithActivePrescription} handlePrint={handlePrint}
+        handleDownloadPdf={handleDownloadPdf} handleLoadActivePrescription={handleLoadActivePrescription}
+        handleLoadActiveReferral={handleLoadActiveReferral} handleLoadActiveCertificate={handleLoadActiveCertificate}
+        handleStartNewDocument={handleStartNewDocument} handleSaveModelDirectly={handleSaveModelDirectly}
+        setNewModelTitle={setNewModelTitle} setIsSaveModelModalOpen={setIsSaveModelModalOpen}
         setIsModelsDrawerOpen={setIsModelsDrawerOpen}
       />
 
       <EditorTextFormattingToolbar
-        editor={editor}
-        baseFontSize={baseFontSize}
-        setBaseFontSize={setBaseFontSize}
-        regimesNaConsulta={regimesNaConsulta}
-        activeLoadedRecipeType={activeLoadedRecipeType}
-        itensPorRegime={itensPorRegime}
-        handleLoadActivePrescription={handleLoadActivePrescription}
-        viaLayout={viaLayout}
-        isSheetConfigOpen={isSheetConfigOpen}
+        editor={editor} baseFontSize={baseFontSize}
+        setBaseFontSize={(val) => {
+          const normalized = normalizeBaseFontSize(typeof val === 'function' ? val(baseFontSize) : val);
+          setSheetOverrides((prev) => ({ ...prev, baseFontSize: normalized }));
+          if (editor) triggerAutoSave(editor, undefined, undefined, { fontSize: normalized });
+        }}
+        regimesNaConsulta={regimesNaConsulta} activeLoadedRecipeType={activeLoadedRecipeType}
+        itensPorRegime={itensPorRegime} handleLoadActivePrescription={handleLoadActivePrescription}
+        viaLayout={viaLayout} isSheetConfigOpen={isSheetConfigOpen}
         onToggleSheetConfig={() => setIsSheetConfigOpen((prev) => !prev)}
       />
 
       {isSheetConfigOpen && (
         <EditorSheetConfigBar
-          customStyles={customStyles}
-          handleApplyStyle={handleApplyStyle}
-          setIsSaveStyleModalOpen={setIsSaveStyleModalOpen}
-          fontFamilyId={fontFamilyId}
+          handleApplyStyle={handleApplyStyle} fontFamilyId={fontFamilyId}
           onChangeFontFamily={(id) => {
-            setFontFamilyId(id);
+            setSheetOverrides((prev) => ({ ...prev, fontFamilyId: normalizeFontFamilyId(id) }));
             if (editor) triggerAutoSave(editor);
           }}
           pageOrientation={pageOrientation}
-          setPageOrientation={setPageOrientation}
+          onChangeOrientation={(orientation) => {
+            setSheetOverrides((prev) => ({ ...prev, orientation }));
+            if (editor) triggerAutoSave(editor, undefined, undefined, { orientation });
+          }}
           viaLayout={viaLayout}
-          setViaLayout={setViaLayout}
-          showToast={showToast}
-          headerConfig={headerConfig}
-          handleHeaderFieldChange={handleHeaderFieldChange}
-          handleLoadActivePrescription={handleLoadActivePrescription}
-          prescriptionItems={prescriptionItems}
-          logoConfig={logoConfig}
-          isLogoMenuOpen={isLogoMenuOpen}
-          setIsLogoMenuOpen={setIsLogoMenuOpen}
-          activeLogoTab={activeLogoTab}
-          setActiveLogoTab={setActiveLogoTab}
-          handleChangeLogoPosition={handleChangeLogoPosition}
-          handleChangeLogoSize={handleChangeLogoSize}
-          fileInputRef={fileInputRef}
-          handleLogoUpload={handleLogoUpload}
-          logoUploading={logoUploading}
-          setIsLogoGeneratorOpen={setIsLogoGeneratorOpen}
-          handleApplyPresetLogo={handleApplyPresetLogo}
-          handleRemoveLogo={handleRemoveLogo}
-          handleChangeSecondaryLogoSize={handleChangeSecondaryLogoSize}
-          secondaryFileInputRef={secondaryFileInputRef}
-          handleSecondaryLogoUpload={handleSecondaryLogoUpload}
-          secondaryLogoUploading={secondaryLogoUploading}
-          handleApplySecondaryPresetLogo={handleApplySecondaryPresetLogo}
-          handleRemoveSecondaryLogo={handleRemoveSecondaryLogo}
-          docWatermark={docWatermark}
-          handleWatermarkChange={handleWatermarkChange}
-          onClose={() => setIsSheetConfigOpen(false)}
+          onChangeViaLayout={(nextVia) => {
+            const nextOrientation: DocumentOrientation = nextVia === '2-vias' ? 'landscape' : pageOrientation;
+            setSheetOverrides((prev) => ({ ...prev, viaLayout: nextVia, orientation: nextOrientation }));
+            if (editor) triggerAutoSave(editor, undefined, undefined, { viaLayout: nextVia, orientation: nextOrientation });
+          }}
+          hasLocalOverrides={hasLocalOverrides} onResetOverridesToContext={handleResetOverridesToContext}
+          onOpenConfigModal={onOpenConfigModal} headerConfig={headerConfig}
+          handleHeaderFieldChange={handleHeaderFieldChange} handleLoadActivePrescription={handleLoadActivePrescription}
+          prescriptionItems={prescriptionItems} docWatermark={docWatermark}
+          handleWatermarkChange={handleWatermarkChange} onClose={() => setIsSheetConfigOpen(false)}
         />
       )}
 
+      {itensComNotificacaoNoEditor.length > 0 && <AvisoNotificacaoReceita items={itensComNotificacaoNoEditor} />}
+
       <EditorSheetViewport
-        sheetRef={sheetRef}
-        editor={editor}
-        pageOrientation={pageOrientation}
-        viaLayout={viaLayout}
-        selectedFont={selectedFont}
-        baseFontSize={baseFontSize}
-        docWatermark={docWatermark}
-        watermarkOpacity={activeContext?.watermarkOpacity}
-        headerConfig={headerConfig}
-        logoConfig={logoConfig}
-        logoSelected={logoSelected}
-        setLogoSelected={setLogoSelected}
-        patient={patient}
-        editorDomHtml={editorDomHtml}
-        editorHtml={editorHtml}
-        activeLoadedRecipeType={activeLoadedRecipeType}
-        handleLogoPointerDown={handleLogoPointerDown}
-        handleLogoPointerMove={handleLogoPointerMove}
-        handleLogoPointerUp={handleLogoPointerUp}
-        handleChangeLogoPosition={handleChangeLogoPosition}
-        handleChangeLogoSize={handleChangeLogoSize}
-        handleChangeSecondaryLogoSize={handleChangeSecondaryLogoSize}
-        handleHeaderFieldChange={handleHeaderFieldChange}
-        handleResetHeaderFromProfile={handleResetHeaderFromProfile}
+        sheetRef={sheetRef} editor={editor} doctor={doctor} activeContext={activeContext}
+        pageOrientation={pageOrientation} viaLayout={viaLayout} selectedFont={selectedFont}
+        baseFontSize={baseFontSize} headerSpacerMm={effectiveSheet.headerSpacerMm}
+        docWatermark={docWatermark} watermarkOpacity={effectiveSheet.watermarkOpacity}
+        headerConfig={headerConfig} logoConfig={logoConfig} logoSelected={logoSelected}
+        setLogoSelected={setLogoSelected} patient={patient} editorDomHtml={editorDomHtml}
+        editorHtml={editorHtml} activeLoadedRecipeType={activeLoadedRecipeType}
+        handleLogoPointerDown={handleLogoPointerDown} handleLogoPointerMove={handleLogoPointerMove}
+        handleLogoPointerUp={handleLogoPointerUp} handleChangeLogoPosition={handleChangeLogoPosition}
+        handleChangeLogoSize={handleChangeLogoSize} handleChangeSecondaryLogoSize={handleChangeSecondaryLogoSize}
+        handleHeaderFieldChange={handleHeaderFieldChange} handleResetHeaderFromProfile={handleResetHeaderFromProfile}
       />
 
       <EditorModelsAndStylesDrawer
-        isModelsDrawerOpen={isModelsDrawerOpen}
-        setIsModelsDrawerOpen={setIsModelsDrawerOpen}
-        drawerTab={drawerTab}
-        setDrawerTab={setDrawerTab}
-        savedTemplates={savedTemplates}
-        filteredSavedTemplates={filteredSavedTemplates}
-        customStyles={customStyles}
-        templateSearch={templateSearch}
-        setTemplateSearch={setTemplateSearch}
-        applyPresetTemplate={applyPresetTemplate}
-        currentModel={currentModel}
-        setNewModelTitle={setNewModelTitle}
-        setIsSaveModelModalOpen={setIsSaveModelModalOpen}
-        editingTemplateId={editingTemplateId}
-        setEditingTemplateId={setEditingTemplateId}
-        editingTemplateTitle={editingTemplateTitle}
-        setEditingTemplateTitle={setEditingTemplateTitle}
-        handleSaveRename={handleSaveRename}
-        handleStartRename={handleStartRename}
-        handleDeleteTemplate={handleDeleteTemplate}
-        handleApplyTemplate={handleApplyTemplate}
-        setIsSaveStyleModalOpen={setIsSaveStyleModalOpen}
-        handleDeleteCustomStyle={handleDeleteCustomStyle}
-        handleApplyStyle={handleApplyStyle}
-        isSaveModelModalOpen={isSaveModelModalOpen}
-        handleSaveAsTemplate={handleSaveAsTemplate}
-        newModelTitle={newModelTitle}
-        activeContext={activeContext}
-        saveAsGlobal={saveAsGlobal}
-        setSaveAsGlobal={setSaveAsGlobal}
-        isSaveStyleModalOpen={isSaveStyleModalOpen}
-        handleSaveCustomStyle={handleSaveCustomStyle}
-        newStyleTitle={newStyleTitle}
-        setNewStyleTitle={setNewStyleTitle}
-        fontFamilyId={fontFamilyId}
-        baseFontSize={baseFontSize}
-        pageOrientation={pageOrientation}
-        viaLayout={viaLayout}
-        headerConfig={headerConfig}
+        isModelsDrawerOpen={isModelsDrawerOpen} setIsModelsDrawerOpen={setIsModelsDrawerOpen}
+        drawerTab={drawerTab} setDrawerTab={setDrawerTab} savedTemplates={savedTemplates}
+        filteredSavedTemplates={filteredSavedTemplates} templateSearch={templateSearch}
+        setTemplateSearch={setTemplateSearch} applyPresetTemplate={applyPresetTemplate}
+        currentModel={currentModel} setNewModelTitle={setNewModelTitle}
+        setIsSaveModelModalOpen={setIsSaveModelModalOpen} editingTemplateId={editingTemplateId}
+        setEditingTemplateId={setEditingTemplateId} editingTemplateTitle={editingTemplateTitle}
+        setEditingTemplateTitle={setEditingTemplateTitle} handleSaveRename={handleSaveRename}
+        handleStartRename={handleStartRename} handleDeleteTemplate={handleDeleteTemplate}
+        handleApplyTemplate={handleApplyTemplate} handleApplyStyle={handleApplyStyle}
+        isSaveModelModalOpen={isSaveModelModalOpen} handleSaveAsTemplate={handleSaveAsTemplate}
+        newModelTitle={newModelTitle} onOpenConfigModal={onOpenConfigModal}
       />
-
-      {isLogoGeneratorOpen && (
-        <LogoGeneratorModal
-          isOpen={isLogoGeneratorOpen}
-          onClose={() => setIsLogoGeneratorOpen(false)}
-          activeContext={activeContext}
-          doctor={doctor}
-          onApplyLogo={async (dataUrl) => {
-            const updatedLogo: DocumentLogoConfig = { ...logoConfig, dataUrl, visible: true };
-            setLogoConfig(updatedLogo);
-            if (activeContext && onSaveContext) {
-              await onSaveContext({ ...activeContext, logoDataUrl: dataUrl });
-            }
-            if (editor) triggerAutoSave(editor, headerConfig, updatedLogo);
-            showToast('Logotipo vetorial SVG aplicado com sucesso!');
-          }}
-        />
-      )}
 
       {confirmDialog && (
         <ConfirmationModal
-          isOpen={true}
-          title={confirmDialog.title}
-          description={confirmDialog.description}
-          confirmLabel={confirmDialog.confirmLabel}
-          variant={confirmDialog.variant || 'danger'}
-          darkMode={darkMode}
-          onConfirm={confirmDialog.onConfirm}
-          onCancel={() => setConfirmDialog(null)}
+          isOpen={true} title={confirmDialog.title} description={confirmDialog.description}
+          confirmLabel={confirmDialog.confirmLabel} variant={confirmDialog.variant || 'danger'}
+          darkMode={darkMode} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)}
         />
       )}
     </div>

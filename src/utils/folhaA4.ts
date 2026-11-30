@@ -165,13 +165,14 @@ export function prepararRaizDeImpressao(folha: HTMLElement | null, orientacao: O
 export function acionarImpressaoDiretaDaBancada(
   folha: HTMLElement | null,
   fallbackNavigateToPrint?: () => void,
-  printFn?: () => void
+  printFn?: () => void,
+  orientacao: OrientacaoFolha = 'landscape'
 ): 'printed' | 'fallback' {
   const triggerPrint =
     printFn ?? (typeof window !== 'undefined' && typeof window.print === 'function' ? () => window.print() : null);
 
   if (folha && triggerPrint) {
-    prepararRaizDeImpressao(folha, 'landscape');
+    prepararRaizDeImpressao(folha, orientacao);
     triggerPrint();
     return 'printed';
   }

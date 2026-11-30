@@ -13,15 +13,21 @@ import {
   SavedDocument,
   DocumentOrientation,
   DocumentViaLayout,
+  EditorSheetOverrides,
 } from '../types';
-import { db, initializeDefaultTemplates } from '../services/db';
-import { PRESET_CLINICAL_TEMPLATES } from '../data/presetClinicalTemplates';
+import { db } from '../services/db';
+import { ensureBootMigration } from '../services/configMigrationService';
 import { parsePrescriptionHtmlToItems } from '../utils/parsePrescriptionHtml';
 import {
   PresetQuickTemplateType,
   interpolateMedicalTags,
   buildPresetQuickTemplatePayload,
 } from '../components/editor/editorConfigAndFormatters';
+import {
+  inferSavedDocumentKind,
+  normalizeBaseFontSize,
+  normalizeFontFamilyId,
+} from '../utils/prescriptionConfig';
 import { EditorConfirmDialogState } from './useDocumentLogoManager';
 import {
   ActiveEditorModelMeta,
@@ -53,19 +59,16 @@ export interface UseDocumentTemplatesAndStylesParams {
   activeContext: WorkContext | null;
   editorInitialSyncTrigger: number;
   fontFamilyId: string;
-  setFontFamilyId: React.Dispatch<React.SetStateAction<string>>;
   baseFontSize: number;
-  setBaseFontSize: React.Dispatch<React.SetStateAction<number>>;
   pageOrientation: DocumentOrientation;
-  setPageOrientation: React.Dispatch<React.SetStateAction<DocumentOrientation>>;
   viaLayout: DocumentViaLayout;
-  setViaLayout: React.Dispatch<React.SetStateAction<DocumentViaLayout>>;
+  sheetOverrides: EditorSheetOverrides;
+  setSheetOverrides: React.Dispatch<React.SetStateAction<EditorSheetOverrides>>;
   headerConfig: DocumentHeaderConfig;
   setHeaderConfig: React.Dispatch<React.SetStateAction<DocumentHeaderConfig>>;
   logoConfig: DocumentLogoConfig;
   setLogoConfig: React.Dispatch<React.SetStateAction<DocumentLogoConfig>>;
-  docWatermark: WatermarkType;
-  handleWatermarkChange: (newType: WatermarkType) => Promise<void> | void;
+  handleWatermarkChange: (newType: WatermarkType) => void;
   setEditorHtml: React.Dispatch<React.SetStateAction<string>>;
   buildDefaultHeader: () => DocumentHeaderConfig;
   isDraftRestoredRef: React.MutableRefObject<boolean>;
@@ -77,13 +80,20 @@ export interface UseDocumentTemplatesAndStylesParams {
     baseFontSize: number;
     pageOrientation: DocumentOrientation;
     viaLayout: DocumentViaLayout;
+    sheetOverrides: EditorSheetOverrides;
     title: string;
   }>;
   triggerAutoSave: (
     editorInstance: { getJSON?: () => Record<string, unknown> | null; getHTML?: () => string } | null | undefined,
     updatedHeader?: DocumentHeaderConfig,
     updatedLogo?: DocumentLogoConfig,
-    overrides?: Partial<{ title: string; fontSize: number; orientation: DocumentOrientation; viaLayout: DocumentViaLayout }>
+    overrides?: Partial<{
+      title: string;
+      fontSize: number;
+      orientation: DocumentOrientation;
+      viaLayout: DocumentViaLayout;
+      sheetOverrides: EditorSheetOverrides;
+    }>
   ) => void;
   setSaveStatus: React.Dispatch<React.SetStateAction<'idle' | 'saving' | 'saved'>>;
   setLastSavedTime: React.Dispatch<React.SetStateAction<string | null>>;
@@ -104,18 +114,15 @@ export function useDocumentTemplatesAndStyles({
   activeContext,
   editorInitialSyncTrigger,
   fontFamilyId,
-  setFontFamilyId,
   baseFontSize,
-  setBaseFontSize,
   pageOrientation,
-  setPageOrientation,
   viaLayout,
-  setViaLayout,
+  sheetOverrides,
+  setSheetOverrides,
   headerConfig,
   setHeaderConfig,
   logoConfig,
   setLogoConfig,
-  docWatermark,
   handleWatermarkChange,
   setEditorHtml,
   buildDefaultHeader,
@@ -139,21 +146,13 @@ export function useDocumentTemplatesAndStyles({
 
   const [isSaveModelModalOpen, setIsSaveModelModalOpen] = useState(false);
   const [newModelTitle, setNewModelTitle] = useState('');
-  const [saveAsGlobal, setSaveAsGlobal] = useState(false);
   const [savedTemplates, setSavedTemplates] = useState<SavedDocument[]>([]);
   const [templateSearch, setTemplateSearch] = useState('');
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [editingTemplateTitle, setEditingTemplateTitle] = useState('');
 
   const {
-    customStyles,
-    isSaveStyleModalOpen,
-    setIsSaveStyleModalOpen,
-    newStyleTitle,
-    setNewStyleTitle,
     activeLoadedRecipeType,
-    handleSaveCustomStyle,
-    handleDeleteCustomStyle,
     handleApplyStyle,
     handleLoadActivePrescription,
     handleLoadActiveReferral,
@@ -161,23 +160,16 @@ export function useDocumentTemplatesAndStyles({
   } = useDocumentActiveLoadersAndDraft({
     editor,
     patient,
+    activeContext,
     prescriptionItems,
     referral,
     certificate,
     initialDocumentToLoad,
     editorInitialSyncTrigger,
-    fontFamilyId,
-    setFontFamilyId,
-    baseFontSize,
-    setBaseFontSize,
-    pageOrientation,
-    setPageOrientation,
-    viaLayout,
-    setViaLayout,
+    setSheetOverrides,
     headerConfig,
     setHeaderConfig,
     setLogoConfig,
-    docWatermark,
     handleWatermarkChange,
     setEditorHtml,
     setCurrentModel,
@@ -189,23 +181,15 @@ export function useDocumentTemplatesAndStyles({
     setSaveStatus,
     setLastSavedTime,
     showToast,
-    setConfirmDialog,
   });
 
   const loadSavedTemplates = useCallback(async () => {
     try {
-      let allDocs = await db.savedDocuments.toArray();
-      let templates = allDocs
-        .filter(doc => doc.isTemplate)
+      await ensureBootMigration();
+      const allDocs = await db.savedDocuments.toArray();
+      const templates = allDocs
+        .filter((doc) => doc.isTemplate && inferSavedDocumentKind(doc) === 'editor_template')
         .sort((a, b) => b.updatedAt - a.updatedAt);
-
-      if (templates.length === 0) {
-        await initializeDefaultTemplates();
-        allDocs = await db.savedDocuments.toArray();
-        templates = allDocs
-          .filter(doc => doc.isTemplate)
-          .sort((a, b) => b.updatedAt - a.updatedAt);
-      }
       setSavedTemplates(templates);
     } catch (err) {
       console.error('Erro ao carregar modelos do Dexie:', err);
@@ -244,34 +228,32 @@ export function useDocumentTemplatesAndStyles({
           title: currentModel.title,
           contentJson: editor.getJSON(),
           contentHtml: editor.getHTML(),
-          contextId: activeContext?.id || 'global',
+          contextId: 'global',
           isTemplate: true,
+          documentKind: 'editor_template',
           headerConfig,
           logoConfig,
           typography: fontFamilyId,
           fontSize: baseFontSize,
           orientation: pageOrientation,
-          viaLayout: viaLayout,
+          viaLayout,
+          sheetOverrides,
           createdAt: now,
           updatedAt: now,
         };
         await db.savedDocuments.put(updatedDoc);
         await loadSavedTemplates();
         setSaveStatus('saved');
-        setLastSavedTime(
-          new Date(now).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-        );
-        showToast(`Modelo "${currentModel.title}" atualizado e receita sincronizada!`);
+        setLastSavedTime(new Date(now).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+        showToast(`Modelo "${currentModel.title}" atualizado!`);
       } catch (err) {
         console.error('Erro ao atualizar modelo ativo:', err);
         showToast('Falha ao atualizar o modelo.');
       }
     } else {
       setSaveStatus('saved');
-      setLastSavedTime(
-        new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-      );
-      showToast('Receita médica salva e sincronizada com a consulta!');
+      setLastSavedTime(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+      showToast('Documento salvo e sincronizado!');
     }
   };
 
@@ -280,26 +262,24 @@ export function useDocumentTemplatesAndStyles({
     if (!isEditorReady(editor) || !newModelTitle.trim()) return;
 
     try {
-      const tplId = 'tpl-' + Date.now();
       const now = Date.now();
-      const contextId = saveAsGlobal ? 'global' : (activeContext?.id || 'global');
-
-      const parsedItems = parsePrescriptionHtmlToItems(editor.getHTML(), prescriptionItems);
+      const tplId = `tpl-${now}`;
 
       const templateDoc: SavedDocument = {
         id: tplId,
         title: newModelTitle.trim(),
         contentJson: editor.getJSON(),
         contentHtml: editor.getHTML(),
-        contextId,
+        contextId: 'global',
         isTemplate: true,
-        prescriptionItems: parsedItems,
+        documentKind: 'editor_template',
         headerConfig,
         logoConfig,
         typography: fontFamilyId,
         fontSize: baseFontSize,
         orientation: pageOrientation,
-        viaLayout: viaLayout,
+        viaLayout,
+        sheetOverrides,
         createdAt: now,
         updatedAt: now,
       };
@@ -313,7 +293,6 @@ export function useDocumentTemplatesAndStyles({
       });
       setIsSaveModelModalOpen(false);
       setNewModelTitle('');
-      setSaveAsGlobal(false);
       showToast(`Modelo "${templateDoc.title}" salvo com sucesso!`);
     } catch (err) {
       console.error('Erro ao salvar modelo:', err);
@@ -333,12 +312,10 @@ export function useDocumentTemplatesAndStyles({
       setEditorHtml(tpl.contentHtml || '');
     }
 
-    const presetMatch = PRESET_CLINICAL_TEMPLATES.find(p => p.id === tpl.id);
-    const effectiveHeaderConfig = tpl.headerConfig || presetMatch?.headerConfig;
-    if (effectiveHeaderConfig) {
+    if (tpl.headerConfig) {
       setHeaderConfig({
         ...buildDefaultHeader(),
-        ...effectiveHeaderConfig,
+        ...tpl.headerConfig,
         dateText: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }),
       });
     } else if (hasEmbeddedInstitutionalHeader(tpl.contentHtml)) {
@@ -350,7 +327,7 @@ export function useDocumentTemplatesAndStyles({
         dateText: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }),
       });
     } else {
-      setHeaderConfig(prev => ({
+      setHeaderConfig((prev) => ({
         ...prev,
         badgeText: tpl.title.toUpperCase().slice(0, 32),
       }));
@@ -360,21 +337,15 @@ export function useDocumentTemplatesAndStyles({
       setLogoConfig(tpl.logoConfig);
     }
 
-    const nextFontId = resolveLegacyTypographyId(tpl.typography);
-    if (nextFontId) {
-      setFontFamilyId(nextFontId);
-    }
-
-    if (tpl.fontSize) {
-      setBaseFontSize(tpl.fontSize);
-    }
-
-    if (tpl.orientation) {
-      setPageOrientation(tpl.orientation);
-    }
-
-    if (tpl.viaLayout) {
-      setViaLayout(tpl.viaLayout);
+    if (tpl.sheetOverrides) {
+      setSheetOverrides(tpl.sheetOverrides);
+    } else {
+      const nextOverrides: EditorSheetOverrides = {};
+      if (tpl.typography) nextOverrides.fontFamilyId = normalizeFontFamilyId(tpl.typography);
+      if (tpl.fontSize) nextOverrides.baseFontSize = normalizeBaseFontSize(tpl.fontSize);
+      if (tpl.orientation) nextOverrides.orientation = tpl.orientation;
+      if (tpl.viaLayout) nextOverrides.viaLayout = tpl.viaLayout;
+      setSheetOverrides(nextOverrides);
     }
 
     setCurrentModel({
@@ -397,8 +368,9 @@ export function useDocumentTemplatesAndStyles({
       variant: 'warning',
       onConfirm: () => {
         if (!isEditorReady(editor)) return;
-        editor.commands.setContent('<p><br></p>');
-        setEditorHtml('<p><br></p>');
+        editor.commands.setContent('<p></p>');
+        setEditorHtml('<p></p>');
+        setSheetOverrides({});
         setCurrentModel({
           id: null,
           title: 'Novo Documento Livre',
@@ -456,7 +428,7 @@ export function useDocumentTemplatesAndStyles({
         });
         await loadSavedTemplates();
         if (currentModel.id === id) {
-          setCurrentModel(prev => ({ ...prev, title: editingTemplateTitle.trim() }));
+          setCurrentModel((prev) => ({ ...prev, title: editingTemplateTitle.trim() }));
         }
       }
       setEditingTemplateId(null);
@@ -469,7 +441,7 @@ export function useDocumentTemplatesAndStyles({
 
   const handleSaveCurrentModelTitle = () => {
     if (tempModelTitle.trim()) {
-      setCurrentModel(prev => ({ ...prev, title: tempModelTitle.trim() }));
+      setCurrentModel((prev) => ({ ...prev, title: tempModelTitle.trim() }));
       setIsEditingModelTitle(false);
       if (isEditorReady(editor)) triggerAutoSave(editor);
       showToast('Nome do modelo atualizado.');
@@ -487,14 +459,16 @@ export function useDocumentTemplatesAndStyles({
       baseFontSize: nextSize,
     } = buildPresetQuickTemplatePayload(type, patient, prescriptionItems);
 
-    if (nextVia) setViaLayout(nextVia);
-    if (nextOrient) setPageOrientation(nextOrient);
-    if (nextSize) setBaseFontSize(nextSize);
+    const nextOverrides: EditorSheetOverrides = {};
+    if (nextVia) nextOverrides.viaLayout = nextVia;
+    if (nextOrient) nextOverrides.orientation = nextOrient;
+    if (nextSize) nextOverrides.baseFontSize = normalizeBaseFontSize(nextSize);
+    setSheetOverrides(nextOverrides);
 
     const interpolated = interpolateMedicalTags(templateHtml, patient, prescriptionItems, doctor, activeContext);
     editor.commands.setContent(interpolated);
     setEditorHtml(interpolated);
-    setHeaderConfig(prev => ({
+    setHeaderConfig((prev) => ({
       ...prev,
       badgeText: badge,
     }));
@@ -505,14 +479,14 @@ export function useDocumentTemplatesAndStyles({
       isPreset: true,
     });
 
-    triggerAutoSave(editor);
+    triggerAutoSave(editor, undefined, undefined, { sheetOverrides: nextOverrides });
     setIsModelsDrawerOpen(false);
-    showToast(`Modelo "${presetTitle}" carregado. Faça suas alterações e clique em "Salvar Alterações".`);
+    showToast(`Modelo "${presetTitle}" carregado.`);
   };
 
-  const filteredSavedTemplates = savedTemplates.filter(tpl => {
-    return tpl.title.toLowerCase().includes(templateSearch.toLowerCase());
-  });
+  const filteredSavedTemplates = savedTemplates.filter((tpl) =>
+    tpl.title.toLowerCase().includes(templateSearch.toLowerCase())
+  );
 
   return {
     currentModel,
@@ -525,8 +499,6 @@ export function useDocumentTemplatesAndStyles({
     setIsSaveModelModalOpen,
     newModelTitle,
     setNewModelTitle,
-    saveAsGlobal,
-    setSaveAsGlobal,
     savedTemplates,
     filteredSavedTemplates,
     templateSearch,
@@ -535,14 +507,7 @@ export function useDocumentTemplatesAndStyles({
     setEditingTemplateId,
     editingTemplateTitle,
     setEditingTemplateTitle,
-    customStyles,
-    isSaveStyleModalOpen,
-    setIsSaveStyleModalOpen,
-    newStyleTitle,
-    setNewStyleTitle,
     activeLoadedRecipeType,
-    handleSaveCustomStyle,
-    handleDeleteCustomStyle,
     handleApplyStyle,
     handleLoadActivePrescription,
     handleLoadActiveReferral,

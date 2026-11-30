@@ -1,12 +1,12 @@
-// Dados de exemplo para placeholders e para a prévia A4 marcada "EXEMPLO".
+// Dados de exemplo fictícios e neutros para placeholders e para a prévia A4 marcada "EXEMPLO".
 // Nunca entram em impressão, PDF ou texto compartilhado: veja medicoConfigurado().
 export const EXEMPLO_MEDICO = {
-  name: 'Melki Donadon',
+  name: 'Dra. Helena Costa',
   crm: '00000',
-  crmState: 'SP',
+  crmState: 'UF',
   specialty: 'Clínica Médica',
 } as const;
 
 export const EXEMPLO_PACIENTE = {
-  name: 'Seu Melki',
+  name: 'Paciente Exemplo',
 } as const;

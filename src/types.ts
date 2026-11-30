@@ -4,17 +4,24 @@ export interface DoctorProfile {
   crmState: string;
   specialty: string;
   rqe?: string;
-  clinicName: string;
-  address: string;
   cityState: string;
   phone: string;
   email: string;
-  showSignature: boolean;
-  signatureText?: string;
-  stampText?: string;
-  cnes?: string;
   cpf?: string;
   cns?: string; // Cartão Nacional de Saúde do médico (campo 15 da LME)
+  updatedAt?: number;
+  /** @deprecated Movido para WorkContext.clinicName; mantido opcional apenas para leitura legada */
+  clinicName?: string;
+  /** @deprecated Movido para WorkContext.clinicAddress; mantido opcional apenas para leitura legada */
+  address?: string;
+  /** @deprecated Movido para WorkContext.cnes; mantido opcional apenas para leitura legada */
+  cnes?: string;
+  /** @deprecated Substituído por WorkContext.sheetConfig.showFooter; mantido opcional apenas para compatibilidade */
+  showSignature?: boolean;
+  /** @deprecated Mantido opcional apenas para leitura legada */
+  signatureText?: string;
+  /** @deprecated Mantido opcional apenas para leitura legada */
+  stampText?: string;
 }
 
 export interface Patient {
@@ -197,37 +204,75 @@ export type InstitutionalSphere = 'municipal' | 'state' | 'private' | 'federal';
 
 export type WatermarkType = 'none' | 'sus_single' | 'sus_double' | 'sus_triple' | 'rondonia' | 'custom';
 
+export type SimpleRxLayout = 'pec_half_landscape' | 'portrait_full' | 'two_vias_landscape';
+export type CanonicalFontId = 'ibm-plex' | 'arial' | 'georgia' | 'cormorant';
+export type BaseFontSizePt = 10 | 11 | 12 | 13;
+
+export interface PrescriptionSheetConfig {
+  simpleRxLayout: SimpleRxLayout;
+  fontFamilyId: CanonicalFontId;
+  baseFontSize: BaseFontSizePt;
+  showHeader: boolean;
+  headerSpacerMm?: number;
+  showFooter: boolean;
+}
+
+export interface EditorSheetOverrides {
+  orientation?: DocumentOrientation;
+  viaLayout?: DocumentViaLayout;
+  fontFamilyId?: CanonicalFontId;
+  baseFontSize?: BaseFontSizePt;
+  showHeader?: boolean;
+  headerSpacerMm?: number;
+  showFooter?: boolean;
+  watermarkType?: WatermarkType;
+  watermarkOpacity?: number;
+}
+
+export type SavedDocumentKind = 'prescription_model' | 'editor_template' | 'draft';
+
 export interface WorkContext {
-  id: string; // ex: 'ctx-ubs-centro', 'ctx-policlinica-estadual'
-  name: string; // "UBS Dr. Hamilton - Município" ou "Policlínica Oswaldo Cruz - Estado"
+  id: string; // ex: 'ctx-ubs', 'ctx-hospital', 'ctx-consultorio'
+  name: string; // ex: "UBS / Atenção Básica (SUS)"
   sphere: InstitutionalSphere;
   clinicName: string;
   clinicAddress: string;
+  cityState?: string;
+  clinicPhone?: string;
   cnes?: string;
-  logoDataUrl?: string; // Imagem do Brasão/Logo (Base64 no IndexedDB)
+  showCnesOnHeader?: boolean;
+  examHeaderTitle?: string;
+  logoDataUrl?: string; // Imagem do Brasão/Logo (Base64 otimizado ou /logos/*)
   logoAlignment: 'left' | 'center' | 'right';
-  secondaryLogoDataUrl?: string; // Segundo Brasão/Logo (ex: SUS à direita ou Brasão Municipal)
-  secondaryLogoAlignment?: 'left' | 'center' | 'right';
+  /** null = explicitamente oculto; undefined = ainda não configurado */
+  secondaryLogoDataUrl?: string | null;
   watermarkType?: WatermarkType;
-  watermarkOpacity?: number; // 0.05 a 0.20 (padrão 0.09)
-  documentFormatting: {
-    headerType: 'standard' | 'minimal' | 'custom_logo';
-    prescriptionViaCount: 1 | 2; // Ex: UBS 1 via simples; Policlínica 2 vias padrão
-    showCnesOnHeader: boolean;
-    referralModel: 'sus_regulation' | 'direct_ambulatory'; // Modelo de encaminhamento
-    examHeaderTitle: string; // Ex: "SECRETARIA MUNICIPAL DE SAÚDE" vs "GOVERNO DO ESTADO"
+  watermarkOpacity?: number; // 0.05 a 0.20 (padrão 0.08)
+  sheetConfig?: PrescriptionSheetConfig;
+  isDefault?: boolean;
+  createdAt: number;
+  updatedAt: number;
+  /** @deprecated Normalizado para sheetConfig/showCnesOnHeader/examHeaderTitle; nunca persistido em novos registros */
+  documentFormatting?: {
+    headerType?: 'standard' | 'minimal' | 'custom_logo';
+    prescriptionViaCount?: 1 | 2;
+    showCnesOnHeader?: boolean;
+    referralModel?: 'sus_regulation' | 'direct_ambulatory';
+    examHeaderTitle?: string;
   };
+  /** @deprecated Removido da persistência; mantido opcional apenas para leitura legada */
+  secondaryLogoAlignment?: 'left' | 'center' | 'right';
+  /** @deprecated Removido da persistência; mantido opcional apenas para leitura legada */
   customHeaderMarkdown?: string;
+  /** @deprecated Removido da persistência; mantido opcional apenas para leitura legada */
   customFooterMarkdown?: string;
-  doctorCredentials: {
+  /** @deprecated Credenciais agora vivem exclusivamente em DoctorProfile */
+  doctorCredentials?: {
     crm: string;
     uf: string;
     rqe?: string;
     specialty?: string;
   };
-  isDefault?: boolean;
-  createdAt: number;
-  updatedAt: number;
 }
 
 export type LogoPosition = 'top-left' | 'top-center' | 'top-right' | 'header-left' | 'header-right' | 'free';
@@ -272,8 +317,9 @@ export interface SavedDocument {
   title: string;
   contentJson: Record<string, unknown> | null; // Estado do documento Tiptap
   contentHtml: string;
-  contextId: string; // Vínculo com a UBS ou Policlínica ativa
-  isTemplate: boolean; // Se é um modelo reutilizável
+  contextId: string; // 'global' para templates reutilizáveis ou contexto do rascunho
+  isTemplate: boolean; // Invariante: isTemplate === (documentKind !== 'draft')
+  documentKind?: SavedDocumentKind;
   prescriptionItems?: PrescriptionItem[]; // Medicamentos estruturados caso seja um modelo de receita
   headerConfig?: DocumentHeaderConfig;
   logoConfig?: DocumentLogoConfig;
@@ -281,6 +327,7 @@ export interface SavedDocument {
   fontSize?: number;
   orientation?: DocumentOrientation;
   viaLayout?: DocumentViaLayout;
+  sheetOverrides?: EditorSheetOverrides;
   createdAt: number;
   updatedAt: number;
 }

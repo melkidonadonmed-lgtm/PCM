@@ -34,6 +34,7 @@ interface SidebarProps {
   contexts?: WorkContext[];
   activeContext?: WorkContext | null;
   onSwitchContext?: (id: string) => void;
+  onOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
   onOpenDoctorModal?: () => void;
   onOpenPatientModal?: () => void;
   onOpenBackupModal?: () => void;
@@ -61,6 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   contexts = [],
   activeContext = null,
   onSwitchContext,
+  onOpenConfigModal,
   onOpenDoctorModal,
   onOpenPatientModal,
   onOpenBackupModal,
@@ -346,6 +348,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               contexts={contexts}
               activeContext={activeContext}
               onSwitchContext={onSwitchContext}
+              onOpenConfigModal={(tab) => runMobileAwareAction(() => onOpenConfigModal?.(tab))}
               collapsed={!isOpen}
             />
           )}

@@ -2,6 +2,11 @@ import type { DoctorProfile, Patient, PrescriptionItem, WorkContext } from '../t
 import { medicoConfigurado } from './medicoConfigurado';
 import { classificarReceita, type RegimeReceita } from './isSpecialControlOrAntibiotic';
 import { LOGO_DO_SUS } from '../data/presetAssets';
+import {
+  resolveEffectiveSheetConfig,
+  type EffectiveSheetConfig,
+  type EffectiveSheetDocumentTarget,
+} from './prescriptionConfig';
 
 /**
  * Regras de conteúdo dos documentos emitidos (sem JSX): quem aparece no
@@ -19,18 +24,46 @@ export type TipoDocumento =
 
 export type OrientacaoDocumento = 'portrait' | 'landscape';
 
-/** Todas as receitas (simples, antimicrobiano e controle especial) saem em folha A4 paisagem (padrão PEC do SUS). */
-export function orientacaoDoDocumento(tipo: TipoDocumento): OrientacaoDocumento {
-  return tipo === 'prescription' || tipo === 'special_prescription' || tipo === 'antimicrobial_prescription'
-    ? 'landscape'
-    : 'portrait';
+function mapTipoToSheetTarget(tipo: TipoDocumento): EffectiveSheetDocumentTarget {
+  switch (tipo) {
+    case 'prescription':
+      return 'receita_simples';
+    case 'antimicrobial_prescription':
+      return 'receita_antimicrobiano';
+    case 'special_prescription':
+      return 'receita_controle_especial';
+    case 'exams':
+      return 'exames';
+    case 'certificate':
+      return 'atestado';
+    case 'referral':
+      return 'encaminhamento';
+  }
+}
+
+/**
+ * Orientação da folha A4 conforme tipo de documento e `WorkContext` ativo:
+ * - Antimicrobiano e Controle Especial: sempre `'landscape'` (trava YMYL de 2 vias).
+ * - Receita Simples: respeita `activeContext.sheetConfig.simpleRxLayout` (default `'landscape'` PEC).
+ * - Exames, Atestado e Encaminhamento: `'portrait'`.
+ */
+export function orientacaoDoDocumento(
+  tipo: TipoDocumento,
+  activeContext?: WorkContext | null
+): OrientacaoDocumento {
+  if (!activeContext) {
+    return tipo === 'prescription' || tipo === 'special_prescription' || tipo === 'antimicrobial_prescription'
+      ? 'landscape'
+      : 'portrait';
+  }
+  return resolveEffectiveSheetConfig(activeContext, mapTipoToSheetTarget(tipo)).orientation;
 }
 
 /** Tipo de documento em que cada regime de receita é emitido. */
 export const DOCUMENTO_DO_REGIME: Record<RegimeReceita, TipoDocumento> = {
   simples: 'prescription',
   antimicrobiano: 'antimicrobial_prescription',
-  controle_especial: 'special_prescription'
+  controle_especial: 'special_prescription',
 };
 
 /** Separa os itens da prescrição pelo documento em que cada um deve sair. */
@@ -62,11 +95,14 @@ export interface IdentidadeDocumento {
     telefone: string;
     cidadeUf: string;
   };
+  /** Configuração efetiva de tipografia, layout e visibilidade da folha A4 (sempre preenchida por resolverIdentidade). */
+  folha?: EffectiveSheetConfig;
 }
 
 export function resolverIdentidade(
   doctor: DoctorProfile | null | undefined,
   activeContext?: WorkContext | null,
+  tipo: TipoDocumento = 'prescription'
 ): IdentidadeDocumento {
   const configurado = medicoConfigurado(doctor);
 
@@ -80,21 +116,28 @@ export function resolverIdentidade(
 
   const local = activeContext?.clinicName?.trim() || doctor?.clinicName?.trim() || '';
   const endereco = activeContext?.clinicAddress?.trim() || doctor?.address?.trim() || '';
-  const telefone = doctor?.phone?.trim() || '';
-  const cnes = activeContext?.cnes?.trim() && activeContext.documentFormatting?.showCnesOnHeader
-    ? `CNES ${activeContext.cnes.trim()}`
-    : '';
+  const telefone = activeContext?.clinicPhone?.trim() || doctor?.phone?.trim() || '';
+  const cidadeUf = activeContext?.cityState?.trim() || doctor?.cityState?.trim() || '';
+  const mostrarCnes =
+    activeContext?.showCnesOnHeader ?? activeContext?.documentFormatting?.showCnesOnHeader ?? false;
+  const cnes = activeContext?.cnes?.trim() && mostrarCnes ? `CNES ${activeContext.cnes.trim()}` : '';
 
   const contato = [cnes, telefone ? `Tel. ${telefone}` : ''].filter(Boolean).join(' • ');
 
-  // Timbre geral da rede pública: logo do órgão (ex.: SEMUSA) de um lado, SUS do outro e,
-  // no meio, o nome do local — que é a única coisa que muda de uma unidade para outra.
+  // Timbre: se `secondaryLogoDataUrl === null`, o usuário ocultou explicitamente o segundo logo.
   const logo = activeContext?.logoDataUrl || undefined;
   const localPublico = Boolean(activeContext) && activeContext!.sphere !== 'private';
-  const logoSecundario = activeContext?.secondaryLogoDataUrl
-    || (localPublico && logo && logo !== LOGO_DO_SUS ? LOGO_DO_SUS : undefined);
+  let logoSecundario: string | undefined;
+  if (activeContext?.secondaryLogoDataUrl === null) {
+    logoSecundario = undefined;
+  } else if (activeContext?.secondaryLogoDataUrl) {
+    logoSecundario = activeContext.secondaryLogoDataUrl;
+  } else if (localPublico && logo && logo !== LOGO_DO_SUS) {
+    logoSecundario = LOGO_DO_SUS;
+  }
 
   const registro = crm ? `CRM-${uf} ${crm}${rqe ? ` • RQE ${rqe}` : ''}` : '';
+  const folha = resolveEffectiveSheetConfig(activeContext, mapTipoToSheetTarget(tipo));
 
   return {
     exemplo: !configurado,
@@ -104,7 +147,7 @@ export function resolverIdentidade(
       linhas: [endereco, contato].filter(Boolean),
       logo,
       logoSecundario,
-      alinhamentoLogo: activeContext?.logoAlignment || 'left'
+      alinhamentoLogo: activeContext?.logoAlignment || 'left',
     },
     medico: {
       nome,
@@ -112,8 +155,9 @@ export function resolverIdentidade(
       especialidade,
       endereco,
       telefone,
-      cidadeUf: doctor?.cityState?.trim() || ''
-    }
+      cidadeUf,
+    },
+    folha,
   };
 }
 
@@ -125,7 +169,11 @@ export function tituloDoDocumento(tipo: TipoDocumento, activeContext?: WorkConte
     case 'special_prescription':
       return 'Receituário de Controle Especial';
     case 'exams':
-      return activeContext?.documentFormatting?.examHeaderTitle?.trim() || 'Solicitação de Exames';
+      return (
+        activeContext?.examHeaderTitle?.trim() ||
+        activeContext?.documentFormatting?.examHeaderTitle?.trim() ||
+        'Solicitação de Exames'
+      );
     case 'certificate':
       return 'Atestado Médico';
     case 'referral':
@@ -137,7 +185,7 @@ export function tituloDoDocumento(tipo: TipoDocumento, activeContext?: WorkConte
 export function nomeDoPaciente(
   patient: Patient | null | undefined,
   _exemplo?: boolean,
-  alternativas: Array<string | undefined> = [],
+  alternativas: Array<string | undefined> = []
 ): string {
   const candidato = [patient?.name, ...alternativas].map((n) => n?.trim()).find(Boolean);
   return candidato || '';
@@ -147,7 +195,12 @@ export function nomeDoPaciente(
 export function enderecoDoPaciente(patient: Patient | null | undefined): string {
   if (!patient) return '';
   const cidadeUf = [patient.city?.trim(), patient.state?.trim()].filter(Boolean).join(' - ');
-  return [patient.address?.trim(), patient.neighborhood?.trim(), cidadeUf, patient.cep?.trim() ? `CEP ${patient.cep.trim()}` : '']
+  return [
+    patient.address?.trim(),
+    patient.neighborhood?.trim(),
+    cidadeUf,
+    patient.cep?.trim() ? `CEP ${patient.cep.trim()}` : '',
+  ]
     .filter(Boolean)
     .join(', ');
 }
@@ -188,7 +241,7 @@ const NUMEROS_POR_EXTENSO: Record<number, string> = {
   1: 'um', 2: 'dois', 3: 'três', 4: 'quatro', 5: 'cinco', 6: 'seis', 7: 'sete', 8: 'oito', 9: 'nove',
   10: 'dez', 11: 'onze', 12: 'doze', 13: 'treze', 14: 'quatorze', 15: 'quinze', 16: 'dezesseis',
   17: 'dezessete', 18: 'dezoito', 19: 'dezenove', 20: 'vinte', 30: 'trinta', 40: 'quarenta',
-  50: 'cinquenta', 60: 'sessenta', 70: 'setenta', 80: 'oitenta', 90: 'noventa'
+  50: 'cinquenta', 60: 'sessenta', 70: 'setenta', 80: 'oitenta', 90: 'noventa',
 };
 
 /** Número de dias por extenso (1 a 99); fora da faixa devolve os próprios algarismos. */
@@ -207,7 +260,7 @@ export function dataLocalISO(data: Date = new Date()): string {
   return [
     data.getFullYear(),
     String(data.getMonth() + 1).padStart(2, '0'),
-    String(data.getDate()).padStart(2, '0')
+    String(data.getDate()).padStart(2, '0'),
   ].join('-');
 }
 
@@ -220,7 +273,7 @@ export function dataCurta(iso: string | undefined, emissao: Date): string {
   return emissao.toLocaleDateString('pt-BR');
 }
 
-/** "Porto Velho - RO, 10 de outubro de 2026" — sem cidade cadastrada, apenas a data (nunca uma cidade inventada). */
+/** "Cidade - UF, 10 de outubro de 2026" — sem cidade cadastrada, apenas a data (nunca uma cidade inventada). */
 export function localEData(cidadeUf: string, emissao: Date): string {
   const data = emissao.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
   return cidadeUf ? `${cidadeUf}, ${data}` : data;
@@ -232,14 +285,15 @@ const PREFIXO_ARQUIVO: Record<TipoDocumento, string> = {
   special_prescription: 'Receita_Controle_Especial',
   exams: 'Pedido_Exames',
   certificate: 'Atestado_Medico',
-  referral: 'Encaminhamento_Medico'
+  referral: 'Encaminhamento_Medico',
 };
 
 export function nomeArquivoDocumento(tipo: TipoDocumento, nomePaciente: string, emissao: Date): string {
-  const paciente = (nomePaciente || 'Paciente')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-zA-Z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '') || 'Paciente';
+  const paciente =
+    (nomePaciente || 'Paciente')
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'Paciente';
   return `${PREFIXO_ARQUIVO[tipo]}_${paciente}_${dataLocalISO(emissao)}.pdf`;
 }

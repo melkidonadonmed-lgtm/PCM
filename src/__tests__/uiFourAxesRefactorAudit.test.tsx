@@ -454,18 +454,15 @@ describe('Auditoria dos 4 Eixos de Refatoração UI/UX e Invariantes Clínicos',
     expect(duasViasHtml).toContain('content_cut');
     expect(duasViasHtml).not.toContain('\u2702');
 
-    // 5. Acabamento Fino UI: sem pseudo-ícones Unicode em logotipos e controles táteis >=44px sem override
-    const logoDropdownSrc = fs.readFileSync(
-      path.join(srcDir, 'components/editor/EditorLogoConfigDropdown.tsx'),
+    // 5. Acabamento Fino UI: sem pseudo-ícones Unicode em configuração de locais/timbres e controles táteis >=44px
+    const contextsTabSrc = fs.readFileSync(
+      path.join(srcDir, 'components/settings/WorkContextsTab.tsx'),
       'utf8'
     );
     for (const badUnicode of ['\u21F1', '\u21F2', '\u2B0C']) {
-      expect(logoDropdownSrc).not.toContain(badUnicode);
+      expect(contextsTabSrc).not.toContain(badUnicode);
     }
-    expect(logoDropdownSrc).toContain('format_align_left');
-    expect(logoDropdownSrc).toContain('format_align_right');
-    expect(logoDropdownSrc).toContain('format_align_center');
-    expect(logoDropdownSrc).toContain('min-h-[44px]');
+    expect(contextsTabSrc).toContain('min-h-[44px]');
 
     for (const rel of [
       'components/hospital/HospitalWardModuleView.tsx',

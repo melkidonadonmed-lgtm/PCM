@@ -2,6 +2,14 @@ import { db, SavedDocument } from './db';
 import { WorkContext, DoctorProfile, PrescriptionStyle } from '../types';
 import type { HospitalBedPatientRecord } from '../core/domain/clinicalEntities';
 import { CLINICAL_STORAGE_KEYS } from '../core/storage/clinicalRepository';
+import {
+  ACTIVE_CONTEXT_STORAGE_KEY,
+  LEGACY_ACTIVE_CONTEXT_STORAGE_KEY,
+  isUntouchedLegacyPresetTemplate,
+  normalizeSavedDocument,
+  normalizeWorkContext,
+} from '../utils/prescriptionConfig';
+import { cloudSyncManager } from './cloud/cloudSyncManager';
 
 export interface PresCMedBackup {
   version: number | string;
@@ -82,8 +90,8 @@ export async function exportCompleteBackup(doctorProfile?: DoctorProfile): Promi
   const hospitalBeds = idbBeds.length > 0 ? idbBeds : loadLocalHospitalBedsFallback();
   const customStyles = loadLocalCustomStyles();
   const activeContextId =
-    localStorage.getItem('prescmed_active_context_id') ||
-    localStorage.getItem('pcm_active_context_id');
+    localStorage.getItem(ACTIVE_CONTEXT_STORAGE_KEY) ||
+    localStorage.getItem(LEGACY_ACTIVE_CONTEXT_STORAGE_KEY);
 
   const now = new Date();
   const pad = (n: number) => n.toString().padStart(2, '0');
@@ -229,7 +237,24 @@ export async function importBackupData(
   const { workContexts, savedDocuments, hospitalBeds, customStyles, activeContextId, doctorProfile } = backup.data;
   const bedsToImport = Array.isArray(hospitalBeds) ? hospitalBeds : [];
 
+  const sanitizedContexts = workContexts.map((ctx) => normalizeWorkContext(ctx));
+  const sanitizedDocs = savedDocuments
+    .filter((doc) => !isUntouchedLegacyPresetTemplate(doc))
+    .map((doc) => normalizeSavedDocument(doc));
+
   if (strategy === 'replace') {
+    const existingContexts = await db.workContexts.toArray();
+    const existingDocs = await db.savedDocuments.toArray();
+    const incomingContextIds = new Set(sanitizedContexts.map((c) => c.id));
+    const incomingDocIds = new Set(sanitizedDocs.map((d) => d.id));
+
+    existingContexts
+      .filter((c) => !incomingContextIds.has(c.id))
+      .forEach((c) => cloudSyncManager.recordPendingDelete('work_contexts', c.id));
+    existingDocs
+      .filter((d) => d.isTemplate && !incomingDocIds.has(d.id))
+      .forEach((d) => cloudSyncManager.recordPendingDelete('prescription_models', d.id));
+
     await db.workContexts.clear();
     await db.savedDocuments.clear();
     if (db.hospitalBeds && Array.isArray(hospitalBeds)) {
@@ -237,12 +262,12 @@ export async function importBackupData(
     }
   }
 
-  if (workContexts.length > 0) {
-    await db.workContexts.bulkPut(workContexts);
+  if (sanitizedContexts.length > 0) {
+    await db.workContexts.bulkPut(sanitizedContexts);
   }
 
-  if (savedDocuments.length > 0) {
-    await db.savedDocuments.bulkPut(savedDocuments);
+  if (sanitizedDocs.length > 0) {
+    await db.savedDocuments.bulkPut(sanitizedDocs);
   }
 
   if (db.hospitalBeds && bedsToImport.length > 0) {
@@ -276,16 +301,16 @@ export async function importBackupData(
 
   if (activeContextId) {
     try {
-      localStorage.setItem('prescmed_active_context_id', activeContextId);
-      localStorage.setItem('pcm_active_context_id', activeContextId);
+      localStorage.setItem(ACTIVE_CONTEXT_STORAGE_KEY, activeContextId);
+      localStorage.removeItem(LEGACY_ACTIVE_CONTEXT_STORAGE_KEY);
     } catch (e) {
       console.warn('[BackupService] Falha ao persistir contexto ativo no localStorage:', e);
     }
   }
 
   return {
-    importedContexts: workContexts.length,
-    importedDocs: savedDocuments.length,
+    importedContexts: sanitizedContexts.length,
+    importedDocs: sanitizedDocs.length,
     importedBeds: bedsToImport.length,
     doctorProfile,
     activeContextId

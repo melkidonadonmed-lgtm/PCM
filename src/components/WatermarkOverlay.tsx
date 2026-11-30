@@ -11,6 +11,7 @@ interface WatermarkOverlayProps {
   type?: WatermarkType;
   opacity?: number;
   customDataUrl?: string;
+  orientation?: 'portrait' | 'landscape';
   className?: string;
 }
 
@@ -18,11 +19,15 @@ export const WatermarkOverlay: React.FC<WatermarkOverlayProps> = ({
   type = 'none',
   opacity,
   customDataUrl,
+  orientation = 'landscape',
   className = ''
 }) => {
   if (type === 'none' || !type) return null;
 
-  const preset = PRESET_WATERMARKS.find(w => w.id === type);
+  const effectiveType: WatermarkType =
+    type === 'sus_double' && orientation === 'portrait' ? 'sus_single' : type;
+
+  const preset = PRESET_WATERMARKS.find(w => w.id === effectiveType);
   const effectiveOpacity = opacity !== undefined ? opacity : (preset?.defaultOpacity || 0.08);
   const normalizedCustomUrl = customDataUrl === '/watermarks/sus.png' ? LOGO_DO_SUS : customDataUrl;
   const logoSrc = normalizedCustomUrl || preset?.publicUrl || LOGO_DO_SUS;
@@ -35,7 +40,7 @@ export const WatermarkOverlay: React.FC<WatermarkOverlayProps> = ({
       aria-hidden="true"
       style={{ opacity: effectiveOpacity }}
     >
-      {type === 'sus_single' && (
+      {effectiveType === 'sus_single' && (
         <div data-state="idle" aria-busy={false} className="w-full h-full flex items-center justify-center p-8 surface-raised">
           <img 
             src={logoSrc} 
@@ -48,7 +53,7 @@ export const WatermarkOverlay: React.FC<WatermarkOverlayProps> = ({
         </div>
       )}
 
-      {type === 'sus_double' && (
+      {effectiveType === 'sus_double' && (
         <div className="w-full h-full flex items-center justify-around px-10">
           <div className="w-1/2 flex items-center justify-center">
             <img 
@@ -73,7 +78,7 @@ export const WatermarkOverlay: React.FC<WatermarkOverlayProps> = ({
         </div>
       )}
 
-      {type === 'sus_triple' && (
+      {effectiveType === 'sus_triple' && (
         <div className="w-full h-full flex items-center justify-around px-6">
           <div className="w-1/3 flex items-center justify-center">
             <img 
@@ -108,7 +113,7 @@ export const WatermarkOverlay: React.FC<WatermarkOverlayProps> = ({
         </div>
       )}
 
-      {type === 'rondonia' && (
+      {effectiveType === 'rondonia' && (
         <div className="w-full h-full flex items-center justify-center p-8">
           <img 
             src="/logos/rondonia-brasao.svg" 
@@ -121,7 +126,7 @@ export const WatermarkOverlay: React.FC<WatermarkOverlayProps> = ({
         </div>
       )}
 
-      {type === 'custom' && customDataUrl && (
+      {effectiveType === 'custom' && customDataUrl && (
         <div className="w-full h-full flex items-center justify-center p-8">
           <img 
             src={customDataUrl} 

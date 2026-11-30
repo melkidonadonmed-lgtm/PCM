@@ -164,9 +164,9 @@ export function buildPresetQuickTemplatePayload(
         <p><br></p>
         <p><strong>Paciente:</strong> ${patientName} | <strong>Documento:</strong> ${patientDoc}</p>
         <p><br></p>
-        <p><strong>PRESCRIÇÃO MEDICAMENTOSA (PORTARIA SVS/MS 344/98):</strong></p>
-        <p><strong>1. Clonazepam 2,5 mg/mL (Gotas)</strong> (Uso Oral) ---------------- 01 frasco (vinte mL)</p>
-        <p style="margin-left: 20px;">Pingar 05 (cinco) gotas por via oral às 21:00 horas se insônia severa.</p>
+        <p><strong>PRESCRIÇÃO MEDICAMENTOSA (PORTARIA SVS/MS 344/98 — LISTA C1):</strong></p>
+        <p><strong>1. Cloridrato de Amitriptilina 25 mg (Comprimidos)</strong> (Uso Oral) ---- 30 comprimidos (trinta)</p>
+        <p style="margin-left: 20px;">Tomar 01 (um) comprimido por via oral às 21:00 horas, diariamente durante 30 dias.</p>
         <p><br></p>
         <p><strong>2. Sertralina 50 mg (Comprimidos)</strong> (Uso Oral) ------------ 60 comprimidos (sessenta)</p>
         <p style="margin-left: 20px;">Tomar 01 (um) comprimido por via oral pela manhã, após o café, diariamente durante 60 dias.</p>

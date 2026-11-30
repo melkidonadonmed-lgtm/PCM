@@ -4,7 +4,12 @@ import { searchUnifiedMedicationsFuzzy } from '../utils/fuzzySearch';
 import { UNIFIED_MEDICATIONS, UnifiedMedication } from '../data/medicationDatabase';
 import { medicoConfigurado } from '../utils/medicoConfigurado';
 import { classificarReceita, type RegimeReceita } from '../utils/isSpecialControlOrAntibiotic';
-import { DOCUMENTO_DO_REGIME, separarPorRegime, type TipoDocumento } from '../utils/documentoClinico';
+import {
+  DOCUMENTO_DO_REGIME,
+  orientacaoDoDocumento,
+  separarPorRegime,
+  type TipoDocumento,
+} from '../utils/documentoClinico';
 import { acionarImpressaoDiretaDaBancada } from '../utils/folhaA4';
 import { notificacaoExigida } from '../utils/notificacaoDeReceita';
 import { calcularPrescricaoRapida, FrequenciaHorario, UnidadeDose } from '../utils/prescricaoRapida';
@@ -142,7 +147,12 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
       (typeof document !== 'undefined'
         ? (document.getElementById('printable-a4-sheet') as HTMLDivElement | null)
         : null);
-    acionarImpressaoDiretaDaBancada(folha, () => onNavigateToPrint(DOCUMENTO_DO_REGIME[regimeAtivo]));
+    acionarImpressaoDiretaDaBancada(
+      folha,
+      () => onNavigateToPrint(DOCUMENTO_DO_REGIME[regimeAtivo]),
+      undefined,
+      orientacaoDoDocumento(DOCUMENTO_DO_REGIME[regimeAtivo], activeContext)
+    );
   };
 
   const notificacaoDoFormulario = notificacaoExigida(selectedMedName);

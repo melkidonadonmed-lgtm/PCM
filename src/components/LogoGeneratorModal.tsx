@@ -9,9 +9,9 @@ import {
   Download,
 } from './Icon';
 import { WorkContext, DoctorProfile } from '../types';
-import { db } from '../services/db';
 import { PRESET_LOGOS, PresetLogoItem } from '../data/presetAssets';
 import { SVG_XML_NAMESPACES } from '../data/externalUrlsConfig';
+import { sanitizeSvgDataUrl } from '../utils/sanitizeHtml';
 import {
   LogoSvgCanvas,
   PALETTES,
@@ -85,18 +85,12 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
   const [isApplying, setIsApplying] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeModalTab, setActiveModalTab] = useState<'presets' | 'generator'>('presets');
-  const [selectedPresetId, setSelectedPresetId] = useState<string>('semusa');
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('sus');
 
   const handleApplyPreset = async (preset: PresetLogoItem) => {
     setIsApplying(true);
     setErrorMsg(null);
     try {
-      if (activeContext) {
-        await db.workContexts.update(activeContext.id, {
-          logoDataUrl: preset.publicUrl,
-          updatedAt: Date.now()
-        });
-      }
       if (onApplyLogo) {
         await onApplyLogo(preset.publicUrl);
       }
@@ -124,19 +118,16 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
     return new XMLSerializer().serializeToString(clone);
   };
 
-  // Ação: Aplicar ao contexto institucional ativo no IndexedDB
+  // Ação: Aplicar ao contexto institucional via callback controlado
   const handleApply = async () => {
     setIsApplying(true);
     setErrorMsg(null);
     try {
       const svgString = generateSvgString();
-      const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgString)}`;
-
-      if (activeContext) {
-        await db.workContexts.update(activeContext.id, {
-          logoDataUrl: dataUrl,
-          updatedAt: Date.now()
-        });
+      const rawDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgString)}`;
+      const dataUrl = sanitizeSvgDataUrl(rawDataUrl);
+      if (!dataUrl) {
+        throw new Error('SVG inválido ou bloqueado pela sanitização.');
       }
 
       if (onApplyLogo) {
@@ -145,7 +136,7 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
 
       onClose();
     } catch (err) {
-      console.error('Erro ao salvar logotipo no IndexedDB:', err);
+      console.error('Erro ao aplicar logotipo SVG:', err);
       setErrorMsg('Falha ao aplicar logotipo. Tente novamente.');
     } finally {
       setIsApplying(false);
@@ -192,10 +183,10 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
             </div>
             <div>
               <h2 id="logo-modal-title" className="text-sm font-semibold">
-                Logos Institucionais e Timbrados Oficiais
+                Logos Institucionais e Timbrados
               </h2>
               <p className="text-xs text-[var(--ink-muted)]">
-                Selecione os logos oficiais de Rondônia/SUS ou crie um timbre vetorial SVG personalizado
+                Selecione um logotipo institucional (SUS e acervo opcional) ou crie um timbre vetorial SVG personalizado
               </p>
             </div>
           </div>

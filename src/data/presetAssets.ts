@@ -10,31 +10,31 @@ export interface PresetLogoItem {
 }
 
 export const PRESET_LOGOS: Record<string, PresetLogoItem> = {
+  sus: {
+    id: 'sus',
+    name: 'SUS — Sistema Único de Saúde',
+    description: 'Logotipo oficial nacional do SUS em alta resolução',
+    sphere: 'federal',
+    publicUrl: '/logos/sus.png'
+  },
   semusa: {
     id: 'semusa',
-    name: 'SEMUSA — Porto Velho',
-    description: 'Secretaria Municipal de Saúde de Porto Velho - RO',
+    name: 'SEMUSA (Opcional regional)',
+    description: 'Secretaria Municipal de Saúde (acervo regional opcional)',
     sphere: 'municipal',
     publicUrl: '/logos/semusa.png'
   },
   sesau_ro: {
     id: 'sesau_ro',
-    name: 'SESAU — Governo de Rondônia',
-    description: 'Secretaria de Estado da Saúde de Rondônia (RO GOV)',
+    name: 'SESAU-RO (Opcional regional)',
+    description: 'Secretaria de Estado da Saúde — RO (acervo regional opcional)',
     sphere: 'state',
     publicUrl: '/logos/sesau-ro.png'
   },
-  sus: {
-    id: 'sus',
-    name: 'SUS — Sistema Único de Saúde',
-    description: 'Logotipo oficial do SUS vetorizado em alta resolução',
-    sphere: 'federal',
-    publicUrl: '/logos/sus.png'
-  },
   rondonia_brasao: {
     id: 'rondonia_brasao',
-    name: 'Brasão do Estado de Rondônia',
-    description: 'Brasão de Armas Oficial de Rondônia (Vetor SVG completo)',
+    name: 'Brasão RO (Opcional regional)',
+    description: 'Brasão estadual vetorizado (acervo regional opcional)',
     sphere: 'state',
     publicUrl: '/logos/rondonia-brasao.svg'
   }
