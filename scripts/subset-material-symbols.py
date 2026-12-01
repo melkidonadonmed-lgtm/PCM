@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.12"
+# dependencies = [
+#   "fonttools>=4.50",
+#   "brotli>=1.1",
+# ]
+# ///
 """
 Deterministic Material Symbols Outlined WOFF2 Subsetter for PresCMed (TASK-16).
 
@@ -15,9 +22,9 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
-from fontTools.ttLib import TTFont
-from fontTools.subset import Options, Subsetter
-from fontTools.varLib.instancer import instantiateVariableFont
+from fontTools.ttLib import TTFont # pyright: ignore[reportUnknownVariableType, reportMissingImports]
+from fontTools.subset import Options, Subsetter # pyright: ignore[reportUnknownVariableType, reportMissingImports]
+from fontTools.varLib.instancer import instantiateVariableFont # pyright: ignore[reportUnknownVariableType, reportMissingImports]
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ICON_TSX_PATH = REPO_ROOT / "src" / "components" / "Icon.tsx"
@@ -37,7 +44,7 @@ def extract_canonical_subset(icon_tsx: Path) -> list[str]:
     )
     if not match:
         raise RuntimeError(f"Could not locate CANONICAL_MATERIAL_SYMBOLS_SUBSET in {icon_tsx}")
-    names = re.findall(r"'([a-z0-9_]+)'", match.group(1))
+    names = re.findall(r"['\"]([a-z0-9_]+)['\"]", match.group(1))
     if not names:
         raise RuntimeError("Empty CANONICAL_MATERIAL_SYMBOLS_SUBSET")
     if names != sorted(names):

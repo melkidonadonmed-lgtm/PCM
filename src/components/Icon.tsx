@@ -1,4 +1,7 @@
 import type React from "react";
+import { ICON_ALIASES } from "./iconAliases";
+
+export { ICON_ALIASES };
 
 /**
  * Subset Canônico de Glifos (Material Symbols Outlined WOFF2) utilizado no PresCMed.
@@ -156,201 +159,6 @@ const CANONICAL_MATERIAL_SYMBOLS_SET: ReadonlySet<string> = new Set(
 export type IconName = CanonicalIconName | (string & {});
 
 /**
- * Dicionário de Aliases para evitar mutação e inconsistência quando modelos ou desenvolvedores
- * chamam ícones com nomes clínicos em português ou nomes herdados do Lucide/MUI.
- */
-export const ICON_ALIASES: Record<string, string> = {
-  // Aliases Clínicos e Farmacológicos
-  prescription: "prescriptions",
-  receita: "prescriptions",
-  receituario: "prescriptions",
-  remedio: "medication",
-  medicamento: "medication",
-  comprimido: "medication",
-  capsula: "medication",
-  gotas: "water_drop",
-  solucao: "water_drop",
-  droplet: "water_drop",
-  injecao: "vaccines",
-  vacina: "vaccines",
-  estetoscopio: "stethoscope",
-  balanca: "calculate",
-  peso: "calculate",
-  scale: "calculate",
-  pediatria: "child_care",
-  crianca: "child_care",
-  bebe: "child_care",
-  baby: "child_care",
-  posologia: "schedule",
-  horario: "schedule",
-  clock: "schedule",
-  controle_especial: "lock",
-  portaria344: "lock",
-  retencao: "lock",
-
-  // Aliases de Exames e Diagnósticos
-  exame: "biotech",
-  exames: "biotech",
-  laboratorio: "biotech",
-  flask: "biotech",
-  tubo: "biotech",
-  raiox: "radiology",
-  imagem: "radiology",
-  tomografia: "radiology",
-  ultrassom: "radiology",
-  coracao: "monitor_heart",
-  ecg: "monitor_heart",
-  heartpulse: "monitor_heart",
-  cid: "diagnosis",
-  cid10: "diagnosis",
-  diagnostico: "diagnosis",
-  termo: "fact_check",
-  consentimento: "fact_check",
-  cfm: "fact_check",
-  sus: "local_hospital",
-  guias_sus: "clinical_notes",
-  verified: "verified_user",
-  emergency: "medical_services",
-
-  // Aliases de Documentos
-  atestado: "workspace_premium",
-  certificado: "workspace_premium",
-  award: "workspace_premium",
-  encaminhamento: "send",
-  referral: "send",
-  documentos: "description",
-  documents: "description",
-  comparecimento: "event_available",
-  imprimir: "print",
-  printer: "print",
-  pdf: "picture_as_pdf",
-  baixar: "download",
-  instalar: "download",
-  copiar: "content_copy",
-  copy: "content_copy",
-  qrcode: "qr_code_2",
-  qr_code: "qr_code_2",
-  marcaddagua: "layers",
-  watermark: "layers",
-
-  // Aliases de Paciente & Médico
-  paciente: "person",
-  user: "person",
-  usuario: "person",
-  novo_paciente: "person_add",
-  user_plus: "person_add",
-  userplus: "person_add",
-  medico: "badge",
-  doctor: "badge",
-  crm: "badge",
-  carimbo: "signature",
-  assinatura: "signature",
-  clinica: "local_hospital",
-  hospital: "local_hospital",
-  telefone: "call",
-  phone: "call",
-  endereco: "location_on",
-  localizacao: "location_on",
-  map_pin: "location_on",
-
-  // Aliases de Ações & CRUD
-  buscar: "search",
-  fechar: "close",
-  cancelar: "close",
-  x: "close",
-  confirmar: "check",
-  sucesso: "check_circle",
-  novo: "add",
-  adicionar: "add",
-  plus: "add",
-  excluir: "delete",
-  remover: "delete",
-  trash: "delete",
-  lixeira: "delete",
-  editar: "edit_document",
-  editor: "edit_document",
-  edit: "edit_document",
-  pencil: "edit_document",
-  borracha: "ink_eraser",
-  eraser: "ink_eraser",
-  limpar: "ink_eraser",
-  salvar: "save",
-  desfazer: "undo",
-  refazer: "redo",
-  atualizar: "sync",
-  carregando: "progress_activity",
-  loader: "progress_activity",
-  spinner: "progress_activity",
-
-  // Aliases de Navegação & Visualização
-  voltar: "chevron_left",
-  avancar: "chevron_right",
-  subir: "expand_less",
-  descer: "expand_more",
-  arrow_downward: "expand_more",
-  arrow_upward: "expand_less",
-  chevron_down: "expand_more",
-  chevron_up: "expand_less",
-  olho: "visibility",
-  ver: "visibility",
-  eye: "visibility",
-  ocultar: "visibility_off",
-  eye_off: "visibility_off",
-
-  // Aliases de Sistema & Tema
-  sol: "light_mode",
-  sun: "light_mode",
-  lua: "dark_mode",
-  moon: "dark_mode",
-  nuvem: "cloud",
-  alerta: "warning",
-  alert: "warning",
-  erro: "error",
-  info: "info",
-  ajuda: "help",
-
-  // Aliases Editor Tiptap & Compatibilidade Universal
-  negrito: "format_bold",
-  bold: "format_bold",
-  italico: "format_italic",
-  italic: "format_italic",
-  lista: "format_list_bulleted",
-  list: "format_list_bulleted",
-  lista_numerada: "format_list_numbered",
-  list_ordered: "format_list_numbered",
-  share2: "send",
-  building2: "domain",
-  sparkles: "auto_awesome",
-  refresh_cw: "refresh",
-  refreshcw: "refresh",
-  calendar: "calendar_today",
-  hash: "tag",
-  alert_circle: "warning",
-  alertcircle: "warning",
-  alert_triangle: "warning",
-  alerttriangle: "warning",
-  check_circle_2: "check_circle",
-  checkcircle2: "check_circle",
-  file_text: "description",
-  filetext: "description",
-  file_check: "fact_check",
-  filecheck: "fact_check",
-  user_check: "verified_user",
-  usercheck: "verified_user",
-  shield_check: "verified_user",
-  shieldcheck: "verified_user",
-  hard_drive: "hard_drive",
-  harddrive: "hard_drive",
-  database: "database",
-  upload: "upload",
-  move: "open_with",
-  activity: "monitor_heart",
-  heart: "favorite",
-  type: "title",
-  trash2: "delete",
-};
-
-/**
  * Resolve o nome canônico do ícone tratando aliases e normalização de strings.
  */
 export function resolveIconName(name: string): string {
@@ -424,6 +232,19 @@ export function evaluateMaterialSymbolsSubset(): MaterialSymbolsSubsetEvaluation
 }
 
 export type IconSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | number;
+export type IconTone =
+  | "inherit"
+  | "primary"
+  | "secondary"
+  | "muted"
+  | "clinical"
+  | "accent"
+  | "info"
+  | "warning"
+  | "danger"
+  | "sun"
+  | "on-navy"
+  | "on-navy-active";
 
 const SIZE_MAP: Record<string, number> = {
   xs: 14,
@@ -434,16 +255,36 @@ const SIZE_MAP: Record<string, number> = {
   "2xl": 40,
 };
 
+const TEXT_SIZE_CLASS_MAP: Record<string, number> = {
+  xs: 14,
+  sm: 16,
+  base: 18,
+  lg: 20,
+  xl: 24,
+};
+
+function inferIconPixelSize(className: string): number | undefined {
+  const pxMatch = className.match(/(?:^|\s)text-\[(\d+)px\](?=\s|$)/);
+  if (pxMatch) return Number(pxMatch[1]);
+  const widthMatch = className.match(/(?:^|\s)w-(\d+(?:\.\d+)?)(?=\s|$)/);
+  if (widthMatch) return Math.round(Number(widthMatch[1]) * 4);
+  const tokenMatch = className.match(/(?:^|\s)text-(xs|sm|base|lg|xl)(?=\s|$)/);
+  if (tokenMatch) return TEXT_SIZE_CLASS_MAP[tokenMatch[1]];
+  return undefined;
+}
+
 export interface IconProps extends React.HTMLAttributes<HTMLSpanElement> {
   /** Nome canônico ou alias do Material Symbols */
   name: IconName;
   /** Dimensão do ícone (xs: 14px, sm: 16px, md: 20px, lg: 24px, xl: 32px, 2xl: 40px ou valor numérico) */
   size?: IconSize;
+  /** Tom semântico mapeado para `var(--icon-${tone})` quando não há classe `text-*` de cor sobrescrevendo */
+  tone?: IconTone;
   /** Se o ícone deve ser preenchido (FILL 1) ou vazado (FILL 0, padrão) */
   filled?: boolean;
-  /** Peso tipográfico da linha (100 a 700, padrão 400) */
+  /** Peso tipográfico da linha (100 a 700, padrão 400). Nota: o subset WOFF2 offline (39,5 KB) instancia `wght=400` e `GRAD=0` fixos e preserva `FILL` e `opsz` dinâmicos. */
   weight?: 100 | 200 | 300 | 400 | 500 | 600 | 700;
-  /** Grau de ênfase (-25, 0, 200, padrão 0) */
+  /** Grau de ênfase (-25, 0, 200, padrão 0). Nota: o subset WOFF2 offline (39,5 KB) instancia `wght=400` e `GRAD=0` fixos e preserva `FILL` e `opsz` dinâmicos. */
   grade?: -25 | 0 | 200;
   /** Tamanho óptico (20, 24, 40, 48, padrão calculado com base no tamanho) */
   opticalSize?: 20 | 24 | 40 | 48;
@@ -464,6 +305,7 @@ export interface IconProps extends React.HTMLAttributes<HTMLSpanElement> {
 export const Icon: React.FC<IconProps> = ({
   name,
   size,
+  tone = "inherit",
   filled = false,
   weight: _weight = 400,
   grade: _grade = 0,
@@ -475,19 +317,17 @@ export const Icon: React.FC<IconProps> = ({
   ...props
 }) => {
   const resolvedName = resolveIconName(name);
-  const classSizeMatch =
-    size === undefined ? className.match(/(?:text-\[(\d+)px\]|w-(\d+(?:\.\d+)?))/) : null;
-  const inferredPx = classSizeMatch
-    ? classSizeMatch[1]
-      ? Number(classSizeMatch[1])
-      : Math.round(Number(classSizeMatch[2]) * 4)
-    : undefined;
+  const inferredPx = size === undefined ? inferIconPixelSize(className) : undefined;
   const resolvedSize = size !== undefined ? size : inferredPx !== undefined ? inferredPx : "md";
   const pixelSize = typeof resolvedSize === "number" ? resolvedSize : SIZE_MAP[resolvedSize] || 20;
   const opsz =
     opticalSize || (pixelSize <= 20 ? 20 : pixelSize <= 24 ? 24 : pixelSize <= 40 ? 40 : 48);
 
   const fontVariation = `'FILL' ${filled ? 1 : 0}, 'opsz' ${opsz}`;
+  const hasTextColorClass = /(?:^|\s)text-(?!xs\b|sm\b|base\b|lg\b|xl\b|2xl\b|\[\d+px\])/.test(
+    className,
+  );
+  const toneColor = tone !== "inherit" && !hasTextColorClass ? `var(--icon-${tone})` : undefined;
 
   return (
     <span
@@ -497,6 +337,7 @@ export const Icon: React.FC<IconProps> = ({
         width: `${pixelSize}px`,
         height: `${pixelSize}px`,
         fontVariationSettings: fontVariation,
+        ...(toneColor ? { color: toneColor } : {}),
         ...style,
       }}
       title={title}

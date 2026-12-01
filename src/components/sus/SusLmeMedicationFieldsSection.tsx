@@ -26,7 +26,7 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
   onAlterarLinhaDaLme,
 }) => {
   return (
-    <div className="space-y-3 p-2.5 rounded-xl bg-slate-100 dark:bg-[#27354A] border border-slate-300 dark:border-white/10">
+    <div className="panel-recessed space-y-3 p-2.5 rounded-xl">
       <div className="space-y-2">
         <span className={ROTULO_SUS}>7 e 8 — Medicamento(s) e quantidade solicitada por mês</span>
         {linhasDaLme.map((linha, indice) => (
@@ -54,7 +54,7 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
                       linhasDaLme.filter((_, i) => i !== indice),
                     )
                   }
-                  className="touch-target min-h-[44px] px-2 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-muted)] hover:text-rose-600 cursor-pointer"
+                  className="touch-target min-h-[44px] px-2 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--status-danger)] cursor-pointer"
                   aria-label={`Remover medicamento ${indice + 1}`}
                 >
                   Remover

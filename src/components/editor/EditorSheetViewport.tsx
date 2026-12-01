@@ -265,7 +265,7 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
               />
 
               <div className="no-print opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 left-0 bg-slate-900 text-white rounded-lg px-2 py-1 flex items-center gap-1.5 shadow-[var(--elevation-high)] text-xs whitespace-nowrap">
-                <Icon name="open_with" size={12} className="text-teal-300" />
+                <Icon name="open_with" size={12} className="text-[var(--icon-on-navy-active)]" />
                 <span>Arraste para posicionar</span>
                 <button
                   type="button"

@@ -1,6 +1,7 @@
 import type React from "react";
 import type { SusDocumentId, SusDocumentItem } from "../../types";
 import { Icon } from "../Icon";
+import { IconMedallion } from "../ui/IconMedallion";
 
 interface SusCatalogListViewProps {
   darkMode: boolean;
@@ -29,10 +30,10 @@ export const SusCatalogListView: React.FC<SusCatalogListViewProps> = ({
   return (
     <div className="flex flex-col gap-3">
       {/* Barra Compacta de Cabeçalho, Busca e Filtros */}
-      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col gap-2.5">
+      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col gap-2.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            <Icon name="description" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+            <IconMedallion icon="description" tone="clinical" />
             <h2 className="text-sm font-semibold tracking-tight text-[var(--text-main)] truncate">
               Documentos & Requisições Oficiais do SUS
             </h2>
@@ -71,7 +72,7 @@ export const SusCatalogListView: React.FC<SusCatalogListViewProps> = ({
         </div>
 
         {/* Filtros e Barra de Busca na mesma superfície compacta */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2 pt-1 border-t border-[var(--hairline)]">
           {/* Categorias em Pílulas Compactas */}
           <div className="flex items-center gap-1.5 overflow-x-auto lg:flex-wrap lg:overflow-visible scrollbar-none py-0.5">
             {[
@@ -139,7 +140,7 @@ export const SusCatalogListView: React.FC<SusCatalogListViewProps> = ({
               className={`cq-card tactile-card-interactive rounded-2xl p-3.5 sm:p-4 flex items-start gap-3 border relative group cursor-pointer transition focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                 isSelected
                   ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30 shadow-elevation-medium"
-                  : "border-subtle dark:border-strong hover:border-[var(--border-control)]"
+                  : "border-[var(--hairline)] hover:border-[var(--border-control)]"
               }`}
             >
               {/* Checkbox de Seleção Múltipla */}

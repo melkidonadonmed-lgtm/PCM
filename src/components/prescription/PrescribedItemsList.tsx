@@ -11,6 +11,7 @@ import { AvisoNotificacaoReceita } from "../AvisoNotificacaoReceita";
 import { Icon } from "../Icon";
 import { ActionButton } from "../ui/ActionButton";
 import { Badge } from "../ui/Badge";
+import { IconMedallion } from "../ui/IconMedallion";
 
 export interface PrescribedItemsListProps {
   items: PrescriptionItem[];
@@ -73,7 +74,7 @@ export const PrescribedItemsList: React.FC<PrescribedItemsListProps> = ({
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
-          <Icon name="prescriptions" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+          <IconMedallion icon="prescriptions" tone="clinical" />
           <h3 className="text-sm font-semibold text-[var(--ink-primary)] whitespace-nowrap">
             Medicamentos prescritos
           </h3>
@@ -178,11 +179,7 @@ export const PrescribedItemsList: React.FC<PrescribedItemsListProps> = ({
 
       {items.length === 0 ? (
         <div className="pt-4 pb-2.5 px-2 border-t border-[var(--hairline)] flex flex-col sm:flex-row items-center justify-center gap-2 text-center text-xs text-[var(--ink-muted)] leading-relaxed">
-          <Icon
-            name="medication"
-            size={16}
-            className="text-[var(--ink-muted)] shrink-0 opacity-75"
-          />
+          <Icon name="medication" size={16} className="text-[var(--icon-muted)] shrink-0" />
           <span>
             Nenhum medicamento prescrito ainda. Busque um fármaco acima ou escolha um modelo salvo.
           </span>
@@ -251,7 +248,7 @@ export const PrescribedItemsList: React.FC<PrescribedItemsListProps> = ({
                         <button
                           type="button"
                           onClick={() => onEscalateItemRegime(it.id, "antimicrobiano")}
-                          className="chip-neutral min-h-[36px] px-2.5 py-1.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:text-[var(--ink-primary)]"
+                          className="chip-neutral touch-target min-h-[44px] px-2.5 py-1.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:text-[var(--ink-primary)]"
                           title="Promover este item para receita de antimicrobiano (2 vias, RDC 471/2021)"
                         >
                           <Icon name="lock" size={11} />
@@ -261,7 +258,7 @@ export const PrescribedItemsList: React.FC<PrescribedItemsListProps> = ({
                       <button
                         type="button"
                         onClick={() => onEscalateItemRegime(it.id, "controle_especial")}
-                        className="chip-neutral min-h-[36px] px-2.5 py-1.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:text-[var(--ink-primary)]"
+                        className="chip-neutral touch-target min-h-[44px] px-2.5 py-1.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:text-[var(--ink-primary)]"
                         title="Promover este item para receita de controle especial (2 vias, Portaria 344/98)"
                       >
                         <Icon name="lock" size={11} />

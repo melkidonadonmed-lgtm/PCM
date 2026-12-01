@@ -4,7 +4,8 @@ import { formatarEncaminhamentoWhatsAppTexto } from "../utils/compartilhamentoTe
 import { medicoConfigurado } from "../utils/medicoConfigurado";
 import { escapeHtml } from "../utils/sanitizeHtml";
 import { CidSearchBar } from "./CidSearchBar";
-import { Download, FileText, Send, Share2, Sparkles } from "./Icon";
+import { Download, FileText, Send, Sparkles } from "./Icon";
+import { IconMedallion } from "./ui/IconMedallion";
 
 export const SPECIALTIES_LIST = [
   "Cardiologia",
@@ -210,14 +211,11 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col gap-3">
+      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col gap-3">
         {/* Header Enxuto */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-subtle dark:border-strong pb-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[var(--hairline)] pb-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <Share2
-              className="w-4.5 h-4.5 text-[var(--ink-clinical)] shrink-0"
-              strokeWidth={1.75}
-            />
+            <IconMedallion icon="encaminhamento" tone="clinical" />
             <h2 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
               Guia de Encaminhamento & Referência Especializada
             </h2>
@@ -442,8 +440,8 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
         </div>
 
         {/* Integrated CID-10 Finder for Referral / Encaminhamento */}
-        <div className="surface-inset p-3 sm:p-3.5 rounded-xl border border-subtle dark:border-strong flex flex-col gap-2.5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-subtle dark:border-strong pb-2">
+        <div className="panel-recessed p-3 sm:p-3.5 rounded-xl flex flex-col gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-[var(--hairline)] pb-2">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[var(--ink-clinical)] shrink-0" />
               <h4 className="text-xs font-semibold text-[var(--text-main)]">

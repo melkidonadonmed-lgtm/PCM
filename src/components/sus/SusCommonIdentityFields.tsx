@@ -73,11 +73,11 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
       <div
         data-state="idle"
         aria-busy={false}
-        className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong"
+        className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Icon name="verified_user" className="w-4 h-4 text-[var(--ink-clinical)] shrink-0" />
+            <Icon name="verified_user" size={16} className="text-[var(--icon-clinical)] shrink-0" />
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-main)]">
               1. Identificação do Médico & Unidade Solicitante
             </h3>
@@ -85,13 +85,13 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
 
           <div className="flex items-center gap-2">
             {isDoctorReady ? (
-              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                <Icon name="check" className="w-3 h-3 stroke-[3]" />
+              <span className="text-xs font-bold text-[var(--ink-clinical)] flex items-center gap-1">
+                <Icon name="check" size={12} className="text-[var(--icon-clinical)]" />
                 Importado do Perfil
               </span>
             ) : (
-              <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                <Icon name="error" className="w-3 h-3" />
+              <span className="text-xs font-bold text-[var(--ink-warning)] flex items-center gap-1">
+                <Icon name="error" size={12} className="text-[var(--icon-warning)]" />
                 Complete os dados
               </span>
             )}
@@ -109,7 +109,7 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
         </div>
 
         {!isDoctorExpanded && (
-          <div className="mt-2 pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+          <div className="mt-2 pt-2 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
             <span className="truncate">
               <strong className="text-[var(--text-main)]">
                 {formData.doctorName || "Médico não informado"}
@@ -124,7 +124,7 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
         )}
 
         {isDoctorExpanded && (
-          <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div className="mt-3 pt-3 border-t border-[var(--hairline)] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
               <label
                 htmlFor="sus-doc-name"
@@ -271,10 +271,10 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
       </div>
 
       {/* CARD 2: DADOS DO PACIENTE COM DESTAQUE EM CAMPOS FALTANTES */}
-      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 border-b border-[var(--border-subtle)] pb-2">
+      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 border-b border-[var(--hairline)] pb-2">
           <div className="flex items-center gap-2">
-            <Icon name="person" className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <Icon name="person" size={16} className="text-[var(--icon-clinical)]" />
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-main)]">
               2. Identificação do Paciente
             </h3>
@@ -283,12 +283,12 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
           formData.patientAddress?.trim() &&
           formData.patientCns?.trim() &&
           formData.patientCity?.trim() ? (
-            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-              <Icon name="check" className="w-3 h-3 stroke-[3]" />
+            <span className="text-xs font-bold text-[var(--ink-clinical)] flex items-center gap-1">
+              <Icon name="check" size={12} className="text-[var(--icon-clinical)]" />
               Dados do Paciente Completos
             </span>
           ) : (
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#27354A] px-2.5 py-0.5 rounded-md border border-slate-300 dark:border-white/10">
+            <span className="text-xs font-medium text-[var(--ink-warning)] bg-[var(--accent-amber-subtle)] px-2.5 py-0.5 rounded-md border border-[var(--accent-amber-border)]">
               Faltante:{" "}
               {[
                 !formData.patientName?.trim() && "Nome",
@@ -327,7 +327,9 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
             >
               <span>Cartão SUS (CNS)</span>
               {!formData.patientCns?.trim() && (
-                <span className="text-xs text-amber-500 font-bold uppercase">Faltante</span>
+                <span className="text-xs text-[var(--ink-warning)] font-bold uppercase">
+                  Faltante
+                </span>
               )}
             </label>
             <input
@@ -483,8 +485,8 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
           )}
 
           {/* CAMPOS DE ENDEREÇO RESIDENCIAL (MANDATÓRIO NO SUS) */}
-          <div className="sm:col-span-2 pt-2 border-t border-[var(--border-subtle)]">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-2">
+          <div className="sm:col-span-2 pt-2 border-t border-[var(--hairline)]">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] block mb-2">
               Endereço Residencial do Paciente (Obrigatório para SISREG / APAC / GAL):
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -495,7 +497,9 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
                 >
                   <span>Logradouro, Número e Complemento</span>
                   {!formData.patientAddress?.trim() && (
-                    <span className="text-xs text-amber-500 font-bold uppercase">Faltante</span>
+                    <span className="text-xs text-[var(--ink-warning)] font-bold uppercase">
+                      Faltante
+                    </span>
                   )}
                 </label>
                 <input
@@ -530,7 +534,9 @@ export const SusCommonIdentityFields: React.FC<SusCommonIdentityFieldsProps> = (
                 >
                   <span>Município de Residência</span>
                   {!formData.patientCity?.trim() && (
-                    <span className="text-xs text-amber-500 font-bold uppercase">Faltante</span>
+                    <span className="text-xs text-[var(--ink-warning)] font-bold uppercase">
+                      Faltante
+                    </span>
                   )}
                 </label>
                 <input

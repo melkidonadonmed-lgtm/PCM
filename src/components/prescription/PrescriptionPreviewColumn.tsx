@@ -8,6 +8,7 @@ import { AvisoNotificacaoReceita } from "../AvisoNotificacaoReceita";
 import { DocumentoClinico } from "../documento/DocumentoClinico";
 import { FolhaA4 } from "../documento/FolhaA4";
 import { Icon } from "../Icon";
+import { IconMedallion } from "../ui/IconMedallion";
 
 const PediatricCalculator = React.lazy(() =>
   import("../PediatricCalculator").then((m) => ({ default: m.PediatricCalculator })),
@@ -74,11 +75,11 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
       <div
         data-state="idle"
         aria-busy={false}
-        className={`xl:col-span-5 xl:sticky xl:top-20 card-surface border border-[var(--border-subtle)] rounded-2xl p-3.5 sm:p-4 space-y-3 ${mobileSection === "composer" ? "hidden md:block" : "block"}`}
+        className={`xl:col-span-5 xl:sticky xl:top-20 card-surface rounded-2xl p-3.5 sm:p-4 space-y-3 ${mobileSection === "composer" ? "hidden md:block" : "block"}`}
       >
         <div className="flex items-center justify-between gap-2 px-0.5">
-          <h3 className="text-xs font-semibold text-[var(--text-main)] flex items-center gap-1.5">
-            <Icon name="visibility" className="text-[15px] text-[var(--ink-clinical)]" />
+          <h3 className="text-xs font-semibold text-[var(--text-main)] flex items-center gap-2">
+            <IconMedallion icon="visibility" tone="info" size={16} />
             <span>Prévia da folha A4 — fiel à impressão</span>
           </h3>
           {!isDoctorConfigured && (
@@ -97,7 +98,7 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
 
         {/* Alternador de regime da folha: visível quando há mais de uma receita ou quando a receita está em branco (para imprimir 1 ou 2 vias em branco) */}
         {(regimesComItens.length > 1 || itemsCount === 0) && (
-          <div className="flex items-center gap-1.5 p-1 rounded-xl nav-segmented-track w-full overflow-x-auto">
+          <div className="flex items-center gap-1.5 p-1 rounded-xl nav-segmented-tray w-full overflow-x-auto">
             {(regimesComItens.length > 1
               ? regimesComItens
               : (["simples", "antimicrobiano", "controle_especial"] as RegimeReceita[])
@@ -170,12 +171,9 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header do Drawer */}
-            <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--surface-elevated)] shrink-0">
+            <div className="p-4 border-b border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-elevated)] shrink-0">
               <div className="flex items-center gap-2.5">
-                <Icon
-                  name="balanca"
-                  className="text-emerald-600 dark:text-emerald-400 text-[22px]"
-                />
+                <IconMedallion icon="balanca" tone="clinical" />
                 <h3 className="font-semibold text-sm text-[var(--text-main)]">
                   Calculadora pediátrica por peso
                 </h3>

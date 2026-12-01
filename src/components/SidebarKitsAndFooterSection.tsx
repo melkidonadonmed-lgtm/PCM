@@ -126,7 +126,7 @@ export const SidebarKitsGroupSection: React.FC<SidebarKitsGroupSectionProps> = (
         <Icon
           name="medication"
           size={20}
-          className="transition-transform duration-150 group-hover:scale-105 text-[var(--sidebar-text-secondary)] group-hover:text-[var(--sidebar-text-primary)]"
+          className="transition-transform duration-150 group-hover:scale-105 text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)]"
         />
         <span className="absolute left-[calc(100%+10px)] bg-[var(--sidebar-surface-elevated)] border border-white/15 text-[var(--sidebar-text-primary)] text-xs px-2.5 py-1.5 rounded-[10px] opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 whitespace-nowrap shadow-tactile-md z-50">
           Kits de plantão
@@ -149,14 +149,14 @@ export const SidebarKitsGroupSection: React.FC<SidebarKitsGroupSectionProps> = (
             name="medication"
             size={18}
             opticalSize={20}
-            className="text-[var(--sidebar-text-muted)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
+            className="text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
           />
           <span className="truncate">Kits de plantão ({CLINICAL_KITS.length})</span>
         </div>
         <Icon
           name={showKits ? "expand_less" : "expand_more"}
           size={16}
-          className="text-[var(--sidebar-text-muted)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
+          className="text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
         />
       </button>
 
@@ -234,7 +234,7 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
               <Icon
                 name="refresh"
                 size={16}
-                className="text-[var(--sidebar-text-muted)] group-hover:text-[var(--sidebar-text-primary)] group-hover:rotate-45 transition-transform duration-200 shrink-0"
+                className="text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)] group-hover:rotate-45 transition-transform duration-200 shrink-0"
               />
               <span className="truncate">Novo Atendimento</span>
             </button>

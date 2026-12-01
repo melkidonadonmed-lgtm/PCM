@@ -20,6 +20,7 @@ import type {
   ScoreInputRecord,
 } from "../../utils/scores/scoreTypes";
 import { Icon } from "../Icon";
+import { IconMedallion } from "../ui/IconMedallion";
 import { ScoreBicInfusionCard } from "./ScoreBicInfusionCard";
 import { ScoreExportAndBedBridgeCard } from "./ScoreExportAndBedBridgeCard";
 import { ScoreParameterGroupInput } from "./ScoreParameterGroupInput";
@@ -50,10 +51,10 @@ interface ScoreCalculatorDetailViewProps {
 const SEVERITY_BADGE_CLASSES: Record<RiskSeverityLevel, string> = {
   low: "border-[var(--border-clinical-subtle)] bg-[var(--surface-clinical-subtle)] text-[var(--ink-clinical)]",
   intermediate:
-    "border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] text-amber-800 dark:text-amber-200",
-  high: "border-orange-600/35 bg-orange-50 dark:bg-orange-950/35 text-orange-900 dark:text-orange-200",
+    "border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] text-[var(--ink-warning)]",
+  high: "border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] text-[var(--ink-warning)]",
   critical:
-    "border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] text-rose-800 dark:text-rose-200",
+    "border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] text-[var(--status-danger)]",
 };
 
 export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps> = ({
@@ -215,7 +216,7 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
   return (
     <div className="flex flex-col gap-3" data-state="idle" aria-busy={false}>
       {/* Banner de Cabeçalho e Pontuação em Tempo Real */}
-      <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4">
+      <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -300,7 +301,8 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
             <div className="flex items-start gap-2.5 flex-1 min-w-0">
               <Icon
                 name="warning"
-                className="mt-0.5 text-base shrink-0 text-[var(--accent-amber)]"
+                size={16}
+                className="mt-0.5 shrink-0 text-[var(--icon-warning)]"
               />
               <div className="leading-relaxed">
                 <span className="font-semibold text-[var(--ink-primary)]">
@@ -347,15 +349,11 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
           </div>
 
           {/* Conduta e Intervenção */}
-          <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 flex flex-col gap-3">
-            <div className="border-b border-subtle dark:border-strong pb-2.5">
+          <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
+            <div className="border-b border-[var(--hairline)] pb-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Icon
-                    name="shield_with_heart"
-                    size={18}
-                    className="text-[var(--ink-clinical)] shrink-0"
-                  />
+                  <IconMedallion icon="shield_with_heart" tone="clinical" />
                   <h3 className="text-sm font-semibold text-[var(--text-main)]">
                     2. Estratificação de Risco e Plano Terapêutico Imediato
                   </h3>
@@ -376,7 +374,11 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
             {activeTier.nonPharmacologicalActions.length > 0 ? (
               <div className="space-y-2">
                 <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-                  <Icon name="shield_with_heart" className="text-sm text-[var(--ink-clinical)]" />
+                  <Icon
+                    name="shield_with_heart"
+                    size={14}
+                    className="text-[var(--icon-clinical)]"
+                  />
                   Destinação, Monitorização e Suporte Não-Farmacológico
                 </h4>
                 {activeTier.nonPharmacologicalActions.map((act) => (
@@ -429,7 +431,7 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
             {activeTier.pharmacologicalActions.length > 0 ? (
               <div className="space-y-2.5">
                 <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-                  <Icon name="medication" className="text-sm text-[var(--ink-clinical)]" />
+                  <Icon name="medication" size={14} className="text-[var(--icon-clinical)]" />
                   Prescrição Farmacológica Guiada pelo Escore
                 </h4>
                 {activeTier.pharmacologicalActions.map((rx) => {
@@ -461,10 +463,7 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
                                 alreadyPrescribed ? "btn-tactile-clinical" : "btn-tactile-primary"
                               }`}
                             >
-                              <Icon
-                                name={alreadyPrescribed ? "check" : "add_circle"}
-                                className="text-sm"
-                              />
+                              <Icon name={alreadyPrescribed ? "check" : "add_circle"} size={14} />
                               {alreadyPrescribed ? "Adicionado à Receita" : "Prescrever na Receita"}
                             </button>
                           ) : null}
@@ -477,7 +476,7 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
                                 isBicOpen ? "btn-tactile-primary" : "btn-tactile-secondary"
                               }`}
                             >
-                              <Icon name="calculate" className="text-sm" />
+                              <Icon name="calculate" size={14} />
                               {isBicOpen ? "Ocultar BIC" : "Calcular BIC (mL/h)"}
                             </button>
                           ) : null}

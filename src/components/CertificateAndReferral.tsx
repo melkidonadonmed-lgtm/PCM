@@ -8,6 +8,7 @@ import { escapeHtml } from "../utils/sanitizeHtml";
 import { CidSearchBar } from "./CidSearchBar";
 import { AlertCircle, Award, Download, FileText, Icon, Send, Share2 } from "./Icon";
 import { ReferralFormSection } from "./ReferralFormSection";
+import { IconMedallion } from "./ui/IconMedallion";
 
 /**
  * Gera o HTML sanitizado (escapeHtml) do Atestado Médico para carregamento no Editor Livre A4,
@@ -230,14 +231,11 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
       {/* ATESTADO MÉDICO FORM */}
       {currentSubTab === "certificate" && (
         <div className="flex flex-col gap-3">
-          <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col gap-3">
+          <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col gap-3">
             {/* Header Enxuto */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-subtle dark:border-strong pb-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[var(--hairline)] pb-2.5">
               <div className="flex items-center gap-2 min-w-0">
-                <Award
-                  className="w-4.5 h-4.5 text-[var(--ink-clinical)] shrink-0"
-                  strokeWidth={1.75}
-                />
+                <IconMedallion icon="atestado" tone="clinical" />
                 <h2 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
                   Emissão de Atestado Médico
                 </h2>
@@ -420,9 +418,9 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
             </div>
 
             {/* CID-10 Section with Search Autocomplete Integration */}
-            <div className="surface-inset p-3 sm:p-3.5 rounded-xl border border-subtle dark:border-strong flex flex-col gap-2.5">
+            <div className="panel-recessed p-3 sm:p-3.5 rounded-xl flex flex-col gap-2.5">
               {/* Checkbox toggle */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-subtle dark:border-strong">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[var(--hairline)]">
                 <div className="flex items-center gap-2">
                   <input
                     type="checkbox"
@@ -442,7 +440,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-                  <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <AlertCircle className="w-3.5 h-3.5 text-[var(--icon-warning)] shrink-0" />
                   <span>Exige autorização expressa do paciente (Res. CFM 1.658/2002)</span>
                 </div>
               </div>

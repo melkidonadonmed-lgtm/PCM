@@ -429,10 +429,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     >
       <div
         ref={dialogRef}
-        className="w-full max-w-2xl tactile-modal modal-content modal-surface-spring overflow-hidden border border-subtle dark:border-strong"
+        className="w-full max-w-2xl tactile-modal modal-content modal-surface-spring overflow-hidden"
       >
         {/* Barra de Pesquisa */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-subtle dark:border-strong bg-[var(--surface-card)]">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--hairline)] bg-[var(--surface-card)]">
           <Icon name="search" size={20} className="text-[var(--ink-clinical)] shrink-0" />
           <input
             ref={inputRef}
@@ -530,7 +530,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         </div>
 
         {/* Rodapé de Dicas de Teclado */}
-        <div className="px-4 py-2.5 border-t border-subtle dark:border-strong bg-[var(--surface-card)] flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="px-4 py-2.5 border-t border-[var(--hairline)] bg-[var(--surface-card)] flex items-center justify-between text-xs text-[var(--text-muted)]">
           <div className="flex items-center gap-3">
             <span>
               <strong className="text-[var(--text-main)]">↑↓</strong> navegar

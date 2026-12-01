@@ -26,6 +26,7 @@ import {
 } from "../../utils/scores/infusionEngine";
 import type { Calculator } from "../../utils/scores/scoreTypes";
 import { Icon } from "../Icon";
+import { IconMedallion } from "../ui/IconMedallion";
 import { EparadaAndScreeningPanel } from "./EparadaAndScreeningPanel";
 import { ScoreBicInfusionCard } from "./ScoreBicInfusionCard";
 import { ScoreCalculatorDetailView } from "./ScoreCalculatorDetailView";
@@ -179,10 +180,10 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
       data-state={isLoadingBlock ? "loading" : "idle"}
     >
       {/* Cabeçalho Enxuto da Bancada Scoreboard CDSS */}
-      <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 flex flex-col gap-2.5">
+      <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            <Icon name="monitor_heart" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+            <IconMedallion icon="monitor_heart" tone="clinical" />
             <h1 className="text-sm font-semibold tracking-tight text-[var(--text-main)] truncate">
               Scoreboard CDSS
             </h1>
@@ -241,7 +242,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
           </div>
 
           {/* Navegação Segmentada da Bancada */}
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1 rounded-xl nav-segmented-track p-1 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1 rounded-xl nav-segmented-tray p-1 shrink-0">
             <button
               type="button"
               onClick={() => setTabMode("CALCULATOR")}
@@ -251,7 +252,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                   : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
-              <Icon name="calculate" size={14} />
+              <Icon name="calculate" size={14} filled={tabMode === "CALCULATOR"} />
               <span>Calculadora ({activeCalculator.acronym})</span>
             </button>
             <button
@@ -263,7 +264,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                   : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
-              <Icon name="apps" size={14} />
+              <Icon name="apps" size={14} filled={tabMode === "CATALOG"} />
               <span>Catálogo ({SCOREBOARD_TOTAL_COUNT})</span>
             </button>
             <button
@@ -275,7 +276,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                   : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
-              <Icon name="Vaccines" size={14} />
+              <Icon name="vaccines" size={14} filled={tabMode === "BIC_DVA"} />
               <span>Drogas Vasoativas (BIC)</span>
             </button>
             <button
@@ -288,14 +289,14 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                   : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
-              <Icon name="emergency" size={14} />
+              <Icon name="emergency" size={14} filled={tabMode === "EPARADA_ONCO"} />
               <span>EPARADA & INCA</span>
             </button>
           </div>
         </div>
 
         {/* Barra de Acesso Rápido (Quick-Pins Favoritos) em Linha Única */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-t border-subtle dark:border-strong pt-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2">
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none min-w-0 flex-1 py-0.5">
             <span className="mr-0.5 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] shrink-0">
               <Icon name="bookmark_add" size={12} className="text-[var(--text-muted)]" />
@@ -412,12 +413,12 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
       {/* ABA 3: Bancada Dedicada de Drogas Vasoativas em BIC */}
       {tabMode === "BIC_DVA" ? (
         <div className="flex flex-col gap-3">
-          <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
                 Bancada de Titulação de Drogas Vasoativas em Bomba de Infusão Contínua (BIC)
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[var(--ink-muted)]">
                 Protocolos padronizados de terapia intensiva com alertas de veículo, adsorção em
                 PVC, teto de choque refratário e envio direto para Receita/A4.
               </p>
@@ -425,7 +426,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
             <div className="flex items-center gap-2">
               <label
                 htmlFor="global-bic-weight"
-                className="text-xs font-semibold text-slate-600 dark:text-slate-300"
+                className="text-xs font-semibold text-[var(--ink-secondary)]"
               >
                 Peso do Paciente:
               </label>
@@ -439,7 +440,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                 onChange={(e) => handleWeightUpdate(Math.max(1, parseFloat(e.target.value) || 70))}
                 className="w-24 h-11 min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--text-main)] clinical-tabular-nums"
               />
-              <span className="font-mono text-xs text-slate-500 clinical-unit">kg</span>
+              <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">kg</span>
             </div>
           </div>
 

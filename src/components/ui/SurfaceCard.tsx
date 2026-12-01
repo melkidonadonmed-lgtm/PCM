@@ -69,14 +69,14 @@ export const SurfaceCard: React.FC<SurfaceCardProps> = ({
   const paddingClass = PADDING_CLASS_MAP[padding];
   const variantClass =
     variant === "inset"
-      ? "surface-inset border border-subtle dark:border-strong rounded-2xl"
+      ? "panel-recessed rounded-2xl"
       : variant === "elevated"
-        ? "card-surface surface-raised rounded-2xl border border-subtle dark:border-strong"
+        ? "card-surface surface-raised rounded-2xl"
         : variant === "contrast"
-          ? "panel-navy rounded-2xl border"
+          ? "panel-navy rounded-2xl border border-[var(--surface-panel-border)]"
           : interactive
-            ? "tactile-card-interactive rounded-2xl border border-subtle dark:border-strong"
-            : "card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong";
+            ? "tactile-card-interactive rounded-2xl"
+            : "card-surface surface-card-minimal rounded-2xl";
 
   return (
     <Component
@@ -91,7 +91,7 @@ export const SurfaceCard: React.FC<SurfaceCardProps> = ({
       {...rest}
     >
       {(title || eyebrow || headerRight) && (
-        <header className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-subtle dark:border-strong">
+        <header className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--hairline)]">
           <div className="min-w-0">
             {eyebrow && (
               <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-muted)] block">
@@ -120,7 +120,7 @@ export const SurfaceCard: React.FC<SurfaceCardProps> = ({
         <div
           role="alert"
           aria-live="assertive"
-          className="p-3 rounded-xl bg-slate-100 dark:bg-[#27354A] border border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-medium"
+          className="p-3 rounded-xl bg-[var(--accent-rose-subtle)] border border-[var(--accent-rose-border)] text-[var(--status-danger)] text-xs font-medium"
         >
           {error}
         </div>

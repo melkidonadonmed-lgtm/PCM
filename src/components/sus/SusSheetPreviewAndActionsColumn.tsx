@@ -41,7 +41,7 @@ export const SusFormHeaderBar: React.FC<SusFormHeaderBarProps> = ({
   onBackToList,
   onSelectActiveDocId,
 }) => (
-  <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+  <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
     <div className="flex items-center gap-3">
       <button
         type="button"
@@ -63,7 +63,9 @@ export const SusFormHeaderBar: React.FC<SusFormHeaderBarProps> = ({
 
     {selectedDocIds.length > 1 && (
       <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1">
-        <span className="text-xs font-bold text-slate-500 whitespace-nowrap mr-1">Documento:</span>
+        <span className="text-xs font-bold text-[var(--ink-muted)] whitespace-nowrap mr-1">
+          Documento:
+        </span>
         {selectedDocIds.map((id) => {
           const doc = SUS_DOCUMENTS_CATALOG.find((d) => d.id === id);
           const isActive = activeFormDocId === id;
@@ -200,7 +202,7 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
   return (
     <div className="lg:col-span-5 flex flex-col gap-3.5">
       {/* Barra de Ações Enxuta */}
-      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col gap-2.5">
+      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col gap-2.5">
         {pendenciasClinicas.length > 0 && (
           <p
             role="status"
@@ -275,13 +277,13 @@ export const SusSheetPreviewAndActionsColumn: React.FC<SusSheetPreviewAndActions
       </div>
 
       {/* Folha Física A4 Editável Vetorial (Única, Nítida e Sincronizada) */}
-      <div className="p-2 rounded-2xl bg-slate-900/5 dark:bg-slate-950/40 border border-subtle dark:border-strong space-y-2">
+      <div className="p-2 rounded-2xl bg-[var(--surface-inset)] border border-[var(--hairline)] space-y-2">
         <div className="no-print flex items-center justify-between gap-2 px-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-            <Icon name="edit_document" size={14} className="text-[var(--ink-clinical)]" />
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-secondary)] flex items-center gap-1.5">
+            <Icon name="edit_document" size={14} className="text-[var(--icon-clinical)]" />
             <span>Folha A4 Vetorial Editável</span>
           </span>
-          <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+          <span className="text-[11px] font-semibold text-[var(--ink-clinical)]">
             Edição direta na folha
           </span>
         </div>

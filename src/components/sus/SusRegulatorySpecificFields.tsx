@@ -79,7 +79,7 @@ export const SusRegulatorySpecificFields: React.FC<SusRegulatorySpecificFieldsPr
     <div
       data-state="idle"
       aria-busy={false}
-      className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong"
+      className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl"
     >
       <datalist id="sus-cid10-datalist">
         {COMMON_CID10.map((item) => (
@@ -89,7 +89,7 @@ export const SusRegulatorySpecificFields: React.FC<SusRegulatorySpecificFieldsPr
         ))}
       </datalist>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 border-b border-[var(--border-subtle)] pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 border-b border-[var(--hairline)] pb-2">
         <div className="flex items-center gap-2">
           <Icon name="auto_awesome" className="w-4 h-4 text-[var(--ink-clinical)]" />
           <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-main)]">

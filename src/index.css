@@ -3,6 +3,7 @@
 @import "./styles/dark-theme.css";
 @import "./styles/tactile-components.css";
 @import "./styles/satin-controls.css";
+@import "./styles/visual-craft.css";
 @import "./styles/a4-and-editor.css";
 @source not "../AGENTS.md";
 @source not "../DESIGN.md";
@@ -145,7 +146,7 @@
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 
     --sidebar-width: 256px;
-    --navbar-height: 72px;
+    --navbar-height: 64px;
     --radius-sm: 6px;
     --radius-md: 8px;
     --radius-lg: 10px;
@@ -195,6 +196,7 @@
 
     --surface-clinical-subtle: oklch(0.965 0.016 186);
     --border-clinical-subtle: oklch(0.840 0.042 186);
+    --a4-bench-bg-top: oklch(0.918 0.012 248);
     --a4-bench-bg: oklch(0.935 0.010 248);
     --a4-bench-border: oklch(0.865 0.016 248);
 
@@ -255,7 +257,7 @@
 
     --accent-amber: var(--p-amber-700);
     --accent-amber-hover: oklch(0.420 0.115 60);
-    --accent-amber-subtle: color-mix(in oklab, var(--p-amber-700) 9%, transparent);
+    --accent-amber-subtle: oklch(0.958 0.020 75);
     --accent-amber-border: color-mix(in oklab, var(--p-amber-700) 24%, transparent);
 
     --accent-rose: var(--status-danger);
@@ -272,8 +274,6 @@
     --rim-light-top: inset 0 1px 0 oklch(1 0 0 / 0.80);
     --tactile-bevel: inset 0 1px 0 oklch(1 0 0 / 0.16);
     --bevel-tactile-nav: inset 0 1px 0 oklch(1 0 0 / 0.10);
-    --tactile-card-bevel: 0 0 0 0 transparent;
-    --bevel-tactile-card: 0 0 0 0 transparent;
 
     --shadow-control: 0 1px 2px oklch(0.195 0.024 252 / 0.06);
     --shadow-control-focus: 0 0 0 3px color-mix(in oklab, var(--accent-focus) 18%, transparent);
@@ -327,7 +327,7 @@
   .btn-primary-tactile,
   .button-primary {
     background-color: var(--primary);
-    background-image: linear-gradient(180deg, oklch(0.345 0.038 248) 0%, oklch(0.275 0.036 248) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.350 0.040 248) 0%, oklch(0.268 0.036 248) 100%);
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid oklch(0.220 0.032 248);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), 0 1px 2px oklch(0.14 0.024 252 / 0.26), 0 3px 8px -2px oklch(0.14 0.024 252 / 0.20);
@@ -346,7 +346,7 @@
   @media (hover: hover) and (pointer: fine) {
     :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary):hover:not(:disabled) {
       background-color: var(--primary-hover);
-      background-image: linear-gradient(180deg, oklch(0.375 0.040 248) 0%, oklch(0.295 0.036 248) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.375 0.042 248) 0%, oklch(0.292 0.038 248) 100%);
       transform: translate3d(0, -0.5px, 0);
       box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.26), 0 2px 4px oklch(0.14 0.024 252 / 0.28), 0 6px 14px -4px oklch(0.14 0.024 252 / 0.24);
     }
@@ -359,7 +359,7 @@
 
   .dark :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary) {
     background-color: var(--primary);
-    background-image: linear-gradient(180deg, oklch(0.435 0.056 246) 0%, oklch(0.365 0.050 246) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.440 0.056 246) 0%, oklch(0.358 0.050 246) 100%);
     color: var(--text-inverse, #FFFFFF);
     border-color: oklch(1 0 0 / 0.18);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.24), 0 1px 2px oklch(0.04 0.012 252 / 0.48), 0 4px 10px -3px oklch(0.04 0.012 252 / 0.42);
@@ -368,7 +368,7 @@
   @media (hover: hover) and (pointer: fine) {
     .dark :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary):hover:not(:disabled) {
       background-color: var(--primary-hover);
-      background-image: linear-gradient(180deg, oklch(0.475 0.058 246) 0%, oklch(0.400 0.052 246) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.458 0.058 246) 0%, oklch(0.382 0.052 246) 100%);
       border-color: oklch(1 0 0 / 0.26);
       transform: translate3d(0, -0.5px, 0);
       box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.28), 0 2px 6px oklch(0.04 0.012 252 / 0.52), 0 6px 14px -4px oklch(0.04 0.012 252 / 0.46);
@@ -383,7 +383,7 @@
   .tactile-btn-success,
   .btn-tactile-clinical {
     background-color: var(--clinical);
-    background-image: linear-gradient(180deg, oklch(0.455 0.074 186) 0%, oklch(0.390 0.070 186) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.445 0.072 186) 0%, oklch(0.382 0.066 186) 100%);
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid oklch(0.320 0.064 186);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), 0 1px 2px oklch(0.14 0.024 186 / 0.24), 0 3px 8px -2px oklch(0.14 0.024 186 / 0.18);
@@ -401,7 +401,7 @@
 
   .dark :is(.tactile-btn-success, .btn-tactile-clinical) {
     background-color: var(--clinical);
-    background-image: linear-gradient(180deg, oklch(0.475 0.076 186) 0%, oklch(0.405 0.072 186) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.438 0.070 186) 0%, oklch(0.386 0.066 186) 100%);
     color: var(--text-inverse, #FFFFFF);
     border-color: oklch(1 0 0 / 0.18);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.24), 0 1px 2px oklch(0.04 0.012 252 / 0.46), 0 4px 10px -3px oklch(0.04 0.012 252 / 0.40);
@@ -410,13 +410,13 @@
   @media (hover: hover) and (pointer: fine) {
     :is(.tactile-btn-success, .btn-tactile-clinical):hover:not(:disabled) {
       background-color: var(--clinical-hover);
-      background-image: linear-gradient(180deg, oklch(0.425 0.072 186) 0%, oklch(0.360 0.068 186) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.422 0.070 186) 0%, oklch(0.358 0.066 186) 100%);
       transform: translate3d(0, -0.5px, 0);
     }
 
     .dark :is(.tactile-btn-success, .btn-tactile-clinical):hover:not(:disabled) {
       background-color: var(--clinical-hover);
-      background-image: linear-gradient(180deg, oklch(0.505 0.078 186) 0%, oklch(0.435 0.074 186) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.452 0.072 186) 0%, oklch(0.398 0.068 186) 100%);
       border-color: oklch(1 0 0 / 0.26);
       transform: translate3d(0, -0.5px, 0);
     }

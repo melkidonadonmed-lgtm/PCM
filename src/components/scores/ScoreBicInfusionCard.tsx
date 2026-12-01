@@ -113,8 +113,8 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-3">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-clinical)]">
-            <Icon name="Vaccines" className="text-lg" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--icon-clinical)]">
+            <Icon name="vaccines" size={18} />
           </span>
           <div>
             <h4 className="text-sm font-bold text-[var(--ink-primary)]">{protocol.drugName}</h4>
@@ -182,7 +182,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
         </div>
         {activeSolution.mandatoryVehicleNotice ? (
           <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[var(--ink-secondary)]">
-            <Icon name="warning" className="text-sm shrink-0 text-[var(--accent-amber)]" />
+            <Icon name="warning" size={14} className="shrink-0 text-[var(--icon-warning)]" />
             <span>{activeSolution.mandatoryVehicleNotice}</span>
           </p>
         ) : null}
@@ -279,7 +279,11 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
               key={i}
               className="flex items-start gap-2 rounded-xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] bg-[var(--surface-card-lit)] px-3 py-2 text-xs text-[var(--ink-secondary)]"
             >
-              <Icon name="warning" className="mt-0.5 text-sm shrink-0 text-[var(--accent-amber)]" />
+              <Icon
+                name="warning"
+                size={14}
+                className="mt-0.5 shrink-0 text-[var(--icon-warning)]"
+              />
               <span>{alertText}</span>
             </div>
           ))}
@@ -327,7 +331,8 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
           >
             <Icon
               name={copiedFeedback ? "check" : "content_copy"}
-              className="text-sm text-[var(--ink-clinical)]"
+              size={14}
+              className="text-[var(--icon-clinical)]"
             />
             {copiedFeedback ? "Copiado!" : "Copiar Vazão PEP"}
           </button>
@@ -337,7 +342,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
               onClick={handlePrescribeBic}
               className="touch-target btn-tactile-secondary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
-              <Icon name="add_circle" className="text-sm text-[var(--ink-clinical)]" />
+              <Icon name="add_circle" size={14} className="text-[var(--icon-clinical)]" />
               Prescrever na Receita
             </button>
           ) : null}
@@ -347,7 +352,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
               onClick={handleSendBicToA4}
               className="touch-target btn-tactile-primary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
-              <Icon name="description" className="text-sm" />
+              <Icon name="description" size={14} />
               Enviar BIC ao Editor A4
             </button>
           ) : null}

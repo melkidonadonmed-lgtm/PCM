@@ -34,7 +34,7 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
 }) => {
   return (
     <div className="flex flex-col gap-3">
-      <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 flex flex-col gap-3">
+      <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex-1 min-w-[240px]">
             <Icon
@@ -75,7 +75,9 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
           >
             <Icon
               name="star"
-              className={`text-sm ${onlyFavoritesFilter ? "text-white" : "text-[var(--accent-amber)]"}`}
+              size={16}
+              filled={onlyFavoritesFilter}
+              className={onlyFavoritesFilter ? "text-white" : "text-[var(--icon-warning)]"}
             />
             Apenas Favoritos ({favoriteIdsCount})
           </button>
@@ -118,7 +120,7 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
           return (
             <div
               key={item.id}
-              className="cq-card card-surface surface-card-minimal flex flex-col justify-between rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 transition hover:-translate-y-0.5 hover:border-[var(--border-control)] hover:shadow-elevation-medium"
+              className="cq-card card-surface surface-card-minimal flex flex-col justify-between rounded-2xl p-3.5 sm:p-4 transition hover:-translate-y-0.5 hover:border-[var(--border-control)] hover:shadow-elevation-medium"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
@@ -149,11 +151,11 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
                       }
                       className={`touch-target w-11 h-11 min-w-[44px] min-h-[44px] -mr-2 -mt-2 inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
                         isFav
-                          ? "text-[var(--accent-amber)]"
-                          : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                          ? "text-[var(--icon-warning)]"
+                          : "text-[var(--icon-muted)] hover:text-[var(--ink-primary)]"
                       }`}
                     >
-                      <Icon name="star" className="text-sm" />
+                      <Icon name="star" size={16} filled={isFav} />
                     </button>
                   </div>
                 </div>

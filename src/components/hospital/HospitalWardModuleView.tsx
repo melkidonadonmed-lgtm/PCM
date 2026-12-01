@@ -11,6 +11,7 @@ import {
 } from "../../utils/hospital/hospitalMultimodalIngestor";
 import { Icon } from "../Icon";
 import { Badge } from "../ui/Badge";
+import { IconMedallion } from "../ui/IconMedallion";
 import { HospitalBedChatAndSciencePanel } from "./HospitalBedChatAndSciencePanel";
 import { HospitalEvolutionFormPanel } from "./HospitalEvolutionFormPanel";
 import {
@@ -182,10 +183,10 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       className="w-full max-w-7xl mx-auto flex flex-col gap-3"
     >
       {/* Cabeçalho Principal Enxuto do Módulo Hospitalar */}
-      <section className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 flex flex-col gap-2.5">
+      <section className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            <Icon name="local_hospital" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+            <IconMedallion icon="local_hospital" tone="primary" />
             <h1 className="text-sm font-semibold tracking-tight text-[var(--text-main)] truncate">
               Módulo Hospitalar e Gestão de Pacientes
             </h1>
@@ -231,7 +232,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
         </div>
 
         {/* Trilho Segmentado das 5 Visões Hospitalares (iniciando no Mapa de Leitos) */}
-        <div className="flex items-center gap-1 p-1 rounded-xl nav-segmented-track overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-1 p-1 rounded-xl nav-segmented-tray overflow-x-auto scrollbar-none">
           {subNavItems.map((tab) => {
             const isActive = activeSubView === tab.id;
             return (
@@ -250,7 +251,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                   name={tab.icon}
                   size={14}
                   filled={isActive}
-                  className={isActive ? "text-[var(--ink-clinical)]" : "opacity-75"}
+                  className={isActive ? "text-[var(--ink-clinical)]" : "text-[var(--icon-muted)]"}
                 />
                 <span>{tab.label}</span>
               </button>
@@ -260,7 +261,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
 
         {/* Barra de Contexto do Paciente Ativo e Troca Rápida (exibida ao entrar em um leito) */}
         {activeSubView !== "ward_map" && (
-          <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+          <div className="pt-2 border-t border-[var(--hairline)] space-y-2">
             <div aria-label="Caminho de navegação">
               <ol role="list" className="breadcrumbsList">
                 <li>

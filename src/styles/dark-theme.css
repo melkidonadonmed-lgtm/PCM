@@ -1,6 +1,6 @@
 /**
  * Dark Mode Semantic Tokens & Adaptive Elevation Overrides (Mineral Slate Matte OKLCH)
- * Specificity (0,2,0) guarantees precedence over :root (0,1,0) after @import.
+ * Single Dark SSOT: Specificity (0,2,0) guarantees precedence over :root (0,1,0) after @import.
  */
 @layer base {
   :root.dark,
@@ -24,10 +24,16 @@
     --ink-muted: oklch(0.790 0.014 248);
     --ink-accent: oklch(0.860 0.045 245);
     --ink-clinical: oklch(0.840 0.110 180);
+    --ink-warning: oklch(0.830 0.115 76);
     --status-danger: oklch(0.785 0.145 18);
     --border-control: oklch(0.610 0.024 248);
     --border-control-hover: oklch(0.700 0.026 248);
     --hairline: color-mix(in oklab, var(--ink-primary) 12%, transparent);
+    --color-warning: var(--ink-warning);
+
+    /* Scrollbar Tokens */
+    --scrollbar-thumb: oklch(0.675 0.020 248 / 0.72);
+    --scrollbar-thumb-hover: oklch(0.750 0.022 248 / 0.85);
 
     /* Legacy Surface Aliases Mapped to OKLCH Ladder */
     --canvas: var(--surface-canvas);
@@ -36,6 +42,13 @@
     --bg-app: var(--surface-canvas);
     --surface: var(--surface-card);
     --bg-surface: var(--surface-card);
+    --bg-surface-1: var(--surface-card);
+    --bg-surface-2: var(--surface-card-lit);
+    --bg-card: var(--surface-card);
+    --bg-elevated: var(--surface-card-lit);
+    --bg-modal: var(--surface-card);
+    --bg-subtle: var(--surface-card-lit);
+    --surface-glass: var(--surface-card);
     --surface-flat: var(--surface-card);
     --surface-modal: var(--surface-card);
     --modal-scrim-bg: oklch(0.08 0.015 252 / 0.76);
@@ -48,10 +61,19 @@
     --surface-hover: oklch(0.325 0.022 248);
     --surface-active: oklch(0.355 0.024 248);
 
-    --surface-clinical-subtle: oklch(0.435 0.074 186 / 0.20);
+    --surface-clinical-subtle: oklch(0.275 0.036 186);
     --border-clinical-subtle: oklch(0.840 0.110 180 / 0.30);
+    --a4-bench-bg-top: oklch(0.140 0.014 248);
     --a4-bench-bg: oklch(0.155 0.014 248);
     --a4-bench-border: oklch(1 0 0 / 0.10);
+
+    /* Chip, Pill & Info Surfaces */
+    --pill-active-bg: var(--p-navy-700);
+    --pill-active-border: oklch(1 0 0 / 0.18);
+    --surface-chip-muted: var(--surface-card-lit);
+    --surface-chip-muted-hover: oklch(0.335 0.022 248);
+    --surface-info-subtle: oklch(0.272 0.030 244);
+    --border-info-subtle: oklch(0.620 0.045 240 / 0.32);
 
     /* Sidebar & Navigation Shell Tokens */
     --sidebar-surface-bg: oklch(0.225 0.024 252);
@@ -88,6 +110,7 @@
     /* Accents & Action Surfaces */
     --primary: var(--p-navy-700);
     --primary-hover: var(--p-navy-800);
+    --btn-primary-active: oklch(0.325 0.048 246);
     --oklch-primary: var(--p-navy-700);
     --oklch-primary-hover: var(--p-navy-800);
     --clinical: var(--p-teal-600);
@@ -113,12 +136,12 @@
 
     --accent-amber: oklch(0.780 0.125 75);
     --accent-amber-hover: oklch(0.720 0.130 70);
-    --accent-amber-subtle: oklch(0.780 0.125 75 / 0.16);
+    --accent-amber-subtle: oklch(0.255 0.038 74);
     --accent-amber-border: oklch(0.780 0.125 75 / 0.32);
 
     --accent-rose: var(--status-danger);
     --accent-rose-hover: oklch(0.810 0.145 18);
-    --accent-rose-subtle: oklch(0.785 0.145 18 / 0.16);
+    --accent-rose-subtle: oklch(0.240 0.045 18);
     --accent-rose-border: oklch(0.785 0.145 18 / 0.34);
 
     /* Borders (Hairlines for Dividers, --border-control for Controls) */
@@ -127,12 +150,41 @@
     --border-medium: color-mix(in oklab, var(--ink-primary) 18%, transparent);
     --border-strong: var(--border-control);
 
-    /* Quiet Optical Dark Elevations (1px Top Hairline + Single Contact Shadow) */
+    /* Optical Dark Elevation: Specular Top Rim + Contact Umbra + Atmospheric Penumbra */
+    --rim-light: oklch(1 0 0 / 0.09);
+    --catch-light: inset 0 1px 0 oklch(1 0 0 / 0.09);
     --rim-light-top: inset 0 1px 0 oklch(1 0 0 / 0.09);
     --tactile-bevel: inset 0 1px 0 oklch(1 0 0 / 0.12);
     --bevel-tactile-nav: inset 0 1px 0 oklch(1 0 0 / 0.08);
-    --tactile-card-bevel: inset 0 1px 0 oklch(1 0 0 / 0.09);
-    --bevel-tactile-card: inset 0 1px 0 oklch(1 0 0 / 0.09);
+
+    --shadow-elevation-1:
+      inset 0 1px 0 oklch(1 0 0 / 0.11),
+      0 1px 2px oklch(0.03 0.012 252 / 0.62),
+      0 6px 16px -4px oklch(0.04 0.012 252 / 0.48),
+      0 14px 28px -10px oklch(0.03 0.012 252 / 0.36);
+    --shadow-elevation-2:
+      inset 0 1px 0 oklch(1 0 0 / 0.14),
+      0 2px 4px oklch(0.03 0.012 252 / 0.66),
+      0 10px 24px -4px oklch(0.04 0.012 252 / 0.54),
+      0 20px 38px -10px oklch(0.03 0.012 252 / 0.42);
+    --shadow-elevation-3:
+      inset 0 1px 0 oklch(1 0 0 / 0.16),
+      0 3px 8px oklch(0.02 0.012 252 / 0.70),
+      0 16px 36px -6px oklch(0.03 0.012 252 / 0.60),
+      0 28px 56px -14px oklch(0.02 0.012 252 / 0.48);
+    --shadow-inset-sunken:
+      inset 0 1px 0 oklch(1 0 0 / 0.07),
+      0 1px 2px oklch(0.06 0.012 252 / 0.26);
+    --shadow-inset: var(--shadow-inset-sunken);
+
+    --elevation-1: var(--shadow-elevation-1);
+    --elevation-2: var(--shadow-elevation-2);
+    --elevation-3: var(--shadow-elevation-3);
+    --elevation-low: var(--shadow-elevation-1);
+    --elevation-medium: var(--shadow-elevation-2);
+    --elevation-high: var(--shadow-elevation-3);
+    --sunken-recess: var(--shadow-inset-sunken);
+    --shadow-sculpted: var(--shadow-elevation-1);
 
     --shadow-control: inset 0 1px 0 oklch(1 0 0 / 0.07), 0 1px 2px oklch(0.06 0.012 252 / 0.28);
     --shadow-control-focus: 0 0 0 3px color-mix(in oklab, var(--accent-focus) 26%, transparent);

@@ -90,7 +90,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             {isActive && (
               <span
                 aria-hidden="true"
-                className="absolute top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[oklch(0.840_0.110_180)]"
+                className="absolute top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[var(--icon-on-navy-active)]"
               />
             )}
             <div className="relative flex items-center justify-center">
@@ -98,7 +98,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 name={item.iconName}
                 filled={isActive}
                 className={`text-[20px] transition-colors duration-150 ${
-                  isActive ? "text-[oklch(0.840_0.110_180)]" : "text-[var(--sidebar-text-muted)]"
+                  isActive ? "text-[var(--icon-on-navy-active)]" : "text-[var(--icon-on-navy)]"
                 }`}
               />
               {item.badge && (
@@ -135,14 +135,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         {isMoreActive && (
           <span
             aria-hidden="true"
-            className="absolute top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[oklch(0.840_0.110_180)]"
+            className="absolute top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[var(--icon-on-navy-active)]"
           />
         )}
         <div className="relative flex items-center justify-center">
           <Icon
             name="menu"
             className={`text-[20px] transition-colors duration-150 ${
-              isMoreActive ? "text-[oklch(0.840_0.110_180)]" : "text-[var(--sidebar-text-muted)]"
+              isMoreActive ? "text-[var(--icon-on-navy-active)]" : "text-[var(--icon-on-navy)]"
             }`}
           />
         </div>

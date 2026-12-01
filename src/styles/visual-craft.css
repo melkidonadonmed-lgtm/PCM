@@ -1,0 +1,242 @@
+/**
+ * Visual Craft Layer: SC 1.4.11 Control Contours, 4-Plane Depth,
+ * Semantic Icon Tokens, Satin Header, Recessed Bench Trays & Icon Medallions.
+ */
+@layer base {
+  :root {
+    /* Panel Borders (Light) */
+    --panel-border: oklch(0.860 0.012 248);
+    --panel-border-top: oklch(0.905 0.008 248);
+    --panel-border-bottom: oklch(0.805 0.014 248);
+    --panel-border-subtle: color-mix(in oklab, var(--ink-primary) 9%, transparent);
+
+    /* SC 1.4.11 Control Borders (Light) */
+    --control-border: oklch(0.605 0.018 248);
+    --control-border-top: oklch(0.640 0.016 248);
+    --control-border-bottom: oklch(0.545 0.020 248);
+    --control-border-hover: oklch(0.480 0.024 248);
+
+    /* Recessed Surface & Bench (Light) */
+    --surface-recessed: oklch(0.958 0.008 248);
+    --bench-recess-shadow:
+      inset 0 1px 3px oklch(0.195 0.024 252 / 0.07),
+      inset 0 -1px 0 oklch(1 0 0 / 0.85);
+
+    /* Semantic Icon Tokens (Light — AAA & sRGB-verified) */
+    --icon-primary: var(--ink-primary);
+    --icon-secondary: var(--ink-secondary);
+    --icon-muted: var(--ink-muted);
+    --icon-clinical: var(--ink-clinical);
+    --icon-accent: var(--ink-accent);
+    --icon-info: oklch(0.390 0.052 248);
+    --icon-warning: oklch(0.430 0.095 60);
+    --icon-danger: oklch(0.440 0.160 18);
+    --icon-sun: oklch(0.430 0.095 60);
+    --icon-on-navy: oklch(0.820 0.014 252);
+    --icon-on-navy-active: oklch(0.840 0.110 180);
+  }
+
+  :root.dark,
+  .dark:is(.dark),
+  [data-theme="dark"]:is([data-theme="dark"]) {
+    /* Panel Borders (Dark) */
+    --panel-border: oklch(1 0 0 / 0.11);
+    --panel-border-top: oklch(1 0 0 / 0.17);
+    --panel-border-bottom: oklch(0.08 0.014 252 / 0.60);
+    --panel-border-subtle: oklch(1 0 0 / 0.08);
+
+    /* SC 1.4.11 Control Borders (Dark) */
+    --control-border: oklch(0.565 0.022 248);
+    --control-border-top: oklch(0.640 0.022 248);
+    --control-border-bottom: oklch(0.530 0.020 248);
+    --control-border-hover: oklch(0.680 0.026 248);
+
+    /* Recessed Surface & Bench (Dark) */
+    --surface-recessed: oklch(0.205 0.016 248);
+    --bench-recess-shadow:
+      inset 0 2px 5px oklch(0.03 0.012 252 / 0.50),
+      inset 0 -1px 0 oklch(1 0 0 / 0.06);
+
+    /* Semantic Icon Tokens (Dark — AAA & sRGB-verified) */
+    --icon-primary: var(--ink-primary);
+    --icon-secondary: var(--ink-secondary);
+    --icon-muted: var(--ink-muted);
+    --icon-clinical: var(--ink-clinical);
+    --icon-accent: var(--ink-accent);
+    --icon-info: oklch(0.840 0.060 245);
+    --icon-warning: oklch(0.830 0.115 76);
+    --icon-danger: oklch(0.810 0.098 18);
+    --icon-sun: oklch(0.855 0.125 82);
+    --icon-on-navy: oklch(0.820 0.014 252);
+    --icon-on-navy-active: oklch(0.840 0.110 180);
+  }
+}
+
+@layer components {
+  /* Plane 0: Studio Zenithal Ambient Canvas Wash */
+  body {
+    background-image: radial-gradient(
+      ellipse 90% 55% at 50% 0% var(--in-oklab),
+      oklch(1 0 0 / 0.65),
+      transparent 70%
+    );
+  }
+
+  .dark body {
+    background-image: radial-gradient(
+      ellipse 90% 55% at 50% 0% var(--in-oklab),
+      oklch(0.240 0.022 248 / 0.45),
+      transparent 72%
+    );
+  }
+
+  /* Plane 1/2: Machined Card Sheen & Zenithal Rim Borders */
+  :is(.card-surface, .surface-card-minimal, .tactile-card, .tactile-flat, .ui-card-soft):not(.bg-transparent) {
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.992 0.003 248) 100%);
+    border: 1px solid var(--panel-border);
+    border-top-color: var(--panel-border-top);
+    border-bottom-color: var(--panel-border-bottom);
+    box-shadow: var(--elevation-low);
+  }
+
+  .dark :is(.card-surface, .surface-card-minimal, .tactile-card, .tactile-flat, .ui-card-soft):not(.bg-transparent) {
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.264 0.020 248) 0%, oklch(0.240 0.018 248) 100%);
+    border: 1px solid var(--panel-border);
+    border-top-color: var(--panel-border-top);
+    border-bottom-color: var(--panel-border-bottom);
+    box-shadow: var(--elevation-low);
+  }
+
+  .tactile-card-interactive:not(.bg-transparent) {
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.992 0.003 248) 100%);
+    border: 1px solid var(--panel-border);
+    border-top-color: var(--panel-border-top);
+    border-bottom-color: var(--panel-border-bottom);
+    box-shadow: var(--elevation-low);
+  }
+
+  .dark .tactile-card-interactive:not(.bg-transparent) {
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.264 0.020 248) 0%, oklch(0.240 0.018 248) 100%);
+    border: 1px solid var(--panel-border);
+    border-top-color: var(--panel-border-top);
+    border-bottom-color: var(--panel-border-bottom);
+    box-shadow: var(--elevation-low);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tactile-card-interactive:not(.bg-transparent):hover {
+      border-color: var(--control-border-hover);
+      box-shadow: var(--elevation-medium);
+    }
+
+    .dark .tactile-card-interactive:not(.bg-transparent):hover {
+      border-color: var(--control-border-hover);
+      box-shadow: var(--elevation-medium);
+    }
+  }
+
+  /* Recessed Trays & Segmented Navigation Wells */
+  .panel-recessed,
+  .nav-segmented-tray,
+  .dark .nav-segmented-tray {
+    background-color: var(--surface-recessed);
+    border: 1px solid var(--panel-border-subtle);
+    box-shadow: var(--bench-recess-shadow);
+  }
+
+  /* Monolithic Deep Navy Navigation Shell */
+  .panel-navy {
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.228 0.026 250) 0%, oklch(0.192 0.022 252) 100%);
+    box-shadow: var(--bevel-tactile-nav);
+  }
+
+  .dark .panel-navy {
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.244 0.026 250) 0%, oklch(0.208 0.022 252) 100%);
+  }
+
+  .panel-navy.panel-projected-right {
+    box-shadow: var(--bevel-tactile-nav), var(--shadow-sidebar-projected);
+  }
+
+  .panel-navy.panel-projected-bottom {
+    box-shadow: var(--bevel-tactile-nav), var(--shadow-header-projected);
+  }
+
+  .panel-navy.panel-projected-top {
+    box-shadow: var(--bevel-tactile-nav), var(--shadow-bottomnav-projected);
+  }
+
+  /* Crisp Satin Matte Header (Zero Frosted Blur) */
+  #prescmed-header {
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.988 0.004 248) 100%);
+    border-bottom: 1px solid var(--panel-border-bottom);
+  }
+
+  .dark #prescmed-header {
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.262 0.020 248) 0%, oklch(0.238 0.018 248) 100%);
+    border-bottom: 1px solid var(--panel-border-bottom);
+  }
+
+  /* Plane 4: Dark Modal Surface Sheen */
+  .dark :is(.tactile-modal, .modal-content) {
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.278 0.021 248) 0%, oklch(0.250 0.019 248) 100%);
+    border-top-color: oklch(1 0 0 / 0.18);
+  }
+
+  /* Machined Semantic Icon Medallions */
+  .icon-medallion {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid var(--hairline);
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.72),
+      0 1px 2px oklch(0.195 0.024 252 / 0.05);
+  }
+
+  .dark .icon-medallion {
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.14),
+      0 1px 2px oklch(0.03 0.012 252 / 0.40);
+  }
+
+  .icon-medallion--clinical {
+    background-color: color-mix(in oklab, var(--icon-clinical) 12%, var(--surface-card));
+    border-color: color-mix(in oklab, var(--icon-clinical) 26%, transparent);
+    color: var(--icon-clinical);
+  }
+
+  .icon-medallion--primary {
+    background-color: color-mix(in oklab, var(--icon-accent) 11%, var(--surface-card));
+    border-color: color-mix(in oklab, var(--icon-accent) 24%, transparent);
+    color: var(--icon-accent);
+  }
+
+  .icon-medallion--info {
+    background-color: color-mix(in oklab, var(--icon-info) 12%, var(--surface-card));
+    border-color: color-mix(in oklab, var(--icon-info) 26%, transparent);
+    color: var(--icon-info);
+  }
+
+  .icon-medallion--warning {
+    background-color: color-mix(in oklab, var(--icon-warning) 13%, var(--surface-card));
+    border-color: color-mix(in oklab, var(--icon-warning) 28%, transparent);
+    color: var(--icon-warning);
+  }
+
+  .icon-medallion--danger {
+    background-color: color-mix(in oklab, var(--icon-danger) 12%, var(--surface-card));
+    border-color: color-mix(in oklab, var(--icon-danger) 26%, transparent);
+    color: var(--icon-danger);
+  }
+
+  .icon-medallion--neutral {
+    background-color: var(--surface-chip-muted);
+    border-color: var(--panel-border);
+    color: var(--icon-secondary);
+  }
+}

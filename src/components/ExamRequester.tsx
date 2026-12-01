@@ -4,6 +4,7 @@ import { EXAM_CATALOG, EXAM_PACKAGES, type ExamPackage } from "../data/examCatal
 import type { ExamItem, Patient } from "../types";
 import { escapeHtml } from "../utils/sanitizeHtml";
 import { Icon } from "./Icon";
+import { IconMedallion } from "./ui/IconMedallion";
 
 export function buildExamRequestHtmlForA4(
   patient: Patient,
@@ -151,9 +152,9 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
       className="flex flex-col gap-3"
     >
       {/* Top Header Card Compacto */}
-      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          <Icon name="science" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+          <IconMedallion icon="science" tone="clinical" />
           <h2 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
             Solicitação de exames complementares
           </h2>
@@ -181,7 +182,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
         {/* Left 2 Cols: Exam Catalog Matrix + Kits Dropdown Menu */}
         <div className="lg:col-span-2 flex flex-col gap-3">
           {/* Barra de Seleção Individual + Menu Retrátil de Kits/Painéis */}
-          <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col gap-2.5">
+          <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)]">
                 <Icon name="fact_check" size={16} className="text-[var(--ink-clinical)] shrink-0" />
@@ -366,7 +367,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
             tabIndex={0}
             role="region"
             aria-label="Lista de exames"
-            className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong max-h-96 sm:max-h-120 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+            className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl max-h-96 sm:max-h-120 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           >
             {filteredCatalog.map((exam) => {
               const selected = isExamSelected(exam.id);
@@ -395,7 +396,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                       className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition ${
                         selected
                           ? "bg-[var(--pill-active-bg)] border-[var(--pill-active-border)] text-white"
-                          : "border-slate-300 dark:border-white/20"
+                          : "border-[var(--control-border)]"
                       }`}
                     >
                       {selected && <Icon name="check" size={12} />}
@@ -430,7 +431,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
         {/* Right Col: Indicação Clínica + Exames Selecionados no Pedido */}
         <div className="flex flex-col gap-3">
           {/* Indicação Clínica */}
-          <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong">
+          <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl">
             <label
               htmlFor="exam-clinical-indication"
               className="block text-xs font-medium text-[var(--text-muted)] mb-1"
@@ -444,18 +445,15 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
               value={clinicalIndication}
               onChange={(e) => onUpdateClinicalIndication(e.target.value)}
               placeholder="Ex.: Investigação de síndrome febril aguda, controle de rotina..."
-              className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input"
+              className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input"
             />
           </div>
 
           {/* Bandeja de Exames Selecionados */}
-          <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col h-fit gap-2.5">
-            <div className="flex items-center justify-between border-b border-subtle dark:border-strong pb-2">
+          <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col h-fit gap-2.5">
+            <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-2">
               <h3 className="font-semibold text-xs sm:text-sm text-[var(--text-main)] flex items-center gap-2">
-                <Icon
-                  name="fact_check"
-                  className="text-[16px] text-emerald-700 dark:text-emerald-400"
-                />
+                <Icon name="fact_check" size={16} className="text-[var(--icon-clinical)]" />
                 Exames no pedido ({selectedExams.length})
               </h3>
               {selectedExams.length > 0 && (
@@ -471,7 +469,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
             </div>
 
             {selectedExams.length === 0 ? (
-              <div className="p-4 text-center text-[var(--text-muted)] dark:text-slate-400 text-xs">
+              <div className="p-4 text-center text-[var(--ink-muted)] text-xs">
                 Nenhum exame selecionado ainda. Marque exames avulsos na lista ou abra o menu{" "}
                 <strong>Kits e painéis prontos</strong>.
               </div>
@@ -480,13 +478,13 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                 {selectedExams.map((exam, index) => (
                   <div
                     key={exam.id}
-                    className="px-3 py-2 rounded-xl border border-subtle dark:border-strong bg-[var(--surface-inset)] flex items-center justify-between gap-2"
+                    className="panel-recessed px-3 py-2 rounded-xl flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold text-[var(--text-main)] truncate">
                         {index + 1}. {exam.name}
                       </div>
-                      <span className="text-[11px] text-[var(--text-muted)] dark:text-slate-400 font-medium">
+                      <span className="text-[11px] text-[var(--ink-muted)] font-medium">
                         {exam.category}
                       </span>
                     </div>
@@ -497,7 +495,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                       title="Remover"
                       aria-label={`Remover exame ${exam.name}`}
                     >
-                      <Icon name="delete" className="text-[14px]" />
+                      <Icon name="delete" size={14} />
                     </button>
                   </div>
                 ))}
@@ -505,7 +503,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
             )}
 
             {selectedExams.length > 0 && (
-              <div className="pt-2.5 border-t border-subtle dark:border-strong flex flex-col gap-2">
+              <div className="pt-2.5 border-t border-[var(--hairline)] flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={onNavigateToPrint}
@@ -560,7 +558,8 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                   >
                     <Icon
                       name={copiedExams ? "check" : "content_copy"}
-                      className={`text-[15px] ${copiedExams ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+                      size={15}
+                      className={copiedExams ? "text-[var(--icon-clinical)]" : ""}
                     />
                     <span>{copiedExams ? "Pedido Copiado!" : "Copiar Pedido"}</span>
                   </button>

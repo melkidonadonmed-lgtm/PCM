@@ -26,14 +26,11 @@ export const AvisoNotificacaoReceita: React.FC<AvisoNotificacaoReceitaProps> = (
       data-state="idle"
       aria-busy={false}
       role="status"
-      className="no-print px-3.5 py-3 rounded-xl border text-xs bg-[var(--surface-chip-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] flex items-start gap-2.5 surface-raised"
+      className="no-print px-3.5 py-3 rounded-xl text-xs bg-[var(--accent-amber-subtle)] border border-[var(--accent-amber-border)] border-l-[3px] border-l-[var(--icon-warning)] text-[var(--ink-secondary)] flex items-start gap-2.5 surface-raised"
     >
-      <Icon
-        name="warning"
-        className="text-amber-600 dark:text-amber-400 text-[18px] shrink-0 mt-0.5"
-      />
+      <Icon name="warning" size={18} className="text-[var(--icon-warning)] shrink-0 mt-0.5" />
       <div className="min-w-0 space-y-1">
-        <p className="font-bold text-slate-900 dark:text-white">
+        <p className="font-bold text-[var(--ink-primary)]">
           A folha de controle especial não substitui a Notificação de Receita
         </p>
         <p className="font-medium">
@@ -46,7 +43,7 @@ export const AvisoNotificacaoReceita: React.FC<AvisoNotificacaoReceitaProps> = (
         <ul className="list-disc pl-4 space-y-0.5">
           {exigencias.map(({ id, nome, notificacao }) => (
             <li key={id}>
-              <span className="font-bold text-slate-900 dark:text-white">{nome}</span>:{" "}
+              <span className="font-bold text-[var(--ink-primary)]">{nome}</span>:{" "}
               {descreverNotificacao(notificacao)}.
             </li>
           ))}

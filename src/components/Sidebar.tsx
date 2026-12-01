@@ -204,8 +204,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             filled={isActive}
             className={`transition-transform duration-150 group-hover:scale-105 ${
               isActive
-                ? "text-[var(--sidebar-text-primary)]"
-                : "text-[var(--sidebar-text-secondary)] group-hover:text-[var(--sidebar-text-primary)]"
+                ? "text-[var(--icon-on-navy-active)]"
+                : "text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)]"
             }`}
           />
           {item.badge && (
@@ -250,8 +250,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             filled={isActive}
             className={`shrink-0 transition-colors duration-150 ${
               isActive
-                ? "text-[var(--sidebar-text-primary)]"
-                : "text-[var(--sidebar-text-muted)] group-hover:text-[var(--sidebar-text-primary)]"
+                ? "text-[var(--icon-on-navy-active)]"
+                : "text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)]"
             }`}
           />
           <span className="truncate">{item.label}</span>
@@ -317,11 +317,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {isOpen ? (
             <div className="flex items-center justify-between px-1 pt-0.5 lg:hidden">
               <div className="flex items-center gap-1.5 min-w-0">
-                <Icon
-                  name="layers"
-                  size={14}
-                  className="text-[var(--sidebar-text-muted)] shrink-0"
-                />
+                <Icon name="layers" size={14} className="text-[var(--icon-on-navy)] shrink-0" />
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--sidebar-text-secondary)] truncate">
                   Menu
                 </span>
@@ -378,7 +374,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <Icon
                   name="badge"
                   size={18}
-                  className="text-[var(--sidebar-text-muted)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
+                  className="text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
                 />
                 <span className="text-[13px] font-semibold tracking-[-0.01em] truncate text-[var(--sidebar-text-primary)]">
                   {hasDoctor ? doctor?.name : "Configurar médico"}
@@ -392,7 +388,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <Icon
                   name="edit"
                   size={14}
-                  className="text-[var(--sidebar-text-muted)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
+                  className="text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
                 />
               )}
             </button>
@@ -435,8 +431,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   filled={hasPatient}
                   className={`shrink-0 transition-colors duration-150 ${
                     hasPatient
-                      ? "text-[oklch(0.840_0.110_180)]"
-                      : "text-[var(--sidebar-text-muted)] group-hover:text-[var(--sidebar-text-primary)]"
+                      ? "text-[var(--icon-on-navy-active)]"
+                      : "text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)]"
                   }`}
                 />
                 <span className="text-[13px] font-semibold tracking-[-0.01em] truncate text-[var(--sidebar-text-primary)]">
@@ -451,7 +447,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <Icon
                   name="edit"
                   size={14}
-                  className="text-[var(--sidebar-text-muted)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
+                  className="text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
                 />
               )}
             </button>

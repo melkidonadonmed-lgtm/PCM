@@ -226,7 +226,7 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
 
         {/* Seletor de Modo: Cadastro Essencial vs. Colar Prontuário / IA */}
         <div className="px-5 pt-3.5">
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl nav-segmented-track">
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl nav-segmented-tray">
             <button
               type="button"
               onClick={() => setMode("manual")}

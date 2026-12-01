@@ -5,6 +5,7 @@ import { CLINICAL_PROTOCOLS, PEDIATRIC_MEDICATIONS } from '../data/pediatricMeds
 import type { PathologyProtocol, Patient, PrescriptionItem, ProtocolMedication } from '../types';
 import { calculatePediatricDose } from '../utils/doseCalculator';
 import { Icon } from './Icon';
+import { IconMedallion } from './ui/IconMedallion';
 
 /**
  * Ilha de Protocolos Clínicos e Catálogo SUS/RENAME.
@@ -189,9 +190,9 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
   return (
     <div data-state="idle" aria-busy={false} id="clinical-protocols-section" className="w-full max-w-7xl mx-auto flex flex-col gap-3">
       {/* Top Banner Enxuto */}
-      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          <Icon name="stethoscope" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+          <IconMedallion icon="stethoscope" tone="clinical" />
           <h1 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">Protocolos clínicos por patologia</h1>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] clinical-tabular-nums shrink-0">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
@@ -292,7 +293,7 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
           return (
             <div
               key={protocol.id}
-              className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col justify-between gap-3"
+              className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between gap-3"
             >
               {/* Card Header */}
               <div>
@@ -321,7 +322,7 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
               </div>
 
               {/* Medications List with Individual Add Actions */}
-              <div className="rounded-xl border border-subtle dark:border-strong divide-y divide-[var(--hairline)] surface-inset">
+              <div className="panel-recessed rounded-xl divide-y divide-[var(--hairline)]">
                 {protocol.medications.map((med, idx) => {
                   const isMedAdded = addedProtocolsMap[`${protocol.id}-med-${idx}`];
                   const isPed = !!med.pediatricMedId;
@@ -452,7 +453,7 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
         </div>
 
         {/* Lista dos UNIFIED_MEDICATIONS da categoria escolhida */}
-        <div className="cq-card card-surface surface-card-minimal p-0 rounded-2xl border border-subtle dark:border-strong divide-y divide-[var(--hairline)] overflow-hidden">
+        <div className="cq-card card-surface surface-card-minimal p-0 rounded-2xl divide-y divide-[var(--hairline)] overflow-hidden">
           {displayedUnifiedMeds.map((med) => (
             <div key={med.id} className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-[var(--surface-hover)] transition-colors">
               <div className="flex items-start gap-2.5 min-w-0 flex-1">
@@ -495,7 +496,7 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
       {/* Urgency Protocols Section */}
       <div className="pt-1 flex flex-col gap-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <Icon name="emergency" size={18} className="text-[var(--status-danger)] shrink-0" />
+          <IconMedallion icon="emergency" tone="danger" />
           <h3 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)]">Urgência e expansão volêmica</h3>
           <span className="text-xs font-medium text-[var(--ink-muted)]">
             Dengue (Grupos A, C e D), choque séptico e hipoglicemia — cálculo para <span className="text-[var(--ink-clinical)] font-semibold">{patientWeight > 0 ? `${patientWeight} kg` : 'peso não informado'}</span>.
@@ -511,7 +512,7 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
             return (
               <div
                 key={protocol.id}
-                className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong flex flex-col justify-between gap-3 relative overflow-hidden"
+                className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between gap-3 relative overflow-hidden"
               >
                 {/* Card Header */}
                 <div>
@@ -531,7 +532,7 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
 
                 {/* Volume / Dose Result Highlight */}
                 {calc ? (
-                  <div className="p-3 rounded-xl border border-subtle dark:border-strong space-y-1 text-center surface-inset">
+                  <div className="panel-recessed p-3 rounded-xl space-y-1 text-center">
                     <span className="text-xs font-bold uppercase text-[var(--ink-muted)] tracking-wider block clinical-tabular-nums">
                       Volume Calculado ({patientWeight} kg):
                     </span>
@@ -551,15 +552,15 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
                   <div className="flex items-start gap-1.5">
                     <Icon name="water_drop" className="text-[14px] text-[var(--ink-clinical)] flex-shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold text-[var(--text-muted)] dark:text-slate-300">Via / Diluição: </span>
+                      <span className="font-bold text-[var(--ink-secondary)]">Via / Diluição: </span>
                       <span className="text-[var(--text-secondary)]">{protocol.routeDilution}</span>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-1.5">
-                    <Icon name="schedule" className="text-[14px] text-amber-700 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                    <Icon name="schedule" className="text-[14px] text-[var(--icon-warning)] flex-shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold text-[var(--text-muted)] dark:text-slate-300">Tempo / Frequência: </span>
+                      <span className="font-bold text-[var(--ink-secondary)]">Tempo / Frequência: </span>
                       <span className="text-[var(--text-secondary)]">{protocol.frequencyTime}</span>
                     </div>
                   </div>

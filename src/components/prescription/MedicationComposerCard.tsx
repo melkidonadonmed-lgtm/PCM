@@ -5,6 +5,7 @@ import { descreverNotificacao, type NotificacaoDeReceita } from "../../utils/not
 import type { FrequenciaHorario, UnidadeDose } from "../../utils/prescricaoRapida";
 import { Icon } from "../Icon";
 import { ActionButton } from "../ui/ActionButton";
+import { IconMedallion } from "../ui/IconMedallion";
 
 interface MedicationComposerCardProps {
   searchInputRef: React.RefObject<HTMLInputElement | null>;
@@ -83,7 +84,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
     <section className="cq-card card-surface surface-card-minimal rounded-[16px] p-3.5 sm:p-4 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Icon name="medication" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+          <IconMedallion icon="medication" tone="clinical" />
           <h2 className="text-sm font-semibold text-[var(--ink-primary)]">Prescrição</h2>
         </div>
       </div>
@@ -92,7 +93,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
       {editingItemId && (
         <div className="px-3 py-2 rounded-[10px] bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] flex items-center justify-between gap-3 text-xs text-[var(--ink-secondary)] animate-tab-fade">
           <div className="flex items-center gap-2 min-w-0">
-            <Icon name="edit" size={16} className="text-[var(--ink-clinical)] shrink-0" />
+            <Icon name="edit" size={16} className="text-[var(--icon-clinical)] shrink-0" />
             <span className="font-medium truncate">
               Modo de edição:{" "}
               <strong className="font-semibold text-[var(--ink-primary)]">
@@ -134,7 +135,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
               <Icon
                 name="search"
                 size={16}
-                className="text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="text-[var(--icon-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               />
               <input
                 ref={searchInputRef}
@@ -164,7 +165,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
                   <Icon
                     name="check"
                     size={15}
-                    className="text-[var(--ink-clinical)] pointer-events-none"
+                    className="text-[var(--icon-clinical)] pointer-events-none"
                   />
                   <button
                     type="button"
@@ -315,7 +316,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
             <Icon
               name="expand_more"
               size={16}
-              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--icon-muted)]"
             />
           </div>
         </div>
@@ -355,7 +356,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
             <Icon
               name="expand_more"
               size={16}
-              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--icon-muted)]"
             />
           </div>
         </div>
@@ -429,7 +430,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
             <Icon
               name="expand_more"
               size={16}
-              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--icon-muted)]"
             />
           </div>
         </div>

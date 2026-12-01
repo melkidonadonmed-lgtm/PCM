@@ -73,7 +73,7 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
       data-state={resolvedState}
       aria-busy={busy || undefined}
       disabled={disabled || busy}
-      className={`touch-target min-h-[44px] min-w-[44px] rounded-[10px] text-[13px] font-semibold leading-none btn-anti-squish inline-flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--surface-card)] disabled:opacity-55 disabled:shadow-none disabled:cursor-not-allowed ${
+      className={`touch-target min-h-[44px] min-w-[44px] rounded-[10px] text-[13px] font-semibold leading-none btn-anti-squish inline-flex items-center justify-center outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--surface-card)] disabled:opacity-55 disabled:shadow-none disabled:cursor-not-allowed ${
         VARIANT_CLASSES[variant]
       } ${SIZE_CLASSES[resolvedSize]} ${tabular ? "tabular-nums clinical-tabular-nums" : ""} ${className}`.trim()}
       {...rest}

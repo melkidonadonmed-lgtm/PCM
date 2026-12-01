@@ -350,7 +350,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
           {items.length} {items.length === 1 ? 'item prescrito' : 'itens prescritos'}
         </span>
       </header>
-      <div className="flex md:hidden items-center justify-between p-1 rounded-[12px] nav-segmented-track gap-1">
+      <div className="flex md:hidden items-center justify-between p-1 rounded-[12px] nav-segmented-tray gap-1">
         <button
           type="button"
           onClick={() => setMobileSection('composer')}
@@ -358,7 +358,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
             mobileSection === 'composer' ? 'nav-segmented-pill-active font-semibold' : 'text-[var(--ink-secondary)] font-medium'
           }`}
         >
-          <Icon name="medication" size={16} filled={mobileSection === 'composer'} className={mobileSection === 'composer' ? 'text-[var(--ink-clinical)]' : 'opacity-75'} />
+          <Icon name="medication" size={16} filled={mobileSection === 'composer'} className={mobileSection === 'composer' ? 'text-[var(--icon-clinical)]' : 'text-[var(--icon-muted)]'} />
           <span>Prescrever medicamentos</span>
         </button>
         <button
@@ -368,7 +368,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
             mobileSection === 'preview' ? 'nav-segmented-pill-active font-semibold' : 'text-[var(--ink-secondary)] font-medium'
           }`}
         >
-          <Icon name="description" size={16} filled={mobileSection === 'preview'} className={mobileSection === 'preview' ? 'text-[var(--ink-clinical)]' : 'opacity-75'} />
+          <Icon name="description" size={16} filled={mobileSection === 'preview'} className={mobileSection === 'preview' ? 'text-[var(--icon-clinical)]' : 'text-[var(--icon-muted)]'} />
           <span>Visualizar receita ({items.length})</span>
         </button>
       </div>
@@ -532,7 +532,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
           aria-live="polite"
           className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 bg-[var(--sidebar-surface-bg)] text-[var(--sidebar-text-primary)] px-4 py-2.5 rounded-[10px] shadow-tactile-lg text-xs font-semibold flex items-center gap-2 border border-[var(--surface-panel-border)] animate-tab-fade"
         >
-          <Icon name="check" size={16} className="text-teal-300" />
+          <Icon name="check" size={16} className="text-[var(--icon-on-navy-active)]" />
           <span>{prescriptionModelToast}</span>
         </div>
       )}

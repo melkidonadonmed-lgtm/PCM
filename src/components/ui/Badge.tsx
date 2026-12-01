@@ -9,17 +9,21 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral: "bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border-[var(--hairline)]",
-  info: "bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border-[var(--hairline)]",
-  clinical: "bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border-[var(--hairline)]",
-  warning: "bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border-[var(--hairline)]",
-  danger: "bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border-[var(--hairline)]",
-  navy: "bg-navy-800 dark:bg-[#1E293B] text-white border-white/10",
+  info: "bg-[var(--surface-info-subtle)] text-[var(--ink-accent)] border-[var(--border-info-subtle)]",
+  clinical:
+    "bg-[var(--surface-clinical-subtle)] text-[var(--ink-clinical)] border-[var(--border-clinical-subtle)]",
+  warning:
+    "bg-[var(--accent-amber-subtle)] text-[var(--ink-warning)] border-[var(--accent-amber-border)]",
+  danger:
+    "bg-[var(--accent-rose-subtle)] text-[var(--status-danger)] border-[var(--accent-rose-border)]",
+  navy: "bg-[var(--sidebar-surface-bg)] text-[var(--sidebar-text-primary)] border-[var(--surface-panel-border)]",
 };
 
 const TONE_DOT_CLASSES: Partial<Record<BadgeTone, string>> = {
-  clinical: "bg-[var(--ink-clinical)]",
-  warning: "bg-[var(--accent-amber)]",
-  danger: "bg-[var(--status-danger)]",
+  info: "bg-[var(--icon-info)]",
+  clinical: "bg-[var(--icon-clinical)]",
+  warning: "bg-[var(--icon-warning)]",
+  danger: "bg-[var(--icon-danger)]",
 };
 
 export const Badge: React.FC<BadgeProps> = ({
@@ -36,7 +40,7 @@ export const Badge: React.FC<BadgeProps> = ({
       data-state="idle"
       aria-busy={false}
       role={tone === "danger" ? "alert" : undefined}
-      className={`${hasResponsiveDisplay ? "" : "inline-flex "}items-center gap-1.5 px-2 py-0.5 rounded-[6px] text-[11px] font-semibold tracking-tight border shrink-0 select-none ${
+      className={`${hasResponsiveDisplay ? "" : "inline-flex "}items-center gap-1.5 px-2 py-0.5 rounded-[6px] text-[11px] font-semibold tracking-tight border shadow-[inset_0_1px_0_oklch(1_0_0/0.45)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.08)] shrink-0 select-none ${
         TONE_CLASSES[tone]
       } ${tabular ? "tabular-nums clinical-tabular-nums" : ""} ${className}`.trim()}
       {...rest}

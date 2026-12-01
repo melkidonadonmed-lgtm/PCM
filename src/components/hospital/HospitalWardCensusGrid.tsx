@@ -70,7 +70,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
       className="flex flex-col gap-3"
     >
       {/* Barra de Filtro por Setor e Busca Rápida no Censo */}
-      <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 flex-1 max-w-md min-w-0">
           <div className="relative flex-1 min-w-0">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none flex items-center">
@@ -160,10 +160,10 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
             <article
               key={bed.id}
               aria-label={`Leito ${bed.wardAndBed} — ${bed.patientNameOrInitials || "Sem identificação"}`}
-              className={`cq-card card-surface surface-card-minimal rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition ${
+              className={`cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition ${
                 isSelected
-                  ? "border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] shadow-elevation-medium"
-                  : "border-subtle dark:border-strong"
+                  ? "border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] shadow-elevation-medium"
+                  : ""
               }`}
             >
               <div className="space-y-2.5">
@@ -197,7 +197,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
                 </div>
 
                 {/* Hipótese Diagnóstica Principal */}
-                <div className="p-2.5 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-subtle)] space-y-1">
+                <div className="panel-recessed p-2.5 rounded-xl space-y-1">
                   <span className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Hipótese Diagnóstica Principal (HD 1)
                   </span>
@@ -256,7 +256,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
               </div>
 
               {/* Ações Rápidas do Card */}
-              <div className="pt-2.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-1.5">
+              <div className="pt-2.5 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-1.5">
                 <button
                   type="button"
                   onClick={() => onOpenBedSubView(bed.id, "evolution_form")}
@@ -304,7 +304,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
 
         {/* Estado vazio de Admissão Guiada quando nenhum leito corresponde ao filtro */}
         {filteredBeds.length === 0 && (
-          <div className="md:col-span-2 xl:col-span-3 card-surface rounded-2xl border border-[var(--border-subtle)] p-4 flex flex-col justify-between gap-3">
+          <div className="md:col-span-2 xl:col-span-3 card-surface rounded-2xl p-4 flex flex-col justify-between gap-3">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="w-10 h-10 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-subtle)] text-[var(--text-main)] flex items-center justify-center">
@@ -345,7 +345,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
 
       {/* Faixa silenciosa de admissão quando já existem leitos ocupados no censo */}
       {filteredBeds.length > 0 && (
-        <div className="mt-1 px-4 py-2.5 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-1 panel-recessed px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="person_add" size={16} className="text-[var(--ink-clinical)] shrink-0" />
             <h2 className="text-xs font-bold text-[var(--text-main)]">+ Admitir Novo Paciente</h2>

@@ -7,13 +7,13 @@ colors:
   on-primary: "#FFFFFF"
   secondary: "#334155"
   on-secondary: "#FFFFFF"
-  neutral: "#F8FAFC"
+  neutral: "#F2F4F8"
   on-neutral: "#0F172A"
   surface: "#FFFFFF"
   on-surface: "#0F172A"
   clinical: "#115E59"
   on-clinical: "#FFFFFF"
-  obsidian: "#0F172A"
+  obsidian: "#121B28"
   on-obsidian: "#F8FAFC"
   rose: "#9F1239"
   on-rose: "#FFFFFF"
@@ -72,9 +72,9 @@ typography:
     fontWeight: 500
     lineHeight: 1.4
 rounded:
-  sm: 8px
-  md: 14px
-  lg: 20px
+  sm: 6px
+  md: 10px
+  lg: 16px
   full: 9999px
 spacing:
   xs: 4px
@@ -173,7 +173,7 @@ PCM/
 │   ├── styles/                   # TOKENS EM 3 CAMADAS E REGRAS DE BASE
 │   │   └── globals.css           # Camadas semânticas OKLCH, clamp(), @container e trilhos táteis
 │   ├── utils/                    # Motores matemáticos puros (doseCalculator, isSpecialControlOrAntibiotic)
-│   └── __tests__/                # 26 suítes determinísticas Vitest (245/245 testes Nível 4)
+│   └── __tests__/                # 32 suítes determinísticas Vitest
 ├── DESIGN.md                     # Contrato canônico do Design System (validado por npm run design:lint)
 ├── AGENTS.md                     # Diretrizes operacionais e invariantes clínicos
 └── package.json
@@ -565,7 +565,7 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
 - **Máquina de Estados Finitos Real-State (`UIState`)**:
   - Todo componente declara estados reais (`'idle' | 'loading' | 'success' | 'empty' | 'error'`) refletidos em atributos executáveis (`data-state`, `data-theme`, `data-variant`, `aria-busy`, `aria-pressed`, `aria-selected`, `role="status"`, `role="alert"`).
 - **Invariantes Clínicos de Componente**:
-  - **Isolamento de Acento**: Apenas **1 botão sólido primário** por seção (`button-primary` `#1E3A8A` ou `button-clinical` `#0F766E`).
+  - **Isolamento de Acento**: Apenas **1 botão sólido primário** por seção (`button-primary` `#243447` ou `button-clinical` `#115E59`).
   - **Placeholders Padronizados (`Ex.:`)**: Todo input inicia seu placeholder com `"Ex.:"`.
   - **Sem Peso, Sem Dose**: Calculadora pediátrica e protocolos bloqueiam doses enquanto `weightKg <= 0`.
 
@@ -585,6 +585,23 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
     font-weight: 600;
   }
   ```
+
+### 5. Camada Visual Craft (5 Eixos de Refinamento Óptico — `visual-craft.css`)
+
+1. **Interpolação Perceptual Progressiva (`--in-oklab`)**: Declarada vazia em `:root` (`--in-oklab: ;`) e promovida via `@supports (background: linear-gradient(in oklab, white, black)) { :root { --in-oklab: in oklab; } }` em `globals.css`. Todos os gradientes acetinados `180deg` (`index.css`, `globals.css`, `tactile-components.css`, `satin-controls.css`, `visual-craft.css`) e o *ambient wash* radial do `body` consomem `var(--in-oklab)`, preservando `linear-gradient(to right, ...)` nas máscaras horizontais de rolagem (`.fade-scroll-x`, `.fade-scroll-dual-x`).
+2. **Separação Semântica de Poços Passivos (`--surface-recessed`)**: Poços passivos (`.panel-recessed`, `.nav-segmented-tray`) utilizam `--surface-recessed` com `--bench-recess-shadow` e `--panel-border-subtle`, separando-os visualmente dos controles interativos elevados (`--surface-inset` / `--surface-card-lit`).
+3. **Contornos Direcionais de Painel vs. Controles SC 1.4.11**:
+   - **Painéis e Cartões (`--panel-border*`)**: `--panel-border`, `--panel-border-top`, `--panel-border-bottom` e `--panel-border-subtle` desenham bordas zenitais discretas (eliminando wireframes duros no Dark Mode) com `:not(.bg-transparent)` em `.card-surface` e `.tactile-card-interactive`.
+   - **Controles Interativos (`--control-border*`)**: `--control-border`, `--control-border-top`, `--control-border-bottom` e `--control-border-hover` asseguram contraste >= `3.0:1` (WCAG 2.2 SC 1.4.11) em botões, chips e trilhos ativos, com restauração explícita em `@media (forced-colors: active)`.
+4. **Profundidade Óptica em 4 Planos (Light & Dark)**:
+   - *Plano 0*: `body` com lavagem zenital `radial-gradient(... var(--in-oklab))`.
+   - *Plano 1/2*: `.card-surface` / `.tactile-card:not(.bg-transparent)` com gradiente sutil e `--elevation-low`.
+   - *Plano 2/3*: Controles táteis, `.panel-navy`, `#prescmed-header` (100% matte com `--surface-card`, sem `backdrop-blur-md`) e `.tactile-modal` / `.modal-content` (umbra de contato reforçada em `--shadow-elevation-1..3`).
+   - *Plano 4*: `.a4-bench-stage` e sombras `OKLCH` da folha física A4 (`.paper-sheet-floating`, `.folha-a4-shadow`).
+5. **11 Tokens Semânticos `--icon-*`, `.icon-medallion` e `Badge` (6 Tons OKLCH)**:
+   - Tokens `--icon-primary`, `--icon-secondary`, `--icon-muted`, `--icon-clinical`, `--icon-accent`, `--icon-info`, `--icon-warning`, `--icon-danger`, `--icon-sun`, `--icon-on-navy` e `--icon-on-navy-active` em Light e Dark `(0,2,0)`.
+   - `.icon-medallion` (`32x32px` / `2rem`, `border-radius: 9px`) nas 6 variantes (`--clinical`, `--primary`, `--info`, `--warning`, `--danger`, `--neutral`) com `<Icon size={18} />`.
+   - `Badge` (`src/components/ui/Badge.tsx`) em 6 tons `OKLCH` (`neutral`, `info`, `clinical`, `warning`, `danger`, `navy`), com ponto indicador semântico em `info`, `clinical`, `warning` e `danger` e zero classes legadas `#1E293B`.
 
 ---
 
@@ -890,7 +907,8 @@ Aplicável a carrosséis de kits clínicos de plantão, filtros de categorias pe
 }
 
 .inputField:focus-visible {
-  outline: none;
+  outline: 2px solid var(--accent-focus);
+  outline-offset: 2px;
   border-color: var(--brand-primary);
   box-shadow: 0 0 0 3px oklch(from var(--brand-primary) l c h / 0.2);
 }

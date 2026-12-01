@@ -146,8 +146,8 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
         />
 
         {/* Seção 2: Medicações e Dispositivos — EM USO e FEZ USO com Lista Visual e Chips */}
-        <section className="card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
+        <section className="card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2">
             <div className="flex items-center gap-2">
               <Icon name="medication" size={18} className="text-[var(--ink-clinical)] shrink-0" />
               <h3 className="text-sm font-semibold text-[var(--text-main)]">
@@ -269,7 +269,7 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
                             type="button"
                             onClick={() => handleMoveMedToPrevious(med.id)}
                             title="Concluir ou suspender (mover para FEZ USO)"
-                            className="px-2 py-0.5 rounded-lg border border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] cursor-pointer"
+                            className="touch-target min-h-[44px] px-2.5 rounded-lg border border-[var(--hairline)] text-[11px] font-bold text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] cursor-pointer"
                           >
                             Suspender → Fez Uso
                           </button>
@@ -277,7 +277,7 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
                             type="button"
                             onClick={() => handleRemoveMedication(med.id, "em_uso")}
                             aria-label={`Remover ${med.nameAndDetails}`}
-                            className="p-1 text-[var(--text-muted)] hover:text-rose-600 cursor-pointer"
+                            className="touch-target min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[10px] text-[var(--icon-muted)] hover:text-[var(--status-danger)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer"
                           >
                             <Icon name="close" size={14} />
                           </button>
@@ -311,7 +311,7 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
                           type="button"
                           onClick={() => handleRemoveMedication(med.id, "fez_uso")}
                           aria-label={`Remover ${med.nameAndDetails}`}
-                          className="p-1 text-[var(--text-muted)] hover:text-rose-600 cursor-pointer"
+                          className="touch-target min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[10px] text-[var(--icon-muted)] hover:text-[var(--status-danger)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer"
                         >
                           <Icon name="close" size={14} />
                         </button>
@@ -332,8 +332,8 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
       </div>
 
       {/* Coluna Direita (5 cols): Espelho do Modelo Padronizado Ao Vivo */}
-      <div className="xl:col-span-5 xl:sticky xl:top-20 card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
+      <div className="xl:col-span-5 xl:sticky xl:top-20 card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2">
           <div>
             <div className="flex items-center gap-2">
               <Icon name="description" size={18} className="text-[var(--ink-clinical)] shrink-0" />

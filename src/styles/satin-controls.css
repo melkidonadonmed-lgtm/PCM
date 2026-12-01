@@ -6,19 +6,19 @@
 @layer components {
   /* 1. Subtle Satin Upgrade for Discreet Neutral Chips (.chip-neutral) */
   .chip-neutral {
-    background-image: linear-gradient(180deg, oklch(0.992 0.003 248) 0%, oklch(0.948 0.008 248) 100%);
-    border-color: oklch(0.840 0.012 248);
-    border-bottom-color: oklch(0.760 0.016 248);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.992 0.003 248) 0%, oklch(0.948 0.008 248) 100%);
+    border-color: var(--control-border);
+    border-bottom-color: var(--control-border-bottom);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.88),
       0 1px 2px oklch(0.195 0.024 252 / 0.06);
   }
 
   .dark .chip-neutral {
-    background-image: linear-gradient(180deg, oklch(0.312 0.020 248) 0%, oklch(0.270 0.019 248) 100%);
-    border-color: oklch(1 0 0 / 0.13);
-    border-top-color: oklch(1 0 0 / 0.19);
-    border-bottom-color: oklch(0.10 0.015 248 / 0.62);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.312 0.020 248) 0%, oklch(0.270 0.019 248) 100%);
+    border-color: var(--control-border);
+    border-top-color: var(--control-border-top);
+    border-bottom-color: var(--control-border-bottom);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.10),
       0 1px 2px oklch(0.04 0.012 252 / 0.42);
@@ -26,25 +26,45 @@
 
   @media (hover: hover) and (pointer: fine) {
     .chip-neutral:hover:not(:disabled) {
-      background-image: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.968 0.006 248) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.968 0.006 248) 100%);
+      border-color: var(--control-border-hover);
       box-shadow:
         inset 0 1px 0 oklch(1 0 0 / 0.96),
         0 2px 5px -1px oklch(0.195 0.024 252 / 0.10);
     }
 
     .dark .chip-neutral:hover:not(:disabled) {
-      background-image: linear-gradient(180deg, oklch(0.348 0.022 248) 0%, oklch(0.300 0.020 248) 100%);
-      border-color: oklch(1 0 0 / 0.22);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.348 0.022 248) 0%, oklch(0.300 0.020 248) 100%);
+      border-color: var(--control-border-hover);
       box-shadow:
         inset 0 1px 0 oklch(1 0 0 / 0.15),
         0 2px 5px oklch(0.04 0.012 252 / 0.48);
     }
   }
 
+  .chip-neutral[data-active="true"] {
+    background-color: var(--surface-card-lit);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.958 0.008 248) 100%);
+    color: var(--ink-primary);
+    border-color: var(--ink-accent);
+    border-bottom-color: var(--ink-accent);
+    font-weight: 700;
+  }
+
+  .dark .chip-neutral[data-active="true"] {
+    background-color: var(--surface-card-lit);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.352 0.024 248) 0%, oklch(0.302 0.020 248) 100%);
+    color: var(--ink-primary);
+    border-color: var(--ink-accent);
+    border-top-color: var(--ink-accent);
+    border-bottom-color: var(--ink-accent);
+    font-weight: 700;
+  }
+
   /* 2. Satin Active Filter / Selection Pill (Unified Mineral Slate Navy — Exact Match to .btn-tactile-primary) */
   .pill-tactile-active {
     background-color: var(--primary);
-    background-image: linear-gradient(180deg, oklch(0.345 0.038 248) 0%, oklch(0.275 0.036 248) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.350 0.040 248) 0%, oklch(0.268 0.036 248) 100%);
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid oklch(0.220 0.032 248);
     box-shadow:
@@ -60,7 +80,7 @@
 
   .dark .pill-tactile-active {
     background-color: var(--primary);
-    background-image: linear-gradient(180deg, oklch(0.435 0.056 246) 0%, oklch(0.365 0.050 246) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.440 0.056 246) 0%, oklch(0.358 0.050 246) 100%);
     color: var(--text-inverse, #FFFFFF);
     border-color: oklch(1 0 0 / 0.18);
     box-shadow:
@@ -71,12 +91,12 @@
 
   @media (hover: hover) and (pointer: fine) {
     .pill-tactile-active:hover:not(:disabled) {
-      background-image: linear-gradient(180deg, oklch(0.375 0.040 248) 0%, oklch(0.295 0.036 248) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.375 0.042 248) 0%, oklch(0.292 0.038 248) 100%);
       transform: translate3d(0, -0.5px, 0);
     }
 
     .dark .pill-tactile-active:hover:not(:disabled) {
-      background-image: linear-gradient(180deg, oklch(0.475 0.058 246) 0%, oklch(0.400 0.052 246) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.458 0.058 246) 0%, oklch(0.382 0.052 246) 100%);
       border-color: oklch(1 0 0 / 0.26);
       transform: translate3d(0, -0.5px, 0);
     }
@@ -90,7 +110,7 @@
   /* 3. Satin Active Clinical Pill (Mineral Sage Teal — Scoreboard quick-pins & added badges) */
   .pill-tactile-clinical {
     background-color: var(--clinical);
-    background-image: linear-gradient(180deg, oklch(0.455 0.074 186) 0%, oklch(0.390 0.070 186) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.445 0.072 186) 0%, oklch(0.382 0.066 186) 100%);
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid oklch(0.320 0.064 186);
     box-shadow:
@@ -106,7 +126,7 @@
 
   .dark .pill-tactile-clinical {
     background-color: var(--clinical);
-    background-image: linear-gradient(180deg, oklch(0.485 0.076 186) 0%, oklch(0.415 0.072 186) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.438 0.070 186) 0%, oklch(0.386 0.066 186) 100%);
     color: var(--text-inverse, #FFFFFF);
     border-color: oklch(1 0 0 / 0.20);
     box-shadow:
@@ -117,12 +137,12 @@
 
   @media (hover: hover) and (pointer: fine) {
     .pill-tactile-clinical:hover:not(:disabled) {
-      background-image: linear-gradient(180deg, oklch(0.425 0.072 186) 0%, oklch(0.360 0.068 186) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.422 0.070 186) 0%, oklch(0.358 0.066 186) 100%);
       transform: translate3d(0, -0.5px, 0);
     }
 
     .dark .pill-tactile-clinical:hover:not(:disabled) {
-      background-image: linear-gradient(180deg, oklch(0.515 0.078 186) 0%, oklch(0.440 0.074 186) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.452 0.072 186) 0%, oklch(0.398 0.068 186) 100%);
       border-color: oklch(1 0 0 / 0.28);
       transform: translate3d(0, -0.5px, 0);
     }
@@ -136,9 +156,9 @@
   /* 4. Satin Active Critical / Emergency Pill (Carmim Farmacêutico — EPARADA & INCA) */
   .pill-tactile-danger {
     background-color: var(--p-rose-700);
-    background-image: linear-gradient(180deg, oklch(0.485 0.185 18) 0%, oklch(0.410 0.175 18) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.465 0.155 18) 0%, oklch(0.395 0.145 18) 100%);
     color: var(--text-inverse, #FFFFFF);
-    border: 1px solid oklch(0.335 0.160 18);
+    border: 1px solid oklch(0.335 0.145 18);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.22),
       0 1px 2px oklch(0.18 0.08 18 / 0.28),
@@ -151,8 +171,8 @@
   }
 
   .dark .pill-tactile-danger {
-    background-color: oklch(0.455 0.175 18);
-    background-image: linear-gradient(180deg, oklch(0.510 0.178 18) 0%, oklch(0.430 0.168 18) 100%);
+    background-color: oklch(0.455 0.155 18);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.475 0.155 18) 0%, oklch(0.415 0.148 18) 100%);
     color: var(--text-inverse, #FFFFFF);
     border-color: oklch(1 0 0 / 0.22);
     box-shadow:
@@ -181,7 +201,7 @@
   @media (hover: hover) and (pointer: fine) {
     .btn-tactile-toolbar:hover:not(:disabled) {
       background-color: var(--surface-card);
-      background-image: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.968 0.006 248) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.968 0.006 248) 100%);
       color: var(--ink-primary);
       border-color: oklch(0.845 0.012 248);
       box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.92), 0 1px 2px oklch(0.195 0.024 252 / 0.07);
@@ -189,7 +209,7 @@
 
     .dark .btn-tactile-toolbar:hover:not(:disabled) {
       background-color: var(--surface-card-lit);
-      background-image: linear-gradient(180deg, oklch(0.340 0.021 248) 0%, oklch(0.292 0.019 248) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.340 0.021 248) 0%, oklch(0.292 0.019 248) 100%);
       color: var(--ink-primary);
       border-color: oklch(1 0 0 / 0.16);
       box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), 0 1px 2px oklch(0.04 0.012 252 / 0.44);
@@ -198,19 +218,20 @@
 
   .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"]) {
     background-color: var(--surface-card);
-    background-image: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.958 0.008 248) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.958 0.008 248) 100%);
     color: var(--ink-clinical);
-    border-color: oklch(0.790 0.022 248);
-    border-bottom-color: oklch(0.710 0.024 248);
+    border-color: var(--control-border);
+    border-bottom-color: var(--control-border-bottom);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.95), 0 1px 2px oklch(0.195 0.024 252 / 0.09);
   }
 
   .dark .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"]) {
     background-color: var(--surface-card-lit);
-    background-image: linear-gradient(180deg, oklch(0.352 0.024 248) 0%, oklch(0.302 0.020 248) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.352 0.024 248) 0%, oklch(0.302 0.020 248) 100%);
     color: var(--ink-clinical);
-    border-color: oklch(1 0 0 / 0.18);
-    border-top-color: oklch(1 0 0 / 0.24);
+    border-color: var(--control-border);
+    border-top-color: var(--control-border-top);
+    border-bottom-color: var(--control-border-bottom);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.15), 0 1px 2px oklch(0.04 0.012 252 / 0.48);
   }
 
@@ -242,7 +263,7 @@
 
   .mobile-nav-item-active {
     background-color: oklch(1 0 0 / 0.10);
-    background-image: linear-gradient(180deg, oklch(1 0 0 / 0.16) 0%, oklch(1 0 0 / 0.06) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.16) 0%, oklch(1 0 0 / 0.06) 100%);
     color: var(--sidebar-text-primary);
     border: 1px solid oklch(1 0 0 / 0.15);
     border-top-color: oklch(1 0 0 / 0.24);

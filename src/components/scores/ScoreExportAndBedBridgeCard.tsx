@@ -56,10 +56,10 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
   return (
     <>
       {/* Matriz de Faixas de Risco */}
-      <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4">
+      <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4">
         <div className="mb-2 flex items-center gap-2">
-          <Icon name="analytics" size={18} className="text-[var(--ink-clinical)] shrink-0" />
-          <h4 className="text-sm font-semibold text-[var(--text-main)]">
+          <Icon name="analytics" size={18} className="text-[var(--icon-clinical)] shrink-0" />
+          <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
             Matriz de Estratificação do Escore
           </h4>
         </div>
@@ -72,7 +72,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
                 className={`flex items-center justify-between rounded-xl border px-3 py-1.5 text-xs ${
                   isActive
                     ? severityBadgeClasses[tier.severityLevel]
-                    : "border-subtle dark:border-strong bg-[var(--surface-inset)] text-[var(--ink-muted)]"
+                    : "border-[var(--hairline)] bg-[var(--surface-inset)] text-[var(--ink-muted)]"
                 }`}
               >
                 <span className="font-medium">{tier.label}</span>
@@ -88,11 +88,15 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
       </div>
 
       {/* Hub de Exportação SOAP / SBAR / Editor A4 */}
-      <div className="cq-card card-surface surface-card-minimal rounded-2xl border border-subtle dark:border-strong p-3.5 sm:p-4 flex flex-col gap-3">
+      <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Icon name="clinical_notes" size={18} className="text-[var(--ink-clinical)] shrink-0" />
-            <h4 className="text-sm font-semibold text-[var(--text-main)] truncate">
+            <Icon
+              name="clinical_notes"
+              size={18}
+              className="text-[var(--icon-clinical)] shrink-0"
+            />
+            <h4 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
               Exportação Prontuário (PEP / SBAR / Editor A4)
             </h4>
           </div>
@@ -165,7 +169,8 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
           >
             <Icon
               name={copyFeedback === "PEP" ? "check" : "content_copy"}
-              className="text-sm text-[var(--ink-clinical)]"
+              size={14}
+              className="text-[var(--icon-clinical)]"
             />
             {copyFeedback === "PEP" ? "SOAP Copiado!" : "Copiar Evolução SOAP"}
           </button>
@@ -176,7 +181,8 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
           >
             <Icon
               name={copyFeedback === "SBAR" ? "check" : "share"}
-              className="text-sm text-[var(--ink-accent)]"
+              size={14}
+              className="text-[var(--ink-accent)]"
             />
             {copyFeedback === "SBAR" ? "SBAR Copiado!" : "Copiar SBAR"}
           </button>
@@ -188,7 +194,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
             onClick={onSendScoreToA4}
             className="touch-target btn-tactile-primary flex w-full items-center justify-center gap-2 text-xs"
           >
-            <Icon name={copyFeedback === "A4" ? "check" : "description"} className="text-base" />
+            <Icon name={copyFeedback === "A4" ? "check" : "description"} size={16} />
             {copyFeedback === "A4"
               ? "Enviado para o Editor A4!"
               : "Enviar Relatório Estruturado para o Editor A4"}
@@ -200,7 +206,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
           <div className="rounded-[12px] border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-                <Icon name="local_hospital" size={14} className="text-[var(--ink-clinical)]" />
+                <Icon name="local_hospital" size={14} className="text-[var(--icon-clinical)]" />
                 Integração Internação & Dashboard (MOD-03)
               </span>
               <span className="rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--ink-primary)] clinical-tabular-nums">
@@ -248,7 +254,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
                 type="checkbox"
                 checked={appendConductToBed}
                 onChange={(e) => onToggleAppendConductToBed(e.target.checked)}
-                className="rounded border-[var(--border-control)] text-[var(--clinical)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                className="rounded border-[var(--border-control)] text-[var(--ink-clinical)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
               />
               <span>
                 Sincronizar conduta sugerida na lista{" "}
@@ -278,7 +284,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
                   }
                   className="touch-target btn-tactile-secondary flex items-center justify-center gap-1.5 text-xs whitespace-nowrap"
                 >
-                  <Icon name="monitor_heart" size={14} className="text-[var(--ink-muted)]" />
+                  <Icon name="monitor_heart" size={14} className="text-[var(--icon-muted)]" />
                   <span>Ver no Dashboard</span>
                 </button>
               ) : null}

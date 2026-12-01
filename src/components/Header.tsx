@@ -178,7 +178,7 @@ const CloudAuthButton: React.FC = () => {
       <Icon
         name="cloud"
         size={16}
-        className={`text-[var(--ink-secondary)] ${loading ? "animate-pulse" : ""}`}
+        className={`text-[var(--icon-secondary)] ${loading ? "animate-pulse" : ""}`}
       />
       <span className="hidden 2xl:inline text-xs font-semibold">
         {loading ? "Conectando..." : "Nuvem"}
@@ -305,7 +305,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       id="prescmed-header"
-      className="sticky top-0 z-50 w-full border-b transition-colors duration-150 no-print isolate bg-[var(--surface-card)] border-[var(--hairline)] panel-projected-bottom"
+      className="sticky top-0 z-50 w-full transition-colors duration-150 no-print isolate bg-[var(--surface-card)] panel-projected-bottom"
     >
       <div className="w-full max-w-screen-2xl container mx-auto min-h-16 py-1.5 px-2.5 sm:px-4 lg:px-4 xl:px-6 flex items-center justify-between gap-2">
         {/* Left side: Menu trigger & Unified Brand Home Button */}
@@ -374,8 +374,8 @@ export const Header: React.FC<HeaderProps> = ({
                       filled={macro.isActive}
                       className={
                         macro.isActive
-                          ? "text-[var(--ink-clinical)]"
-                          : "text-[var(--ink-secondary)]"
+                          ? "text-[var(--icon-clinical)]"
+                          : "text-[var(--icon-secondary)]"
                       }
                     />
                     <span>{macro.label}</span>
@@ -421,7 +421,7 @@ export const Header: React.FC<HeaderProps> = ({
                         name={tab.icon}
                         size={15}
                         filled={isActive}
-                        className={`${isActive ? "text-[var(--ink-clinical)]" : "text-[var(--ink-secondary)]"} hidden xl:inline-flex`}
+                        className={`${isActive ? "text-[var(--icon-clinical)]" : "text-[var(--icon-secondary)]"} hidden xl:inline-flex`}
                       />
                       <span>{tab.label}</span>
                       {tab.badge ? (
@@ -455,7 +455,7 @@ export const Header: React.FC<HeaderProps> = ({
               title="Busca rápida de medicamentos, kits, protocolos e guias SUS (Ctrl+K)"
               className="touch-target btn-tactile-secondary w-11 h-11 sm:w-auto sm:px-2.5 py-0 flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0"
             >
-              <Icon name="search" size={16} className="text-[var(--ink-muted)]" />
+              <Icon name="search" size={16} className="text-[var(--icon-muted)]" />
               <span className="sr-only sm:not-sr-only text-xs font-semibold text-[var(--ink-primary)]">
                 Buscar
               </span>
@@ -472,7 +472,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="touch-target btn-tactile-secondary hidden md:flex items-center gap-1.5 px-2.5 py-0 text-xs focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0"
               title="Abrir Editor Livre de Documentos A4"
             >
-              <Icon name="editor" size={16} className="text-[var(--ink-muted)]" />
+              <Icon name="editor" size={16} className="text-[var(--icon-muted)]" />
               <span>Editor</span>
             </button>
           )}
@@ -488,7 +488,7 @@ export const Header: React.FC<HeaderProps> = ({
               title="Central de Privacidade, Seleção de Cookies e Conformidade LGPD (Lei nº 13.709/2018)"
               className="touch-target btn-tactile-icon hidden sm:flex focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0"
             >
-              <Icon name="shield" size={16} className="text-[var(--ink-secondary)]" />
+              <Icon name="shield" size={16} className="text-[var(--icon-secondary)]" />
             </button>
           )}
 
@@ -501,7 +501,7 @@ export const Header: React.FC<HeaderProps> = ({
               title="Baixar e instalar PresCMed como aplicativo offline no celular ou computador"
               aria-label="Instalar Aplicativo PresCMed"
             >
-              <Icon name="download" size={15} className="text-[var(--ink-secondary)] shrink-0" />
+              <Icon name="download" size={15} className="text-[var(--icon-secondary)] shrink-0" />
               <span>Baixar App</span>
             </button>
           )}
@@ -515,9 +515,9 @@ export const Header: React.FC<HeaderProps> = ({
             title={darkMode ? "Ativar Modo Claro" : "Ativar Modo Escuro"}
           >
             {darkMode ? (
-              <Icon name="light_mode" size={18} className="text-amber-300" />
+              <Icon name="light_mode" size={18} className="text-[var(--icon-sun)]" />
             ) : (
-              <Icon name="dark_mode" size={18} className="text-[var(--ink-primary)]" />
+              <Icon name="dark_mode" size={18} className="text-[var(--icon-primary)]" />
             )}
           </button>
         </div>

@@ -12,7 +12,10 @@
 
 @layer components {
   .folha-a4-shadow {
-    box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    box-shadow:
+      0 24px 48px -12px oklch(0.195 0.024 252 / 0.25),
+      0 4px 12px -2px oklch(0.195 0.024 252 / 0.08),
+      0 0 0 1px oklch(0.195 0.024 252 / 0.08);
   }
 
   /* Folha A4 em tamanho real (components/documento/FolhaA4.tsx): fonte única da prévia, impressão e PDF. */
@@ -44,6 +47,7 @@
 
   /* Google Material Symbols — Canonical Icon Styling */
   .material-symbols-outlined {
+    /* biome-ignore lint/a11y/useGenericFontNames: icon ligature webfont */
     font-family: 'Material Symbols Outlined';
     font-weight: normal;
     font-style: normal;
@@ -60,7 +64,8 @@
     vertical-align: middle;
     user-select: none;
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: geometricPrecision;
     font-feature-settings: 'liga';
     font-synthesis: none;
   }
@@ -136,11 +141,17 @@
 .paper-sheet-floating {
   background-color: #FFFFFF;
   color: #0F172A;
-  box-shadow: 0 12px 36px -4px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.06);
+  box-shadow:
+    0 12px 36px -4px oklch(0.195 0.024 252 / 0.08),
+    0 4px 12px -2px oklch(0.195 0.024 252 / 0.04),
+    0 0 0 1px oklch(0.195 0.024 252 / 0.06);
 }
 
 .dark .paper-sheet-floating {
-  box-shadow: 0 16px 40px -4px rgba(0, 0, 0, 0.6), 0 6px 16px -2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 16px 40px -4px oklch(0.03 0.012 252 / 0.60),
+    0 6px 16px -2px oklch(0.03 0.012 252 / 0.40),
+    0 0 0 1px oklch(1 0 0 / 0.08);
 }
 
 .a4-editor-canvas {
@@ -279,9 +290,9 @@
 
   :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):not(:is(.a4-editor-canvas, #printable-a4-sheet, .panel-navy) *):not(.bg-transparent):focus-visible {
     border-color: var(--accent-focus);
-    outline: 2px solid transparent;
+    outline: 2px solid var(--accent-focus);
     outline-offset: 2px;
-    box-shadow: var(--shadow-control-focus);
+    box-shadow: var(--shadow-control);
   }
 
   select:not(:is(.a4-editor-canvas, #printable-a4-sheet, .panel-navy) *):has(option[value=""]:checked) {

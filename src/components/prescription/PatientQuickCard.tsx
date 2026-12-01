@@ -1,8 +1,8 @@
 import React from "react";
 import type { Patient } from "../../types";
-import { Icon } from "../Icon";
 import { ActionButton } from "../ui/ActionButton";
 import { Badge } from "../ui/Badge";
+import { IconMedallion } from "../ui/IconMedallion";
 
 export interface PatientQuickCardProps {
   patient: Patient;
@@ -40,7 +40,7 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
       {/* Compact responsive header */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Icon name="person" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+          <IconMedallion icon="person" tone="clinical" />
           <label
             htmlFor="quick-patient-name"
             className="text-sm font-semibold text-[var(--ink-primary)] cursor-pointer whitespace-nowrap"
@@ -74,7 +74,7 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
             variant="secondary"
             size="sm"
             iconName="person_add"
-            iconClassName="text-[var(--ink-clinical)]"
+            iconClassName="text-[var(--icon-clinical)]"
             onClick={onOpenPatientModal}
             className="whitespace-nowrap"
             title="Abrir cadastro clínico detalhado (CPF, endereço, alergias)"

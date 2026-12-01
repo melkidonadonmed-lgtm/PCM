@@ -6,6 +6,7 @@ import { calculatePediatricDose } from '../utils/doseCalculator';
 import { normalizeText } from '../utils/fuzzySearch';
 import { isSpecialControlOrAntibiotic } from '../utils/isSpecialControlOrAntibiotic';
 import { Icon } from './Icon';
+import { IconMedallion } from './ui/IconMedallion';
 
 /**
  * Ilha e Gaveta da Calculadora Pediátrica ("Sem peso, sem dose").
@@ -143,11 +144,11 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
       className={`@container w-full flex flex-col gap-3 ${isDrawer ? 'max-w-full' : 'max-w-7xl mx-auto'}`}
     >
       {/* Top Controller: Weight Hero Tactile Card */}
-      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl border border-subtle dark:border-strong relative overflow-hidden w-full">
+      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl relative overflow-hidden w-full">
         <div className="flex flex-col @3xl:flex-row @3xl:items-center justify-between gap-2.5">
           {/* Left: Info Enxuto */}
           <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
-            <Icon name="calculate" size={18} className="text-[var(--ink-clinical)] shrink-0" />
+            <IconMedallion icon="calculate" tone="clinical" />
             {isDrawer ? (
               <h2 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
                 Calculadora de doses pediátricas
@@ -239,7 +240,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
         </div>
 
         {/* Quick Weight Range Presets */}
-        <div className="mt-2.5 pt-2 border-t border-subtle dark:border-strong flex items-center gap-1.5 overflow-x-auto @3xl:flex-wrap @3xl:overflow-visible pb-0.5 max-w-full scrollbar-none">
+        <div className="mt-2.5 pt-2 border-t border-[var(--hairline)] flex items-center gap-1.5 overflow-x-auto @3xl:flex-wrap @3xl:overflow-visible pb-0.5 max-w-full scrollbar-none">
           <span className="text-[11px] font-semibold whitespace-nowrap text-[var(--ink-muted)] flex items-center gap-1 shrink-0 mr-0.5">
             <Icon name="calculate" size={14} className="text-[var(--ink-clinical)]" /> Faixas:
           </span>
@@ -266,7 +267,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
       <div className="flex flex-row gap-2 items-center justify-between">
         {/* Search */}
         <div className="relative flex-1 min-w-0">
-          <Icon name="search" className="text-[16px] absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] pointer-events-none" />
+          <Icon name="search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] pointer-events-none" />
           <input
             id="pediatric-med-search"
             name="pediatricMedSearch"
@@ -301,7 +302,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
           className="touch-target tactile-btn-primary px-3.5 sm:px-4 min-h-[44px] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
         >
           <span>{isDrawer ? 'Voltar à receita' : 'Ir para receita'}</span>
-          <Icon name="arrow_forward" className="text-[15px]" />
+          <Icon name="arrow_forward" size={15} />
         </button>
       </div>
 
@@ -353,8 +354,8 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
       )}
 
       {/* Medications Table / Cards Container */}
-      <div className="cq-card card-surface surface-card-minimal p-0 rounded-2xl border border-subtle dark:border-strong overflow-hidden">
-        <div className="p-3.5 sm:p-4 border-b border-subtle dark:border-strong flex items-center justify-between gap-2">
+      <div className="cq-card card-surface surface-card-minimal p-0 rounded-2xl overflow-hidden">
+        <div className="p-3.5 sm:p-4 border-b border-[var(--hairline)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="medication" size={18} className="text-[var(--ink-clinical)] shrink-0" />
             <h2 className="font-semibold text-sm text-[var(--ink-primary)] clinical-tabular-nums truncate">
@@ -429,7 +430,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                           </div>
                           {calc.isMaxDoseReached && (
                             <span className="text-[10px] font-bold text-[var(--accent-amber)] inline-flex items-center gap-0.5">
-                              <Icon name="warning" className="text-xs" /> Teto Máx
+                              <Icon name="warning" size={12} /> Teto Máx
                             </span>
                           )}
                         </>
@@ -469,12 +470,12 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                       >
                         {isAdded ? (
                           <>
-                            <Icon name="check" className="text-[14px]" />
+                            <Icon name="check" size={14} />
                             <span>Adicionado</span>
                           </>
                         ) : (
                           <>
-                            <Icon name="add" className="text-[14px]" />
+                            <Icon name="add" size={14} />
                             <span>Prescrever</span>
                           </>
                         )}
@@ -520,14 +521,14 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                         : 'btn-tactile-secondary cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
                     }`}
                   >
-                    {isAdded ? <Icon name="check" className="text-[14px]" /> : <Icon name="add" className="text-[14px]" />}
+                    {isAdded ? <Icon name="check" size={14} /> : <Icon name="add" size={14} />}
                     <span>{isAdded ? 'Adicionado' : 'Prescrever'}</span>
                   </button>
                 </div>
 
                 {/* Calculation Badges Grid */}
                 <div 
-                  className="grid grid-cols-3 gap-2 p-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] tactile-flat clinical-tabular-nums"
+                  className="panel-recessed grid grid-cols-3 gap-2 p-2.5 rounded-xl clinical-tabular-nums"
                 >
                   <div className="text-center">
                     <span className="text-xs font-bold text-[var(--ink-muted)] uppercase block">Dose (mg)</span>
@@ -551,7 +552,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
 
                 <div className="text-xs space-y-1">
                   <div className="font-semibold flex items-center gap-1.5 text-[var(--ink-secondary)]">
-                    <Icon name="schedule" className="text-[14px] text-[var(--ink-muted)] flex-shrink-0" />
+                    <Icon name="schedule" size={14} className="text-[var(--ink-muted)] flex-shrink-0" />
                     <span>{med.frequency}</span>
                   </div>
                   <div className="text-xs text-[var(--ink-muted)] italic">

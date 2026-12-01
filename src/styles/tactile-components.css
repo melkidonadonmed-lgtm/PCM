@@ -95,11 +95,8 @@
   }
 
   .tactile-input:focus {
-    outline: 2px solid transparent;
-    outline-offset: 2px;
-    background-color: var(--surface-inset);
     border-color: var(--accent-focus);
-    box-shadow: var(--shadow-control-focus);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent-focus) 16%, transparent);
   }
 
   .dark .tactile-input,
@@ -111,11 +108,8 @@
   }
 
   .dark .tactile-input:focus {
-    background-color: var(--surface-card-lit);
     border-color: var(--accent-focus);
-    outline: 2px solid transparent;
-    outline-offset: 2px;
-    box-shadow: var(--shadow-control-focus);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent-focus) 16%, transparent);
   }
 
   /* 2. Z-1 Resting Base Plates & Static Cards */
@@ -268,10 +262,10 @@
   .tactile-btn-danger,
   .btn-tactile-danger {
     background-color: var(--surface-card);
-    background-image: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.966 0.006 248) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.966 0.006 248) 100%);
     color: var(--ink-primary);
-    border: 1px solid oklch(0.835 0.012 248);
-    border-bottom-color: oklch(0.745 0.016 248);
+    border: 1px solid var(--control-border);
+    border-bottom-color: var(--control-border-bottom);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.95), 0 1px 2px oklch(0.195 0.024 252 / 0.08), 0 2px 4px -2px oklch(0.195 0.024 252 / 0.06);
     border-radius: var(--radius-control);
     padding: 0.5rem 0.875rem;
@@ -293,29 +287,28 @@
 
   .dark :is(.tactile-btn-secondary, .btn-tactile-secondary, .tactile-btn-danger, .btn-tactile-danger) {
     background-color: var(--surface-card-lit);
-    background-image: linear-gradient(180deg, oklch(0.328 0.020 248) 0%, oklch(0.282 0.019 248) 100%);
-    border: 1px solid oklch(1 0 0 / 0.14);
-    border-top-color: oklch(1 0 0 / 0.21);
-    border-bottom-color: oklch(0.10 0.015 248 / 0.70);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.328 0.020 248) 0%, oklch(0.282 0.019 248) 100%);
+    border: 1px solid var(--control-border);
+    border-top-color: var(--control-border-top);
+    border-bottom-color: var(--control-border-bottom);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 1px 2px oklch(0.04 0.012 252 / 0.50), 0 3px 6px -2px oklch(0.04 0.012 252 / 0.36);
   }
 
   @media (hover: hover) and (pointer: fine) {
     :is(.tactile-btn-secondary, .btn-tactile-secondary):hover:not(:disabled) {
       background-color: var(--surface-card-lit);
-      background-image: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.982 0.004 248) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.982 0.004 248) 100%);
       color: var(--ink-primary);
-      border-color: var(--border-control);
+      border-color: var(--control-border-hover);
       transform: translate3d(0, -0.5px, 0);
       box-shadow: inset 0 1px 0 oklch(1 0 0), 0 2px 6px -1px oklch(0.195 0.024 252 / 0.11);
     }
 
     .dark :is(.tactile-btn-secondary, .btn-tactile-secondary):hover:not(:disabled) {
       background-color: var(--surface-hover);
-      background-image: linear-gradient(180deg, oklch(0.362 0.022 248) 0%, oklch(0.314 0.020 248) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.362 0.022 248) 0%, oklch(0.314 0.020 248) 100%);
       color: var(--ink-primary);
-      border-color: oklch(1 0 0 / 0.24);
-      border-top-color: oklch(1 0 0 / 0.30);
+      border-color: var(--control-border-hover);
       transform: translate3d(0, -0.5px, 0);
       box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 2px 6px oklch(0.04 0.012 252 / 0.55), 0 4px 10px -3px oklch(0.04 0.012 252 / 0.42);
     }
@@ -350,10 +343,10 @@
     min-width: 44px;
     min-height: 44px;
     border-radius: var(--radius-control);
-    border: 1px solid oklch(0.835 0.012 248);
-    border-bottom-color: oklch(0.745 0.016 248);
+    border: 1px solid var(--control-border);
+    border-bottom-color: var(--control-border-bottom);
     background-color: var(--surface-card);
-    background-image: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.966 0.006 248) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.966 0.006 248) 100%);
     color: var(--ink-primary);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.95), 0 1px 2px oklch(0.195 0.024 252 / 0.08);
     transition: transform 0.15s var(--ease-spring), box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
@@ -363,24 +356,24 @@
 
   .dark .btn-tactile-icon {
     background-color: var(--surface-card-lit);
-    background-image: linear-gradient(180deg, oklch(0.328 0.020 248) 0%, oklch(0.282 0.019 248) 100%);
-    border: 1px solid oklch(1 0 0 / 0.14);
-    border-top-color: oklch(1 0 0 / 0.21);
-    border-bottom-color: oklch(0.10 0.015 248 / 0.70);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.328 0.020 248) 0%, oklch(0.282 0.019 248) 100%);
+    border: 1px solid var(--control-border);
+    border-top-color: var(--control-border-top);
+    border-bottom-color: var(--control-border-bottom);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 1px 2px oklch(0.04 0.012 252 / 0.50);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .btn-tactile-icon:hover:not(:disabled) {
-      background-image: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.982 0.004 248) 100%);
-      border-color: var(--border-control);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.982 0.004 248) 100%);
+      border-color: var(--control-border-hover);
       transform: translate3d(0, -0.5px, 0);
       box-shadow: inset 0 1px 0 oklch(1 0 0), 0 2px 5px -1px oklch(0.195 0.024 252 / 0.10);
     }
 
     .dark .btn-tactile-icon:hover:not(:disabled) {
-      background-image: linear-gradient(180deg, oklch(0.362 0.022 248) 0%, oklch(0.314 0.020 248) 100%);
-      border-color: oklch(1 0 0 / 0.24);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.362 0.022 248) 0%, oklch(0.314 0.020 248) 100%);
+      border-color: var(--control-border-hover);
       transform: translate3d(0, -0.5px, 0);
     }
   }
@@ -497,6 +490,10 @@
   }
 
   @supports not (scrollbar-color: auto) {
+    :root,
+    .custom-scrollbar {
+      scrollbar-width: auto;
+    }
     ::-webkit-scrollbar,
     .custom-scrollbar::-webkit-scrollbar {
       width: 6px;
