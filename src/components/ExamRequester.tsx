@@ -182,7 +182,11 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
         {/* Left 2 Cols: Exam Catalog Matrix + Kits Dropdown Menu */}
         <div className="lg:col-span-2 flex flex-col gap-3">
           {/* Barra de Seleção Individual + Menu Retrátil de Kits/Painéis */}
-          <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col gap-2.5">
+          <div
+            className={`cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col gap-2.5 ${
+              isPackagesMenuOpen ? "relative z-30" : ""
+            }`}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)]">
                 <Icon name="fact_check" size={16} className="text-[var(--ink-clinical)] shrink-0" />
@@ -253,7 +257,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                               onClick={() => applyPackage(pkg)}
                               className={`w-full min-h-[44px] px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-focus)] outline-none ${
                                 allSelected
-                                  ? "bg-[var(--surface-card-lit)] border-l-[3px] border-l-[var(--ink-clinical)] text-[var(--ink-primary)]"
+                                  ? "bg-[var(--surface-card-lit)] ring-1 ring-inset ring-[var(--border-control)] text-[var(--ink-primary)]"
                                   : "hover:bg-[var(--surface-hover)]"
                               }`}
                             >

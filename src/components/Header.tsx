@@ -331,12 +331,14 @@ export const Header: React.FC<HeaderProps> = ({
             <BrandMark className="w-8 h-8 xl:w-9 xl:h-9 shrink-0 shadow-tactile-sm rounded-[10px] transition-transform duration-150 group-hover:scale-[1.03]" />
             <div className="sm:hidden flex items-baseline font-extrabold text-sm tracking-tight text-[var(--ink-primary)]">
               <span>PC</span>
-              <span className="text-[var(--ink-clinical)]">M</span>
+              <span className="text-[var(--ink-clinical)] dark:text-[var(--ink-secondary)]">M</span>
             </div>
             <div className="hidden sm:flex lg:hidden xl:flex flex-col items-start leading-none">
               <span className="text-sm xl:text-[15px] tracking-tight text-[var(--ink-primary)]">
                 <span className="font-extrabold">PresC</span>
-                <span className="font-bold text-[var(--ink-clinical)]">Med</span>
+                <span className="font-bold text-[var(--ink-clinical)] dark:text-[var(--ink-secondary)]">
+                  Med
+                </span>
               </span>
               <span className="hidden 2xl:inline text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--ink-muted)] mt-0.5">
                 PEC • CFM • A4

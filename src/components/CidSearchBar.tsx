@@ -236,7 +236,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
 
       {/* Selected CID Visual Summary Card (if present and in single selection mode) */}
       {selectedCode && (
-        <div className="p-3 rounded-xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] flex items-start justify-between gap-3 transition-colors animate-tab-fade">
+        <div className="p-3 rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card-lit)] flex items-start justify-between gap-3 transition-colors animate-tab-fade">
           <div className="flex items-start gap-2.5 min-w-0">
             <span
               className={`px-2.5 py-1 rounded-lg text-xs font-black tracking-wider flex-shrink-0 clinical-tabular-nums ${
@@ -307,7 +307,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
               setIsQuickListOpen(false);
             }}
             placeholder={placeholder}
-            className={`w-full min-h-[44px] pl-9 pr-24 py-2.5 rounded-xl border text-xs sm:text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input transition bg-[var(--surface-card)] dark:bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ${
+            className={`w-full min-h-[44px] pl-9 pr-24 py-2.5 rounded-xl border text-xs sm:text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input transition text-[var(--ink-primary)] ${
               isOpen ? "border-[var(--accent-focus)]" : "border-[var(--border-control)]"
             }`}
           />

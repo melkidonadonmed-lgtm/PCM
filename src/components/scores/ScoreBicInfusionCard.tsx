@@ -254,7 +254,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] p-3 text-center">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card-lit)] p-3 text-center">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-clinical)]">
             Vazão na Bomba (BIC)
           </span>
@@ -307,7 +307,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
                   isActiveStep
                     ? "btn-tactile-primary"
                     : step.isWarning
-                      ? "btn-tactile-secondary border-l-[3px] border-l-[var(--status-danger)]"
+                      ? "btn-tactile-secondary border-[var(--accent-rose-border)]"
                       : "btn-tactile-secondary"
                 }`}
               >

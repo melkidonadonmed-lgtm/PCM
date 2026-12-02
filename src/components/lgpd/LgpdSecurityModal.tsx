@@ -150,7 +150,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 custom-scrollbar">
           {/* Status Atual: Modo Local Sem Login vs Conectado */}
-          <div className="p-3.5 rounded-2xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] flex items-start gap-3">
+          <div className="p-3.5 rounded-2xl bg-[var(--surface-card-lit)] border border-[var(--border-medium)] flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border border-[var(--hairline)]">
               <Icon name={isCloudAuthenticated ? "cloud_done" : "lock"} size={18} />
             </div>
@@ -244,7 +244,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                     className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
                       cloudCookiesEnabled
                         ? "bg-[var(--clinical)]"
-                        : "bg-slate-400 dark:bg-slate-700"
+                        : "bg-[var(--border-control)]"
                     }`}
                   >
                     <span
@@ -295,7 +295,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                     className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
                       sharedPcEnabled
                         ? "bg-[var(--accent-amber)]"
-                        : "bg-slate-400 dark:bg-slate-700"
+                        : "bg-[var(--border-control)]"
                     }`}
                   >
                     <span
@@ -354,7 +354,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                   onClose();
                   onOpenBackupModal();
                 }}
-                className="p-3.5 rounded-2xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] hover:border-[var(--border-control)] text-left flex flex-col justify-between gap-2 transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                className="p-3.5 rounded-2xl border border-[var(--border-medium)] bg-[var(--surface-card-lit)] hover:border-[var(--border-control)] text-left flex flex-col justify-between gap-2 transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 <div className="flex items-center gap-2 text-[var(--ink-primary)] font-bold text-xs">
                   <Icon
@@ -375,7 +375,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                 id="btn-lgpd-modal-sanitize-shift"
                 type="button"
                 onClick={handleSanitizeClick}
-                className="p-3.5 rounded-2xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] bg-[var(--surface-card-lit)] hover:border-[var(--border-control)] text-left flex flex-col justify-between gap-2 transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                className="p-3.5 rounded-2xl border border-[var(--accent-amber-border)] bg-[var(--surface-card-lit)] hover:border-[var(--border-control)] text-left flex flex-col justify-between gap-2 transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 <div className="flex items-center gap-2 text-[var(--ink-primary)] font-bold text-xs">
                   <Icon
@@ -396,7 +396,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                 id="btn-lgpd-modal-erase-all"
                 type="button"
                 onClick={() => setConfirmEraseAllOpen(true)}
-                className="p-3.5 rounded-2xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--status-danger)] bg-[var(--surface-card-lit)] hover:border-[var(--status-danger)]/50 text-left flex flex-col justify-between gap-2 transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--status-danger)] outline-none"
+                className="p-3.5 rounded-2xl border border-[var(--accent-rose-border)] bg-[var(--surface-card-lit)] hover:border-[var(--status-danger)]/50 text-left flex flex-col justify-between gap-2 transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--status-danger)] outline-none"
               >
                 <div className="flex items-center gap-2 text-[var(--ink-primary)] group-hover:text-[var(--status-danger)] font-bold text-xs transition-colors">
                   <Icon name="delete" size={18} className="text-[var(--status-danger)] shrink-0" />
@@ -415,7 +415,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className="p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] text-[var(--ink-primary)] text-xs font-semibold flex items-center gap-2 animate-tab-fade"
+              className="p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--border-medium)] text-[var(--ink-primary)] text-xs font-semibold flex items-center gap-2 animate-tab-fade"
             >
               <Icon name="check_circle" size={16} className="text-[var(--ink-clinical)] shrink-0" />
               <span>{feedbackMessage}</span>

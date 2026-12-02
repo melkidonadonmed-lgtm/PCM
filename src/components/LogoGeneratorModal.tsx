@@ -247,7 +247,7 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
 
         {activeModalTab === "presets" ? (
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar space-y-4">
-            <div className="bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] rounded-xl p-3.5 text-xs text-[var(--ink-secondary)]">
+            <div className="bg-[var(--surface-card-lit)] border border-[var(--border-medium)] rounded-xl p-3.5 text-xs text-[var(--ink-secondary)]">
               <p className="font-bold text-[var(--ink-primary)]">
                 Logos Oficiais Salvos da Instituição
               </p>

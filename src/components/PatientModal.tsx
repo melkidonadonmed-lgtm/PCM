@@ -211,7 +211,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
                 className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
                   formData.weightCalcEnabled
                     ? "bg-[var(--clinical)]"
-                    : "bg-slate-400 dark:bg-slate-700"
+                    : "bg-[var(--border-control)]"
                 }`}
               >
                 <span

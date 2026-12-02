@@ -26,7 +26,7 @@ export const AvisoNotificacaoReceita: React.FC<AvisoNotificacaoReceitaProps> = (
       data-state="idle"
       aria-busy={false}
       role="status"
-      className="no-print px-3.5 py-3 rounded-xl text-xs bg-[var(--accent-amber-subtle)] border border-[var(--accent-amber-border)] border-l-[3px] border-l-[var(--icon-warning)] text-[var(--ink-secondary)] flex items-start gap-2.5 surface-raised"
+      className="no-print px-3.5 py-3 rounded-xl text-xs bg-[var(--accent-amber-subtle)] border border-[var(--accent-amber-border)] text-[var(--ink-secondary)] flex items-start gap-2.5 surface-raised"
     >
       <Icon name="warning" size={18} className="text-[var(--icon-warning)] shrink-0 mt-0.5" />
       <div className="min-w-0 space-y-1">

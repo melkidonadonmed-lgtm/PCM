@@ -239,7 +239,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   const temTextoCompartilhavel = Boolean(getFormattedDocumentText());
   const tituloAcao = (texto: string) => texto;
   const classeBotaoSecundario =
-    "btn-tactile-secondary touch-target min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold items-center gap-2 shrink-0 whitespace-nowrap transition active:scale-95 cursor-pointer shadow-[var(--shadow-control)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none";
+    "btn-tactile-secondary touch-target min-h-[44px] px-3.5 rounded-[10px] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none";
 
   return (
     <div
@@ -274,7 +274,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
           {!isConfigured && (
             <div
               role="status"
-              className="w-full flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl text-xs font-medium bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-[var(--ink-secondary)]"
+              className="w-full flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl text-xs font-medium bg-[var(--surface-card-lit)] border border-[var(--accent-amber-border)] text-[var(--ink-secondary)]"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span
@@ -287,7 +287,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
                 <button
                   type="button"
                   onClick={onAbrirPerfilMedico}
-                  className="btn-tactile-secondary touch-target px-3 py-1.5 min-h-[44px] rounded-lg font-semibold text-xs shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+                  className="btn-tactile-secondary touch-target px-3.5 py-1.5 min-h-[44px] rounded-[10px] font-semibold text-xs inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
                 >
                   Configurar médico
                 </button>
@@ -298,7 +298,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
           {pdfError && (
             <div
               role="alert"
-              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--status-danger)] text-[var(--ink-primary)]"
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-[var(--surface-card-lit)] border border-[var(--accent-rose-border)] text-[var(--ink-primary)]"
             >
               <span className="flex items-center gap-2 min-w-0">
                 <span
@@ -317,12 +317,12 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 max-w-full custom-scrollbar">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 max-w-full scrollbar-none">
             <button
               type="button"
               onClick={handleCopyFormattedText}
               disabled={!temTextoCompartilhavel}
-              className={`${classeBotaoSecundario} flex`}
+              className={classeBotaoSecundario}
               title={tituloAcao("Copiar o texto do documento para o prontuário")}
             >
               {textoCopiado ? (
@@ -340,7 +340,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
               type="button"
               onClick={handleSendWhatsApp}
               disabled={!temTextoCompartilhavel}
-              className={`${classeBotaoSecundario} flex`}
+              className={classeBotaoSecundario}
               title={tituloAcao("Enviar o texto do documento pelo WhatsApp")}
             >
               <Icon name="send" className="text-[16px] text-[var(--ink-muted)] shrink-0" />
@@ -351,7 +351,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
               type="button"
               onClick={handleExportPDF}
               disabled={isExportingPdf}
-              className={`${classeBotaoSecundario} flex`}
+              className={classeBotaoSecundario}
               title={tituloAcao("Baixar o PDF desta folha")}
             >
               {isExportingPdf ? (
@@ -376,7 +376,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
               type="button"
               onClick={handlePrint}
               aria-label="Imprimir a folha"
-              className="btn-tactile-primary touch-target min-h-[44px] px-5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shrink-0 whitespace-nowrap shadow-[var(--shadow-control)] transition active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+              className="btn-tactile-primary touch-target min-h-[44px] px-5 rounded-[10px] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap transition active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
               title={tituloAcao("Imprimir a folha direto na impressora (Ctrl+P)")}
             >
               <Icon name="print" className="text-[16px] shrink-0" />
@@ -387,37 +387,37 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
       </div>
 
       {/* Tipo de documento, marca d'água e zoom */}
-      <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1 no-print">
-        <div className="flex items-center gap-1.5 overflow-x-auto py-1">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 no-print">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {abas.map(({ id, rotulo, icone }) => (
             <button
               key={id}
               type="button"
               onClick={() => setDocType(id)}
               aria-pressed={docType === id}
-              className={`touch-target text-xs px-4 py-2 min-h-[44px] rounded-xl whitespace-nowrap flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
+              className={`touch-target text-xs px-3.5 py-2 min-h-[44px] rounded-[10px] whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
                 docType === id
                   ? "btn-tactile-primary font-bold"
                   : "btn-tactile-secondary font-semibold"
               }`}
             >
-              <Icon name={icone} className="text-[16px]" />
+              <Icon name={icone} className="text-[16px] shrink-0" />
               <span>{rotulo}</span>
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
           <WatermarkSelector currentType={docWatermark} onChange={handleWatermarkChange} />
 
           {onOpenConfigModal && (
             <button
               type="button"
               onClick={() => onOpenConfigModal("sheet")}
-              className="btn-tactile-secondary touch-target px-3 py-2 min-h-[44px] rounded-xl text-xs font-semibold flex items-center gap-1.5 flex-shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+              className="btn-tactile-secondary touch-target px-3.5 py-2 min-h-[44px] rounded-[10px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
               title="Configurar layout, fonte e cabeçalho da folha"
             >
-              <Icon name="tune" className="text-[16px]" />
+              <Icon name="tune" className="text-[16px] shrink-0" />
               <span className="hidden sm:inline">Folha</span>
             </button>
           )}
@@ -425,12 +425,12 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
           <button
             type="button"
             onClick={() => setAjustarATela(!ajustarATela)}
-            className="lg:hidden btn-tactile-secondary touch-target px-3 py-2 min-h-[44px] rounded-xl text-xs font-semibold flex items-center gap-1.5 flex-shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+            className="lg:hidden btn-tactile-secondary touch-target px-3.5 py-2 min-h-[44px] rounded-[10px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
             title={ajustarATela ? "Ver em tamanho real" : "Ajustar à tela"}
           >
             <Icon
               name={ajustarATela ? "open_in_full" : "close_fullscreen"}
-              className="text-[16px]"
+              className="text-[16px] shrink-0"
             />
             <span>{ajustarATela ? "Tamanho real" : "Ajustar"}</span>
           </button>
@@ -441,7 +441,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
       {receitasComItens.length > 1 && itensDoTipo(docType) !== null && (
         <div
           role="status"
-          className="no-print px-4 py-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] text-xs font-medium text-[var(--ink-secondary)]"
+          className="no-print px-4 py-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--border-medium)] text-xs font-medium text-[var(--ink-secondary)]"
         >
           Esta consulta gera {receitasComItens.length} receitas separadas (
           {receitasComItens.map((r) => NOME_DO_REGIME[r]).join(", ")}). Emita cada uma pela sua aba.

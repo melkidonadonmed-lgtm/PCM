@@ -94,6 +94,17 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         },
       },
       {
+        id: "nav-presc-comum",
+        group: "Navegação Rápida",
+        title: "Presc comum",
+        subtitle: "Prescrições comuns por patologia para aplicação rápida na receita",
+        icon: "medication",
+        action: () => {
+          onSelectTab("presc_comum");
+          onClose();
+        },
+      },
+      {
         id: "nav-documents",
         group: "Navegação Rápida",
         title: "Central de Documentos (Atestado, Encaminhamento, Exames)",

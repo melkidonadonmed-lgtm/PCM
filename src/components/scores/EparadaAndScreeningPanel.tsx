@@ -197,7 +197,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
                 <button
                   type="button"
                   onClick={() => setShocksCount((c) => c + 1)}
-                  className="touch-target btn-tactile-secondary flex flex-col items-center justify-center rounded-xl border-l-[3px] border-l-[var(--accent-amber)] p-2 text-center cursor-pointer"
+                  className="touch-target btn-tactile-secondary flex flex-col items-center justify-center rounded-xl p-2 text-center cursor-pointer"
                 >
                   <span className="text-[11px] font-bold uppercase text-[var(--ink-secondary)]">
                     Choques
@@ -210,7 +210,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
                 <button
                   type="button"
                   onClick={() => setEpinephrineCount((c) => c + 1)}
-                  className="touch-target btn-tactile-secondary flex flex-col items-center justify-center rounded-xl border-l-[3px] border-l-[var(--status-danger)] p-2 text-center cursor-pointer"
+                  className="touch-target btn-tactile-secondary flex flex-col items-center justify-center rounded-xl p-2 text-center cursor-pointer"
                 >
                   <span className="text-[11px] font-bold uppercase text-[var(--ink-secondary)]">
                     Adrenalina
@@ -223,7 +223,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
                 <button
                   type="button"
                   onClick={() => setAmiodaroneCount((c) => c + 1)}
-                  className="touch-target btn-tactile-secondary flex flex-col items-center justify-center rounded-xl border-l-[3px] border-l-[var(--ink-clinical)] p-2 text-center cursor-pointer"
+                  className="touch-target btn-tactile-secondary flex flex-col items-center justify-center rounded-xl p-2 text-center cursor-pointer"
                 >
                   <span className="text-[11px] font-bold uppercase text-[var(--ink-secondary)]">
                     Amiodarona
@@ -434,7 +434,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
                     onClick={() => toggleCause(cause.id)}
                     className={`touch-target min-h-[44px] flex items-start gap-2.5 rounded-xl border p-2.5 text-left text-xs transition-colors cursor-pointer ${
                       checked
-                        ? "border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)]"
+                        ? "border-[var(--border-control)] ring-1 ring-inset ring-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)]"
                         : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:border-[var(--border-control)]"
                     }`}
                   >

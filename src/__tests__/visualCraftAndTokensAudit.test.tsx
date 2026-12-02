@@ -6,11 +6,17 @@ import { ClinicalDocumentsHub } from "../components/ClinicalDocumentsHub";
 import { HospitalEvolutionFormPanel } from "../components/hospital/HospitalEvolutionFormPanel";
 import { HospitalWardModuleView } from "../components/hospital/HospitalWardModuleView";
 import { Icon } from "../components/Icon";
+import {
+  chaveItemKit,
+  filtrarItensSelecionadosDoKit,
+  PrescComumView,
+} from "../components/PrescComumView";
 import { PrescribedItemsList } from "../components/prescription/PrescribedItemsList";
 import { ScoreboardModuleView } from "../components/scores/ScoreboardModuleView";
 import { Badge, type BadgeTone } from "../components/ui/Badge";
 import { IconMedallion } from "../components/ui/IconMedallion";
 import { PRESCMED_TOKENS } from "../config/tokens";
+import { CLINICAL_KITS } from "../data/clinicalKits";
 import type {
   DoctorProfile,
   MedicalCertificate,
@@ -108,6 +114,7 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
     const tactileCss = readCss("styles/tactile-components.css");
     const satinCss = readCss("styles/satin-controls.css");
     const visualCraftCss = readCss("styles/visual-craft.css");
+    const satinSurfaceCss = readCss("styles/satin-surface.css");
     const a4EditorCss = readCss("styles/a4-and-editor.css");
 
     expect(a4EditorCss).toContain(".folha-a4-shadow");
@@ -115,7 +122,14 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
     expect(globalsCss).toContain("@supports (background: linear-gradient(in oklab, white, black))");
     expect(globalsCss).toContain("--in-oklab: in oklab;");
 
-    for (const cssContent of [indexCss, globalsCss, tactileCss, satinCss, visualCraftCss]) {
+    for (const cssContent of [
+      indexCss,
+      globalsCss,
+      tactileCss,
+      satinCss,
+      visualCraftCss,
+      satinSurfaceCss,
+    ]) {
       const gradients180 = cssContent.match(/linear-gradient\(\s*180deg[^)]*\)/g) ?? [];
       expect(gradients180.length).toBeGreaterThan(0);
       for (const grad of gradients180) {
@@ -133,7 +147,7 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
     const lightBlock = visualCraftCss.match(/:root\s*\{[\s\S]*?\n\s*\}/)?.[0] ?? "";
     const darkBlock =
       visualCraftCss.match(
-        /:root\.dark,\s*\.dark:is\(\.dark\),\s*\[data-theme="dark"\]:is\(\[data-theme="dark"\]\)\s*\{[\s\S]*?\n\s*\}/,
+        /:root\.dark,\s*\.dark:is\(\.dark\),\s*:root\[data-mode="dark"\],\s*\[data-theme="dark"\]:is\(\[data-theme="dark"\]\)\s*\{[\s\S]*?\n\s*\}/,
       )?.[0] ?? "";
     const requiredVisualCraftTokens = [
       "--panel-border",
@@ -150,6 +164,8 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
       "--icon-sun",
       "--icon-on-navy",
       "--icon-on-navy-active",
+      "--status-dot-clinical",
+      "--status-dot-info",
     ];
     for (const token of requiredVisualCraftTokens) {
       expect(lightBlock).toContain(`${token}:`);
@@ -164,12 +180,16 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
     expect(darkThemeCss).toContain("--ink-warning:");
     expect(darkThemeCss).toContain("--color-warning: var(--ink-warning);");
     expect(darkThemeCss).toContain("--btn-primary-active:");
-    expect(darkThemeCss).toContain("--scrollbar-thumb: oklch(0.675 0.020 248 / 0.72);");
-    expect(darkThemeCss).toContain("--accent-rose-subtle: oklch(0.240 0.045 18);");
-    expect(darkThemeCss).toContain("--accent-amber-subtle: oklch(0.255 0.038 74);");
-    expect(darkThemeCss).toMatch(
-      /--shadow-elevation-1:[\s\S]*0 1px 2px oklch\(0\.03 0\.012 252 \/ 0\.62\)/,
-    );
+    expect(darkThemeCss).toContain("--scrollbar-thumb: oklch(0.620 0.006 268 / 0.62);");
+    expect(darkThemeCss).toContain("--accent-rose-subtle: oklch(0.208 0.036 18);");
+    expect(darkThemeCss).toContain("--accent-amber-subtle: oklch(0.215 0.026 74);");
+    expect(darkThemeCss).toMatch(/--shadow-elevation-1:[\s\S]*0 1px 2px oklch\(0 0 0 \/ 0\.56\)/);
+
+    expect(satinSurfaceCss).toContain("feTurbulence");
+    expect(satinSurfaceCss).toContain('data-fx="reduced"');
+    expect(satinSurfaceCss).toContain("prefers-reduced-transparency");
+    expect(satinSurfaceCss).toContain("forced-colors: active");
+    expect(satinSurfaceCss).not.toContain("prefers-color-scheme: dark");
 
     expect(globalsCss).toMatch(
       /@media \(forced-colors: active\)\s*\{[\s\S]*:focus-visible\s*\{\s*outline:\s*2px solid Highlight;/,
@@ -179,7 +199,7 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
     );
 
     expect(PRESCMED_TOKENS.colors.neutral).toBe("#F2F4F8");
-    expect(PRESCMED_TOKENS.colors.obsidian).toBe("#121B28");
+    expect(PRESCMED_TOKENS.colors.obsidian).toBe("#0B0C0E");
     expect(PRESCMED_TOKENS.radii).toEqual({
       badge: "6px",
       sm: "6px",
@@ -196,7 +216,7 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
     expect(PRESCMED_TOKENS.cssVars.inkWarning).toBe("var(--ink-warning)");
     expect(PRESCMED_TOKENS.cssVars.iconOnNavyActive).toBe("var(--icon-on-navy-active)");
     expect(PRESCMED_TOKENS.oklch.light.iconInfo).toBe("oklch(0.390 0.052 248)");
-    expect(PRESCMED_TOKENS.oklch.dark.iconDanger).toBe("oklch(0.810 0.098 18)");
+    expect(PRESCMED_TOKENS.oklch.dark.iconDanger).toBe("oklch(0.800 0.110 18)");
   });
 
   it("renderiza Badge em 6 tons OKLCH distintos, IconMedallion e Icon semântico", () => {
@@ -340,14 +360,46 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
         onCopyText={vi.fn()}
       />,
     );
-    const escalateButtons =
-      rxHtml.match(
-        /<button[^>]*>[\s\S]*?(?:Emitir como antimicrobiano|Emitir como controle especial)[\s\S]*?<\/button>/g,
-      ) ?? [];
-    expect(escalateButtons).toHaveLength(2);
-    for (const btn of escalateButtons) {
+    expect(rxHtml).not.toContain("Emitir como antimicrobiano");
+    expect(rxHtml).not.toContain("Emitir como controle especial");
+    const itemActionButtons =
+      rxHtml.match(/<button[^>]*aria-label="(?:Editar|Mover|Remover)[^"]*"[^>]*>/g) ?? [];
+    expect(itemActionButtons).toHaveLength(4);
+    for (const btn of itemActionButtons) {
       expect(btn).toContain("min-h-[44px]");
     }
+
+    // PrescComumView: caixas seletoras individuais marcadas por padrão + filtro parcial/vazio
+    const prescComumHtml = renderToStaticMarkup(
+      <PrescComumView
+        patient={samplePatient}
+        onAplicarKit={vi.fn()}
+        onNavigateToPrescription={vi.fn()}
+      />,
+    );
+    const kit0 = CLINICAL_KITS[0];
+    const checkboxMatches = prescComumHtml.match(/<input type="checkbox"[^>]*>/g) ?? [];
+    expect(checkboxMatches.length).toBeGreaterThanOrEqual(kit0.items.length);
+    for (const item of kit0.items) {
+      const escapedName = item.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      expect(prescComumHtml).toMatch(
+        new RegExp(
+          `<input type="checkbox"[^>]*aria-label="Selecionar ${escapedName}"[^>]*checked=""`,
+        ),
+      );
+    }
+    expect(prescComumHtml).toContain("btn-tactile-clinical");
+    expect(prescComumHtml).toContain("btn-tactile-secondary");
+
+    expect(filtrarItensSelecionadosDoKit(kit0, {})).toHaveLength(kit0.items.length);
+    const partialDeselected = { [chaveItemKit(kit0.id, 1)]: true };
+    const partialFiltered = filtrarItensSelecionadosDoKit(kit0, partialDeselected);
+    expect(partialFiltered).toHaveLength(kit0.items.length - 1);
+    expect(partialFiltered.some((it) => it.name === kit0.items[1].name)).toBe(false);
+    const allDeselected = Object.fromEntries(
+      kit0.items.map((_, idx) => [chaveItemKit(kit0.id, idx), true]),
+    );
+    expect(filtrarItensSelecionadosDoKit(kit0, allDeselected)).toEqual([]);
   });
 
   it("aplica guardas adversariais globais (zero dark:border-strong, !important, light-dark, hex legado, Vaccines, backdrop-blur no Header, dark: na FolhaA4 e teto de 600 linhas)", () => {
@@ -356,10 +408,18 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
       const content = fs.readFileSync(filePath, "utf8");
       if (filePath.endsWith(".tsx")) {
         expect(content, filePath).not.toContain("dark:border-strong");
+        expect(content, filePath).not.toContain("dark:focus-visible:ring-teal-");
       }
       expect(content, filePath).not.toContain("bg-[#27354A]");
       expect(content, filePath).not.toContain("bg-[#1E293B]");
     }
+
+    const sidebarSrc = fs.readFileSync(path.join(SRC_ROOT, "components/Sidebar.tsx"), "utf8");
+    expect(sidebarSrc).not.toContain("sidebar-active-bar");
+
+    const tokensSrc = fs.readFileSync(path.join(SRC_ROOT, "config/tokens.ts"), "utf8");
+    expect(tokensSrc).not.toContain("oklch(0.840 0.110 180)");
+    expect(tokensSrc).not.toContain("oklch(0.860 0.045 245)");
 
     const scoreFiles = walkFiles(path.join(SRC_ROOT, "components/scores"), [".ts", ".tsx"]);
     for (const filePath of scoreFiles) {
@@ -372,6 +432,9 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
       const content = fs.readFileSync(filePath, "utf8");
       expect(content, filePath).not.toContain("!important");
       expect(content, filePath).not.toContain("light-dark(");
+      expect(content, filePath).not.toContain("sidebar-active-bar");
+      expect(content, filePath).not.toContain("oklch(0.840 0.110 180)");
+      expect(content, filePath).not.toContain("oklch(0.860 0.045 245)");
     }
 
     const designMd = fs.readFileSync(path.join(REPO_ROOT, "DESIGN.md"), "utf8");
@@ -382,7 +445,18 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
     expect(headerSrc).toContain("bg-[var(--surface-card)]");
     expect(headerSrc).not.toContain("backdrop-blur-md");
 
+    const tactileCssSrc = fs.readFileSync(
+      path.join(SRC_ROOT, "styles/tactile-components.css"),
+      "utf8",
+    );
+    expect(tactileCssSrc).toContain("background-clip: padding-box");
+    expect(tactileCssSrc).not.toContain("border-top-color:");
+    expect(tactileCssSrc).not.toContain("border-bottom-color:");
+
     const satinCss = fs.readFileSync(path.join(SRC_ROOT, "styles/satin-controls.css"), "utf8");
+    expect(satinCss).toContain("background-clip: padding-box");
+    expect(satinCss).not.toContain("border-top-color:");
+    expect(satinCss).not.toContain("border-bottom-color:");
     expect(satinCss).toMatch(
       /\.btn-tactile-toolbar:is\(\[aria-pressed="true"\],\s*\[data-active="true"\]\)\s*\{[^}]*border-color:\s*var\(--control-border\)/,
     );

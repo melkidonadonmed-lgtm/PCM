@@ -297,7 +297,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
 
         {/* Barra de Acesso Rápido (Quick-Pins Favoritos) em Linha Única */}
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none min-w-0 flex-1 py-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none fade-scroll-x pr-7 min-w-0 flex-1 py-0.5">
             <span className="mr-0.5 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] shrink-0">
               <Icon name="bookmark_add" size={12} className="text-[var(--text-muted)]" />
               Rápido:

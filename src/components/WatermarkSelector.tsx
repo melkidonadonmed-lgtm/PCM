@@ -44,16 +44,16 @@ export const WatermarkSelector: React.FC<WatermarkSelectorProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+        className="btn-tactile-secondary touch-target min-h-[44px] px-3.5 rounded-[10px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
         title="Selecionar marca d'água de papel timbrado para a folha A4"
       >
-        <Icon name="layers" className="text-[15px] text-[var(--ink-clinical)]" />
+        <Icon name="layers" className="text-[15px] text-[var(--ink-clinical)] shrink-0" />
         <span className="hidden sm:inline font-sans">
           {compact
             ? currentPreset.name.split("—")[0].trim()
             : `Marca d'água: ${currentPreset.name.split("—")[0].trim()}`}
         </span>
-        <Icon name="expand_more" className="text-[14px] text-[var(--ink-muted)] ml-0.5" />
+        <Icon name="expand_more" className="text-[14px] text-[var(--ink-muted)] shrink-0 ml-0.5" />
       </button>
 
       {isOpen && (

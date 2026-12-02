@@ -32,7 +32,7 @@ export const LgpdConsentBanner: React.FC<LgpdConsentBannerProps> = ({
       aria-busy={false}
       className="fixed bottom-16 lg:bottom-4 inset-x-2.5 sm:inset-x-4 lg:inset-x-6 z-[58] max-w-screen-xl mx-auto no-print animate-tab-fade"
     >
-      <div className="rounded-2xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card)] p-3.5 sm:p-4 shadow-[var(--elevation-high)] text-[var(--text-main)] flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+      <div className="rounded-2xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-3.5 sm:p-4 shadow-[var(--elevation-high)] text-[var(--text-main)] flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
         {/* Texto explicativo de 1º acesso, LGPD e operação sem login */}
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <div className="w-10 h-10 rounded-xl bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border border-[var(--hairline)] flex items-center justify-center shrink-0 mt-0.5">

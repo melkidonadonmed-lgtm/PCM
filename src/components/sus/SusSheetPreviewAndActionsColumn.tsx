@@ -46,7 +46,7 @@ export const SusFormHeaderBar: React.FC<SusFormHeaderBarProps> = ({
       <button
         type="button"
         onClick={onBackToList}
-        className="touch-target w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center bg-[var(--surface-inset)] hover:bg-[var(--surface-hover)] border border-[var(--border-subtle)] text-[var(--text-main)] transition cursor-pointer"
+        className="touch-target btn-tactile-icon w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--text-main)] cursor-pointer"
         title="Voltar para a lista de exames SUS"
       >
         <ArrowLeft className="w-4 h-4" />

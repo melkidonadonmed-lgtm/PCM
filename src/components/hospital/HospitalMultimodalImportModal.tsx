@@ -293,7 +293,7 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
             {voiceStatusMessage && (
               <div
                 role="status"
-                className="px-3 py-2 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] text-xs text-[var(--ink-secondary)]"
+                className="px-3 py-2 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--border-medium)] text-xs text-[var(--ink-secondary)]"
               >
                 {voiceStatusMessage}
               </div>

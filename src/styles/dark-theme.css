@@ -1,41 +1,42 @@
 /**
- * Dark Mode Semantic Tokens & Adaptive Elevation Overrides (Mineral Slate Matte OKLCH)
+ * Dark Mode Semantic Tokens & Adaptive Elevation Overrides (Satin Obsidian OKLCH)
  * Single Dark SSOT: Specificity (0,2,0) guarantees precedence over :root (0,1,0) after @import.
  */
 @layer base {
   :root.dark,
   .dark:is(.dark),
+  :root[data-mode="dark"],
   [data-theme="dark"]:is([data-theme="dark"]) {
     color-scheme: dark;
 
-    /* Primitives (Dark Polarity) */
-    --p-navy-700: oklch(0.390 0.052 246);
-    --p-navy-800: oklch(0.440 0.054 246);
+    /* Primitives (Satin Dark Polarity) */
+    --p-navy-700: oklch(0.310 0.014 260);
+    --p-navy-800: oklch(0.365 0.015 260);
     --p-teal-600: oklch(0.435 0.074 186);
     --p-teal-700: oklch(0.385 0.070 186);
     --p-rose-700: oklch(0.785 0.145 18);
 
-    /* Semantic Monotonic Ladder: canvas 0.185 < card 0.245 < card-lit 0.295 (Delta L >= 0.05) */
-    --surface-canvas: oklch(0.185 0.015 248);
-    --surface-card: oklch(0.245 0.018 248);
-    --surface-card-lit: oklch(0.295 0.020 248);
-    --ink-primary: oklch(0.975 0.004 248);
-    --ink-secondary: oklch(0.865 0.012 248);
-    --ink-muted: oklch(0.790 0.014 248);
-    --ink-accent: oklch(0.860 0.045 245);
-    --ink-clinical: oklch(0.840 0.110 180);
-    --ink-warning: oklch(0.830 0.115 76);
+    /* Satin Obsidian Monotonic Ladder: recessed 0.132 < canvas 0.155 < card 0.188 < card-lit 0.222 < elev3 0.258 */
+    --surface-canvas: oklch(0.155 0.004 268);
+    --surface-card: oklch(0.188 0.005 268);
+    --surface-card-lit: oklch(0.222 0.006 268);
+    --ink-primary: oklch(0.955 0.004 265);
+    --ink-secondary: oklch(0.845 0.005 265);
+    --ink-muted: oklch(0.760 0.006 265);
+    --ink-accent: oklch(0.935 0.005 265);
+    --ink-clinical: oklch(0.945 0.005 265);
+    --ink-warning: oklch(0.820 0.105 76);
     --status-danger: oklch(0.785 0.145 18);
-    --border-control: oklch(0.610 0.024 248);
-    --border-control-hover: oklch(0.700 0.026 248);
-    --hairline: color-mix(in oklab, var(--ink-primary) 12%, transparent);
+    --border-control: oklch(0.540 0.008 268);
+    --border-control-hover: oklch(0.635 0.010 268);
+    --hairline: color-mix(in oklab, var(--ink-primary) 10%, transparent);
     --color-warning: var(--ink-warning);
 
-    /* Scrollbar Tokens */
-    --scrollbar-thumb: oklch(0.675 0.020 248 / 0.72);
-    --scrollbar-thumb-hover: oklch(0.750 0.022 248 / 0.85);
+    /* Scrollbar Tokens (Neutral Satin >= 3:1) */
+    --scrollbar-thumb: oklch(0.620 0.006 268 / 0.62);
+    --scrollbar-thumb-hover: oklch(0.720 0.006 268 / 0.80);
 
-    /* Legacy Surface Aliases Mapped to OKLCH Ladder */
+    /* Legacy Surface Aliases Mapped to Satin Obsidian Ladder */
     --canvas: var(--surface-canvas);
     --bg-main: var(--surface-canvas);
     --bg-canvas: var(--surface-canvas);
@@ -46,55 +47,55 @@
     --bg-surface-2: var(--surface-card-lit);
     --bg-card: var(--surface-card);
     --bg-elevated: var(--surface-card-lit);
-    --bg-modal: var(--surface-card);
+    --bg-modal: var(--surface-card-lit);
     --bg-subtle: var(--surface-card-lit);
     --surface-glass: var(--surface-card);
     --surface-flat: var(--surface-card);
-    --surface-modal: var(--surface-card);
-    --modal-scrim-bg: oklch(0.08 0.015 252 / 0.76);
-    --surface-inset: var(--surface-card-lit);
+    --surface-modal: var(--surface-card-lit);
+    --modal-scrim-bg: oklch(0.05 0.004 268 / 0.78);
+    --surface-inset: oklch(0.162 0.005 268);
     --surface-raised: var(--surface-card-lit);
     --bg-surface-elevated: var(--surface-card-lit);
     --surface-elevated: var(--surface-card-lit);
-    --surface-sunken: oklch(0.155 0.014 248);
-    --surface-contrast: oklch(0.165 0.016 250);
-    --surface-hover: oklch(0.325 0.022 248);
-    --surface-active: oklch(0.355 0.024 248);
+    --surface-sunken: oklch(0.132 0.004 268);
+    --surface-contrast: oklch(0.140 0.004 268);
+    --surface-hover: oklch(0.258 0.006 268);
+    --surface-active: oklch(0.290 0.007 268);
 
-    --surface-clinical-subtle: oklch(0.275 0.036 186);
-    --border-clinical-subtle: oklch(0.840 0.110 180 / 0.30);
-    --a4-bench-bg-top: oklch(0.140 0.014 248);
-    --a4-bench-bg: oklch(0.155 0.014 248);
-    --a4-bench-border: oklch(1 0 0 / 0.10);
+    --surface-clinical-subtle: oklch(0.212 0.008 265);
+    --border-clinical-subtle: oklch(1 0 0 / 0.14);
+    --a4-bench-bg-top: oklch(0.125 0.004 268);
+    --a4-bench-bg: oklch(0.136 0.004 268);
+    --a4-bench-border: oklch(1 0 0 / 0.08);
 
-    /* Chip, Pill & Info Surfaces */
+    /* Chip, Pill & Info Surfaces (Restrained Satin Graphite) */
     --pill-active-bg: var(--p-navy-700);
-    --pill-active-border: oklch(1 0 0 / 0.18);
-    --surface-chip-muted: var(--surface-card-lit);
-    --surface-chip-muted-hover: oklch(0.335 0.022 248);
-    --surface-info-subtle: oklch(0.272 0.030 244);
-    --border-info-subtle: oklch(0.620 0.045 240 / 0.32);
+    --pill-active-border: oklch(1 0 0 / 0.16);
+    --surface-chip-muted: oklch(0.215 0.006 268);
+    --surface-chip-muted-hover: oklch(0.258 0.006 268);
+    --surface-info-subtle: oklch(0.205 0.006 265);
+    --border-info-subtle: oklch(1 0 0 / 0.13);
 
-    /* Sidebar & Navigation Shell Tokens */
-    --sidebar-surface-bg: oklch(0.225 0.024 252);
-    --sidebar-surface-elevated: oklch(0.268 0.025 252);
-    --sidebar-text-primary: oklch(0.975 0.004 248);
-    --sidebar-text-secondary: oklch(0.880 0.012 248);
-    --sidebar-text-muted: oklch(0.810 0.014 252);
+    /* Sidebar & Navigation Shell Tokens (Anodized Satin Graphite) */
+    --sidebar-surface-bg: oklch(0.172 0.005 268);
+    --sidebar-surface-elevated: oklch(0.222 0.006 268);
+    --sidebar-text-primary: oklch(0.965 0.003 265);
+    --sidebar-text-secondary: oklch(0.840 0.005 265);
+    --sidebar-text-muted: oklch(0.760 0.005 265);
 
     --nav-bg: var(--sidebar-surface-bg);
     --surface-panel: var(--sidebar-surface-bg);
     --surface-panel-2: var(--sidebar-surface-elevated);
-    --surface-panel-hover: oklch(0.310 0.024 252);
-    --nav-border: oklch(1 0 0 / 0.14);
-    --surface-panel-border: oklch(1 0 0 / 0.14);
+    --surface-panel-hover: oklch(0.255 0.006 268);
+    --nav-border: oklch(1 0 0 / 0.09);
+    --surface-panel-border: oklch(1 0 0 / 0.09);
     --nav-text: var(--sidebar-text-primary);
     --surface-panel-text: var(--sidebar-text-primary);
     --nav-text-muted: var(--sidebar-text-muted);
     --surface-panel-muted: var(--sidebar-text-muted);
     --nav-active-bg: oklch(1 0 0 / 0.10);
     --nav-active-text: #FFFFFF;
-    --nav-active-glow: inset 0 1px 0 oklch(1 0 0 / 0.08);
+    --nav-active-glow: inset 0 1px 0 oklch(1 0 0 / 0.10);
 
     /* Legacy Text Aliases (AAA >= 7.0:1; #FFFFFF on CTAs via --text-inverse) */
     --text-primary: var(--ink-primary);
@@ -110,7 +111,7 @@
     /* Accents & Action Surfaces */
     --primary: var(--p-navy-700);
     --primary-hover: var(--p-navy-800);
-    --btn-primary-active: oklch(0.325 0.048 246);
+    --btn-primary-active: oklch(0.265 0.012 260);
     --oklch-primary: var(--p-navy-700);
     --oklch-primary-hover: var(--p-navy-800);
     --clinical: var(--p-teal-600);
@@ -119,62 +120,62 @@
     --accent: var(--ink-accent);
     --accent-hover: var(--ink-primary);
     --accent-point: var(--ink-accent);
-    --accent-focus: var(--ink-clinical);
+    --accent-focus: oklch(0.870 0.008 265);
     --nav-accent: var(--ink-primary);
 
     --accent-primary: var(--p-navy-700);
     --accent-primary-hover: var(--p-navy-800);
-    --accent-primary-subtle: color-mix(in oklab, var(--ink-accent) 12%, transparent);
-    --accent-primary-border: color-mix(in oklab, var(--ink-accent) 28%, transparent);
+    --accent-primary-subtle: color-mix(in oklab, var(--ink-accent) 10%, transparent);
+    --accent-primary-border: color-mix(in oklab, var(--ink-accent) 22%, transparent);
 
     --accent-clinical: var(--p-teal-600);
     --accent-clinical-hover: var(--p-teal-700);
     --accent-emerald: var(--p-teal-600);
     --accent-emerald-hover: var(--p-teal-700);
-    --accent-emerald-subtle: oklch(0.435 0.074 186 / 0.18);
-    --accent-emerald-border: oklch(0.840 0.110 180 / 0.32);
+    --accent-emerald-subtle: oklch(0.212 0.008 265);
+    --accent-emerald-border: oklch(1 0 0 / 0.14);
 
-    --accent-amber: oklch(0.780 0.125 75);
-    --accent-amber-hover: oklch(0.720 0.130 70);
-    --accent-amber-subtle: oklch(0.255 0.038 74);
-    --accent-amber-border: oklch(0.780 0.125 75 / 0.32);
+    --accent-amber: oklch(0.820 0.105 76);
+    --accent-amber-hover: oklch(0.750 0.115 72);
+    --accent-amber-subtle: oklch(0.215 0.026 74);
+    --accent-amber-border: oklch(0.820 0.105 76 / 0.30);
 
     --accent-rose: var(--status-danger);
     --accent-rose-hover: oklch(0.810 0.145 18);
-    --accent-rose-subtle: oklch(0.240 0.045 18);
-    --accent-rose-border: oklch(0.785 0.145 18 / 0.34);
+    --accent-rose-subtle: oklch(0.208 0.036 18);
+    --accent-rose-border: oklch(0.785 0.145 18 / 0.32);
 
-    /* Borders (Hairlines for Dividers, --border-control for Controls) */
+    /* Borders (Hairlines for Dividers, --border-control for SC 1.4.11 >= 3:1 Controls) */
     --border: var(--hairline);
     --border-subtle: var(--hairline);
-    --border-medium: color-mix(in oklab, var(--ink-primary) 18%, transparent);
+    --border-medium: color-mix(in oklab, var(--ink-primary) 16%, transparent);
     --border-strong: var(--border-control);
 
-    /* Optical Dark Elevation: Specular Top Rim + Contact Umbra + Atmospheric Penumbra */
+    /* Neutral Satin Optical Elevation: Specular Top Rim + AO Contact + Key Penumbra */
     --rim-light: oklch(1 0 0 / 0.09);
     --catch-light: inset 0 1px 0 oklch(1 0 0 / 0.09);
-    --rim-light-top: inset 0 1px 0 oklch(1 0 0 / 0.09);
-    --tactile-bevel: inset 0 1px 0 oklch(1 0 0 / 0.12);
+    --rim-light-top: inset 0 1px 0 oklch(1 0 0 / 0.10);
+    --tactile-bevel: inset 0 1px 0 oklch(1 0 0 / 0.13);
     --bevel-tactile-nav: inset 0 1px 0 oklch(1 0 0 / 0.08);
 
     --shadow-elevation-1:
       inset 0 1px 0 oklch(1 0 0 / 0.11),
-      0 1px 2px oklch(0.03 0.012 252 / 0.62),
-      0 6px 16px -4px oklch(0.04 0.012 252 / 0.48),
-      0 14px 28px -10px oklch(0.03 0.012 252 / 0.36);
+      0 1px 2px oklch(0 0 0 / 0.56),
+      0 6px 16px -4px oklch(0 0 0 / 0.42),
+      0 14px 28px -10px oklch(0 0 0 / 0.30);
     --shadow-elevation-2:
-      inset 0 1px 0 oklch(1 0 0 / 0.14),
-      0 2px 4px oklch(0.03 0.012 252 / 0.66),
-      0 10px 24px -4px oklch(0.04 0.012 252 / 0.54),
-      0 20px 38px -10px oklch(0.03 0.012 252 / 0.42);
+      inset 0 1px 0 oklch(1 0 0 / 0.13),
+      0 2px 4px oklch(0 0 0 / 0.60),
+      0 10px 24px -4px oklch(0 0 0 / 0.48),
+      0 20px 38px -10px oklch(0 0 0 / 0.36);
     --shadow-elevation-3:
-      inset 0 1px 0 oklch(1 0 0 / 0.16),
-      0 3px 8px oklch(0.02 0.012 252 / 0.70),
-      0 16px 36px -6px oklch(0.03 0.012 252 / 0.60),
-      0 28px 56px -14px oklch(0.02 0.012 252 / 0.48);
+      inset 0 1px 0 oklch(1 0 0 / 0.15),
+      0 3px 8px oklch(0 0 0 / 0.64),
+      0 16px 36px -6px oklch(0 0 0 / 0.54),
+      0 28px 56px -14px oklch(0 0 0 / 0.42);
     --shadow-inset-sunken:
-      inset 0 1px 0 oklch(1 0 0 / 0.07),
-      0 1px 2px oklch(0.06 0.012 252 / 0.26);
+      inset 0 2px 4px oklch(0 0 0 / 0.34),
+      inset 0 -1px 0 oklch(1 0 0 / 0.08);
     --shadow-inset: var(--shadow-inset-sunken);
 
     --elevation-1: var(--shadow-elevation-1);
@@ -186,33 +187,33 @@
     --sunken-recess: var(--shadow-inset-sunken);
     --shadow-sculpted: var(--shadow-elevation-1);
 
-    --shadow-control: inset 0 1px 0 oklch(1 0 0 / 0.07), 0 1px 2px oklch(0.06 0.012 252 / 0.28);
-    --shadow-control-focus: 0 0 0 3px color-mix(in oklab, var(--accent-focus) 26%, transparent);
+    --shadow-control: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.32);
+    --shadow-control-focus: 0 0 0 3px color-mix(in oklab, var(--accent-focus) 22%, transparent);
     --elev-tactile: var(--elevation-low);
-    --elev-tactile-sm: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 2px oklch(0.06 0.012 252 / 0.28);
+    --elev-tactile-sm: inset 0 1px 0 oklch(1 0 0 / 0.09), 0 1px 2px oklch(0 0 0 / 0.34);
     --elev-tactile-lg: var(--elevation-high);
-    --elev-tactile-navy: 0 4px 16px -4px oklch(0.05 0.012 252 / 0.40);
+    --elev-tactile-navy: 0 4px 16px -4px oklch(0 0 0 / 0.44);
     --elev-tactile-dark: var(--elevation-low);
-    --elev-tactile-btn: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 1px 3px oklch(0.06 0.012 252 / 0.34);
+    --elev-tactile-btn: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 1px 3px oklch(0 0 0 / 0.38);
     --elev-tactile-inset: var(--shadow-control);
-    --elev-tactile-blue: 0 2px 6px -2px oklch(0.06 0.012 252 / 0.32);
+    --elev-tactile-blue: 0 2px 6px -2px oklch(0 0 0 / 0.36);
 
-    --shadow-subtle: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 3px oklch(0.06 0.012 252 / 0.28);
+    --shadow-subtle: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 3px oklch(0 0 0 / 0.32);
     --shadow-projected: var(--elevation-medium);
     --shadow-card-projected: var(--elevation-low);
     --shadow-card-hover: var(--elevation-medium);
-    --shadow-nav: 0 2px 10px -2px oklch(0.05 0.012 252 / 0.34);
-    --shadow-sidebar-projected: 2px 0 12px -2px oklch(0.05 0.012 252 / 0.36);
-    --shadow-header-projected: 0 1px 8px -2px oklch(0.05 0.012 252 / 0.30);
-    --shadow-bottomnav-projected: 0 -2px 10px -2px oklch(0.05 0.012 252 / 0.32);
+    --shadow-nav: 0 2px 10px -2px oklch(0 0 0 / 0.38);
+    --shadow-sidebar-projected: 2px 0 12px -2px oklch(0 0 0 / 0.40);
+    --shadow-header-projected: 0 1px 8px -2px oklch(0 0 0 / 0.34);
+    --shadow-bottomnav-projected: 0 -2px 10px -2px oklch(0 0 0 / 0.36);
 
     --elevation-z0: var(--shadow-control);
     --elevation-z1: var(--elevation-low);
     --elevation-z2: var(--elevation-medium);
     --elevation-z3: var(--elevation-high);
-    --elevation-z4: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 16px 36px -8px oklch(0.04 0.012 252 / 0.52);
+    --elevation-z4: inset 0 1px 0 oklch(1 0 0 / 0.13), 0 16px 36px -8px oklch(0 0 0 / 0.54);
 
-    --shadow-pressed: 0 1px 1px oklch(0.05 0.012 252 / 0.36);
+    --shadow-pressed: 0 1px 1px oklch(0 0 0 / 0.40);
   }
 
   /* Adaptive Compact Mobile Depth */
@@ -224,11 +225,12 @@
       --elevation-z4: 0 4px 12px -2px oklch(0.195 0.024 252 / 0.10), 0 16px 30px -6px oklch(0.195 0.024 252 / 0.12);
     }
     :root.dark,
-    .dark:is(.dark) {
-      --elevation-z1: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 2px 6px -1px oklch(0.05 0.012 252 / 0.32);
-      --elevation-z2: inset 0 1px 0 oklch(1 0 0 / 0.10), 0 6px 14px -2px oklch(0.05 0.012 252 / 0.36);
-      --elevation-z3: inset 0 1px 0 oklch(1 0 0 / 0.11), 0 10px 22px -4px oklch(0.04 0.012 252 / 0.42);
-      --elevation-z4: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 16px 32px -6px oklch(0.04 0.012 252 / 0.48);
+    .dark:is(.dark),
+    :root[data-mode="dark"] {
+      --elevation-z1: inset 0 1px 0 oklch(1 0 0 / 0.09), 0 2px 6px -1px oklch(0 0 0 / 0.36);
+      --elevation-z2: inset 0 1px 0 oklch(1 0 0 / 0.11), 0 6px 14px -2px oklch(0 0 0 / 0.40);
+      --elevation-z3: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 10px 22px -4px oklch(0 0 0 / 0.46);
+      --elevation-z4: inset 0 1px 0 oklch(1 0 0 / 0.13), 0 16px 32px -6px oklch(0 0 0 / 0.52);
     }
   }
 }

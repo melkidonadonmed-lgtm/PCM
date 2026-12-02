@@ -32,9 +32,9 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ className = "w-8 h-8" }) =
           y2="34.5"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#2C4057" />
-          <stop offset="52%" stopColor="#1E2F43" />
-          <stop offset="100%" stopColor="#142030" />
+          <stop offset="0%" stopColor="#2E3138" />
+          <stop offset="52%" stopColor="#202329" />
+          <stop offset="100%" stopColor="#15171C" />
         </linearGradient>
         <linearGradient
           id={rimId}

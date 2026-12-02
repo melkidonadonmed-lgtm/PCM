@@ -159,8 +159,8 @@ export default defineConfig(() => {
           short_name: "PresCMed",
           description:
             "Sistema de prescrição médica digital, cálculo de doses pediátricas, atestados e receitas com funcionamento 100% offline.",
-          theme_color: "#0E1420",
-          background_color: "#0E1420",
+          theme_color: "#0B0C0E",
+          background_color: "#0B0C0E",
           display: "standalone",
           orientation: "any",
           scope: "/",

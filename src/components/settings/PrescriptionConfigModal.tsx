@@ -151,7 +151,7 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
           <div
             role="status"
             aria-live="polite"
-            className="px-4 py-2 bg-[var(--surface-card-lit)] border-b border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] text-xs font-semibold text-[var(--ink-primary)] flex items-center gap-2"
+            className="px-4 py-2 bg-[var(--surface-card-lit)] border-b border-[var(--border-medium)] text-xs font-semibold text-[var(--ink-primary)] flex items-center gap-2"
           >
             <Icon name="check" size={15} className="text-[var(--ink-clinical)]" />
             <span>{feedback}</span>

@@ -13,7 +13,7 @@ colors:
   on-surface: "#0F172A"
   clinical: "#115E59"
   on-clinical: "#FFFFFF"
-  obsidian: "#121B28"
+  obsidian: "#0B0C0E"
   on-obsidian: "#F8FAFC"
   rose: "#9F1239"
   on-rose: "#FFFFFF"
@@ -141,10 +141,10 @@ O **PresCMed (`PCM`)** é uma plataforma clínica assistencial de **precisão ci
      - **Arquétipo 3 (`Command Center / Data Grid de Alta Densidade`) + Arquétipo 2 (`Bento Grid Assimétrico 12 Colunas`)**: Aplicado no Módulo Hospitalar (`MOD-03`, `Alt+7`) e no Scoreboard CDSS (`Alt+8`), com cabeçalhos `sticky`, métricas em `tabular-nums`, cruzamento Conduta × Evolução em 6 eixos e gavetas contextuais (*Slide-over Drawers*).
 2. **Polaridade Luminosa Assistencial (`clinical-day` & `clinical-night`)**:
    - **Modo Diurno (`clinical-day`)**: Superfície mineral alabastro (`oklch(0.962 0.006 248)`) com cartões em branco puro (`#FFFFFF` / `oklch(1.000 0.000 0)`) e contraste AAA (`>= 7.0:1`, `> 15:1` em texto primário) para doses, fármacos e alertas sanitários.
-   - **Modo Plantão Noturno (`clinical-night`)**: Elevação monotônica por clareamento progressivo da luminosidade $L$ em `OKLCH` (`L = 0.185 -> 0.245 -> 0.295`, `Delta L >= 0.05`, via `--surface-canvas < --surface-card < --surface-card-lit`), eliminando pretos abissais (`#000000`) que causam *OLED smearing* e preservando contraste WCAG 2.2 AAA (`>= 7.46:1`).
+   - **Modo Plantão Noturno (`clinical-night` — Obsidiana Acetinada `ui-satin`)**: Elevação monotônica neutra em `OKLCH` (`C = 0.004–0.006`, `H = 268`; `L = 0.132 -> 0.155 -> 0.188 -> 0.222 -> 0.258`, via `--satin-recessed < --surface-canvas < --surface-card < --surface-card-lit < elev3`), eliminando pretos abissais (`#000000`) que causam *OLED smearing*, neutralizando qualquer croma azulado/esverdeado nas escritas (`--ink-primary 0.955`, `--ink-accent 0.935`, `--ink-clinical 0.945`) e preservando contraste WCAG 2.2 AAA (`>= 7.29:1`) e SC 1.4.11 (`>= 3.05:1`).
 3. **Chrome Estrutural Esculpido & Imutabilidade da Folha Física A4**:
    - **`Header` Command Bar (`64px` / `h-16`)**: Superfície fosca adaptativa (`--surface-card`, 100% matte sem `backdrop-blur-*`), integrando o **Segmented Workspace Track** (`Alt+1..8`) e o **Command & Context Cluster** (`Ctrl+K`, Paciente, Peso, CRM, Nuvem, Tema).
-   - **`Sidebar` & `MobileBottomNav` em Deep Navy (`.panel-navy`)**: Ancoram o perímetro de navegação em ambos os temas (`--sidebar-surface-bg: oklch(0.205 0.022 252)` Light / `oklch(0.225 0.024 252)` Dark), com borda de acento discreta e seletor de Macro-Módulos (`MOD-01`, `MOD-02`, `MOD-03`).
+   - **`Sidebar` & `MobileBottomNav` em Grafite Anodizado Acetinado (`.panel-navy`)**: Ancoram o perímetro de navegação em ambos os temas (`--sidebar-surface-bg: oklch(0.185 0.008 262)` Light / `oklch(0.172 0.005 268)` Dark), com seleção em tecla acetinada elevada sem entalhes laterais/superiores e micro-textura SVG `feTurbulence` isolada.
    - **Folha Física A4 (`#printable-a4-sheet`, `.folha-a4`, `.sus-grid`)**: Simula papel físico real (`210mm × 297mm` retrato / `297mm × 210mm` paisagem) e permanece **incondicionalmente branca (`#FFFFFF`) com tinta escura (`#0F172A`)** em qualquer tema.
 
 ### 1. Estrutura de Diretórios e Organização de Arquivos (*Feature-Driven + Colocation*)
@@ -195,7 +195,7 @@ O sistema cromático opera no espaço perceptual **`OKLCH` (`oklch(L C H)`)** em
 - **Primary (`#243447` / `oklch(0.300 0.036 248)`):** Mineral Slate Navy sólido e refinado (zero azul cobalto elétrico), reservado ao CTA primário de emissão/impressão e ao anel `:focus-visible`.
 - **Secondary (`#334155` / `oklch(0.315 0.022 252)`):** Slate estrutural para ações secundárias, barras segmentadas e controles de apoio.
 - **Clinical (`#115E59` / `oklch(0.415 0.072 186)`):** Mineral Sage Teal sóbrio (sem verde neon, contraste WCAG AAA `>= 7.4:1` com `#FFFFFF`) para confirmação de posologia, inclusão na receita e prontidão assistencial.
-- **Neutral & Surface (`oklch(0.962 0.006 248)` / `#FFFFFF` no Light; `oklch(0.185 0.015 248)` / `oklch(0.245 0.018 248)` / `oklch(0.295 0.020 248)` no Dark):** Escada monotônica fosca mineral (`Delta L >= 0.05` no Dark Mode), utilizando seletores explícitos `:root` e `:root.dark, [data-theme="dark"]` (zero `light-dark()` para garantir fidelidade de captura no `html2canvas-pro`).
+- **Neutral & Surface (`oklch(0.962 0.006 248)` / `#FFFFFF` no Light; `oklch(0.155 0.004 268)` / `oklch(0.188 0.005 268)` / `oklch(0.222 0.006 268)` no Dark):** Escada monotônica acetinada neutra (`ui-satin`, `C <= 0.006`), utilizando seletores explícitos `:root` e `:root.dark, :root[data-mode="dark"], [data-theme="dark"]` (zero `light-dark()` para garantir fidelidade de captura no `html2canvas-pro`). Inputs usam cavidade rebaixada `--surface-input-recessed` (`--satin-recessed`, `L = 0.946` Light / `0.132` Dark) com borda SC 1.4.11 `>= 3.05:1`.
 - **Rose (`#9F1239` / `oklch(0.445 0.185 18)` Light · `oklch(0.785 0.145 18)` Dark):** Carmim farmacêutico sólido **estritamente reservado** a alergias medicamentosas, doses acima do teto seguro, interações graves e exclusão destrutiva.
 
 ```css
@@ -272,30 +272,31 @@ O sistema cromático opera no espaço perceptual **`OKLCH` (`oklch(L C H)`)** em
   --badge-bg: color-mix(in oklab, var(--ink-accent) 12%, transparent);
 }
 
-/* Reconfiguração explícita para Dark Mode (Escada Monotônica OKLCH AAA) */
+/* Reconfiguração explícita para Dark Mode (Escada Monotônica OKLCH Obsidiana Acetinada AAA) */
 :root.dark,
 .dark:is(.dark),
+:root[data-mode="dark"],
 [data-theme="dark"]:is([data-theme="dark"]) {
   color-scheme: dark;
-  --p-navy-700: oklch(0.390 0.052 246);
-  --p-navy-800: oklch(0.440 0.054 246);
+  --p-navy-700: oklch(0.310 0.014 260);
+  --p-navy-800: oklch(0.365 0.015 260);
   --p-teal-600: oklch(0.435 0.074 186);
   --p-rose-700: oklch(0.785 0.145 18);
 
-  --surface-canvas: oklch(0.185 0.015 248);  /* Nível 0: Canvas Escuro (sem #000 puro) */
-  --surface-card: oklch(0.245 0.018 248);    /* Nível 1: Cartões e Modais (+0.060 L) */
-  --surface-card-lit: oklch(0.295 0.020 248);/* Nível 2: Hover/Inputs (+0.050 L) */
-  --surface-sunken: oklch(0.155 0.014 248);  /* Poço da bancada A4 */
+  --surface-canvas: oklch(0.155 0.004 268);  /* Nível 0: Canvas Obsidiana (sem #000 puro) */
+  --surface-card: oklch(0.188 0.005 268);    /* Nível 1: Cartões acetinados (+0.033 L) */
+  --surface-card-lit: oklch(0.222 0.006 268);/* Nível 2: Hover/Modais (+0.034 L) */
+  --surface-sunken: oklch(0.132 0.004 268);  /* Cavidade rebaixada e bancada A4 */
 
-  --ink-primary: oklch(0.975 0.004 248);
-  --ink-secondary: oklch(0.865 0.012 248);
-  --ink-muted: oklch(0.790 0.014 248);
-  --ink-accent: oklch(0.860 0.045 245);
-  --ink-clinical: oklch(0.840 0.110 180);
+  --ink-primary: oklch(0.955 0.004 265);
+  --ink-secondary: oklch(0.845 0.005 265);
+  --ink-muted: oklch(0.760 0.006 265);
+  --ink-accent: oklch(0.935 0.005 265);
+  --ink-clinical: oklch(0.945 0.005 265);
   --status-danger: oklch(0.785 0.145 18);
 
-  --border-control: oklch(0.610 0.024 248);
-  --hairline: color-mix(in oklab, var(--ink-primary) 12%, transparent);
+  --border-control: oklch(0.540 0.008 268);
+  --hairline: color-mix(in oklab, var(--ink-primary) 10%, transparent);
   --btn-primary-bg: var(--p-navy-700);
   --btn-primary-hover: var(--p-navy-800);
   --btn-primary-active: oklch(from var(--p-navy-700) calc(l - 0.05) c h);
@@ -571,7 +572,8 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
 
 ### 4. Diretrizes de Hooks de Tema (`useTheme`) e Interpolação `color-mix()`
 
-- **Sincronização de Tema sem FOUC**: O estado `darkMode` sincroniza a classe `.dark` e o atributo `data-theme="light|dark"` em `document.documentElement` e persiste em `localStorage` (`prescmed_theme`).
+- **Sincronização de Tema sem FOUC**: O estado `darkMode` sincroniza a classe `.dark`, `data-theme="satin"` e `data-mode="light|dark"` em `document.documentElement` e persiste em `localStorage` (`prescmed_theme`). Na exportação PDF (`renderSheetToPdf.ts`), `onclone` força `data-mode="light"` e `data-fx="reduced"`.
+- **Micro-textura Acetinada (`feTurbulence`)**: Aplicada em tile `128x128` via `satin-surface.css` e `visual-craft.css` (opacidade `0.020` Light / `0.032` Dark), estritamente isolada fora da Folha A4 e desativada em `@media print`, `data-fx="reduced"`, `prefers-reduced-transparency: reduce` e `forced-colors: active`.
 - **Badges Semânticos com `color-mix(in oklab)`**:
 
   ```css

@@ -345,7 +345,7 @@ describe("Sanitização, Configuração Unificada de Receitas e Limites Adversar
       "controle_especial",
     );
 
-    // UI da lista mostra escalação apenas em simples/antimicrobiano (nunca rebaixamento em controlado)
+    // UI da lista omite botões redundantes de escalação manual em 2 vias, mantendo selo automático do item controlado
     const listHtml = renderToStaticMarkup(
       <PrescribedItemsList
         items={[RX_SIMPLES, RX_CONTROLADO]}
@@ -377,8 +377,9 @@ describe("Sanitização, Configuração Unificada de Receitas e Limites Adversar
         onCopyText={vi.fn()}
       />,
     );
-    expect(listHtml).toContain("Emitir como antimicrobiano (2 vias)");
-    expect(listHtml).toContain("Emitir como controle especial (2 vias)");
+    expect(listHtml).not.toContain("Emitir como antimicrobiano (2 vias)");
+    expect(listHtml).not.toContain("Emitir como controle especial (2 vias)");
+    expect(listHtml).toContain("Controle especial • 2 vias");
 
     // Clonagem de modelos gera UUIDs únicos e reclassifica regime sanitário
     const cloned1 = clonePrescriptionModelItems([RX_ATB, RX_SIMPLES]);

@@ -87,12 +87,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               isActive ? "mobile-nav-item-active" : ""
             }`}
           >
-            {isActive && (
-              <span
-                aria-hidden="true"
-                className="absolute top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[var(--icon-on-navy-active)]"
-              />
-            )}
             <div className="relative flex items-center justify-center">
               <Icon
                 name={item.iconName}
@@ -102,7 +96,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 }`}
               />
               {item.badge && (
-                <span className="pill-tactile-clinical absolute -top-1 -right-3 min-w-[18px] h-[18px] px-1 rounded-full font-bold text-[10px] flex items-center justify-center leading-none clinical-unit clinical-tabular-nums">
+                <span className="absolute -top-1 -right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] border border-white/25 shadow-sm font-bold text-[10px] flex items-center justify-center leading-none clinical-unit clinical-tabular-nums">
                   {item.badge}
                 </span>
               )}
@@ -132,12 +126,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           isMoreActive ? "mobile-nav-item-active" : ""
         }`}
       >
-        {isMoreActive && (
-          <span
-            aria-hidden="true"
-            className="absolute top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[var(--icon-on-navy-active)]"
-          />
-        )}
         <div className="relative flex items-center justify-center">
           <Icon
             name="menu"

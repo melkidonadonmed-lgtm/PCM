@@ -20,8 +20,8 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
 };
 
 const TONE_DOT_CLASSES: Partial<Record<BadgeTone, string>> = {
-  info: "bg-[var(--icon-info)]",
-  clinical: "bg-[var(--icon-clinical)]",
+  info: "bg-[var(--status-dot-info)]",
+  clinical: "bg-[var(--status-dot-clinical)]",
   warning: "bg-[var(--icon-warning)]",
   danger: "bg-[var(--icon-danger)]",
 };

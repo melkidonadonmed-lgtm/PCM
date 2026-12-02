@@ -312,7 +312,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                         }}
                         className={`p-3 rounded-xl border text-left transition cursor-pointer space-y-1.5 ${
                           isSelected
-                            ? "border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] shadow-elevation-medium"
+                            ? "border-[var(--border-control)] ring-1 ring-inset ring-[var(--border-control)] bg-[var(--surface-card-lit)] shadow-elevation-medium"
                             : "border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-control)]"
                         }`}
                       >

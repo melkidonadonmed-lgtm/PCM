@@ -7,21 +7,20 @@
   /* 1. Subtle Satin Upgrade for Discreet Neutral Chips (.chip-neutral) */
   .chip-neutral {
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.992 0.003 248) 0%, oklch(0.948 0.008 248) 100%);
+    background-clip: padding-box;
     border-color: var(--control-border);
-    border-bottom-color: var(--control-border-bottom);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.88),
       0 1px 2px oklch(0.195 0.024 252 / 0.06);
   }
 
   .dark .chip-neutral {
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.312 0.020 248) 0%, oklch(0.270 0.019 248) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.242 0.006 268) 0%, oklch(0.210 0.006 268) 100%);
+    background-clip: padding-box;
     border-color: var(--control-border);
-    border-top-color: var(--control-border-top);
-    border-bottom-color: var(--control-border-bottom);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.10),
-      0 1px 2px oklch(0.04 0.012 252 / 0.42);
+      0 1px 2px oklch(0 0 0 / 0.44);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -34,11 +33,11 @@
     }
 
     .dark .chip-neutral:hover:not(:disabled) {
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.348 0.022 248) 0%, oklch(0.300 0.020 248) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.276 0.007 268) 0%, oklch(0.236 0.006 268) 100%);
       border-color: var(--control-border-hover);
       box-shadow:
-        inset 0 1px 0 oklch(1 0 0 / 0.15),
-        0 2px 5px oklch(0.04 0.012 252 / 0.48);
+        inset 0 1px 0 oklch(1 0 0 / 0.14),
+        0 2px 5px oklch(0 0 0 / 0.50);
     }
   }
 
@@ -47,24 +46,27 @@
     background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.958 0.008 248) 100%);
     color: var(--ink-primary);
     border-color: var(--ink-accent);
-    border-bottom-color: var(--ink-accent);
     font-weight: 700;
   }
 
   .dark .chip-neutral[data-active="true"] {
     background-color: var(--surface-card-lit);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.352 0.024 248) 0%, oklch(0.302 0.020 248) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.292 0.007 268) 0%, oklch(0.246 0.006 268) 100%);
     color: var(--ink-primary);
-    border-color: var(--ink-accent);
-    border-top-color: var(--ink-accent);
-    border-bottom-color: var(--ink-accent);
+    border-color: var(--control-border-hover);
     font-weight: 700;
   }
 
-  /* 2. Satin Active Filter / Selection Pill (Unified Mineral Slate Navy — Exact Match to .btn-tactile-primary) */
+  /* 2. Satin Active Filter / Selection Pill (Unified Anodized Slate Graphite — Exact Match to .btn-tactile-primary) */
   .pill-tactile-active {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
     background-color: var(--primary);
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.350 0.040 248) 0%, oklch(0.268 0.036 248) 100%);
+    background-clip: padding-box;
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid oklch(0.220 0.032 248);
     box-shadow:
@@ -80,13 +82,13 @@
 
   .dark .pill-tactile-active {
     background-color: var(--primary);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.440 0.056 246) 0%, oklch(0.358 0.050 246) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.355 0.015 260) 0%, oklch(0.295 0.014 260) 100%);
     color: var(--text-inverse, #FFFFFF);
-    border-color: oklch(1 0 0 / 0.18);
+    border-color: oklch(1 0 0 / 0.16);
     box-shadow:
-      inset 0 1px 0 oklch(1 0 0 / 0.24),
-      0 1px 2px oklch(0.04 0.012 252 / 0.48),
-      0 4px 10px -3px oklch(0.04 0.012 252 / 0.42);
+      inset 0 1px 0 oklch(1 0 0 / 0.22),
+      0 1px 2px oklch(0 0 0 / 0.48),
+      0 4px 10px -3px oklch(0 0 0 / 0.42);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -96,21 +98,27 @@
     }
 
     .dark .pill-tactile-active:hover:not(:disabled) {
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.458 0.058 246) 0%, oklch(0.382 0.052 246) 100%);
-      border-color: oklch(1 0 0 / 0.26);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.385 0.015 260) 0%, oklch(0.325 0.014 260) 100%);
+      border-color: oklch(1 0 0 / 0.24);
       transform: translate3d(0, -0.5px, 0);
     }
   }
 
   .pill-tactile-active:active:not(:disabled) {
     transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 1px 2px oklch(0.08 0.02 252 / 0.38);
+    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.34), inset 0 -1px 0 oklch(1 0 0 / 0.12);
   }
 
   /* 3. Satin Active Clinical Pill (Mineral Sage Teal — Scoreboard quick-pins & added badges) */
   .pill-tactile-clinical {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
     background-color: var(--clinical);
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.445 0.072 186) 0%, oklch(0.382 0.066 186) 100%);
+    background-clip: padding-box;
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid oklch(0.320 0.064 186);
     box-shadow:
@@ -131,8 +139,8 @@
     border-color: oklch(1 0 0 / 0.20);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.24),
-      0 1px 2px oklch(0.04 0.012 252 / 0.46),
-      0 3px 8px -2px oklch(0.04 0.012 252 / 0.38);
+      0 1px 2px oklch(0 0 0 / 0.46),
+      0 3px 8px -2px oklch(0 0 0 / 0.38);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -150,13 +158,19 @@
 
   .pill-tactile-clinical:active:not(:disabled) {
     transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 1px 2px oklch(0.06 0.015 252 / 0.40);
+    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.34), inset 0 -1px 0 oklch(1 0 0 / 0.12);
   }
 
   /* 4. Satin Active Critical / Emergency Pill (Carmim Farmacêutico — EPARADA & INCA) */
   .pill-tactile-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
     background-color: var(--p-rose-700);
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.465 0.155 18) 0%, oklch(0.395 0.145 18) 100%);
+    background-clip: padding-box;
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid oklch(0.335 0.145 18);
     box-shadow:
@@ -177,18 +191,19 @@
     border-color: oklch(1 0 0 / 0.22);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.24),
-      0 1px 2px oklch(0.04 0.012 252 / 0.48),
-      0 3px 8px -2px oklch(0.04 0.012 252 / 0.40);
+      0 1px 2px oklch(0 0 0 / 0.48),
+      0 3px 8px -2px oklch(0 0 0 / 0.40);
   }
 
   .pill-tactile-danger:active:not(:disabled) {
     transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 1px 2px oklch(0.08 0.02 18 / 0.42);
+    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.36), inset 0 -1px 0 oklch(1 0 0 / 0.12);
   }
 
   /* 5. Sculpted Dense Toolbar Button (Editor A4 Tiptap & Sheet Controls) */
   .btn-tactile-toolbar {
     background-color: transparent;
+    background-clip: padding-box;
     color: var(--ink-secondary);
     border: 1px solid transparent;
     border-radius: 8px;
@@ -209,10 +224,10 @@
 
     .dark .btn-tactile-toolbar:hover:not(:disabled) {
       background-color: var(--surface-card-lit);
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.340 0.021 248) 0%, oklch(0.292 0.019 248) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.256 0.006 268) 0%, oklch(0.218 0.006 268) 100%);
       color: var(--ink-primary);
-      border-color: oklch(1 0 0 / 0.16);
-      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), 0 1px 2px oklch(0.04 0.012 252 / 0.44);
+      border-color: oklch(1 0 0 / 0.14);
+      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 1px 2px oklch(0 0 0 / 0.44);
     }
   }
 
@@ -221,25 +236,22 @@
     background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.958 0.008 248) 100%);
     color: var(--ink-clinical);
     border-color: var(--control-border);
-    border-bottom-color: var(--control-border-bottom);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.95), 0 1px 2px oklch(0.195 0.024 252 / 0.09);
   }
 
   .dark .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"]) {
     background-color: var(--surface-card-lit);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.352 0.024 248) 0%, oklch(0.302 0.020 248) 100%);
-    color: var(--ink-clinical);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.285 0.007 268) 0%, oklch(0.236 0.006 268) 100%);
+    color: var(--ink-primary);
     border-color: var(--control-border);
-    border-top-color: var(--control-border-top);
-    border-bottom-color: var(--control-border-bottom);
-    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.15), 0 1px 2px oklch(0.04 0.012 252 / 0.48);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.13), 0 1px 2px oklch(0 0 0 / 0.48);
   }
 
   .btn-tactile-toolbar:active:not(:disabled) {
     transform: translate3d(0, 1px, 0);
   }
 
-  /* 6. Mobile Bottom Navigation Satin Keycap States (Cohesive with .panel-navy shell) */
+  /* 6. Mobile Bottom Navigation Satin Keycap States (Cohesive with Anodized Satin Sidebar) */
   .mobile-nav-item {
     border: 1px solid transparent;
     border-radius: var(--radius-control);
@@ -253,23 +265,23 @@
 
   .mobile-nav-item:hover:not([aria-current="page"]) {
     color: var(--sidebar-text-primary);
-    background-color: oklch(1 0 0 / 0.07);
-    border-color: oklch(1 0 0 / 0.10);
+    background-color: oklch(1 0 0 / 0.06);
+    border-color: oklch(1 0 0 / 0.08);
   }
 
   .mobile-nav-item:active {
     transform: translate3d(0, 1px, 0);
+    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.36), inset 0 -1px 0 oklch(1 0 0 / 0.08);
   }
 
   .mobile-nav-item-active {
-    background-color: oklch(1 0 0 / 0.10);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.16) 0%, oklch(1 0 0 / 0.06) 100%);
-    color: var(--sidebar-text-primary);
+    background-color: oklch(0.268 0.007 265);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.295 0.007 265) 0%, oklch(0.242 0.006 265) 100%);
+    background-clip: padding-box;
+    color: oklch(0.985 0.002 265);
     border: 1px solid oklch(1 0 0 / 0.15);
-    border-top-color: oklch(1 0 0 / 0.24);
-    border-bottom-color: oklch(0.08 0.015 252 / 0.50);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.16),
-      0 2px 6px -1px oklch(0.04 0.012 252 / 0.42);
+      0 2px 6px -1px oklch(0 0 0 / 0.42);
   }
 }

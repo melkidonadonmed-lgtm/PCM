@@ -81,7 +81,11 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
   onSubmitMedication,
 }) => {
   return (
-    <section className="cq-card card-surface surface-card-minimal rounded-[16px] p-3.5 sm:p-4 space-y-2.5">
+    <section
+      className={`cq-card card-surface surface-card-minimal rounded-[16px] p-3.5 sm:p-4 space-y-2.5 ${
+        showSuggestions ? "relative z-30" : ""
+      }`}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <IconMedallion icon="medication" tone="clinical" />
@@ -91,7 +95,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
 
       {/* Direct Edit Mode Banner */}
       {editingItemId && (
-        <div className="px-3 py-2 rounded-[10px] bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] flex items-center justify-between gap-3 text-xs text-[var(--ink-secondary)] animate-tab-fade">
+        <div className="px-3 py-2 rounded-[10px] bg-[var(--surface-card-lit)] border border-[var(--border-control)] flex items-center justify-between gap-3 text-xs text-[var(--ink-secondary)] animate-tab-fade">
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="edit" size={16} className="text-[var(--icon-clinical)] shrink-0" />
             <span className="font-medium truncate">
@@ -202,7 +206,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
                         onMouseEnter={() => onHighlightSuggestion(idx)}
                         className={`p-2.5 cursor-pointer flex items-center justify-between gap-2 transition-colors duration-150 ${
                           isHighlighted
-                            ? "bg-[var(--surface-card-lit)] border-l-[3px] border-l-[var(--ink-clinical)]"
+                            ? "bg-[var(--surface-card-lit)] ring-1 ring-inset ring-[var(--border-control)]"
                             : "hover:bg-[var(--surface-hover)]"
                         }`}
                       >

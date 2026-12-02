@@ -57,10 +57,10 @@
     --surface-info-subtle: oklch(0.960 0.010 240);
     --border-info-subtle: color-mix(in oklab, var(--ink-accent) 26%, transparent);
 
-    /* Component Tokens — Deep Navy Monolithic Sidebar */
-    --sidebar-chip-bg: oklch(1 0 0 / 0.05);
-    --sidebar-chip-hover: oklch(1 0 0 / 0.10);
-    --sidebar-chip-border: oklch(1 0 0 / 0.12);
+    /* Component Tokens — Anodized Satin Monolithic Sidebar */
+    --sidebar-chip-bg: oklch(1 0 0 / 0.045);
+    --sidebar-chip-hover: oklch(1 0 0 / 0.09);
+    --sidebar-chip-border: oklch(1 0 0 / 0.10);
     --sidebar-item-size: 0.8125rem;
     --sidebar-label-size: 0.6875rem;
 
@@ -291,9 +291,9 @@
   .nav-segmented-pill-active {
     background-color: var(--surface-card);
     background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.962 0.007 248) 100%);
+    background-clip: padding-box;
     color: var(--ink-primary);
     border: 1px solid var(--control-border);
-    border-bottom-color: var(--control-border-bottom);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.95),
       0 1px 2px oklch(0.195 0.024 252 / 0.08);
@@ -301,28 +301,28 @@
 
   .dark .nav-segmented-pill-active {
     background-color: var(--surface-card-lit);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.328 0.020 248) 0%, oklch(0.282 0.019 248) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.268 0.006 268) 0%, oklch(0.228 0.006 268) 100%);
+    background-clip: padding-box;
     color: var(--ink-primary);
     border: 1px solid var(--control-border);
-    border-top-color: var(--control-border-top);
-    border-bottom-color: var(--control-border-bottom);
     box-shadow:
-      inset 0 1px 0 oklch(1 0 0 / 0.12),
-      0 1px 2px oklch(0.04 0.012 252 / 0.45);
+      inset 0 1px 0 oklch(1 0 0 / 0.10),
+      0 1px 2px oklch(0 0 0 / 0.45);
   }
 
-  /* Unified Deep Navy Sidebar Navigation Item & Active State (Zero Double-Shadow Clash) */
+  /* Unified Anodized Satin Sidebar Navigation Item & Elevated Keycap Active State (Zero Side Notch) */
   .sidebar-nav-item {
     position: relative;
     border-radius: var(--radius-control);
     border: 1px solid transparent;
     color: var(--sidebar-text-secondary);
     background-color: transparent;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    transition: transform 0.14s var(--ease-spring), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
   }
 
   .sidebar-nav-item:hover:not([aria-current="page"]) {
-    background-color: var(--sidebar-chip-hover);
+    background-color: oklch(1 0 0 / 0.06);
+    border-color: oklch(1 0 0 / 0.08);
     color: var(--sidebar-text-primary);
   }
 
@@ -330,23 +330,29 @@
   .sidebar-active-surface,
   .nav-item-active {
     position: relative;
-    background-color: oklch(1 0 0 / 0.10);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.14) 0%, oklch(1 0 0 / 0.07) 100%);
-    color: var(--sidebar-text-primary);
-    border: 1px solid oklch(1 0 0 / 0.14);
-    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08);
+    background-color: oklch(0.275 0.007 265);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.305 0.008 265) 0%, oklch(0.252 0.006 265) 100%);
+    background-clip: padding-box;
+    color: oklch(0.985 0.002 265);
+    border: 1px solid oklch(1 0 0 / 0.15);
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.14),
+      0 1px 2px oklch(0 0 0 / 0.42),
+      0 4px 10px -2px oklch(0 0 0 / 0.28);
   }
 
-  .sidebar-active-bar {
-    position: absolute;
-    left: 4px;
-    top: 26%;
-    bottom: 26%;
-    width: 2.5px;
-    border-radius: 9999px;
-    background-color: oklch(0.840 0.110 180);
-    opacity: 0.90;
-    box-shadow: 0 0 8px oklch(0.840 0.110 180 / 0.45);
+  .dark .sidebar-nav-item[aria-current="page"],
+  .dark .sidebar-active-surface,
+  .dark .nav-item-active {
+    background-color: oklch(0.255 0.006 268);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.285 0.007 268) 0%, oklch(0.236 0.006 268) 100%);
+  }
+
+  .sidebar-nav-item:active {
+    transform: translate3d(0, 1px, 0);
+    box-shadow:
+      inset 0 2px 4px oklch(0 0 0 / 0.36),
+      inset 0 -1px 0 oklch(1 0 0 / 0.08);
   }
 
   /* Branded Select Styling (Progressive Enhancement — DOM == Tab Order Preserved) */
@@ -368,6 +374,9 @@
 
     select.pcm-select {
       align-items: center;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
 
     select.pcm-select::picker-icon {
@@ -396,7 +405,7 @@
       color: var(--sidebar-text-primary);
       box-shadow:
         inset 0 1px 0 oklch(1 0 0 / 0.08),
-        0 12px 28px -6px oklch(0.06 0.015 252 / 0.50);
+        0 12px 28px -6px oklch(0 0 0 / 0.52);
     }
 
     select.pcm-select option {
@@ -445,7 +454,7 @@
     }
 
     .panel-navy select.pcm-select option::checkmark {
-      color: oklch(0.840 0.110 180);
+      color: var(--sidebar-text-primary);
     }
   }
 

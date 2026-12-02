@@ -47,6 +47,8 @@ export function useAppThemeAndSidebarViewport(onIdlePreload?: () => void) {
     if (typeof document === "undefined" || typeof window === "undefined") return;
     const root = document.documentElement;
     root.classList.add("theme-switching");
+    root.setAttribute("data-theme", "satin");
+    root.setAttribute("data-mode", darkMode ? "dark" : "light");
     if (darkMode) {
       root.classList.add("dark");
     } else {
@@ -513,9 +515,9 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-tactile-lg border border-slate-700/50"
+          className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-xs font-semibold shadow-tactile-lg border border-[var(--surface-panel-border)]"
         >
-          <span className="w-2 h-2 rounded-full bg-[var(--icon-on-navy-active)] shrink-0" />
+          <span className="w-2 h-2 rounded-full bg-[var(--status-dot-clinical)] shrink-0" />
           <span>{kitToast}</span>
         </div>
       )}

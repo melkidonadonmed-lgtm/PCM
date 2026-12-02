@@ -5,7 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script>
       (() => {
-        try { if (localStorage.getItem('prescmed_theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+        const root = document.documentElement;
+        root.setAttribute('data-theme', 'satin');
+        try {
+          const isDark = localStorage.getItem('prescmed_theme') === 'dark';
+          root.classList.toggle('dark', isDark);
+          root.setAttribute('data-mode', isDark ? 'dark' : 'light');
+        } catch (_e) {
+          root.setAttribute('data-mode', 'light');
+        }
       })();
     </script>
     <title>PresCMed — Prescrição Médica e Doses Pediátricas</title>
@@ -14,7 +22,7 @@
       content="PresCMed: prescrição médica digital com calculadora de doses pediátricas por peso, solicitação de exames, atestados, encaminhamentos e geração de PDF."
     />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#0F172A" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

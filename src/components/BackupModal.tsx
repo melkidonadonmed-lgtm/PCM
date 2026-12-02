@@ -371,7 +371,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
             {/* Sucesso na Restauração */}
             {importSuccess && (
-              <div className="p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] text-[var(--ink-primary)] text-xs font-semibold flex items-center gap-2 animate-tab-fade">
+              <div className="p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--border-medium)] text-[var(--ink-primary)] text-xs font-semibold flex items-center gap-2 animate-tab-fade">
                 <Check className="w-4 h-4 shrink-0 text-[var(--ink-clinical)]" />
                 <span>{importSuccess}</span>
               </div>
@@ -379,7 +379,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
             {/* Prévia dos Dados a Importar e Estratégia */}
             {parsedBackup && (
-              <div className="p-4 rounded-xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] bg-[var(--surface-card-lit)] space-y-3 animate-tab-fade">
+              <div className="p-4 rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card-lit)] space-y-3 animate-tab-fade">
                 <div className="flex items-center justify-between text-xs pb-2 border-b border-[var(--hairline)]">
                   <span className="font-bold text-[var(--ink-primary)] flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-[var(--ink-clinical)]" />

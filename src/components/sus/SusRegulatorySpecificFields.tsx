@@ -549,7 +549,7 @@ export const SusRegulatorySpecificFields: React.FC<SusRegulatorySpecificFieldsPr
               onClick={() =>
                 onFieldChange("clinicalJustification", currentDocItem.defaultJustification || "")
               }
-              className="touch-target min-h-[44px] px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:bg-[var(--surface-hover)] text-xs font-semibold text-[var(--text-main)] cursor-pointer transition active:scale-95"
+              className="touch-target btn-tactile-secondary min-h-[44px] px-3 rounded-lg text-xs font-semibold text-[var(--text-main)] cursor-pointer"
               title="Preenche o campo com um texto-modelo deste documento, para você adaptar ao caso"
             >
               {formData.clinicalJustification?.trim()

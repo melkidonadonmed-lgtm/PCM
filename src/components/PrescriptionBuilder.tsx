@@ -530,9 +530,9 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 bg-[var(--sidebar-surface-bg)] text-[var(--sidebar-text-primary)] px-4 py-2.5 rounded-[10px] shadow-tactile-lg text-xs font-semibold flex items-center gap-2 border border-[var(--surface-panel-border)] animate-tab-fade"
+          className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] px-4 py-2.5 rounded-[10px] shadow-tactile-lg text-xs font-semibold flex items-center gap-2 border border-[var(--surface-panel-border)] animate-tab-fade"
         >
-          <Icon name="check" size={16} className="text-[var(--icon-on-navy-active)]" />
+          <Icon name="check" size={16} className="text-[var(--status-dot-clinical)]" />
           <span>{prescriptionModelToast}</span>
         </div>
       )}

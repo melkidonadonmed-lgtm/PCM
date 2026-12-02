@@ -497,7 +497,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
             return (
               <div 
                 key={med.id} 
-                className={`p-3.5 sm:p-4 space-y-3 transition-colors ${isAdded ? 'bg-[var(--surface-card-lit)] border-l-[3px] border-l-[var(--ink-clinical)]' : ''}`}
+                className={`p-3.5 sm:p-4 space-y-3 transition-colors ${isAdded ? 'bg-[var(--surface-card-lit)] ring-1 ring-inset ring-[var(--border-control)] rounded-xl' : ''}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">

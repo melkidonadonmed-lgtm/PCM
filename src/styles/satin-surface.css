@@ -1,0 +1,180 @@
+/**
+ * Canonical Satin Material Primitives (ui-satin + ui-foundation).
+ * Uses @layer base and @layer components strictly (Tailwind v4 safe).
+ * Physical A4 sheets (.folha-a4, #printable-a4-sheet, .a4-editor-canvas, #pcm-print-root) are isolated.
+ */
+@layer base {
+  :root {
+    --satin-canvas: oklch(0.962 0.006 248);
+    --satin-surface-1: oklch(1.000 0.000 0);
+    --satin-surface-2: oklch(0.985 0.004 248);
+    --satin-surface-3: oklch(1.000 0.000 0);
+    --satin-recessed: oklch(0.946 0.005 255);
+    --satin-rim-top: oklch(1 0 0 / 0.92);
+    --satin-rim-edge: oklch(0.28 0.008 260 / 0.14);
+    --satin-text-primary: var(--ink-primary);
+    --satin-text-muted: var(--ink-muted);
+    --satin-accent: var(--ink-accent);
+    --satin-grain-opacity: 0.020;
+    --satin-ao-color: oklch(0.18 0.01 260 / 0.09);
+    --satin-key-color: oklch(0.18 0.01 260 / 0.06);
+    --surface-input-recessed: var(--satin-recessed);
+    --shadow-input-recessed:
+      inset 0 1px 3px oklch(0.18 0.01 255 / 0.10),
+      inset 0 -1px 0 oklch(1 0 0 / 0.85);
+  }
+
+  :root.dark,
+  .dark:is(.dark),
+  :root[data-mode="dark"],
+  [data-theme="dark"]:is([data-theme="dark"]) {
+    --satin-recessed: oklch(0.132 0.004 268);
+    --satin-canvas: oklch(0.155 0.004 268);
+    --satin-surface-1: oklch(0.188 0.005 268);
+    --satin-surface-2: oklch(0.222 0.006 268);
+    --satin-surface-3: oklch(0.258 0.006 268);
+    --satin-rim-top: oklch(1 0 0 / 0.13);
+    --satin-rim-edge: oklch(1 0 0 / 0.08);
+    --satin-text-primary: var(--ink-primary);
+    --satin-text-muted: var(--ink-muted);
+    --satin-accent: var(--ink-accent);
+    --satin-grain-opacity: 0.032;
+    --satin-ao-color: oklch(0 0 0 / 0.46);
+    --satin-key-color: oklch(0 0 0 / 0.30);
+    --surface-input-recessed: var(--satin-recessed);
+    --shadow-input-recessed:
+      inset 0 2px 4px oklch(0 0 0 / 0.34),
+      inset 0 -1px 0 color-mix(in oklab, var(--satin-rim-top) 70%, transparent);
+  }
+}
+
+@layer components {
+  .satin-silk,
+  .surfaceCard.surface-satin {
+    position: relative;
+    color: var(--satin-text-primary);
+    background-color: var(--satin-surface-1);
+    border: 1px solid var(--satin-rim-edge);
+    border-radius: var(--radius-card, 16px);
+    box-shadow:
+      inset 0 1px 0 var(--satin-rim-top),
+      0 1px 2px var(--satin-ao-color),
+      0 10px 26px var(--satin-key-color);
+  }
+
+  /* 128x128 feTurbulence micro-grain overlay on monolithic shells & modals (never on A4 or cards with dropdowns) */
+  :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content):not(:is(.folha-a4, #printable-a4-sheet, .a4-editor-canvas, #pcm-print-root))::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: var(--satin-grain-opacity);
+    mix-blend-mode: overlay;
+    background-repeat: repeat;
+    background-size: 128px 128px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Dropdown stacking-context defense-in-depth for cards hosting comboboxes or popovers */
+  .card-surface:focus-within:not(:is(.folha-a4, #printable-a4-sheet, .a4-editor-canvas, #pcm-print-root)) {
+    position: relative;
+    z-index: 20;
+  }
+
+  .satin-rim {
+    position: relative;
+    color: var(--satin-text-primary);
+    border: 1px solid transparent;
+    border-radius: var(--radius-card, 16px);
+    background:
+      linear-gradient(180deg var(--in-oklab), var(--satin-surface-2) 0%, var(--satin-surface-1) 100%) padding-box,
+      linear-gradient(180deg var(--in-oklab), var(--satin-rim-top) 0%, var(--satin-rim-edge) 100%) border-box;
+    box-shadow:
+      0 1px 2px var(--satin-ao-color),
+      0 12px 28px var(--satin-key-color);
+  }
+
+  .satin-elev-1 {
+    background-color: var(--satin-surface-1);
+    box-shadow:
+      inset 0 1px 0 var(--satin-rim-top),
+      0 1px 2px var(--satin-ao-color),
+      0 4px 10px var(--satin-key-color);
+  }
+
+  .satin-elev-2 {
+    background-color: var(--satin-surface-2);
+    box-shadow:
+      inset 0 1px 0 var(--satin-rim-top),
+      0 2px 4px var(--satin-ao-color),
+      0 14px 30px var(--satin-key-color);
+  }
+
+  .satin-elev-3 {
+    background-color: var(--satin-surface-3);
+    box-shadow:
+      inset 0 1px 0 var(--satin-rim-top),
+      0 3px 6px var(--satin-ao-color),
+      0 24px 48px var(--satin-key-color);
+  }
+
+  .satin-recessed {
+    background-color: var(--surface-input-recessed);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-control, 10px);
+    color: var(--satin-text-primary);
+    box-shadow: var(--shadow-input-recessed);
+  }
+
+  .satin-recessed::placeholder {
+    color: var(--satin-text-muted);
+  }
+
+  .satin-layer {
+    background-color: var(--satin-surface-3);
+    color: var(--satin-text-primary);
+    border: 1px solid var(--satin-rim-edge);
+    border-radius: var(--radius-card, 16px);
+    box-shadow:
+      inset 0 1px 0 var(--satin-rim-top),
+      0 24px 54px var(--satin-ao-color);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::after {
+      opacity: 0;
+    }
+  }
+
+  :root[data-fx="reduced"] :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::after {
+    display: none;
+  }
+
+  @media (prefers-contrast: more) {
+    .satin-silk,
+    .surfaceCard.surface-satin,
+    .satin-rim,
+    .satin-recessed,
+    .satin-layer {
+      border-color: var(--satin-text-primary);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .satin-silk,
+    .surfaceCard.surface-satin,
+    .satin-rim,
+    .satin-recessed,
+    .satin-layer {
+      background: Canvas;
+      color: CanvasText;
+      border: 1px solid ButtonBorder;
+      box-shadow: none;
+    }
+
+    :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::after {
+      display: none;
+    }
+  }
+}

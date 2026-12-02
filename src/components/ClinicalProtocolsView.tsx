@@ -216,7 +216,7 @@ export const ClinicalProtocolsView: React.FC<ClinicalProtocolsViewProps> = ({
       </div>
 
       {/* Aviso YMYL */}
-      <div className="px-3.5 py-2 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] text-xs font-medium text-[var(--ink-secondary)] flex items-start gap-2">
+      <div className="px-3.5 py-2 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--border-medium)] text-xs font-medium text-[var(--ink-secondary)] flex items-start gap-2">
         <Icon name="info" className="text-[15px] text-[var(--ink-clinical)] flex-shrink-0 mt-0.5" />
         <span>
           Os protocolos abaixo são <span className="font-semibold text-[var(--ink-primary)]">referências de apoio</span> baseadas em protocolos do Ministério da Saúde e diretrizes das sociedades de especialidade. A avaliação do paciente, a adaptação de doses e a <span className="font-semibold text-[var(--ink-primary)]">conduta final são de responsabilidade exclusiva do médico assistente</span>.

@@ -26,7 +26,13 @@
   }
 
   .chip-neutral {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
     background-color: var(--surface-chip-muted);
+    background-clip: padding-box;
     color: var(--ink-secondary);
     border: 1px solid var(--border-control);
     border-radius: var(--radius-control);
@@ -73,20 +79,20 @@
     border-color: var(--hairline);
   }
 
-  /* 1. Projected Form Input Controls (SC 1.4.11 >= 3.0:1 boundary) */
+  /* 1. Recessed Satin Form Input Controls (SC 1.4.11 >= 3.0:1 boundary) */
   .tactile-input,
   .tactile-inset {
-    background-color: var(--surface-inset);
+    background-color: var(--surface-input-recessed);
     color: var(--ink-primary);
     border: 1px solid var(--border-control);
     border-radius: var(--radius-control);
-    box-shadow: var(--shadow-control);
-    transition: border-color 0.16s ease, background-color 0.16s ease;
+    box-shadow: var(--shadow-input-recessed);
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
   }
 
   .tactile-input:placeholder-shown,
   .dark .tactile-input:placeholder-shown {
-    background-color: var(--surface-inset);
+    background-color: var(--surface-input-recessed);
   }
 
   .tactile-input:not(.h-8):not(.h-9):not(.h-10):not(.h-11),
@@ -96,20 +102,20 @@
 
   .tactile-input:focus {
     border-color: var(--accent-focus);
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent-focus) 16%, transparent);
+    box-shadow: var(--shadow-input-recessed), 0 0 0 2px color-mix(in oklab, var(--accent-focus) 16%, transparent);
   }
 
   .dark .tactile-input,
   .dark .tactile-inset {
-    background-color: var(--surface-card-lit);
+    background-color: var(--surface-input-recessed);
     color: var(--ink-primary);
     border: 1px solid var(--border-control);
-    box-shadow: var(--shadow-control);
+    box-shadow: var(--shadow-input-recessed);
   }
 
   .dark .tactile-input:focus {
     border-color: var(--accent-focus);
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent-focus) 16%, transparent);
+    box-shadow: var(--shadow-input-recessed), 0 0 0 2px color-mix(in oklab, var(--accent-focus) 18%, transparent);
   }
 
   /* 2. Z-1 Resting Base Plates & Static Cards */
@@ -251,21 +257,21 @@
     display: none;
   }
 
-  #sidebar-active-tracker {
-    pointer-events: none;
-    transition: transform 0.24s var(--ease-spring), opacity 0.18s ease;
-  }
-
   /* 4. Sculpted Precision Tactile Secondary, Danger & Icon Buttons (Elevated Keycap Sheen, Zero Wireframe Flatness) */
   .tactile-btn-secondary,
   .btn-tactile-secondary,
   .tactile-btn-danger,
   .btn-tactile-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
     background-color: var(--surface-card);
     background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.966 0.006 248) 100%);
+    background-clip: padding-box;
     color: var(--ink-primary);
     border: 1px solid var(--control-border);
-    border-bottom-color: var(--control-border-bottom);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.95), 0 1px 2px oklch(0.195 0.024 252 / 0.08), 0 2px 4px -2px oklch(0.195 0.024 252 / 0.06);
     border-radius: var(--radius-control);
     padding: 0.5rem 0.875rem;
@@ -287,11 +293,10 @@
 
   .dark :is(.tactile-btn-secondary, .btn-tactile-secondary, .tactile-btn-danger, .btn-tactile-danger) {
     background-color: var(--surface-card-lit);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.328 0.020 248) 0%, oklch(0.282 0.019 248) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.256 0.006 268) 0%, oklch(0.218 0.006 268) 100%);
+    background-clip: padding-box;
     border: 1px solid var(--control-border);
-    border-top-color: var(--control-border-top);
-    border-bottom-color: var(--control-border-bottom);
-    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 1px 2px oklch(0.04 0.012 252 / 0.50), 0 3px 6px -2px oklch(0.04 0.012 252 / 0.36);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.10), 0 1px 2px oklch(0 0 0 / 0.50), 0 3px 6px -2px oklch(0 0 0 / 0.36);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -306,11 +311,11 @@
 
     .dark :is(.tactile-btn-secondary, .btn-tactile-secondary):hover:not(:disabled) {
       background-color: var(--surface-hover);
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.362 0.022 248) 0%, oklch(0.314 0.020 248) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.288 0.007 268) 0%, oklch(0.246 0.006 268) 100%);
       color: var(--ink-primary);
       border-color: var(--control-border-hover);
       transform: translate3d(0, -0.5px, 0);
-      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 2px 6px oklch(0.04 0.012 252 / 0.55), 0 4px 10px -3px oklch(0.04 0.012 252 / 0.42);
+      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 2px 6px oklch(0 0 0 / 0.55), 0 4px 10px -3px oklch(0 0 0 / 0.42);
     }
 
     :is(.tactile-btn-danger, .btn-tactile-danger):hover:not(:disabled) {
@@ -324,13 +329,13 @@
       color: var(--status-danger);
       border-color: color-mix(in oklab, var(--status-danger) 48%, transparent);
       transform: translate3d(0, -0.5px, 0);
-      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 2px 6px oklch(0.04 0.012 252 / 0.52);
+      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), 0 2px 6px oklch(0 0 0 / 0.52);
     }
   }
 
   :is(.tactile-btn-secondary, .btn-tactile-secondary, .tactile-btn-danger, .btn-tactile-danger):active:not(:disabled) {
     transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 1px 2px oklch(0.08 0.016 252 / 0.18);
+    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.24), inset 0 -1px 0 oklch(1 0 0 / 0.10);
   }
 
   /* Standardized Sculpted Icon Button (44x44px) */
@@ -344,9 +349,9 @@
     min-height: 44px;
     border-radius: var(--radius-control);
     border: 1px solid var(--control-border);
-    border-bottom-color: var(--control-border-bottom);
     background-color: var(--surface-card);
     background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.966 0.006 248) 100%);
+    background-clip: padding-box;
     color: var(--ink-primary);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.95), 0 1px 2px oklch(0.195 0.024 252 / 0.08);
     transition: transform 0.15s var(--ease-spring), box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
@@ -356,11 +361,10 @@
 
   .dark .btn-tactile-icon {
     background-color: var(--surface-card-lit);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.328 0.020 248) 0%, oklch(0.282 0.019 248) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.256 0.006 268) 0%, oklch(0.218 0.006 268) 100%);
+    background-clip: padding-box;
     border: 1px solid var(--control-border);
-    border-top-color: var(--control-border-top);
-    border-bottom-color: var(--control-border-bottom);
-    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 1px 2px oklch(0.04 0.012 252 / 0.50);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.10), 0 1px 2px oklch(0 0 0 / 0.50);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -372,7 +376,7 @@
     }
 
     .dark .btn-tactile-icon:hover:not(:disabled) {
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.362 0.022 248) 0%, oklch(0.314 0.020 248) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.288 0.007 268) 0%, oklch(0.246 0.006 268) 100%);
       border-color: var(--control-border-hover);
       transform: translate3d(0, -0.5px, 0);
     }
@@ -380,7 +384,7 @@
 
   .btn-tactile-icon:active:not(:disabled) {
     transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 1px 2px oklch(0.08 0.016 252 / 0.18);
+    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.24), inset 0 -1px 0 oklch(1 0 0 / 0.10);
   }
 
   /* 5. Z-3 Floating Elements / Popovers / Matte Sticky Bars */

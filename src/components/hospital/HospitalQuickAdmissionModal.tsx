@@ -510,7 +510,7 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
               />
 
               {extractionPreview && (
-                <div className="p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] space-y-1.5">
+                <div className="p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--border-medium)] space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-[var(--ink-primary)] flex items-center gap-1.5">
                       <Icon name="fact_check" size={15} className="text-[var(--ink-clinical)]" />

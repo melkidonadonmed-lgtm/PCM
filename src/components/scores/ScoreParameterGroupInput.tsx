@@ -80,9 +80,7 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                 onClick={() => onChange(group.id, opt.id)}
                 className={`group flex w-full min-h-[44px] items-center justify-between gap-3 rounded-[10px] border px-3 py-2 text-left text-xs transition cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                   isSelected
-                    ? opt.isNormalBaseline
-                      ? "nav-segmented-pill-active border-l-[3px] border-l-[var(--ink-clinical)] text-[var(--ink-primary)]"
-                      : "nav-segmented-pill-active border-l-[3px] border-l-[var(--ink-accent)] text-[var(--ink-primary)]"
+                    ? "nav-segmented-pill-active text-[var(--ink-primary)]"
                     : "border-[var(--hairline)] bg-[var(--surface-card-lit)] text-[var(--ink-secondary)] hover:border-[var(--border-control)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
                 }`}
               >

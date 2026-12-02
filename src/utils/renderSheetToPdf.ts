@@ -99,6 +99,8 @@ async function capturarFolha(
 
       // Papel é sempre claro: o tema escuro do app nunca entra no documento.
       clonedDoc.documentElement.classList.remove("dark");
+      clonedDoc.documentElement.setAttribute("data-mode", "light");
+      clonedDoc.documentElement.setAttribute("data-fx", "reduced");
       clonedDoc.documentElement.style.background = "#FFFFFF";
 
       // Isola a folha: vira o único conteúdo do body clonado, para que nenhum

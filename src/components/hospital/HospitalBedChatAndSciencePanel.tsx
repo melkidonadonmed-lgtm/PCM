@@ -224,7 +224,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
                   msg.role === "user"
                     ? "bg-[var(--surface-card-lit)] border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-accent)] ml-6"
                     : msg.role === "science"
-                      ? "bg-[var(--surface-card-lit)] border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] mr-4"
+                      ? "bg-[var(--surface-card-lit)] border-[var(--border-medium)] mr-4"
                       : "bg-[var(--surface-card)] border-[var(--hairline)] mr-4"
                 }`}
               >

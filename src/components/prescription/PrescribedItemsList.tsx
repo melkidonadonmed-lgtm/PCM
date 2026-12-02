@@ -1,10 +1,6 @@
 import type React from "react";
 import type { PrescriptionItem } from "../../types";
-import {
-  classificarReceita,
-  escalarRegimeItem,
-  type RegimeReceita,
-} from "../../utils/isSpecialControlOrAntibiotic";
+import { classificarReceita, type RegimeReceita } from "../../utils/isSpecialControlOrAntibiotic";
 import { descreverNotificacao, notificacaoExigida } from "../../utils/notificacaoDeReceita";
 import { AcoesDaReceita } from "../AcoesDaReceita";
 import { AvisoNotificacaoReceita } from "../AvisoNotificacaoReceita";
@@ -56,7 +52,6 @@ export const PrescribedItemsList: React.FC<PrescribedItemsListProps> = ({
   onOpenCreateCustomModel,
   onClearPrescription,
   onStartEdit,
-  onEscalateItemRegime,
   onMoveItem,
   onRemoveItem,
   onNavigateToPrint,
@@ -156,7 +151,7 @@ export const PrescribedItemsList: React.FC<PrescribedItemsListProps> = ({
       {regimesComItens.length > 1 && (
         <div
           role="alert"
-          className="px-3 py-2.5 rounded-[10px] bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-[var(--ink-secondary)] text-xs flex items-center gap-2.5"
+          className="px-3 py-2.5 rounded-[10px] bg-[var(--surface-card-lit)] border border-[var(--accent-amber-border)] text-[var(--ink-secondary)] text-xs flex items-center gap-2.5"
         >
           <span
             className="w-2 h-2 rounded-full bg-[var(--accent-amber)] shrink-0"
@@ -196,7 +191,7 @@ export const PrescribedItemsList: React.FC<PrescribedItemsListProps> = ({
                 key={it.id}
                 className={`p-3 rounded-[10px] border flex items-start justify-between gap-3 transition-colors duration-150 ${
                   isEditing
-                    ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] border-l-[3px] border-l-[var(--ink-clinical)] ring-1 ring-[var(--accent-focus)]/30"
+                    ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/40"
                     : "bg-[var(--surface-card-lit)] border-[var(--hairline)]"
                 }`}
               >
@@ -242,34 +237,6 @@ export const PrescribedItemsList: React.FC<PrescribedItemsListProps> = ({
                   <p className="text-xs text-[var(--ink-secondary)] pl-7 leading-relaxed font-medium">
                     {it.instructions}
                   </p>
-                  {onEscalateItemRegime && regimeDoItem !== "controle_especial" && (
-                    <div className="pl-7 mt-1.5 flex flex-wrap items-center gap-1.5">
-                      {regimeDoItem === "simples" && (
-                        <button
-                          type="button"
-                          onClick={() => onEscalateItemRegime(it.id, "antimicrobiano")}
-                          className="chip-neutral touch-target min-h-[44px] px-2.5 py-1.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:text-[var(--ink-primary)]"
-                          title="Promover este item para receita de antimicrobiano (2 vias, RDC 471/2021)"
-                        >
-                          <Icon name="lock" size={11} />
-                          <span>Emitir como antimicrobiano (2 vias)</span>
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => onEscalateItemRegime(it.id, "controle_especial")}
-                        className="chip-neutral touch-target min-h-[44px] px-2.5 py-1.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:text-[var(--ink-primary)]"
-                        title="Promover este item para receita de controle especial (2 vias, Portaria 344/98)"
-                      >
-                        <Icon name="lock" size={11} />
-                        <span>
-                          {regimeDoItem === "antimicrobiano"
-                            ? "Promover para controle especial"
-                            : "Emitir como controle especial (2 vias)"}
-                        </span>
-                      </button>
-                    </div>
-                  )}
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">

@@ -295,7 +295,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   value={patient?.name ?? certificate.patientName ?? ""}
                   onChange={(e) => handlePatientNameChange(e.target.value)}
                   placeholder="Ex.: Maria de Oliveira Santos"
-                  className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input"
+                  className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input"
                 />
               </div>
 
@@ -312,7 +312,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   value={patient?.documentNumber ?? certificate.documentNumber ?? ""}
                   onChange={(e) => handlePatientDocChange(e.target.value)}
                   placeholder="Ex.: 000.000.000-00"
-                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input clinical-tabular-nums"
+                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input clinical-tabular-nums"
                 />
               </div>
 
@@ -378,7 +378,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   max="180"
                   value={certificate.daysOff}
                   onChange={(e) => handleDaysChange(parseInt(e.target.value) || 0)}
-                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-bold text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input text-center clinical-tabular-nums"
+                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-bold text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input text-center clinical-tabular-nums"
                 />
               </div>
 
@@ -395,7 +395,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   type="date"
                   value={certificate.startDate}
                   onChange={(e) => handleStartDateChange(e.target.value)}
-                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-medium text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input clinical-tabular-nums"
+                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-medium text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input clinical-tabular-nums"
                 />
               </div>
 
@@ -412,7 +412,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   type="date"
                   value={certificate.endDate}
                   onChange={(e) => onUpdateCertificate({ ...certificate, endDate: e.target.value })}
-                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-medium text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input clinical-tabular-nums"
+                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-medium text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input clinical-tabular-nums"
                 />
               </div>
             </div>
@@ -481,7 +481,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                           })
                         }
                         placeholder="Ex.: J00"
-                        className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border border-[var(--border-control)] bg-[var(--surface-card)] text-[var(--ink-clinical)] text-xs font-mono font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input text-center clinical-tabular-nums"
+                        className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border border-[var(--border-control)] text-[var(--ink-clinical)] text-xs font-mono font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input text-center clinical-tabular-nums"
                       />
                     </div>
 
@@ -504,7 +504,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                           })
                         }
                         placeholder="Ex.: Nasofaringite aguda (resfriado comum)..."
-                        className="w-full h-11 min-h-[44px] px-3 rounded-lg border border-[var(--border-control)] bg-[var(--surface-card)] text-[var(--text-main)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 tactile-input"
+                        className="w-full h-11 min-h-[44px] px-3 rounded-lg border border-[var(--border-control)] text-[var(--text-main)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input"
                       />
                     </div>
                   </div>
