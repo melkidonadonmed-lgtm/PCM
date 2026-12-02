@@ -10,6 +10,11 @@
   src: url('../assets/fonts/material-symbols-outlined.subset.woff2') format('woff2');
 }
 
+@property --toolbar-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --toolbar-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes editor-toolbar-reveal-start { to { --toolbar-fade-start: var(--fade-size); } }
+@keyframes editor-toolbar-hide-end { from { --toolbar-fade-end: var(--fade-size); } }
+
 @layer components {
   .folha-a4-shadow {
     box-shadow:
@@ -149,8 +154,8 @@
 
 .dark .paper-sheet-floating {
   box-shadow:
-    0 16px 40px -4px oklch(0.03 0.012 252 / 0.60),
-    0 6px 16px -2px oklch(0.03 0.012 252 / 0.40),
+    0 16px 40px -4px oklch(0 0 0 / 0.62),
+    0 6px 16px -2px oklch(0 0 0 / 0.42),
     0 0 0 1px oklch(1 0 0 / 0.08);
 }
 
@@ -264,6 +269,212 @@
   margin-bottom: 0.15em;
 }
 
+/* Mobile Writing Surface (.mobile-writing-canvas) */
+.mobile-writing-canvas .ProseMirror {
+  outline: none;
+  min-height: 280px;
+  font-size: 1rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  color: var(--ink-primary);
+}
+
+.mobile-writing-canvas .ProseMirror:focus-visible {
+  outline: 2px solid var(--accent-focus);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.mobile-writing-canvas .ProseMirror p {
+  margin-top: 0.35em;
+  margin-bottom: 0.35em;
+}
+
+.mobile-writing-canvas .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--text-placeholder);
+  pointer-events: none;
+  height: 0;
+}
+
+.mobile-writing-canvas .ProseMirror h1 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  margin-top: 0.55em;
+  margin-bottom: 0.3em;
+  line-height: 1.25;
+}
+
+.mobile-writing-canvas .ProseMirror h2 {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  margin-top: 0.45em;
+  margin-bottom: 0.25em;
+  line-height: 1.3;
+}
+
+.mobile-writing-canvas .ProseMirror h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin-top: 0.4em;
+  margin-bottom: 0.2em;
+  line-height: 1.35;
+}
+
+.mobile-writing-canvas .ProseMirror ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin-top: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+
+.mobile-writing-canvas .ProseMirror ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-top: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+
+/* Mobile Header Disclosure (<details> / <summary>) */
+.editor-mobile-header-details > summary {
+  list-style: none;
+}
+
+.editor-mobile-header-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.editor-mobile-header-details[open] .editor-mobile-header-chevron {
+  transform: rotate(90deg);
+}
+
+.editor-mobile-header-details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.editor-mobile-header-details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .editor-mobile-header-chevron {
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .editor-mobile-header-details::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.22s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-behavior: allow-discrete;
+  }
+}
+
+/* Editor Toolbar Horizontal Scroll Affordance Fades (< lg) */
+@media (max-width: 1023.98px) {
+  .editor-toolbar-scroller {
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 2.25rem;
+    --fade-size: 2.25rem;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--toolbar-fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--toolbar-fade-end) 100% no-repeat no-clip;
+  }
+
+  .editor-toolbar-scroller::-webkit-scrollbar {
+    display: none;
+  }
+
+  @supports (animation-timeline: scroll(self inline)) {
+    .editor-toolbar-scroller {
+      animation: editor-toolbar-reveal-start linear both, editor-toolbar-hide-end linear both;
+      animation-timeline: scroll(self inline);
+      animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+    }
+  }
+
+  @supports not (animation-timeline: scroll(self inline)) {
+    .editor-toolbar-scroller.more-start {
+      --toolbar-fade-start: var(--fade-size);
+    }
+
+    .editor-toolbar-scroller.more-end {
+      --toolbar-fade-end: var(--fade-size);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .editor-toolbar-scroller {
+        transition: --toolbar-fade-start 0.18s ease-out, --toolbar-fade-end 0.18s ease-out;
+      }
+    }
+  }
+}
+
+/* Viewport-Aware Popover Menu (.editor-actions-popover) */
+.editor-actions-trigger {
+  anchor-name: --editor-actions-trigger;
+}
+
+.editor-actions-popover {
+  margin: 0;
+  padding: 0.375rem;
+  background-color: var(--surface-card);
+  color: var(--ink-primary);
+  border: 1px solid var(--hairline);
+  border-radius: 1rem;
+  box-shadow: var(--elevation-high);
+  inline-size: min(16rem, calc(100vw - 1.5rem));
+  max-inline-size: calc(100vw - 1.5rem);
+}
+
+@supports (position-area: block-end) {
+  .editor-actions-popover {
+    position-anchor: --editor-actions-trigger;
+    inset: auto;
+    margin: 0;
+    margin-block-start: 0.375rem;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .editor-actions-popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(:popover-open) {
+    .editor-actions-popover {
+      opacity: 0;
+      translate: 0 -0.25rem;
+      transition: opacity, translate, display, overlay;
+      transition-duration: 0.15s;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      transition-behavior: allow-discrete;
+    }
+
+    .editor-actions-popover:popover-open {
+      opacity: 1;
+      translate: 0 0;
+      transition-duration: 0.1s;
+      @starting-style {
+        opacity: 0;
+        translate: 0 -0.25rem;
+      }
+    }
+  }
+}
+
 :is(.a4-editor-canvas, #printable-a4-sheet) :is(input, textarea):not(:focus):placeholder-shown {
   background-color: transparent;
 }
@@ -277,31 +488,31 @@
 }
 
 @layer utilities {
-  /* Elevated Projected Form Controls (WCAG 2.2 SC 1.4.11 >= 3.0:1 boundary, zero sunken inset shadows, A4-isolated) */
-  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):not(:is(.a4-editor-canvas, #printable-a4-sheet, .panel-navy) *):not(.bg-transparent) {
-    background-color: var(--surface-inset);
+  /* Recessed Satin Form Controls (WCAG 2.2 SC 1.4.11 >= 3.0:1 boundary, A4-isolated) */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):not(:is(.a4-editor-canvas, #printable-a4-sheet, .folha-a4, #pcm-print-root, .panel-navy) *):not(.bg-transparent) {
+    background-color: var(--surface-input-recessed);
     border-color: var(--border-control);
-    box-shadow: var(--shadow-control);
+    box-shadow: var(--shadow-input-recessed);
   }
 
-  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):not(:is(.a4-editor-canvas, #printable-a4-sheet, .panel-navy) *):not(.bg-transparent):hover:not(:disabled, :focus) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):not(:is(.a4-editor-canvas, #printable-a4-sheet, .folha-a4, #pcm-print-root, .panel-navy) *):not(.bg-transparent):hover:not(:disabled, :focus) {
     border-color: var(--border-control-hover);
   }
 
-  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):not(:is(.a4-editor-canvas, #printable-a4-sheet, .panel-navy) *):not(.bg-transparent):focus-visible {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):not(:is(.a4-editor-canvas, #printable-a4-sheet, .folha-a4, #pcm-print-root, .panel-navy) *):not(.bg-transparent):focus-visible {
     border-color: var(--accent-focus);
     outline: 2px solid var(--accent-focus);
     outline-offset: 2px;
-    box-shadow: var(--shadow-control);
+    box-shadow: var(--shadow-input-recessed);
   }
 
-  select:not(:is(.a4-editor-canvas, #printable-a4-sheet, .panel-navy) *):has(option[value=""]:checked) {
+  select:not(:is(.a4-editor-canvas, #printable-a4-sheet, .folha-a4, #pcm-print-root, .panel-navy) *):has(option[value=""]:checked) {
     color: var(--text-placeholder);
     font-weight: 400;
   }
 
   :is(input, textarea, select):user-invalid {
-    border-color: #BE123C;
+    border-color: var(--status-danger);
   }
 
   .text-fluid-sm {

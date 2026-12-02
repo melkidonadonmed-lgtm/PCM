@@ -28,6 +28,7 @@ export interface EditorTwoViasCanvasProps {
   regime: RegimeReceita;
   fontFamilyId: string;
   baseFontSize: number;
+  readOnlyMirror?: boolean;
 }
 
 const FILETE = "#94A3B8";
@@ -50,6 +51,7 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
   regime,
   fontFamilyId,
   baseFontSize,
+  readOnlyMirror = false,
 }) => {
   const tipoDoc =
     regime === "controle_especial"
@@ -98,7 +100,7 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
         columnGap: 16,
       }}
     >
-      {/* 1ª VIA — Editor Tiptap interativo */}
+      {/* 1ª VIA — Editor Tiptap interativo ou espelho sanitizado offscreen */}
       <ReceitaViaShell
         via={1}
         regime={regime}
@@ -112,7 +114,14 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
         mostrarQuadroPaciente={headerConfig.showPatientBanner !== false}
       >
         <div className="text-slate-900 py-1">
-          <EditorContent editor={editor} />
+          {readOnlyMirror ? (
+            <div
+              className="ProseMirror via-preview-content outline-none leading-relaxed text-inherit"
+              dangerouslySetInnerHTML={{ __html: mirroredHtml }}
+            />
+          ) : (
+            <EditorContent editor={editor} />
+          )}
         </div>
       </ReceitaViaShell>
 

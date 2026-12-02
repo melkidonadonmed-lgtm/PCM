@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/react";
 import type React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
   DoctorProfile,
   DocumentHeaderConfig,
@@ -113,7 +113,11 @@ interface EditorSheetViewportProps {
     value: DocumentHeaderConfig[K],
   ) => void;
   handleResetHeaderFromProfile: () => void;
+  readOnlyMirror?: boolean;
+  offscreenForExport?: boolean;
 }
+
+const useIsomorphicLayoutEffect = typeof document !== "undefined" ? useLayoutEffect : useEffect;
 
 export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
   sheetRef,
@@ -143,9 +147,12 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
   handleChangeSecondaryLogoSize,
   handleHeaderFieldChange,
   handleResetHeaderFromProfile,
+  readOnlyMirror = false,
+  offscreenForExport = false,
 }) => {
   const molduraEditorRef = useRef<HTMLDivElement>(null);
-  const [sheetZoom, setSheetZoom] = useState<number>(1);
+  const [availableWidth, setAvailableWidth] = useState<number>(0);
+  const [zoomMode, setZoomMode] = useState<"fit" | "via1" | "real">("fit");
 
   const effectiveOrientation: DocumentOrientation =
     viaLayout === "2-vias" ? "landscape" : pageOrientation;
@@ -153,31 +160,56 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
   const alturaFolhaEditor = alturaFolhaPx(effectiveOrientation);
 
   useEffect(() => {
-    const moldura = molduraEditorRef.current;
-    if (!moldura) {
-      setSheetZoom(1);
+    setZoomMode("fit");
+  }, [viaLayout, effectiveOrientation]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (offscreenForExport) {
+      setAvailableWidth(larguraFolhaEditor);
       return;
     }
-    const atualizarZoom = (disponivel: number) => {
+    const moldura = molduraEditorRef.current;
+    if (!moldura) {
+      setAvailableWidth(0);
+      return;
+    }
+    const atualizarLargura = (disponivel: number) => {
       if (disponivel > 0) {
-        setSheetZoom(Math.min(1, disponivel / larguraFolhaEditor));
+        setAvailableWidth(disponivel);
       }
     };
+    atualizarLargura(moldura.clientWidth);
     if (typeof ResizeObserver !== "undefined") {
       const obs = new ResizeObserver((entries) => {
         const disponivel = entries[0]?.contentRect.width;
         if (typeof disponivel === "number" && disponivel > 0) {
-          atualizarZoom(disponivel);
+          atualizarLargura(disponivel);
         }
       });
       obs.observe(moldura);
       return () => obs.disconnect();
     }
-    const onResize = () => atualizarZoom(moldura.clientWidth);
-    onResize();
+    const onResize = () => atualizarLargura(moldura.clientWidth);
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [larguraFolhaEditor]);
+  }, [larguraFolhaEditor, offscreenForExport]);
+
+  const fitZoom =
+    availableWidth > 0
+      ? Math.min(1, Number((availableWidth / larguraFolhaEditor).toFixed(4)))
+      : 1;
+  const via1Zoom =
+    availableWidth > 0
+      ? Math.min(1, Number((availableWidth / (larguraFolhaEditor * 0.52)).toFixed(4)))
+      : 1;
+  const sheetZoom = offscreenForExport
+    ? 1
+    : zoomMode === "real"
+      ? 1
+      : zoomMode === "via1" && viaLayout === "2-vias"
+        ? via1Zoom
+        : fitZoom;
+  const showVia1Option = viaLayout === "2-vias" && availableWidth > 0 && availableWidth < 768;
 
   useEffect(() => {
     const preparar = () => prepararRaizDeImpressao(sheetRef.current, effectiveOrientation);
@@ -201,34 +233,33 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
         ? "antimicrobiano"
         : "simples";
 
-  return (
-    <div ref={molduraEditorRef} className="w-full overflow-hidden py-2">
-      <div
-        ref={sheetRef}
-        id="printable-a4-sheet"
-        className={`a4-editor-canvas shrink-0 bg-white text-slate-900 rounded-lg folha-a4-shadow relative transition duration-200 ${
-          effectiveOrientation === "landscape" ? "canvas-landscape" : "canvas-portrait"
-        } ${viaLayout === "2-vias" ? "vias-2" : ""}`}
-        style={
-          {
-            width: `${larguraFolhaEditor}px`,
-            minHeight: `${alturaFolhaEditor}px`,
-            "--sheet-zoom": sheetZoom,
-            marginInline: "auto",
-            padding: effectiveOrientation === "landscape" ? "10mm 14mm" : "20mm",
-            boxSizing: "border-box",
-            backgroundColor: "#FFFFFF",
-            color: "#0F172A",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            position: "relative",
-            fontFamily: selectedFont.family,
-            fontWeight: selectedFont.defaultWeight,
-            fontSize: `${baseFontSize}pt`,
-          } as React.CSSProperties
-        }
-      >
+  const sheetNode = (
+    <div
+      ref={sheetRef}
+      id="printable-a4-sheet"
+      className={`a4-editor-canvas shrink-0 bg-white text-slate-900 rounded-lg folha-a4-shadow relative transition-[box-shadow] duration-200 ${
+        effectiveOrientation === "landscape" ? "canvas-landscape" : "canvas-portrait"
+      } ${viaLayout === "2-vias" ? "vias-2" : ""}`}
+      style={
+        {
+          width: `${larguraFolhaEditor}px`,
+          minHeight: `${alturaFolhaEditor}px`,
+          "--sheet-zoom": sheetZoom,
+          marginInline: zoomMode === "fit" || offscreenForExport ? "auto" : undefined,
+          padding: effectiveOrientation === "landscape" ? "10mm 14mm" : "20mm",
+          boxSizing: "border-box",
+          backgroundColor: "#FFFFFF",
+          color: "#0F172A",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          position: "relative",
+          fontFamily: selectedFont.family,
+          fontWeight: selectedFont.defaultWeight,
+          fontSize: `${baseFontSize}pt`,
+        } as React.CSSProperties
+      }
+    >
         <WatermarkOverlay
           type={docWatermark}
           opacity={watermarkOpacity}
@@ -324,6 +355,9 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
             handleChangeLogoPosition={handleChangeLogoPosition}
             handleChangeLogoSize={handleChangeLogoSize}
             handleChangeSecondaryLogoSize={handleChangeSecondaryLogoSize}
+            readOnlyMirror={readOnlyMirror || offscreenForExport}
+            editorDomHtml={editorDomHtml}
+            editorHtml={editorHtml}
           />
         )}
 
@@ -340,6 +374,7 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
             regime={regimeDuasVias}
             fontFamilyId={selectedFont.id}
             baseFontSize={baseFontSize}
+            readOnlyMirror={readOnlyMirror || offscreenForExport}
           />
         )}
 
@@ -363,6 +398,82 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
             </button>
           </div>
         )}
+    </div>
+  );
+
+  if (offscreenForExport) {
+    return (
+      <div
+        aria-hidden="true"
+        inert={true}
+        className="fixed -left-[99999px] top-0 pointer-events-none opacity-0"
+        style={{ width: `${larguraFolhaEditor}px` }}
+      >
+        {sheetNode}
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full min-w-0 flex flex-col">
+      {fitZoom < 0.92 && (
+        <div className="no-print mb-1.5 flex items-center justify-end gap-2">
+          <div
+            role="group"
+            aria-label="Escala de visualização da folha A4"
+            className="inline-flex items-center rounded-xl bg-[var(--surface-card)] border border-[var(--hairline)] p-0.5 shadow-[var(--elevation-low)]"
+          >
+            <button
+              type="button"
+              aria-pressed={zoomMode === "fit"}
+              onClick={() => setZoomMode("fit")}
+              className={`touch-target min-h-[44px] px-2.5 rounded-[10px] text-[13px] font-semibold transition-[background-color,color] duration-150 cursor-pointer clinical-tabular-nums focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                zoomMode === "fit"
+                  ? "pill-tactile-active font-bold"
+                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+              }`}
+              title="Ajustar folha inteira à largura disponível"
+            >
+              Ajustar ({Math.round(fitZoom * 100)}%)
+            </button>
+            {showVia1Option && (
+              <button
+                type="button"
+                aria-pressed={zoomMode === "via1"}
+                onClick={() => setZoomMode("via1")}
+                className={`touch-target min-h-[44px] px-2.5 rounded-[10px] text-[13px] font-semibold transition-[background-color,color] duration-150 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                  zoomMode === "via1"
+                    ? "pill-tactile-active font-bold"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+                title="Ampliar foco na 1ª via com rolagem horizontal"
+              >
+                1ª Via
+              </button>
+            )}
+            <button
+              type="button"
+              aria-pressed={zoomMode === "real"}
+              onClick={() => setZoomMode("real")}
+              className={`touch-target min-h-[44px] px-2.5 rounded-[10px] text-[13px] font-semibold transition-[background-color,color] duration-150 cursor-pointer clinical-tabular-nums focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                zoomMode === "real"
+                  ? "pill-tactile-active font-bold"
+                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+              }`}
+              title="Inspecionar folha em tamanho real (100%)"
+            >
+              100%
+            </button>
+          </div>
+        </div>
+      )}
+      <div
+        ref={molduraEditorRef}
+        className={`w-0 min-w-full max-w-full py-2 ${
+          zoomMode === "fit" ? "overflow-hidden" : "overflow-x-auto custom-scrollbar"
+        }`}
+      >
+        {sheetNode}
       </div>
     </div>
   );

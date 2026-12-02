@@ -98,8 +98,8 @@ export const EditorStylesDrawerTab: React.FC<EditorStylesDrawerTabProps> = ({
   return (
     <div className="space-y-4">
       {onOpenConfigModal && (
-        <div className="p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-clinical)] flex items-center justify-between gap-2">
-          <div className="text-xs text-[var(--ink-secondary)]">
+        <div className="p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--border-medium)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="text-xs text-[var(--ink-secondary)] min-w-0">
             <p className="font-bold text-[var(--ink-primary)]">Padrão permanente do local</p>
             <p className="text-xs text-[var(--ink-muted)]">
               Ajuste fonte, timbres e vias nas configurações
@@ -111,9 +111,9 @@ export const EditorStylesDrawerTab: React.FC<EditorStylesDrawerTabProps> = ({
               setIsModelsDrawerOpen(false);
               onOpenConfigModal("sheet");
             }}
-            className="btn-tactile-secondary min-h-[44px] px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+            className="btn-tactile-secondary w-full sm:w-auto min-h-[44px] px-3 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           >
-            <Icon name="tune" size={14} />
+            <Icon name="tune" size={14} className="shrink-0" />
             <span>Personalizar padrão do local</span>
           </button>
         </div>
@@ -207,7 +207,7 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
       role="dialog"
       aria-modal="true"
       aria-labelledby="editor-save-model-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-scrim-bg)] no-print animate-backdrop-fade"
+      className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-[var(--modal-scrim-bg)] no-print animate-backdrop-fade"
       onClick={() => setIsSaveModelModalOpen(false)}
     >
       <div

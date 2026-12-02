@@ -167,6 +167,9 @@ export function prepararRaizDeImpressao(
   }
   copia.style.setProperty("zoom", "1");
   copia.style.transform = "none";
+  copia.style.position = "relative";
+  copia.style.inset = "auto";
+  copia.style.opacity = "1";
   copia.style.margin = "0";
   copia.style.borderRadius = "0";
   copia.style.boxShadow = "none";

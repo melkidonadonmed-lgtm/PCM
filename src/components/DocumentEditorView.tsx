@@ -24,6 +24,7 @@ import {
 } from '../utils/prescriptionConfig';
 import { AvisoNotificacaoReceita } from './AvisoNotificacaoReceita';
 import { ConfirmationModal } from './ConfirmationModal';
+import { EditorMobileWritingCanvas } from './editor/EditorMobileWritingCanvas';
 import { EditorModelsAndStylesDrawer } from './editor/EditorModelsAndStylesDrawer';
 import { EditorSheetConfigBar } from './editor/EditorSheetConfigBar';
 import { EditorSheetViewport, mergeHeaderConfigWithDoctorProfile } from './editor/EditorSheetViewport';
@@ -72,6 +73,21 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 767.98px)').matches
+      : false
+  );
+  const [mobileViewMode, setMobileViewMode] = useState<'write' | 'preview'>('write');
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767.98px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobileViewport(e.matches);
+    setIsMobileViewport(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const sheetRef = useRef<HTMLDivElement>(null);
   const isDraftRestoredRef = useRef(false);
@@ -213,9 +229,11 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
     content: '',
     editorProps: { attributes: { class: 'min-h-48 leading-relaxed text-inherit selection:bg-teal-200/70' } },
     onCreate: ({ editor: ed }) => {
-      if (!isMountedRef.current || !ed || (ed as { isDestroyed?: boolean }).isDestroyed) return;
-      const html = htmlDoEditorMontado(ed);
-      if (html !== null) setEditorDomHtml(html);
+      queueMicrotask(() => {
+        if (!isMountedRef.current || !ed || (ed as { isDestroyed?: boolean }).isDestroyed) return;
+        const html = htmlDoEditorMontado(ed);
+        if (html !== null) setEditorDomHtml(html);
+      });
     },
     onUpdate: ({ editor: ed }) => {
       setEditorHtml(ed.getHTML());
@@ -306,8 +324,20 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
     showToast('Ajustes pontuais removidos: folha restaurada para o padrão do local.');
   };
 
+  const effectiveOrientation: DocumentOrientation =
+    viaLayout === '2-vias' ? 'landscape' : pageOrientation;
+  const isMobileWriteMode = isMobileViewport && mobileViewMode === 'write';
+  const regimeDuasVias =
+    activeLoadedRecipeType === 'controle_especial' ||
+    /controle especial/i.test(headerConfig.badgeText || '')
+      ? 'controle_especial'
+      : activeLoadedRecipeType === 'antimicrobiano' ||
+          /antimicrobiano/i.test(headerConfig.badgeText || '')
+        ? 'antimicrobiano'
+        : 'simples';
+
   const handlePrint = () => {
-    prepararRaizDeImpressao(sheetRef.current, pageOrientation);
+    prepararRaizDeImpressao(sheetRef.current, effectiveOrientation);
     window.print();
   };
 
@@ -318,7 +348,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
       showToast('Renderizando PDF com tipografia e alta fidelidade...');
       const cleanDocTitle = (currentModel.title || 'Documento_PresCMed').replace(/[^a-zA-Z0-9À-ÿ_-]/g, '_');
       const cleanPatient = (patient?.name || 'Paciente').replace(/[^a-zA-Z0-9À-ÿ_-]/g, '_');
-      await exportarFolhaPdf(sheetRef.current, `${cleanDocTitle}_${cleanPatient}.pdf`, { orientation: pageOrientation });
+      await exportarFolhaPdf(sheetRef.current, `${cleanDocTitle}_${cleanPatient}.pdf`, { orientation: effectiveOrientation });
       showToast('PDF de alta fidelidade baixado com sucesso!');
     } catch (err) {
       console.error('Erro ao gerar PDF no editor:', err);
@@ -329,10 +359,10 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   };
 
   return (
-    <div role="presentation" className="w-full max-w-7xl mx-auto flex flex-col gap-3.5 sm:gap-4 pb-16 transition" onClick={() => setLogoSelected(false)}>
+    <div role="presentation" className="w-full min-w-0 max-w-7xl mx-auto flex flex-col gap-3 sm:gap-4 pb-16 transition-colors duration-150" onClick={() => setLogoSelected(false)}>
       {toastMessage && (
-        <div role="status" aria-live="polite" data-state="idle" aria-busy={false} className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-[var(--elevation-high)] text-xs font-semibold flex items-center gap-2 border border-strong animate-tab-fade no-print">
-          <Icon name="check" size={16} className="text-[var(--icon-on-navy-active)]" />
+        <div role="status" aria-live="polite" data-state="idle" aria-busy={false} className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] px-4 py-2.5 rounded-xl shadow-[var(--elevation-high)] text-xs font-semibold flex items-center gap-2 border border-[var(--surface-panel-border)] animate-tab-fade no-print">
+          <Icon name="check" size={16} className="text-[var(--status-dot-clinical)]" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -351,6 +381,53 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
         setIsModelsDrawerOpen={setIsModelsDrawerOpen}
       />
 
+      {isMobileViewport && (
+        <div
+          role="tablist"
+          aria-label="Modo do editor"
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') {
+              e.preventDefault();
+              if (e.key === 'Home') setMobileViewMode('write');
+              else if (e.key === 'End') setMobileViewMode('preview');
+              else setMobileViewMode((prev) => (prev === 'write' ? 'preview' : 'write'));
+            }
+          }}
+          className="no-print md:hidden grid grid-cols-2 gap-1 p-1 rounded-2xl bg-[var(--surface-card)] border border-[var(--hairline)] shadow-[var(--elevation-low)]"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="tab-editor-mobile-write"
+            aria-selected={mobileViewMode === 'write'}
+            onClick={() => setMobileViewMode('write')}
+            className={`touch-target min-h-[44px] px-3 rounded-xl text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-[background-color,color,border-color] duration-150 border-b-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+              mobileViewMode === 'write'
+                ? 'bg-[var(--primary)] text-white border-white/40 font-bold shadow-[var(--shadow-control)]'
+                : 'border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+            }`}
+          >
+            <Icon name="edit_document" size={16} />
+            <span>Escrever</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-editor-mobile-preview"
+            aria-selected={mobileViewMode === 'preview'}
+            onClick={() => setMobileViewMode('preview')}
+            className={`touch-target min-h-[44px] px-3 rounded-xl text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-[background-color,color,border-color] duration-150 border-b-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+              mobileViewMode === 'preview'
+                ? 'bg-[var(--primary)] text-white border-white/40 font-bold shadow-[var(--shadow-control)]'
+                : 'border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+            }`}
+          >
+            <Icon name="description" size={16} />
+            <span>Folha A4</span>
+          </button>
+        </div>
+      )}
+
       <EditorTextFormattingToolbar
         editor={editor} baseFontSize={baseFontSize}
         setBaseFontSize={(val) => {
@@ -362,6 +439,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
         itensPorRegime={itensPorRegime} handleLoadActivePrescription={handleLoadActivePrescription}
         viaLayout={viaLayout} isSheetConfigOpen={isSheetConfigOpen}
         onToggleSheetConfig={() => setIsSheetConfigOpen((prev) => !prev)}
+        compactPreviewOnly={isMobileViewport && mobileViewMode === 'preview'}
       />
 
       {isSheetConfigOpen && (
@@ -386,11 +464,26 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
           onOpenConfigModal={onOpenConfigModal} headerConfig={headerConfig}
           handleHeaderFieldChange={handleHeaderFieldChange} handleLoadActivePrescription={handleLoadActivePrescription}
           prescriptionItems={prescriptionItems} docWatermark={docWatermark}
-          handleWatermarkChange={handleWatermarkChange} onClose={() => setIsSheetConfigOpen(false)}
+          handleWatermarkChange={handleWatermarkChange}
+          isLayoutLockedByRegulation={effectiveSheet.isLayoutLockedByRegulation}
+          onClose={() => setIsSheetConfigOpen(false)}
         />
       )}
 
       {itensComNotificacaoNoEditor.length > 0 && <AvisoNotificacaoReceita items={itensComNotificacaoNoEditor} />}
+
+      {isMobileWriteMode && (
+        <EditorMobileWritingCanvas
+          editor={editor}
+          viaLayout={viaLayout}
+          headerConfig={headerConfig}
+          patient={patient}
+          regimeDuasVias={regimeDuasVias}
+          handleHeaderFieldChange={handleHeaderFieldChange}
+          handleResetHeaderFromProfile={handleResetHeaderFromProfile}
+          onSwitchToPreview={() => setMobileViewMode('preview')}
+        />
+      )}
 
       <EditorSheetViewport
         sheetRef={sheetRef} editor={editor} doctor={doctor} activeContext={activeContext}
@@ -404,6 +497,8 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
         handleLogoPointerUp={handleLogoPointerUp} handleChangeLogoPosition={handleChangeLogoPosition}
         handleChangeLogoSize={handleChangeLogoSize} handleChangeSecondaryLogoSize={handleChangeSecondaryLogoSize}
         handleHeaderFieldChange={handleHeaderFieldChange} handleResetHeaderFromProfile={handleResetHeaderFromProfile}
+        readOnlyMirror={isMobileWriteMode}
+        offscreenForExport={isMobileWriteMode}
       />
 
       <EditorModelsAndStylesDrawer

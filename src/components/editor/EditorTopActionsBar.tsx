@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { DoctorProfile, SavedDocument } from "../../types";
 import { medicoConfigurado } from "../../utils/medicoConfigurado";
 import {
@@ -79,18 +79,154 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
   setIsModelsDrawerOpen,
 }) => {
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
-  const actionsMenuRef = useRef<HTMLDivElement>(null);
+  const rawMenuId = useId();
+  const actionsMenuId = `editor-actions-menu-${rawMenuId.replace(/:/g, "")}`;
+  const actionsTriggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const menuGroupRef = useRef<HTMLDivElement>(null);
+  const enterMenuOnOpenRef = useRef(false);
+
+  const supportsNativePopover =
+    typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover");
+
+  const getMenuButtons = useCallback((): HTMLButtonElement[] => {
+    const group = menuGroupRef.current;
+    if (!group) return [];
+    return Array.from(group.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
+  }, []);
+
+  const positionPopoverFallback = useCallback(() => {
+    const el = popoverRef.current;
+    const trigger = actionsTriggerRef.current;
+    if (!el || !trigger || typeof window === "undefined") return;
+    if (typeof CSS !== "undefined" && CSS.supports?.("position-area", "block-end")) return;
+
+    const triggerRect = trigger.getBoundingClientRect();
+    const menuRect = el.getBoundingClientRect();
+    const menuWidth = menuRect.width || 248;
+    const menuHeight = menuRect.height || 320;
+    const fitsBelow = triggerRect.bottom + 6 + menuHeight <= window.innerHeight - 12;
+    const top = fitsBelow
+      ? triggerRect.bottom + 6
+      : Math.max(12, triggerRect.top - menuHeight - 6);
+    const preferredLeft =
+      window.innerWidth < 640 ? triggerRect.left : triggerRect.right - menuWidth;
+    const left = Math.max(12, Math.min(preferredLeft, window.innerWidth - menuWidth - 12));
+    el.style.top = `${Math.round(top)}px`;
+    el.style.left = `${Math.round(left)}px`;
+  }, []);
+
+  const closeActionsMenu = useCallback(
+    (restoreFocus = false) => {
+      const el = popoverRef.current as
+        | (HTMLDivElement & { hidePopover?: () => void; matches?: (sel: string) => boolean })
+        | null;
+      if (supportsNativePopover && el && typeof el.hidePopover === "function") {
+        if (el.matches?.(":popover-open")) {
+          el.hidePopover();
+        }
+      } else {
+        setIsActionsMenuOpen(false);
+      }
+      if (restoreFocus) {
+        actionsTriggerRef.current?.focus();
+      }
+    },
+    [supportsNativePopover],
+  );
+
+  const openActionsMenu = useCallback(
+    (enterFirstItem: boolean) => {
+      enterMenuOnOpenRef.current = enterFirstItem;
+      const el = popoverRef.current as
+        | (HTMLDivElement & {
+            showPopover?: (opts?: { source?: HTMLElement }) => void;
+            hidePopover?: () => void;
+            matches?: (sel: string) => boolean;
+          })
+        | null;
+      if (supportsNativePopover && el && typeof el.showPopover === "function") {
+        if (el.matches?.(":popover-open")) {
+          if (enterFirstItem) getMenuButtons()[0]?.focus();
+          return;
+        }
+        try {
+          el.showPopover({ source: actionsTriggerRef.current ?? undefined });
+        } catch {
+          el.showPopover();
+        }
+        return;
+      }
+      setIsActionsMenuOpen(true);
+    },
+    [getMenuButtons, supportsNativePopover],
+  );
+
+  const toggleActionsMenu = useCallback(() => {
+    const el = popoverRef.current as
+      | (HTMLDivElement & { matches?: (sel: string) => boolean })
+      | null;
+    if (supportsNativePopover && el?.matches?.(":popover-open")) {
+      closeActionsMenu(false);
+    } else if (!supportsNativePopover && isActionsMenuOpen) {
+      closeActionsMenu(false);
+    } else {
+      openActionsMenu(false);
+    }
+  }, [closeActionsMenu, isActionsMenuOpen, openActionsMenu, supportsNativePopover]);
 
   useEffect(() => {
-    if (!isActionsMenuOpen) return;
+    const el = popoverRef.current;
+    if (!el || !supportsNativePopover) return;
+    const handleToggle = (event: Event) => {
+      const toggleEvent = event as Event & { newState?: string };
+      const isOpen = toggleEvent.newState === "open";
+      setIsActionsMenuOpen(isOpen);
+      if (isOpen) {
+        positionPopoverFallback();
+        if (enterMenuOnOpenRef.current) {
+          enterMenuOnOpenRef.current = false;
+          getMenuButtons()[0]?.focus();
+        }
+      }
+    };
+    el.addEventListener("toggle", handleToggle);
+    return () => el.removeEventListener("toggle", handleToggle);
+  }, [getMenuButtons, positionPopoverFallback, supportsNativePopover]);
+
+  useEffect(() => {
+    const group = menuGroupRef.current;
+    if (!group) return;
+    const hasNativeFocusGroup =
+      typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "focusGroup");
+    if (!hasNativeFocusGroup) {
+      group.setAttribute("role", "menu");
+      for (const btn of getMenuButtons()) {
+        btn.setAttribute("role", "menuitem");
+      }
+    }
+  }, [getMenuButtons, isActionsMenuOpen]);
+
+  useEffect(() => {
+    if (!isActionsMenuOpen || supportsNativePopover) return;
+    positionPopoverFallback();
+    if (enterMenuOnOpenRef.current) {
+      enterMenuOnOpenRef.current = false;
+      getMenuButtons()[0]?.focus();
+    }
     const handleClickOutside = (event: MouseEvent) => {
-      if (actionsMenuRef.current && !actionsMenuRef.current.contains(event.target as Node)) {
-        setIsActionsMenuOpen(false);
+      const target = event.target as Node;
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(target) &&
+        !actionsTriggerRef.current?.contains(target)
+      ) {
+        closeActionsMenu(false);
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsActionsMenuOpen(false);
+        closeActionsMenu(true);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -99,12 +235,43 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isActionsMenuOpen]);
+  }, [
+    closeActionsMenu,
+    getMenuButtons,
+    isActionsMenuOpen,
+    positionPopoverFallback,
+    supportsNativePopover,
+  ]);
+
+  const handleMenuGroupKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeActionsMenu(true);
+      return;
+    }
+    const hasNativeFocusGroup =
+      typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "focusGroup");
+    if (hasNativeFocusGroup) return;
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    const items = getMenuButtons();
+    if (items.length === 0) return;
+    const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+    const nextIndex =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? items.length - 1
+          : currentIndex < 0
+            ? 0
+            : (currentIndex + (event.key === "ArrowUp" ? -1 : 1) + items.length) % items.length;
+    event.preventDefault();
+    items[nextIndex]?.focus();
+  };
 
   return (
-    <div className="no-print bg-[var(--surface-card)] border border-[var(--hairline)] rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-[var(--elevation-low)] flex items-center justify-between gap-2">
-      {/* Lado Esquerdo: Voltar + Título Compacto Estilo Google Docs + Status */}
-      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+    <div className="no-print bg-[var(--surface-card)] border border-[var(--hairline)] rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-[var(--elevation-low)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      {/* Linha 1 (Mobile) / Esquerda (Desktop): Voltar + Título legível + Status */}
+      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 w-full sm:flex-1">
         {onNavigateBack && (
           <button
             type="button"
@@ -112,7 +279,7 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
               syncWithActivePrescription();
               onNavigateBack();
             }}
-            className="touch-target btn-tactile-secondary min-h-[44px] px-2 sm:px-2.5 text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+            className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 sm:px-2.5 text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
             title="Sincronizar e voltar à tela de montagem de receitas"
             aria-label="Voltar à Receita"
           >
@@ -121,11 +288,11 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
           </button>
         )}
 
-        {/* Título do Documento Compacto + Edição Inline */}
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] text-xs min-w-0 max-w-full">
+        {/* Título do Documento sem gaiola aninhada */}
+        <div className="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-[var(--surface-canvas)]/70 min-w-0 flex-1 sm:flex-initial sm:max-w-md">
           <LayoutTemplate className="w-3.5 h-3.5 text-[var(--ink-clinical)] shrink-0 hidden sm:inline" />
           {isEditingModelTitle ? (
-            <div className="flex items-center gap-1 min-w-0" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-1 min-w-0 flex-1" onClick={(e) => e.stopPropagation()}>
               <input
                 id="editor-model-title-input"
                 name="editorModelTitle"
@@ -138,13 +305,14 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
                 }}
                 placeholder="Ex.: Receituário Clínico..."
                 autoFocus
-                className="px-2 min-h-[44px] text-xs font-bold rounded border border-[var(--border-control)] bg-[var(--surface-card)] text-[var(--ink-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] w-36 sm:w-48"
+                className="px-2 min-h-[44px] text-[13px] font-semibold rounded border border-[var(--border-control)] bg-[var(--surface-card)] text-[var(--ink-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] flex-1 min-w-0 sm:w-48"
               />
               <button
                 type="button"
                 onClick={handleSaveCurrentModelTitle}
                 className="touch-target btn-tactile-primary min-h-[44px] min-w-[44px] flex items-center justify-center p-0 shrink-0"
                 title="Salvar título"
+                aria-label="Salvar título do documento"
               >
                 <Check className="w-3.5 h-3.5" />
               </button>
@@ -153,6 +321,7 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
                 onClick={() => setIsEditingModelTitle(false)}
                 className="touch-target btn-tactile-icon shrink-0"
                 title="Cancelar"
+                aria-label="Cancelar edição do título"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -165,19 +334,19 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
                 setTempModelTitle(currentModel.title);
                 setIsEditingModelTitle(true);
               }}
-              className="touch-target min-h-[44px] flex items-center gap-1.5 min-w-0 text-left cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none rounded"
+              className="touch-target min-h-[44px] flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none rounded px-1"
               title={`Documento: ${currentModel.title} (clique para renomear)`}
             >
-              <h1 className="text-xs font-bold text-[var(--ink-primary)] truncate max-w-28 sm:max-w-48 md:max-w-64">
+              <h1 className="text-[14px] sm:text-[13px] font-semibold text-[var(--ink-primary)] truncate flex-1 min-w-0">
                 {currentModel.title}
               </h1>
-              <Pencil className="w-3 h-3 text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)] shrink-0" />
+              <Pencil className="w-3.5 h-3.5 text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)] shrink-0" />
             </button>
           )}
 
           {/* Status de Salvamento Compacto Integrado */}
           <span
-            className="pl-1.5 border-l border-[var(--hairline)] flex items-center gap-1 text-[11px] text-[var(--ink-muted)] shrink-0"
+            className="pl-1.5 border-l border-[var(--hairline)] flex items-center gap-1 text-xs text-[var(--ink-muted)] shrink-0"
             title={
               saveStatus === "saving"
                 ? "Salvando alterações..."
@@ -187,11 +356,11 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
             }
           >
             {saveStatus === "saving" ? (
-              <Loader2 className="w-3 h-3 animate-spin text-[var(--ink-muted)]" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--ink-muted)]" />
             ) : saveStatus === "saved" ? (
-              <Check className="w-3 h-3 text-[var(--ink-clinical)]" />
+              <Check className="w-3.5 h-3.5 text-[var(--ink-clinical)]" />
             ) : (
-              <Clock className="w-3 h-3 text-[var(--ink-muted)]" />
+              <Clock className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
             )}
             <span className="hidden xl:inline">
               {saveStatus === "saving"
@@ -204,138 +373,145 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
         </div>
       </div>
 
-      {/* Lado Direito: Ações Compactas em 1 Linha (Menu Arquivo/Consulta, Modelos, PDF, Imprimir) */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        {/* Menu Unificado de Arquivo & Consulta (Funciona por toque no celular e clique no desktop) */}
-        <div ref={actionsMenuRef} className="relative">
-          <button
-            id="btn-editor-actions-menu"
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={isActionsMenuOpen}
-            onClick={() => setIsActionsMenuOpen((prev) => !prev)}
-            className="touch-target btn-tactile-secondary min-h-[44px] px-2.5 text-xs font-semibold flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-            title="Carregar dados da consulta, salvar modelo ou criar documento em branco"
+      {/* Linha 2 (Mobile) / Direita (Desktop): 4 ações proporcionais sem esmagar o título */}
+      <div className="grid grid-cols-4 sm:flex sm:items-center gap-1.5 w-full sm:w-auto pt-2 border-t border-[var(--hairline)] sm:pt-0 sm:border-t-0 shrink-0">
+        {/* Menu Unificado de Arquivo & Consulta (Popover viewport-aware) */}
+        <button
+          ref={actionsTriggerRef}
+          id="btn-editor-actions-menu"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={isActionsMenuOpen}
+          onClick={toggleActionsMenu}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              openActionsMenu(true);
+            }
+          }}
+          className="editor-actions-trigger touch-target btn-tactile-secondary min-h-[44px] px-1.5 sm:px-2.5 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+          title="Carregar dados da consulta, salvar modelo ou criar documento em branco"
+        >
+          <FileText className="w-3.5 h-3.5 text-[var(--ink-clinical)] shrink-0" />
+          <span className="sm:hidden">Arquivo</span>
+          <span className="hidden sm:inline">Arquivo / Consulta</span>
+          <Icon
+            name="expand_more"
+            size={14}
+            className={`hidden sm:inline text-[var(--ink-muted)] transition-transform duration-150 ${isActionsMenuOpen ? "rotate-180" : ""}`}
+          />
+        </button>
+
+        <div
+          id={actionsMenuId}
+          ref={popoverRef}
+          {...(supportsNativePopover ? ({ popover: "auto" } as React.HTMLAttributes<HTMLDivElement>) : {})}
+          className={`editor-actions-popover z-50 ${!supportsNativePopover && !isActionsMenuOpen ? "hidden" : ""}`}
+        >
+          <div
+            ref={menuGroupRef}
+            {...({ focusgroup: "menu nomemory" } as React.HTMLAttributes<HTMLDivElement>)}
+            aria-labelledby="btn-editor-actions-menu"
+            onKeyDown={handleMenuGroupKeyDown}
+            className="flex flex-col gap-0.5"
           >
-            <FileText className="w-3.5 h-3.5 text-[var(--ink-clinical)]" />
-            <span className="hidden sm:inline">Arquivo / Consulta</span>
-            <Icon
-              name="expand_more"
-              size={14}
-              className={`text-[var(--ink-muted)] transition-transform duration-150 ${isActionsMenuOpen ? "rotate-180" : ""}`}
-            />
-          </button>
-
-          {isActionsMenuOpen && (
-            <div
-              role="menu"
-              aria-label="Opções de arquivo e sincronização com a consulta"
-              className="absolute right-0 top-full mt-1.5 w-60 bg-[var(--surface-card)] border border-[var(--hairline)] rounded-2xl shadow-[var(--elevation-high)] p-1.5 z-50 animate-tab-fade"
-            >
-              <div className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                Importar da consulta ativa
-              </div>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  handleLoadActivePrescription(true);
-                  setIsActionsMenuOpen(false);
-                }}
-                className="w-full min-h-[44px] text-left px-2.5 py-2 text-xs font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-              >
-                <Pill className="w-3.5 h-3.5 text-[var(--ink-clinical)] shrink-0" />
-                <span>Carregar Receita Ativa</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  handleLoadActiveReferral(true);
-                  setIsActionsMenuOpen(false);
-                }}
-                className="w-full min-h-[44px] text-left px-2.5 py-2 text-xs font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-              >
-                <Stethoscope className="w-3.5 h-3.5 text-[var(--ink-clinical)] shrink-0" />
-                <span>Carregar Encaminhamento</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  handleLoadActiveCertificate(true);
-                  setIsActionsMenuOpen(false);
-                }}
-                className="w-full min-h-[44px] text-left px-2.5 py-2 text-xs font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-              >
-                <Award className="w-3.5 h-3.5 text-[var(--accent-amber)] shrink-0" />
-                <span>Carregar Atestado Médico</span>
-              </button>
-
-              <div className="border-t border-[var(--hairline)] my-1" />
-              <div className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                Salvar e modelos
-              </div>
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  handleSaveModelDirectly();
-                  setIsActionsMenuOpen(false);
-                }}
-                className="w-full min-h-[44px] text-left px-2.5 py-2 text-xs font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-              >
-                <Save className="w-3.5 h-3.5 text-[var(--ink-clinical)] shrink-0" />
-                <span>Salvar na Receita Ativa</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setNewModelTitle(
-                    currentModel.title !== "Documento Livre (Rascunho)"
-                      ? `${currentModel.title} (Cópia)`
-                      : "",
-                  );
-                  setIsSaveModelModalOpen(true);
-                  setIsActionsMenuOpen(false);
-                }}
-                className="w-full min-h-[44px] text-left px-2.5 py-2 text-xs font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-              >
-                <BookmarkPlus className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
-                <span>Salvar como Novo Modelo...</span>
-              </button>
-
-              <div className="border-t border-[var(--hairline)] my-1" />
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  handleStartNewDocument();
-                  setIsActionsMenuOpen(false);
-                }}
-                className="w-full min-h-[44px] text-left px-2.5 py-2 text-xs font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-secondary)] hover:text-[var(--status-danger)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--status-danger)] outline-none"
-              >
-                <Plus className="w-3.5 h-3.5 shrink-0" />
-                <span>Novo Documento em Branco</span>
-              </button>
+            <div className="px-2.5 py-1 text-xs font-semibold text-[var(--ink-muted)]">
+              Importar da consulta ativa
             </div>
-          )}
+            <button
+              type="button"
+              onClick={() => {
+                handleLoadActivePrescription(true);
+                closeActionsMenu(true);
+              }}
+              className="w-full min-h-[44px] text-left px-2.5 py-2 text-[13px] font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+            >
+              <Pill className="w-3.5 h-3.5 text-[var(--ink-clinical)] shrink-0" />
+              <span>Carregar receita ativa</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handleLoadActiveReferral(true);
+                closeActionsMenu(true);
+              }}
+              className="w-full min-h-[44px] text-left px-2.5 py-2 text-[13px] font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+            >
+              <Stethoscope className="w-3.5 h-3.5 text-[var(--ink-clinical)] shrink-0" />
+              <span>Carregar encaminhamento</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handleLoadActiveCertificate(true);
+                closeActionsMenu(true);
+              }}
+              className="w-full min-h-[44px] text-left px-2.5 py-2 text-[13px] font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+            >
+              <Award className="w-3.5 h-3.5 text-[var(--accent-amber)] shrink-0" />
+              <span>Carregar atestado médico</span>
+            </button>
+
+            <hr className="border-t border-[var(--hairline)] my-1" />
+            <div className="px-2.5 py-1 text-xs font-semibold text-[var(--ink-muted)]">
+              Salvar e modelos
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                handleSaveModelDirectly();
+                closeActionsMenu(true);
+              }}
+              className="w-full min-h-[44px] text-left px-2.5 py-2 text-[13px] font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+            >
+              <Save className="w-3.5 h-3.5 text-[var(--ink-clinical)] shrink-0" />
+              <span>Salvar na receita ativa</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setNewModelTitle(
+                  currentModel.title !== "Documento Livre (Rascunho)"
+                    ? `${currentModel.title} (Cópia)`
+                    : "",
+                );
+                setIsSaveModelModalOpen(true);
+                closeActionsMenu(false);
+              }}
+              className="w-full min-h-[44px] text-left px-2.5 py-2 text-[13px] font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+            >
+              <BookmarkPlus className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
+              <span>Salvar como novo modelo...</span>
+            </button>
+
+            <hr className="border-t border-[var(--hairline)] my-1" />
+            <button
+              type="button"
+              onClick={() => {
+                handleStartNewDocument();
+                closeActionsMenu(true);
+              }}
+              className="w-full min-h-[44px] text-left px-2.5 py-2 text-[13px] font-semibold rounded-xl hover:bg-[var(--surface-hover)] flex items-center gap-2 text-[var(--ink-secondary)] hover:text-[var(--status-danger)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--status-danger)] outline-none"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span>Novo documento em branco</span>
+            </button>
+          </div>
         </div>
 
         {/* Botão Biblioteca de Modelos */}
         <button
           type="button"
           onClick={() => setIsModelsDrawerOpen(true)}
-          className="touch-target btn-tactile-secondary min-h-[44px] px-2.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+          className="touch-target btn-tactile-secondary min-h-[44px] px-1.5 sm:px-2.5 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           title="Abrir biblioteca de modelos clínicos e laudos salvos"
           aria-label="Abrir biblioteca de modelos"
         >
-          <FolderOpen className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
-          <span className="hidden md:inline">Modelos</span>
+          <FolderOpen className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
+          <span>Modelos</span>
           {savedTemplates.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-[var(--primary)] text-white text-[11px] font-bold leading-none clinical-tabular-nums">
+            <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded-full bg-[var(--primary)] text-white text-[11px] font-bold leading-none clinical-tabular-nums">
               {savedTemplates.length}
             </span>
           )}
@@ -347,13 +523,13 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
           onClick={handleDownloadPdf}
           disabled={isExportingPdf}
           aria-label="Baixar PDF"
-          className="touch-target btn-tactile-secondary min-h-[44px] px-2.5 sm:px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+          className="touch-target btn-tactile-secondary min-h-[44px] px-1.5 sm:px-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
           title="Baixar documento em PDF preservando rigorosamente a tipografia e o layout visual do editor"
         >
           {isExportingPdf ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--ink-muted)]" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--ink-muted)] shrink-0" />
           ) : (
-            <Download className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
+            <Download className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
           )}
           <span>{isExportingPdf ? "..." : "PDF"}</span>
         </button>
@@ -363,7 +539,7 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
           type="button"
           onClick={handlePrint}
           aria-label="Imprimir folha A4"
-          className={`touch-target btn-tactile-primary min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-[var(--shadow-control)] transition active:scale-95 shrink-0 whitespace-nowrap ${
+          className={`touch-target btn-tactile-primary min-h-[44px] px-1.5 sm:px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-[var(--shadow-control)] transition-[transform,box-shadow] duration-150 active:scale-95 shrink-0 whitespace-nowrap ${
             !medicoConfigurado(doctor) ? "ring-1 ring-amber-400/50" : ""
           }`}
           title={
@@ -373,7 +549,7 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
           }
         >
           <Printer className="w-3.5 h-3.5 shrink-0" />
-          <span className="hidden sm:inline">Imprimir</span>
+          <span>Imprimir</span>
         </button>
       </div>
     </div>

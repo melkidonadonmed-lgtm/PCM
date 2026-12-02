@@ -98,7 +98,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
           role="dialog"
           aria-modal="true"
           aria-labelledby="editor-models-drawer-title"
-          className="fixed inset-0 z-50 overflow-hidden flex justify-end no-print"
+          className="fixed inset-0 z-[60] overflow-hidden flex justify-end no-print"
         >
           <div
             className="fixed inset-0 bg-[oklch(0.14_0.02_252/0.56)] transition-opacity cursor-pointer"
@@ -132,38 +132,67 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
               </button>
             </div>
 
-            <div className="grid grid-cols-3 p-1.5 bg-[var(--surface-canvas)] border-b border-[var(--hairline)] gap-1">
+            <div
+              role="tablist"
+              aria-label="Categorias de modelos e estilos"
+              onKeyDown={(e) => {
+                const order: Array<"padrao" | "salvos" | "estilos"> = ["padrao", "salvos", "estilos"];
+                const currentIdx = order.indexOf(drawerTab);
+                if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  setDrawerTab(order[(currentIdx + 1) % order.length]);
+                } else if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  setDrawerTab(order[(currentIdx - 1 + order.length) % order.length]);
+                } else if (e.key === "Home") {
+                  e.preventDefault();
+                  setDrawerTab("padrao");
+                } else if (e.key === "End") {
+                  e.preventDefault();
+                  setDrawerTab("estilos");
+                }
+              }}
+              className="grid grid-cols-3 p-1.5 bg-[var(--surface-canvas)] border-b border-[var(--hairline)] gap-1"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={drawerTab === "padrao"}
                 onClick={() => setDrawerTab("padrao")}
-                className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition-[background-color,color,border-color] duration-150 cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none border-b-2 ${
                   drawerTab === "padrao"
-                    ? "bg-[var(--primary)] text-white shadow-[var(--shadow-control)]"
-                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
+                    ? "bg-[var(--primary)] text-white border-white/40 shadow-[var(--shadow-control)]"
+                    : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
                 }`}
               >
                 <FileText className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Modelos Padrão</span>
+                <span className="sm:hidden">Padrão</span>
+                <span className="hidden sm:inline truncate">Modelos Padrão</span>
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={drawerTab === "salvos"}
                 onClick={() => setDrawerTab("salvos")}
-                className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition-[background-color,color,border-color] duration-150 cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none border-b-2 ${
                   drawerTab === "salvos"
-                    ? "bg-[var(--primary)] text-white shadow-[var(--shadow-control)]"
-                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
+                    ? "bg-[var(--primary)] text-white border-white/40 shadow-[var(--shadow-control)]"
+                    : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
                 }`}
               >
                 <Save className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Meus Modelos ({savedTemplates.length})</span>
+                <span className="sm:hidden">Salvos ({savedTemplates.length})</span>
+                <span className="hidden sm:inline truncate">Meus Modelos ({savedTemplates.length})</span>
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={drawerTab === "estilos"}
                 onClick={() => setDrawerTab("estilos")}
-                className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition-[background-color,color,border-color] duration-150 cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none border-b-2 ${
                   drawerTab === "estilos"
-                    ? "bg-[var(--primary)] text-white shadow-[var(--shadow-control)]"
-                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
+                    ? "bg-[var(--primary)] text-white border-white/40 shadow-[var(--shadow-control)]"
+                    : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
                 }`}
               >
                 <LayoutTemplate className="w-3.5 h-3.5 shrink-0" />
@@ -171,7 +200,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 custom-scrollbar">
               {drawerTab === "padrao" && (
                 <div className="space-y-3">
                   <div className="relative mb-2">

@@ -42,6 +42,7 @@ export interface EditorSheetConfigBarProps {
   prescriptionItems: PrescriptionItem[];
   docWatermark: WatermarkType;
   handleWatermarkChange: (newType: WatermarkType) => void;
+  isLayoutLockedByRegulation?: boolean;
   onClose?: () => void;
 }
 
@@ -66,6 +67,7 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
   prescriptionItems,
   docWatermark,
   handleWatermarkChange,
+  isLayoutLockedByRegulation = false,
   onClose,
 }) => {
   return (
@@ -114,14 +116,14 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
       </div>
 
       {/* Seletor Tipográfico (4 fontes canônicas) */}
-      <div className="relative flex items-center gap-1.5 bg-[var(--surface-card-lit)] border border-[var(--border-control)] rounded-xl pl-2.5 pr-2 h-11 min-h-[44px] text-xs">
+      <div className="relative w-full sm:w-auto min-w-0 flex items-center gap-1.5 bg-[var(--surface-card-lit)] border border-[var(--border-control)] rounded-xl pl-2.5 pr-2 h-11 min-h-[44px] text-xs">
         <Type className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
         <select
           id="editor-font-family-select"
           name="editorFontFamily"
           value={fontFamilyId}
           onChange={(e) => onChangeFontFamily(e.target.value)}
-          className="pcm-select appearance-none bg-transparent text-[var(--ink-primary)] font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] rounded text-xs max-w-52 h-11 min-h-[44px] leading-none pr-6 truncate"
+          className="pcm-select appearance-none bg-transparent text-[var(--ink-primary)] font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] rounded text-xs flex-1 min-w-0 sm:max-w-60 h-11 min-h-[44px] leading-none pr-8 truncate"
           aria-label="Família Tipográfica da Folha A4"
           title="Trocar fonte apenas neste documento"
         >
@@ -184,13 +186,18 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
         <button
           type="button"
           aria-pressed={viaLayout === "1-via"}
+          disabled={isLayoutLockedByRegulation}
           onClick={() => onChangeViaLayout("1-via")}
-          className={`touch-target min-h-[44px] px-2.5 py-1 rounded-[10px] flex items-center gap-1 font-semibold transition cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+          className={`touch-target min-h-[44px] px-2.5 py-1 rounded-[10px] flex items-center gap-1 font-semibold transition cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
             viaLayout === "1-via"
               ? "pill-tactile-active font-bold"
               : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
           }`}
-          title="Folha Única (1 Via)"
+          title={
+            isLayoutLockedByRegulation
+              ? "Antimicrobianos (RDC 471/2021) e Controle Especial (Portaria 344/98) exigem obrigatoriamente 2 vias em paisagem"
+              : "Folha Única (1 Via)"
+          }
         >
           <File className="w-3.5 h-3.5" />
           <span>1 Via</span>
@@ -216,7 +223,7 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
         type="button"
         onClick={() => handleHeaderFieldChange("showHeader", !headerConfig.showHeader)}
         className={`touch-target btn-tactile-secondary min-h-[44px] px-2.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-          headerConfig.showHeader ? "" : "border-l-[3px] border-l-[var(--accent-amber)] font-bold"
+          headerConfig.showHeader ? "" : "border-[var(--accent-amber-border)] font-bold"
         }`}
         title={
           headerConfig.showHeader
@@ -237,7 +244,7 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
         type="button"
         onClick={() => handleHeaderFieldChange("showFooter", !headerConfig.showFooter)}
         className={`touch-target btn-tactile-secondary min-h-[44px] px-2.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-          headerConfig.showFooter ? "" : "border-l-[3px] border-l-[var(--border-control)] font-bold"
+          headerConfig.showFooter ? "" : "border-[var(--border-control-hover)] font-bold"
         }`}
         title={
           headerConfig.showFooter
@@ -311,6 +318,15 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
           <X className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Fechar</span>
         </button>
+      )}
+
+      {isLayoutLockedByRegulation && (
+        <p className="w-full text-xs text-[var(--ink-secondary)] flex items-center gap-1.5 pt-1.5 mt-0.5 border-t border-[var(--hairline)]">
+          <Icon name="verified_user" size={14} className="text-[var(--ink-clinical)] shrink-0" />
+          <span>
+            Regime sanitário ativo: 2 vias em paisagem obrigatórias (RDC 471/2021 ou Portaria 344/98).
+          </span>
+        </p>
       )}
     </div>
   );

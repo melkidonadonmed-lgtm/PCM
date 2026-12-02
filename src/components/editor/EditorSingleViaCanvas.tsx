@@ -7,6 +7,7 @@ import type {
   LogoPosition,
   Patient,
 } from "../../types";
+import { DOMPurify } from "../../utils/sanitizeHtml";
 import { EyeOff, Move, Pencil, RotateCcw, Scissors } from "../Icon";
 import { getLogoSizeClass } from "./editorConfigAndFormatters";
 
@@ -24,6 +25,9 @@ export interface EditorSingleViaCanvasProps {
   handleChangeLogoPosition: (position: LogoPosition) => void;
   handleChangeLogoSize: (size: "sm" | "md" | "lg" | "xl") => void;
   handleChangeSecondaryLogoSize: (size: "sm" | "md" | "lg" | "xl") => void;
+  readOnlyMirror?: boolean;
+  editorDomHtml?: string;
+  editorHtml?: string;
 }
 
 export const EditorSingleViaCanvas: React.FC<EditorSingleViaCanvasProps> = ({
@@ -37,6 +41,9 @@ export const EditorSingleViaCanvas: React.FC<EditorSingleViaCanvasProps> = ({
   handleChangeLogoPosition,
   handleChangeLogoSize,
   handleChangeSecondaryLogoSize,
+  readOnlyMirror = false,
+  editorDomHtml = "",
+  editorHtml = "",
 }) => {
   const meiaFolhaPaisagem =
     pageOrientation === "landscape" && /receitu[áa]rio/i.test(headerConfig.badgeText || "");
@@ -303,9 +310,18 @@ export const EditorSingleViaCanvas: React.FC<EditorSingleViaCanvasProps> = ({
         </header>
       )}
 
-      {/* ÁREA PRINCIPAL DO EDITOR (Tiptap WYSIWYG em Tempo Real) */}
+      {/* ÁREA PRINCIPAL DO EDITOR (Tiptap WYSIWYG em Tempo Real ou Espelho Sanitizado Offscreen) */}
       <div className="flex-1 w-full text-slate-900 relative z-10 py-1">
-        <EditorContent editor={editor} />
+        {readOnlyMirror ? (
+          <div
+            className="ProseMirror via-preview-content outline-none leading-relaxed text-inherit"
+            dangerouslySetInnerHTML={{
+              __html: DOMPurify.sanitize(editorDomHtml || editorHtml || editor?.getHTML() || ""),
+            }}
+          />
+        ) : (
+          <EditorContent editor={editor} />
+        )}
       </div>
 
       {/* RODAPÉ CLÍNICO COM CARIMBO E ASSINATURA EDITÁVEIS */}
