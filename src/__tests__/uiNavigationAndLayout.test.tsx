@@ -190,7 +190,7 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
     expect(htmlConfigured).not.toContain('id="header-doctor-chip"');
   });
 
-  it("Sidebar mantém acabamento Deep Navy (.panel-navy), cards de Médico e Paciente (#sidebar-patient-chip), barra luminosa vertical (.sidebar-active-bar), tooltips no modo recolhido e botão PWA", () => {
+  it("Sidebar mantém acabamento Grafite Anodizado (.panel-navy), cards de Médico e Paciente (#sidebar-patient-chip), tecla elevada ativa sem entalhe lateral, tooltips no modo recolhido e botão PWA", () => {
     const htmlExpanded = renderToStaticMarkup(
       <Sidebar
         darkMode={false}
@@ -210,7 +210,6 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
         onClearPrescription={vi.fn()}
         onClearPatient={vi.fn()}
         onResetAll={vi.fn()}
-        onAplicarKit={vi.fn()}
         isInstallable={true}
         onInstallApp={vi.fn()}
       />,
@@ -222,11 +221,13 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
     expect(htmlExpanded).toContain('id="sidebar-doctor-chip"');
     expect(htmlExpanded).toContain("sidebar-nav-item");
     expect(htmlExpanded).toContain('aria-current="page"');
-    expect(htmlExpanded).toContain("sidebar-active-bar");
+    expect(htmlExpanded).not.toContain("sidebar-active-bar");
     expect(htmlExpanded).toContain('id="sidebar-patient-chip"');
     expect(htmlExpanded).toContain("Carlos Eduardo Lima");
     expect(htmlExpanded).toContain("18,5 kg");
     expect(htmlExpanded).toContain("Prescrever");
+    expect(htmlExpanded).toContain("Presc comum");
+    expect(htmlExpanded).not.toContain("Kits de plantão");
     expect(htmlExpanded).toContain("APAC");
     expect(htmlExpanded).toContain("Módulo de Apoio Clínico");
     expect(htmlExpanded).toContain("Pediatria");
@@ -281,7 +282,6 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
         onClearPrescription={vi.fn()}
         onClearPatient={vi.fn()}
         onResetAll={vi.fn()}
-        onAplicarKit={vi.fn()}
         isInstallable={true}
         onInstallApp={vi.fn()}
       />,

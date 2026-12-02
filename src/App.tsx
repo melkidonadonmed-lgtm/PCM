@@ -18,7 +18,7 @@ import type { ClinicalKit } from './data/clinicalKits';
 import type { UnifiedMedication } from './data/medicationDatabase';
 import { useHospitalWardSession } from './hooks/useHospitalWardSession';
 import { useModalAccessibility } from './hooks/useModalAccessibility';
-import { runTabViewTransition, useNavigationSync } from './hooks/useNavigationSync';
+import { parseTabFromHash, runTabViewTransition, useNavigationSync } from './hooks/useNavigationSync';
 import { usePrescriptionSession } from './hooks/usePrescriptionSession';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { useWorkContext } from './hooks/useWorkContext';
@@ -37,9 +37,11 @@ export default function App() {
   const { darkMode, setDarkMode, sidebarOpen, setSidebarOpen } =
     useAppThemeAndSidebarViewport(preloadDocumentEditorSilently);
 
-  // Navegação entre abas
-  const [activeTab, setActiveTab] = useState<ActiveTab>('prescription');
-  const [documentsSubTab, setDocumentsSubTab] = useState<DocumentsSubTab>('certificate');
+  // Navegação entre abas (inicializada pelo hash para evitar montagem descartável de módulos)
+  const initialHashTab = typeof window !== 'undefined' ? parseTabFromHash(window.location.hash) : null;
+  const isInitialSubDoc = initialHashTab === 'certificate' || initialHashTab === 'referral' || initialHashTab === 'exams' || initialHashTab === 'sus';
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => (isInitialSubDoc ? 'documents' : (initialHashTab ?? 'prescription')));
+  const [documentsSubTab, setDocumentsSubTab] = useState<DocumentsSubTab>(() => (isInitialSubDoc ? initialHashTab : 'certificate'));
   const [lastClinicalDocSubTab, setLastClinicalDocSubTab] = useState<'certificate' | 'referral' | 'exams'>('certificate');
   const [initialSusDocId, setInitialSusDocId] = useState<SusDocumentId | null>(null);
   const [susCatalogResetTrigger, setSusCatalogResetTrigger] = useState<number>(0);
@@ -428,7 +430,6 @@ export default function App() {
           onClearPrescription={handleClearPrescription}
           onClearPatient={handleClearPatient}
           onResetAll={handleResetAll}
-          onAplicarKit={handleAplicarKit}
         />
 
         <AppModuleWorkspaceSection
@@ -494,6 +495,7 @@ export default function App() {
           handleAddPrescriptionItem={handleAddPrescriptionItem}
           handleClearPrescription={handleClearPrescription}
           handleClearPatient={handleClearPatient}
+          handleAplicarKit={handleAplicarKit}
           handleUsarMedicamento={handleUsarMedicamento}
           handleAddExamFromScoreboard={handleAddExamFromScoreboard}
           handleUpdateHospitalBed={handleUpdateHospitalBed}

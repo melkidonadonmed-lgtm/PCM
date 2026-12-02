@@ -12,6 +12,7 @@ interface UseNavigationSyncOptions {
 
 export const VALID_DIRECT_TABS = new Set<ActiveTab>([
   "prescription",
+  "presc_comum",
   "documents",
   "certificate",
   "referral",

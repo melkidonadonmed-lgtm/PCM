@@ -1,7 +1,5 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import type { ClinicalKit } from "../data/clinicalKits";
-import { storageService } from "../services/storageService";
 import type { ActiveTab, DoctorProfile, Patient, WorkContext } from "../types";
 import type { DocumentsSubTab } from "./ClinicalDocumentsHub";
 import { ConfirmationModal } from "./ConfirmationModal";
@@ -9,15 +7,13 @@ import { ContextSwitcher } from "./ContextSwitcher";
 import { Icon } from "./Icon";
 import {
   buildSidebarNavGroups,
-  SidebarKitsGroupSection,
   type SidebarNavItem,
   SidebarPinnedFooterSection,
 } from "./SidebarKitsAndFooterSection";
 
 /**
- * Deep Navy Clinical Sidebar and On-Call Clinical Kits.
- * Covered UI states: empty (no kit expanded), loading (applying kit),
- * success (kit applied), and error (destructive reset confirmation gate).
+ * Deep Navy Clinical Sidebar.
+ * Covered UI states: empty (no patient/doctor), loading, success, and error (destructive reset confirmation gate).
  */
 interface SidebarProps {
   darkMode: boolean;
@@ -45,7 +41,6 @@ interface SidebarProps {
   onClearPrescription?: () => void;
   onClearPatient?: () => void;
   onResetAll?: () => void;
-  onAplicarKit?: (kit: ClinicalKit) => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -73,25 +68,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onClearPrescription,
   onClearPatient,
   onResetAll,
-  onAplicarKit,
 }) => {
   const patientWeight = patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : 0;
   const hasDoctor = Boolean(doctor?.name?.trim());
   const hasPatient = Boolean(patient?.name?.trim());
   const patientName = patient?.name?.trim() || "";
-
-  // Estado de recolhimento dos Kits de Plantão (salvo no localStorage, padrão recolhido)
-  const [showKits, setShowKits] = useState<boolean>(
-    () => storageService.loadRawString("prescmed_show_kits") === "true",
-  );
-
-  const handleToggleKits = () => {
-    setShowKits((prev) => {
-      const next = !prev;
-      storageService.saveRawString("prescmed_show_kits", String(next));
-      return next;
-    });
-  };
 
   // Detecção de breakpoint desktop (>= 1024px) via matchMedia
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
@@ -193,23 +174,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => handleNavClick(item.id)}
           aria-current={isActive ? "page" : undefined}
           aria-label={item.fullLabel || item.label}
-          className={`sidebar-nav-item w-11 h-11 min-w-[44px] min-h-[44px] mx-auto flex items-center justify-center cursor-pointer group active:scale-95 focus-visible:ring-2 focus-visible:ring-white/40 outline-none ${
+          className={`sidebar-nav-item w-11 h-11 min-w-[44px] min-h-[44px] mx-auto flex items-center justify-center cursor-pointer group active:translate-y-px focus-visible:ring-2 focus-visible:ring-white/40 outline-none ${
             isActive ? "font-bold" : ""
           }`}
         >
-          {isActive && <span aria-hidden="true" className="sidebar-active-bar" />}
           <Icon
             name={item.iconName}
             size={20}
             filled={isActive}
-            className={`transition-transform duration-150 group-hover:scale-105 ${
+            className={`transition-transform duration-150 ${
               isActive
                 ? "text-[var(--icon-on-navy-active)]"
                 : "text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)]"
             }`}
           />
           {item.badge && (
-            <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-[var(--clinical)] text-white text-[11px] font-bold flex items-center justify-center border border-white/20 clinical-unit clinical-tabular-nums">
+            <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-[11px] font-bold flex items-center justify-center border border-white/25 shadow-sm clinical-unit clinical-tabular-nums">
               {item.badge}
             </span>
           )}
@@ -241,7 +221,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             : item.fullLabel || item.label
         }
       >
-        {isActive && <span aria-hidden="true" className="sidebar-active-bar" />}
         <div className="flex items-center gap-2.5 min-w-0">
           <Icon
             name={item.iconName}
@@ -260,7 +239,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span
             className={`text-[11px] font-bold px-1.5 py-0.5 rounded-[6px] flex-shrink-0 ml-1 clinical-unit clinical-tabular-nums ${
               isActive
-                ? "bg-white/[0.14] text-[var(--sidebar-text-primary)] border border-white/[0.14]"
+                ? "bg-white/[0.14] text-[var(--sidebar-text-primary)] border border-white/[0.16]"
                 : "bg-white/[0.08] text-[var(--sidebar-text-secondary)]"
             }`}
           >
@@ -300,8 +279,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           isOpen
             ? "translate-x-0 shadow-tactile-navy lg:shadow-tactile-sm"
             : "-translate-x-full pointer-events-none shadow-none lg:shadow-tactile-sm"
-        } lg:pointer-events-auto lg:sticky lg:top-[4.25rem] lg:h-[calc(100dvh-4.75rem)] lg:translate-x-0 lg:z-40 lg:rounded-2xl ${
-          isOpen ? "lg:w-64" : "lg:w-16 overflow-visible"
+        } lg:pointer-events-auto lg:sticky lg:top-[4.25rem] lg:self-start lg:translate-x-0 lg:z-40 lg:rounded-2xl ${
+          isOpen
+            ? "lg:w-64 lg:h-[calc(100dvh-4.75rem)]"
+            : "lg:w-16 lg:h-auto lg:min-h-[calc(100dvh-4.75rem)] overflow-visible"
         }`}
       >
         {/* Fixed Top Section: Context Switcher (SUS), Doctor, and Patient Identity */}
@@ -310,7 +291,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className={`shrink-0 border-b border-white/[0.08] ${
             isOpen
               ? "p-2 pb-1.5 space-y-1"
-              : "pt-2 pb-1.5 px-1.5 space-y-1.5 flex flex-col items-center overflow-visible"
+              : "py-1.5 px-1.5 space-y-1 flex flex-col items-center overflow-visible"
           }`}
         >
           {/* Mobile Drawer Close Header / Collapsed Desktop Expand Trigger */}
@@ -337,7 +318,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={onToggleOpen}
               aria-label="Abrir Janela de Navegação"
-              className="hidden lg:flex w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] bg-[var(--sidebar-chip-bg)] hover:bg-[var(--sidebar-chip-hover)] border border-[oklch(1_0_0/0.12)] text-[var(--sidebar-text-secondary)] hover:text-[var(--sidebar-text-primary)] items-center justify-center transition-colors duration-150 cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
+              className="hidden lg:flex w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] bg-[var(--sidebar-chip-bg)] hover:bg-[var(--sidebar-chip-hover)] border border-[oklch(1_0_0/0.12)] text-[var(--sidebar-text-secondary)] hover:text-[var(--sidebar-text-primary)] items-center justify-center transition-colors duration-150 cursor-pointer active:translate-y-px focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
             >
               <Icon name="menu_open" size={20} className="rotate-180" />
               <span className="absolute left-[calc(100%+10px)] bg-[var(--sidebar-surface-elevated)] border border-white/15 text-[var(--sidebar-text-primary)] text-xs px-2.5 py-1.5 rounded-[10px] opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 whitespace-nowrap shadow-tactile-md z-50">
@@ -397,7 +378,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               id="sidebar-doctor-chip"
               type="button"
               onClick={handleOpenDoctor}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] bg-[var(--sidebar-chip-bg)] text-[var(--sidebar-text-secondary)] border border-[oklch(1_0_0/0.12)] hover:bg-[var(--sidebar-chip-hover)] hover:text-[var(--sidebar-text-primary)] font-bold text-xs flex items-center justify-center transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] bg-[var(--sidebar-chip-bg)] text-[var(--sidebar-text-secondary)] border border-[oklch(1_0_0/0.12)] hover:bg-[var(--sidebar-chip-hover)] hover:text-[var(--sidebar-text-primary)] font-bold text-xs flex items-center justify-center transition-colors duration-150 active:translate-y-px cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
               aria-label="Perfil do Médico"
             >
               <span>CRM</span>
@@ -456,7 +437,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               id="sidebar-patient-chip"
               type="button"
               onClick={handleOpenPatient}
-              className={`w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] border border-[oklch(1_0_0/0.12)] flex items-center justify-center transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group ${
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] border border-[oklch(1_0_0/0.12)] flex items-center justify-center transition-colors duration-150 active:translate-y-px cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group ${
                 hasPatient
                   ? "bg-white/[0.12] text-[var(--sidebar-text-primary)] hover:bg-white/[0.16]"
                   : "bg-[var(--sidebar-chip-bg)] text-[var(--sidebar-text-secondary)] hover:bg-[var(--sidebar-chip-hover)] hover:text-[var(--sidebar-text-primary)]"
@@ -465,7 +446,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <Icon name={hasPatient ? "person" : "person_add"} size={20} filled={hasPatient} />
               {hasPatient && patientWeight > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-[var(--clinical)] text-white text-[11px] font-bold flex items-center justify-center border border-white/20 clinical-unit clinical-tabular-nums">
+                <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-[11px] font-bold flex items-center justify-center border border-white/25 shadow-sm clinical-unit clinical-tabular-nums">
                   {patientWeight.toLocaleString("pt-BR")}kg
                 </span>
               )}
@@ -484,7 +465,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className={`flex-1 min-h-0 ${
             isOpen
               ? "overflow-y-auto overscroll-contain custom-scrollbar px-2 py-1.5 space-y-1.5"
-              : "overflow-visible py-2 px-1.5 space-y-1.5 flex flex-col items-center"
+              : "overflow-visible py-1.5 px-1.5 space-y-1 flex flex-col items-center"
           }`}
         >
           <nav
@@ -492,7 +473,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className={
               isOpen
                 ? "w-full flex flex-col gap-0.5 relative"
-                : "w-full flex flex-col items-center gap-1 relative"
+                : "w-full flex flex-col items-center gap-0.5 relative"
             }
           >
             {/* Group 1: Primary Clinical Care (4 items <= 6 per <nav>) */}
@@ -504,7 +485,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               )}
               <div
                 className={
-                  isOpen ? "flex flex-col gap-0.5" : "space-y-1 w-full flex flex-col items-center"
+                  isOpen ? "flex flex-col gap-0.5" : "space-y-0.5 w-full flex flex-col items-center"
                 }
               >
                 {coreHubNavItems.map(renderNavButton)}
@@ -521,25 +502,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
             <div
               className={
-                isOpen ? "flex flex-col gap-0.5" : "space-y-1 w-full flex flex-col items-center"
+                isOpen ? "flex flex-col gap-0.5" : "space-y-0.5 w-full flex flex-col items-center"
               }
             >
               {clinicalToolsNavItems.map(renderNavButton)}
             </div>
-          </div>
-
-          {/* Group 3: On-Call Clinical Kits */}
-          <div role="region" aria-label="Kits de Plantão" className="w-full">
-            <SidebarKitsGroupSection
-              isOpen={isOpen}
-              showKits={showKits}
-              onToggleKits={handleToggleKits}
-              onExpandAndShowKits={() => {
-                onToggleOpen();
-                setShowKits(true);
-              }}
-              onApplyKit={(kit) => runMobileAwareAction(() => onAplicarKit?.(kit))}
-            />
           </div>
         </div>
 

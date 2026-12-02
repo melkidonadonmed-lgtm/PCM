@@ -17,12 +17,10 @@ import {
   extractDoctorInitials,
   LogoGeneratorControlsColumn,
 } from "../components/logo/LogoGeneratorControlsColumn";
+import { PrescComumView } from "../components/PrescComumView";
 import { acionarImpressaoDiretaDaBancada } from "../components/PrescriptionBuilder";
 import { PrintPreview } from "../components/PrintPreview";
-import {
-  buildSidebarNavGroups,
-  SidebarKitsGroupSection,
-} from "../components/SidebarKitsAndFooterSection";
+import { buildSidebarNavGroups } from "../components/SidebarKitsAndFooterSection";
 import {
   linhaVaziaDaLme,
   SusLmeMedicationFieldsSection,
@@ -49,6 +47,7 @@ describe("Governança de Rotas e Navegação do Editor", () => {
   it("não deve possuir rotas órfãs ou duplicadas na união canônica de ActiveTab e deve bloquear ações sem médico configurado", () => {
     const exhaustiveRouteMap: Record<ActiveTab, true> = {
       prescription: true,
+      presc_comum: true,
       pediatric_calc: true,
       documents: true,
       exams: true,
@@ -63,7 +62,7 @@ describe("Governança de Rotas e Navegação do Editor", () => {
     };
     const validTabs = Object.keys(exhaustiveRouteMap) as ActiveTab[];
     const uniqueTabs = new Set(validTabs);
-    expect(uniqueTabs.size).toBe(12);
+    expect(uniqueTabs.size).toBe(13);
     expect(uniqueTabs).toEqual(VALID_DIRECT_TABS);
     for (const tab of validTabs) {
       expect(parseTabFromHash(`#${tab}`)).toBe(tab);
@@ -374,21 +373,27 @@ describe("Governança de Rotas e Navegação do Editor", () => {
     expect(groupsZero.clinicalToolsNavItems[0].badge).toBeUndefined();
     expect(groupsZero.clinicalToolsNavItems[2].badge).toBeUndefined();
 
+    const prescComumItem = groupsZero.coreHubNavItems.find((item) => item.id === "presc_comum");
+    expect(prescComumItem?.label).toBe("Presc comum");
+    expect(prescComumItem?.badge).toBeUndefined();
+
     const groupsActive = buildSidebarNavGroups(3, 5, 18.5);
     expect(groupsActive.coreHubNavItems[0].badge).toBe("3");
-    expect(groupsActive.coreHubNavItems[1].badge).toBe("5");
+    const documentsNav = groupsActive.coreHubNavItems.find((item) => item.id === "documents");
+    expect(documentsNav?.badge).toBe("5");
     expect(groupsActive.clinicalToolsNavItems[0].badge).toBe("18.5kg");
 
-    const kitsExpandedHtml = renderToStaticMarkup(
-      React.createElement(SidebarKitsGroupSection, {
-        isOpen: true,
-        showKits: true,
-        onToggleKits: vi.fn(),
-        onExpandAndShowKits: vi.fn(),
-        onApplyKit: vi.fn(),
+    const prescComumHtml = renderToStaticMarkup(
+      React.createElement(PrescComumView, {
+        patient: { id: "p-1", name: "Paciente Teste", documentNumber: "", weightKg: 20, gender: "female", allergies: [] },
+        onAplicarKit: vi.fn(),
+        onNavigateToPrescription: vi.fn(),
       }),
     );
-    expect(kitsExpandedHtml).toContain('id="sidebar-kits-list"');
+    expect(prescComumHtml).toContain('id="presc-comum-view"');
+    expect(prescComumHtml).toContain("Presc comum");
+    expect(prescComumHtml).toContain("Amigdalite Bacteriana");
+    expect(prescComumHtml).not.toContain("Presc comum (6)");
 
     // 2. editorDocumentPayloads + EditorStylesTabAndSaveModals: escapa XSS e configura 2 vias na receita_especial
     expect(PRESET_STANDARD_MODELS.length).toBeGreaterThanOrEqual(9);

@@ -3,6 +3,7 @@ import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
 } from "../../core/domain/clinicalEntities";
+import type { ClinicalKit } from "../../data/clinicalKits";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import type { DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import type {
@@ -55,6 +56,9 @@ const ClinicalDocumentsHub = React.lazy(() =>
 );
 const ClinicalProtocolsView = React.lazy(() =>
   import("../ClinicalProtocolsView").then((m) => ({ default: m.ClinicalProtocolsView })),
+);
+const PrescComumView = React.lazy(() =>
+  import("../PrescComumView").then((m) => ({ default: m.PrescComumView })),
 );
 export const loadScoreboardModule = () =>
   import("../scores/ScoreboardModuleView").then((m) => ({ default: m.ScoreboardModuleView }));
@@ -168,6 +172,7 @@ export interface AppModuleWorkspaceSectionProps {
   handleAddPrescriptionItem: (newItem: PrescriptionItem) => void;
   handleClearPrescription: () => void;
   handleClearPatient: () => void;
+  handleAplicarKit: (kit: ClinicalKit) => void;
   handleUsarMedicamento: (med: UnifiedMedication) => void;
   handleAddExamFromScoreboard: (examId: string) => void;
   handleUpdateHospitalBed: (updatedBed: HospitalBedPatientRecord) => void;
@@ -246,6 +251,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
   handleAddPrescriptionItem,
   handleClearPrescription,
   handleClearPatient,
+  handleAplicarKit,
   handleUsarMedicamento,
   handleAddExamFromScoreboard,
   handleUpdateHospitalBed,
@@ -287,7 +293,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
       />
       <div
         key={activeTab === "documents" && documentsSubTab === "sus" ? "documents-sus" : activeTab}
-        className="animate-tab-fade"
+        className="animate-tab-fade min-w-0 w-full"
       >
         {activeTab === "prescription" && (
           <PrescriptionBuilder
@@ -316,6 +322,18 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
             onConsumirMedicamentoPendente={() => setMedicamentoPendente(null)}
             onAbrirPerfilMedico={handleOpenDoctorModal}
           />
+        )}
+
+        {activeTab === "presc_comum" && (
+          <Suspense
+            fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}
+          >
+            <PrescComumView
+              patient={patient}
+              onAplicarKit={handleAplicarKit}
+              onNavigateToPrescription={() => setActiveTab("prescription")}
+            />
+          </Suspense>
         )}
 
         {activeTab === "pediatric_calc" && (
@@ -452,7 +470,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
                     className="w-8 h-8 border-3 border-[var(--clinical)] border-t-transparent rounded-full animate-spin"
                     aria-hidden="true"
                   ></div>
-                  <span className="font-medium text-slate-600 dark:text-slate-300">
+                  <span className="font-medium text-[var(--ink-secondary)]">
                     Carregando processador de texto clínico e canvas A4...
                   </span>
                 </div>
@@ -494,7 +512,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
                     className="w-8 h-8 border-3 border-[var(--clinical)] border-t-transparent rounded-full animate-spin"
                     aria-hidden="true"
                   ></div>
-                  <span className="font-medium text-slate-600 dark:text-slate-300">
+                  <span className="font-medium text-[var(--ink-secondary)]">
                     Carregando visualização médica e módulos de exportação...
                   </span>
                 </div>

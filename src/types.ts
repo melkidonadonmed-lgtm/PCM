@@ -187,6 +187,7 @@ export interface PathologyProtocol {
 
 export type ActiveTab =
   | "prescription"
+  | "presc_comum"
   | "pediatric_calc"
   | "documents"
   | "exams"

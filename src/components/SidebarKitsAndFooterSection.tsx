@@ -1,6 +1,4 @@
 import type React from "react";
-import { CLINICAL_KITS, type ClinicalKit } from "../data/clinicalKits";
-import { storageService } from "../services/storageService";
 import type { ActiveTab } from "../types";
 import { Icon, type IconName } from "./Icon";
 
@@ -32,6 +30,13 @@ export function buildSidebarNavGroups(
         iconName: "receita",
         shortcut: "Alt+1",
         badge: prescriptionCount > 0 ? `${prescriptionCount}` : undefined,
+      },
+      {
+        id: "presc_comum",
+        label: "Presc comum",
+        fullLabel: "Prescrições Comuns por Patologia",
+        shortLabel: "Presc comum",
+        iconName: "medication",
       },
       {
         id: "documents",
@@ -97,95 +102,6 @@ export function buildSidebarNavGroups(
   };
 }
 
-export interface SidebarKitsGroupSectionProps {
-  isOpen: boolean;
-  showKits: boolean;
-  onToggleKits: () => void;
-  onExpandAndShowKits: () => void;
-  onApplyKit: (kit: ClinicalKit) => void;
-}
-
-export const SidebarKitsGroupSection: React.FC<SidebarKitsGroupSectionProps> = ({
-  isOpen,
-  showKits,
-  onToggleKits,
-  onExpandAndShowKits,
-  onApplyKit,
-}) => {
-  if (!isOpen) {
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          onExpandAndShowKits();
-          storageService.saveRawString("prescmed_show_kits", "true");
-        }}
-        className="sidebar-nav-item w-11 h-11 min-w-[44px] min-h-[44px] mx-auto flex items-center justify-center cursor-pointer group active:scale-95 focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative"
-        aria-label="Kits de plantão"
-      >
-        <Icon
-          name="medication"
-          size={20}
-          className="transition-transform duration-150 group-hover:scale-105 text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)]"
-        />
-        <span className="absolute left-[calc(100%+10px)] bg-[var(--sidebar-surface-elevated)] border border-white/15 text-[var(--sidebar-text-primary)] text-xs px-2.5 py-1.5 rounded-[10px] opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 whitespace-nowrap shadow-tactile-md z-50">
-          Kits de plantão
-        </span>
-      </button>
-    );
-  }
-
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={onToggleKits}
-        aria-expanded={showKits}
-        aria-controls="sidebar-kits-list"
-        className="sidebar-nav-item w-full min-h-[44px] py-1.5 pl-3 pr-2.5 text-[13px] tracking-[-0.01em] font-medium flex items-center justify-between active:translate-y-px cursor-pointer group outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Icon
-            name="medication"
-            size={18}
-            opticalSize={20}
-            className="text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
-          />
-          <span className="truncate">Kits de plantão ({CLINICAL_KITS.length})</span>
-        </div>
-        <Icon
-          name={showKits ? "expand_less" : "expand_more"}
-          size={16}
-          className="text-[var(--icon-on-navy)] group-hover:text-[var(--sidebar-text-primary)] transition-colors duration-150 shrink-0"
-        />
-      </button>
-
-      {showKits && (
-        <div id="sidebar-kits-list" className="space-y-1 pt-1 pl-1 pr-0.5">
-          {CLINICAL_KITS.map((kit) => (
-            <button
-              key={kit.id}
-              type="button"
-              onClick={() => onApplyKit(kit)}
-              className="w-full min-h-[44px] text-left px-2.5 py-2 rounded-[10px] border border-[oklch(1_0_0/0.08)] bg-[var(--sidebar-chip-bg)] hover:bg-[var(--sidebar-chip-hover)] hover:border-white/15 active:translate-y-px transition-colors duration-150 cursor-pointer group outline-none focus-visible:ring-2 focus-visible:ring-white/40 flex items-center"
-              title={`Aplicar kit: ${kit.name} (${kit.badge})`}
-            >
-              <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
-                <span className="text-xs font-medium text-[var(--sidebar-text-secondary)] group-hover:text-[var(--sidebar-text-primary)] truncate">
-                  {kit.name}
-                </span>
-                <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-[6px] bg-white/10 text-[var(--sidebar-text-secondary)] shrink-0 clinical-tabular-nums">
-                  {kit.badge}
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
 export interface SidebarPinnedFooterSectionProps {
   isOpen: boolean;
   isDesktop: boolean;
@@ -215,10 +131,10 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
 }) => {
   return (
     <div
-      className={`shrink-0 border-t border-white/[0.08] rounded-b-2xl overflow-hidden ${
+      className={`shrink-0 border-t border-white/[0.08] rounded-b-2xl ${
         isOpen
-          ? "px-2 py-1.5 space-y-0.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-1.5"
-          : "py-1.5 px-1.5 space-y-1 flex flex-col items-center"
+          ? "overflow-hidden px-2 py-1.5 space-y-0.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-1.5"
+          : "overflow-visible py-1.5 px-1.5 space-y-0.5 flex flex-col items-center"
       }`}
     >
       {isOpen ? (
@@ -242,7 +158,7 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
             <button
               type="button"
               onClick={onToggleOpen}
-              className="hidden lg:flex w-11 h-11 min-w-[44px] min-h-[44px] rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] items-center justify-center transition-colors duration-150 cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-white/40 outline-none shrink-0"
+              className="hidden lg:flex w-11 h-11 min-w-[44px] min-h-[44px] rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] items-center justify-center transition-colors duration-150 cursor-pointer active:translate-y-px focus-visible:ring-2 focus-visible:ring-white/40 outline-none shrink-0"
               title="Recolher menu lateral"
               aria-label="Recolher Menu"
             >
@@ -302,7 +218,7 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
           <button
             type="button"
             onClick={onTriggerResetAll}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] flex items-center justify-center transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] flex items-center justify-center transition-colors duration-150 active:translate-y-px cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
             aria-label="Novo Atendimento"
           >
             <Icon name="refresh" size={20} />
@@ -315,7 +231,7 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
             <button
               type="button"
               onClick={onOpenBackup}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] flex items-center justify-center transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] flex items-center justify-center transition-colors duration-150 active:translate-y-px cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
               aria-label="Backup e Portabilidade"
             >
               <Icon name="cloud_download" size={20} />
@@ -329,7 +245,7 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
             <button
               type="button"
               onClick={onOpenLgpd}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] flex items-center justify-center transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] flex items-center justify-center transition-colors duration-150 active:translate-y-px cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
               aria-label="Segurança, Cookies e LGPD"
             >
               <Icon name="shield" size={20} />
@@ -343,7 +259,7 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
             <button
               type="button"
               onClick={onInstallApp}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] flex items-center justify-center transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] flex items-center justify-center transition-colors duration-150 active:translate-y-px cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
               aria-label="Instalar App Offline"
             >
               <Icon name="download" size={20} />
@@ -356,7 +272,7 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
           <button
             type="button"
             onClick={onToggleOpen}
-            className="hidden lg:flex w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] items-center justify-center transition-colors duration-150 cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-white/40 outline-none"
+            className="hidden lg:flex w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] items-center justify-center transition-colors duration-150 cursor-pointer active:translate-y-px focus-visible:ring-2 focus-visible:ring-white/40 outline-none"
             title="Expandir Menu Lateral"
             aria-label="Expandir Menu Lateral"
           >
