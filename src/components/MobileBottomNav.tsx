@@ -51,9 +51,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     },
   ];
 
-  // Itens secundários (Doses, Protocolos, Escores e Exportar) acessíveis via "Mais"
+  // Itens secundários (Doses, Prescrições e Protocolos, Escores e Exportar) acessíveis via "Mais"
   const isMoreActive =
     activeTab === "pediatric_calc" ||
+    activeTab === "presc_comum" ||
     activeTab === "protocols" ||
     activeTab === "scores" ||
     activeTab === "print_preview";

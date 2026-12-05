@@ -251,13 +251,13 @@ export const CLINICAL_PROTOCOLS: ClinicalProtocol[] = [
   {
     id: "dengue-grupo-a",
     title: "Dengue Grupo A (Ambulatorial)",
-    condition: "Sem sinais de alarme / Hidratação Oral",
-    ruleFormula: "10-20 kg: 100 mL/kg/dia | >20 kg: 60 mL/kg/dia | Adulto: 60 mL/kg/dia",
+    condition: "Sem sinais de alarme / Hidratação Oral (MS 6ª ed., 2024)",
+    ruleFormula: "Criança: 80–100 mL/kg/dia | Adulto: 60 mL/kg/dia (1/3 SRO + 2/3 líquidos)",
     routeDilution:
       "Oral fracionado: 1/3 SRO (Soro de Reidratação Oral) + 2/3 líquidos caseiros (água, água de coco, sucos)",
-    frequencyTime: "Fracionado continuamente ao longo do dia",
+    frequencyTime: "Fracionado continuamente ao longo do dia com retorno na defervescência",
     clinicalNotes:
-      "Sintomáticos permitidos: Paracetamol e Dipirona. CONTRAINDICADO terminantemente: AINEs (Ibuprofeno, Cetoprofeno, Nimesulida) e AAS pelo alto risco hemorrágico.",
+      "MS 6ª ed. (2024): sintomáticos permitidos apenas com Paracetamol ou Dipirona. PROIBIDO AAS e AINEs (ibuprofeno, cetoprofeno, nimesulida) pelo risco hemorrágico.",
     calculateVolume: (weight: number) => {
       let totalMl = 0;
       if (weight <= 10) totalMl = weight * 130;
@@ -277,12 +277,12 @@ export const CLINICAL_PROTOCOLS: ClinicalProtocol[] = [
     id: "dengue-grupo-c",
     title: "Dengue Grupo C (Sinais de Alarme)",
     condition:
-      "Dor abdominal intensa, vômitos persistentes, hipotensão postural, sangramento de mucosa",
+      "Dor abdominal intensa/contínua, vômitos persistentes, acúmulo de líquidos, hipotensão postural, hepatomegalia > 2 cm, sangramento de mucosa, letargia ou aumento do Ht",
     ruleFormula: "10 mL/kg na 1ª hora (EV SF 0,9% ou Ringer Lactato)",
-    routeDilution: "Intravenoso em acesso calibroso com SF 0,9% puro",
+    routeDilution: "Intravenoso em acesso calibroso com SF 0,9% ou Ringer Lactato",
     frequencyTime: "Infundir o volume total calculado em exatamente 1 hora",
     clinicalNotes:
-      "Após 1 hora: reavaliar parâmetros clínicos e hematócrito. Se melhora clínica: 8 mL/kg/h nas 2h seguintes, reduzindo gradativamente. Se sem melhora: repetir fase de expansão.",
+      "MS 6ª ed. (2024): reavaliar parâmetros clínicos e hematócrito após 1 hora. Se melhora: manter 10 mL/kg/h por mais 2h e descalonar conforme diurese. Se refratário: repetir fase de expansão.",
     calculateVolume: (weight: number) => {
       const vol = Math.round(weight * 10);
       return {
@@ -295,12 +295,12 @@ export const CLINICAL_PROTOCOLS: ClinicalProtocol[] = [
   {
     id: "dengue-grupo-d",
     title: "Dengue Grupo D (Choque / Dengue Grave)",
-    condition: "Choque, pulso filiforme, TEC > 3s, PA convergente, sangramento grave",
+    condition: "Choque, pulso filiforme, TEC > 2–3s, PA convergente < 20 mmHg, sangramento grave ou disfunção orgânica",
     ruleFormula: "20 mL/kg em bolus rápido em 20 minutos",
     routeDilution: "Intravenoso / Intraósseo em bolus rápido com SF 0,9% ou Ringer Lactato",
     frequencyTime: "Infundir em 20 minutos (repetir até 3x se choque persistir)",
     clinicalNotes:
-      "Emergência crítica. Se choque refratário após 3 expansões de 20 mL/kg (total 60 mL/kg): transferir imediatamente para UTI Pediátrica e iniciar inotrópicos (adrenalina/noradrenalina).",
+      "MS 6ª ed. (2024) — Emergência crítica em UTI. Se choque refratário após 3 expansões de 20 mL/kg (total 60 mL/kg): avaliar colóides/albumina e iniciar drogas vasoativas.",
     calculateVolume: (weight: number) => {
       const vol = Math.round(weight * 20);
       return {
@@ -313,17 +313,18 @@ export const CLINICAL_PROTOCOLS: ClinicalProtocol[] = [
   {
     id: "choque-septico",
     title: "Ressuscitação no Choque Séptico Pediátrico",
-    condition: "Hipotensão, taquicardia desproporcional, alteração do sensório, extremidades frias",
-    ruleFormula: "20 mL/kg de SF 0,9% ou Ringer Lactato em 10 a 20 minutos",
-    routeDilution: "EV ou IO em acesso rápido pressurizado",
-    frequencyTime: "Infundir em 10-20 min em alíquotas de 20 mL/kg",
+    condition:
+      "Phoenix 2024: sepse (>= 2 pts) + disfunção cardiovascular (hipotensão grave p/ idade, lactato > 5 mmol/L ou vasopressor)",
+    ruleFormula: "10 a 20 mL/kg de cristalóide balanceado (Ringer Lactato) ou SF 0,9% em 10–20 min",
+    routeDilution: "EV ou IO com cristalóide balanceado (preferencial para evitar acidose hiperclorêmica)",
+    frequencyTime: "Bolus de 10–20 mL/kg (até 40–60 mL/kg na 1ª hora se acesso à UTIP)",
     clinicalNotes:
-      "Reavaliar sinais de sobrecarga hídrica a cada alíquota (crepitações pulmonares, ritmo de galope, hepatomegalia). Se choque frio refratário: iniciar Epinefrina precoce.",
+      "SSC Pediátrico + Phoenix 2024: reavaliar sobrecarga hídrica a cada alíquota (estertores, hepatomegalia, piora respiratória). Sem suporte de UTIP e sem hipotensão, evitar bolus liberais. Transição precoce para Epinefrina ou Norepinefrina se refratário.",
     calculateVolume: (weight: number) => {
       const vol = Math.round(weight * 20);
       return {
         volumeText: `${vol} mL em 10-20 min`,
-        detail: `Etapa 1 de ressuscitação volêmica (20 mL/kg)`,
+        detail: `Etapa 1 de ressuscitação volêmica (20 mL/kg; faixa 10–20 mL/kg)`,
         rate: `Infusão rápida pressurizada`,
       };
     },

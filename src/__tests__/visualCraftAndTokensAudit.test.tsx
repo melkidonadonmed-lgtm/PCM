@@ -6,17 +6,17 @@ import { ClinicalDocumentsHub } from "../components/ClinicalDocumentsHub";
 import { HospitalEvolutionFormPanel } from "../components/hospital/HospitalEvolutionFormPanel";
 import { HospitalWardModuleView } from "../components/hospital/HospitalWardModuleView";
 import { Icon } from "../components/Icon";
+import { PrescriptionsAndProtocolsView } from "../components/PrescriptionsAndProtocolsView";
+import { UNIFIED_CLINICAL_PROTOCOLS } from "../data/protocols";
 import {
-  chaveItemKit,
-  filtrarItensSelecionadosDoKit,
-  PrescComumView,
-} from "../components/PrescComumView";
+  getDefaultSelectedMedicationIds,
+  protocolMedicationKey,
+} from "../utils/protocolPrescriptionBuilder";
 import { PrescribedItemsList } from "../components/prescription/PrescribedItemsList";
 import { ScoreboardModuleView } from "../components/scores/ScoreboardModuleView";
 import { Badge, type BadgeTone } from "../components/ui/Badge";
 import { IconMedallion } from "../components/ui/IconMedallion";
 import { PRESCMED_TOKENS } from "../config/tokens";
-import { CLINICAL_KITS } from "../data/clinicalKits";
 import type {
   DoctorProfile,
   MedicalCertificate,
@@ -369,37 +369,30 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
       expect(btn).toContain("min-h-[44px]");
     }
 
-    // PrescComumView: caixas seletoras individuais marcadas por padrão + filtro parcial/vazio
+    // PrescriptionsAndProtocolsView: caixas seletoras individuais e botões táteis
     const prescComumHtml = renderToStaticMarkup(
-      <PrescComumView
+      <PrescriptionsAndProtocolsView
         patient={samplePatient}
-        onAplicarKit={vi.fn()}
+        prescriptionCount={1}
+        onAddPrescriptionItems={vi.fn()}
         onNavigateToPrescription={vi.fn()}
       />,
     );
-    const kit0 = CLINICAL_KITS[0];
-    const checkboxMatches = prescComumHtml.match(/<input type="checkbox"[^>]*>/g) ?? [];
-    expect(checkboxMatches.length).toBeGreaterThanOrEqual(kit0.items.length);
-    for (const item of kit0.items) {
-      const escapedName = item.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      expect(prescComumHtml).toMatch(
-        new RegExp(
-          `<input type="checkbox"[^>]*aria-label="Selecionar ${escapedName}"[^>]*checked=""`,
-        ),
-      );
+    const prot0 = UNIFIED_CLINICAL_PROTOCOLS[0];
+    const checkboxMatches = prescComumHtml.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? [];
+    expect(checkboxMatches.length).toBeGreaterThanOrEqual(prot0.medications.length);
+    for (const med of prot0.medications) {
+      const escapedName = med.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      expect(prescComumHtml).toMatch(new RegExp(`aria-label="Selecionar ${escapedName}"`));
     }
     expect(prescComumHtml).toContain("btn-tactile-clinical");
     expect(prescComumHtml).toContain("btn-tactile-secondary");
 
-    expect(filtrarItensSelecionadosDoKit(kit0, {})).toHaveLength(kit0.items.length);
-    const partialDeselected = { [chaveItemKit(kit0.id, 1)]: true };
-    const partialFiltered = filtrarItensSelecionadosDoKit(kit0, partialDeselected);
-    expect(partialFiltered).toHaveLength(kit0.items.length - 1);
-    expect(partialFiltered.some((it) => it.name === kit0.items[1].name)).toBe(false);
-    const allDeselected = Object.fromEntries(
-      kit0.items.map((_, idx) => [chaveItemKit(kit0.id, idx), true]),
+    const defaultIds = getDefaultSelectedMedicationIds(prot0, samplePatient.weightKg);
+    expect(defaultIds.length).toBeGreaterThan(0);
+    expect(protocolMedicationKey(prot0.id, prot0.medications[0].id)).toBe(
+      `${prot0.id}::${prot0.medications[0].id}`,
     );
-    expect(filtrarItensSelecionadosDoKit(kit0, allDeselected)).toEqual([]);
   });
 
   it("aplica guardas adversariais globais (zero dark:border-strong, !important, light-dark, hex legado, Vaccines, backdrop-blur no Header, dark: na FolhaA4 e teto de 600 linhas)", () => {

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ConsultationReadinessBar } from "../components/bento/ConsultationReadinessBar";
 import { ClinicalDocumentsHub } from "../components/ClinicalDocumentsHub";
-import { ClinicalProtocolsView } from "../components/ClinicalProtocolsView";
+import { PrescriptionsAndProtocolsView } from "../components/PrescriptionsAndProtocolsView";
 import { buildExamRequestHtmlForA4, ExamRequester } from "../components/ExamRequester";
 import { Header } from "../components/Header";
 import { CommandPaletteModal } from "../components/layout/CommandPaletteModal";
@@ -226,12 +226,13 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
     expect(htmlExpanded).toContain("Carlos Eduardo Lima");
     expect(htmlExpanded).toContain("18,5 kg");
     expect(htmlExpanded).toContain("Prescrever");
-    expect(htmlExpanded).toContain("Presc comum");
+    expect(htmlExpanded).toContain("Prescrições");
+    expect(htmlExpanded).not.toContain("Presc comum");
     expect(htmlExpanded).not.toContain("Kits de plantão");
     expect(htmlExpanded).toContain("APAC");
     expect(htmlExpanded).toContain("Módulo de Apoio Clínico");
     expect(htmlExpanded).toContain("Pediatria");
-    expect(htmlExpanded).toContain("Protocolos");
+    expect(htmlExpanded).not.toContain(">Protocolos<");
     expect(htmlExpanded).toContain("Scores");
     expect(htmlExpanded).toContain("Hospitalar");
     expect(htmlExpanded).not.toContain("MOD-01 Ativo");
@@ -428,17 +429,14 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
     expect(pediaHtml).not.toContain("p-4 sm:p-5");
 
     const protocolsHtml = renderToStaticMarkup(
-      <ClinicalProtocolsView
-        darkMode={false}
+      <PrescriptionsAndProtocolsView
         patient={activePatient}
         initialSearchQuery="Pneumonia"
-        onUpdatePatientWeight={vi.fn()}
-        onAddPrescriptionItem={vi.fn()}
+        onAddPrescriptionItems={vi.fn()}
         onNavigateToPrescription={vi.fn()}
-        onUsarMedicamento={vi.fn()}
       />,
     );
-    expect(protocolsHtml).toContain("Protocolos clínicos por patologia");
+    expect(protocolsHtml).toContain("Prescrições e Protocolos");
     expect(protocolsHtml).toContain('id="protocol-search-input"');
     expect(protocolsHtml).toContain("btn-tactile-secondary");
     expect(protocolsHtml).toContain("chip-neutral");
@@ -521,7 +519,6 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
         isOpen={true}
         onClose={vi.fn()}
         onSelectTab={vi.fn()}
-        onAplicarKit={vi.fn()}
         onUsarMedicamento={vi.fn()}
         onOpenPatientModal={vi.fn()}
         onOpenDoctorModal={vi.fn()}

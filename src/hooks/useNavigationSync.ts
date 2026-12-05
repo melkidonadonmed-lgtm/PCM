@@ -32,6 +32,7 @@ export const VALID_DIRECT_TABS = new Set<ActiveTab>([
 export function parseTabFromHash(rawHash: string): ActiveTab | null {
   const clean = rawHash.replace(/^#+/, "").trim().toLowerCase();
   if (!clean) return null;
+  if (clean === "protocols") return "presc_comum";
   if (clean === "documents/certificate") return "certificate";
   if (clean === "documents/referral") return "referral";
   if (clean === "documents/exams") return "exams";
@@ -125,7 +126,7 @@ export function useNavigationSync({
         "1": "prescription",
         "2": "documents",
         "3": "pediatric_calc",
-        "4": "protocols",
+        "4": "presc_comum",
         "5": "editor",
         "6": "sus",
         "7": "hospital",

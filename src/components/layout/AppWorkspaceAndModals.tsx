@@ -3,7 +3,7 @@ import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
 } from "../../core/domain/clinicalEntities";
-import type { ClinicalKit } from "../../data/clinicalKits";
+import type { ProtocolsSubTab } from "../PrescriptionsAndProtocolsView";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import type { DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import type {
@@ -54,11 +54,10 @@ const PediatricCalculator = React.lazy(() =>
 const ClinicalDocumentsHub = React.lazy(() =>
   import("../ClinicalDocumentsHub").then((m) => ({ default: m.ClinicalDocumentsHub })),
 );
-const ClinicalProtocolsView = React.lazy(() =>
-  import("../ClinicalProtocolsView").then((m) => ({ default: m.ClinicalProtocolsView })),
-);
-const PrescComumView = React.lazy(() =>
-  import("../PrescComumView").then((m) => ({ default: m.PrescComumView })),
+const PrescriptionsAndProtocolsView = React.lazy(() =>
+  import("../PrescriptionsAndProtocolsView").then((m) => ({
+    default: m.PrescriptionsAndProtocolsView,
+  })),
 );
 export const loadScoreboardModule = () =>
   import("../scores/ScoreboardModuleView").then((m) => ({ default: m.ScoreboardModuleView }));
@@ -138,6 +137,8 @@ export interface AppModuleWorkspaceSectionProps {
   medicamentoPendente: UnifiedMedication | null;
   setMedicamentoPendente: React.Dispatch<React.SetStateAction<UnifiedMedication | null>>;
   protocolSearchQuery: string | null;
+  protocolInitialId?: string | null;
+  protocolInitialSubTab?: ProtocolsSubTab;
   hospitalBeds: HospitalBedPatientRecord[];
   activeHospitalBedId: string;
   setActiveHospitalBedId: React.Dispatch<React.SetStateAction<string>>;
@@ -172,7 +173,7 @@ export interface AppModuleWorkspaceSectionProps {
   handleAddPrescriptionItem: (newItem: PrescriptionItem) => void;
   handleClearPrescription: () => void;
   handleClearPatient: () => void;
-  handleAplicarKit: (kit: ClinicalKit) => void;
+  handleAddPrescriptionItems: (items: PrescriptionItem[], sourceLabel: string) => void;
   handleUsarMedicamento: (med: UnifiedMedication) => void;
   handleAddExamFromScoreboard: (examId: string) => void;
   handleUpdateHospitalBed: (updatedBed: HospitalBedPatientRecord) => void;
@@ -221,6 +222,8 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
   medicamentoPendente,
   setMedicamentoPendente,
   protocolSearchQuery,
+  protocolInitialId = null,
+  protocolInitialSubTab = "patologias",
   hospitalBeds,
   activeHospitalBedId,
   setActiveHospitalBedId,
@@ -251,7 +254,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
   handleAddPrescriptionItem,
   handleClearPrescription,
   handleClearPatient,
-  handleAplicarKit,
+  handleAddPrescriptionItems,
   handleUsarMedicamento,
   handleAddExamFromScoreboard,
   handleUpdateHospitalBed,
@@ -324,14 +327,19 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
           />
         )}
 
-        {activeTab === "presc_comum" && (
+        {(activeTab === "presc_comum" || activeTab === "protocols") && (
           <Suspense
             fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}
           >
-            <PrescComumView
+            <PrescriptionsAndProtocolsView
               patient={patient}
-              onAplicarKit={handleAplicarKit}
+              prescriptionCount={prescriptionItems.length}
+              initialSearchQuery={protocolSearchQuery}
+              initialProtocolId={protocolInitialId}
+              initialSubTab={protocolInitialSubTab}
+              onAddPrescriptionItems={handleAddPrescriptionItems}
               onNavigateToPrescription={() => setActiveTab("prescription")}
+              onNavigateToScores={() => handleSelectTab("scores")}
             />
           </Suspense>
         )}
@@ -379,23 +387,6 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
               susCatalogResetTrigger={susCatalogResetTrigger}
               onSubTabChange={handleDocumentsSubTabChange}
               onNavigateToPrint={(type) => handleNavigateToPrint(type)}
-            />
-          </Suspense>
-        )}
-
-        {activeTab === "protocols" && (
-          <Suspense
-            fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}
-          >
-            <ClinicalProtocolsView
-              darkMode={darkMode}
-              patient={patient}
-              initialSearchQuery={protocolSearchQuery}
-              onUpdatePatientWeight={handleUpdatePatientWeight}
-              onAddPrescriptionItem={handleAddPrescriptionItem}
-              onNavigateToPrescription={() => setActiveTab("prescription")}
-              onNavigateToScores={() => handleSelectTab("scores")}
-              onUsarMedicamento={handleUsarMedicamento}
             />
           </Suspense>
         )}

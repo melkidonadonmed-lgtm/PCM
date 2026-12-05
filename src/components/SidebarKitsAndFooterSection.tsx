@@ -33,10 +33,11 @@ export function buildSidebarNavGroups(
       },
       {
         id: "presc_comum",
-        label: "Presc comum",
-        fullLabel: "Prescrições Comuns por Patologia",
-        shortLabel: "Presc comum",
+        label: "Prescrições",
+        fullLabel: "Prescrições e Protocolos",
+        shortLabel: "Prescrições",
         iconName: "medication",
+        shortcut: "Alt+4",
       },
       {
         id: "documents",
@@ -73,14 +74,6 @@ export function buildSidebarNavGroups(
         iconName: "calculate",
         shortcut: "Alt+3",
         badge: patientWeight > 0 ? `${patientWeight}kg` : undefined,
-      },
-      {
-        id: "protocols",
-        label: "Protocolos",
-        fullLabel: "Protocolos Clínicos e Condutas",
-        shortLabel: "Protocolos",
-        iconName: "coracao",
-        shortcut: "Alt+4",
       },
       {
         id: "scores",

@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
-import type { ClinicalKit } from "../../data/clinicalKits";
+import type { ProtocolsSubTab } from "../PrescriptionsAndProtocolsView";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import { cloudAuthService, type DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import { lgpdConsentService } from "../../services/lgpdConsentService";
@@ -258,13 +258,14 @@ export interface AppGlobalModalsAndOverlaysProps {
   setActiveHospitalBedId: React.Dispatch<React.SetStateAction<string>>;
   setHospitalSubView: React.Dispatch<React.SetStateAction<HospitalSubViewId>>;
   setProtocolSearchQuery: React.Dispatch<React.SetStateAction<string | null>>;
+  setProtocolInitialId: React.Dispatch<React.SetStateAction<string | null>>;
+  setProtocolInitialSubTab: React.Dispatch<React.SetStateAction<ProtocolsSubTab>>;
   setActiveTab: React.Dispatch<React.SetStateAction<ActiveTab>>;
   isCommandPaletteOpen: boolean;
   handleCloseCommandPalette: () => void;
   handleSelectTab: (tab: ActiveTab) => void;
   handleSelectSusDocFromPalette: (docId: SusDocumentId) => void;
   handleSelectScoreFromPalette: (calculatorId: string) => void;
-  handleAplicarKit: (kit: ClinicalKit) => void;
   handleUsarMedicamento: (med: UnifiedMedication) => void;
   isPatientModalOpen: boolean;
   handleOpenPatientModal: () => void;
@@ -314,13 +315,14 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   setActiveHospitalBedId,
   setHospitalSubView,
   setProtocolSearchQuery,
+  setProtocolInitialId,
+  setProtocolInitialSubTab,
   setActiveTab,
   isCommandPaletteOpen,
   handleCloseCommandPalette,
   handleSelectTab,
   handleSelectSusDocFromPalette,
   handleSelectScoreFromPalette,
-  handleAplicarKit,
   handleUsarMedicamento,
   isPatientModalOpen,
   handleOpenPatientModal,
@@ -358,7 +360,6 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
             onSelectTab={handleSelectTab}
             onSelectSusDoc={handleSelectSusDocFromPalette}
             onSelectScore={handleSelectScoreFromPalette}
-            onAplicarKit={handleAplicarKit}
             onUsarMedicamento={handleUsarMedicamento}
             onOpenPatientModal={handleOpenPatientModal}
             onOpenDoctorModal={handleOpenDoctorModal}
@@ -368,9 +369,11 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
               setHospitalSubView("evolution_form");
               setActiveTab("hospital");
             }}
-            onSelectProtocol={(query) => {
-              setProtocolSearchQuery(query);
-              setActiveTab("protocols");
+            onSelectProtocol={({ protocolId, query, subTab }) => {
+              setProtocolInitialId(protocolId ?? null);
+              setProtocolSearchQuery(query ?? null);
+              setProtocolInitialSubTab(subTab ?? "patologias");
+              setActiveTab("presc_comum");
             }}
           />
         </Suspense>
