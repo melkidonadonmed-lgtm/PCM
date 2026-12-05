@@ -347,8 +347,10 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
   });
 
   it("adapta particionamento para Rolldown codeSplitting retornando string | null sem vazar chunks ignorados (Onda 2A)", () => {
-    expect(PWA_ROLLDOWN_CODE_SPLITTING.groups).toHaveLength(1);
-    const groupName = PWA_ROLLDOWN_CODE_SPLITTING.groups[0].name;
+    expect(PWA_ROLLDOWN_CODE_SPLITTING.groups).toHaveLength(3);
+    const dynamicGroup = PWA_ROLLDOWN_CODE_SPLITTING.groups[2];
+    expect(typeof dynamicGroup.name).toBe("function");
+    const groupName = dynamicGroup.name as (moduleId: string) => string | null;
 
     expect(resolveRolldownChunkName("/app/node_modules/firebase/app/dist/index.esm.js")).toBe(
       "vendor-firebase",
@@ -373,5 +375,58 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
     expect(resolveRolldownChunkName(null as unknown as string)).toBeNull();
     expect(resolveRolldownChunkName("/app/src/data/scores/blocks/block_00.json")).toBeNull();
     expect(resolveRolldownChunkName("/app/src/data/scores/blocks/block_10.json")).toBeNull();
+  });
+
+  it("prioriza vendor-react e vendor-pdf-canvas em PWA_ROLLDOWN_CODE_SPLITTING e bloqueia vazamento estático de vendor-canvg/vendor-pdf-canvas no boot e precache offline", () => {
+    const [reactGroup, pdfGroup, fallbackGroup] = PWA_ROLLDOWN_CODE_SPLITTING.groups;
+    expect(reactGroup.name).toBe("vendor-react");
+    expect(pdfGroup.name).toBe("vendor-pdf-canvas");
+    expect(reactGroup.priority).toBeGreaterThan(pdfGroup.priority);
+    expect(pdfGroup.priority).toBeGreaterThan(fallbackGroup.priority);
+
+    // Helpers compartilhados de @babel/runtime devem ficar em vendor-pdf-canvas (precached), nunca em vendor-canvg
+    expect(resolveRolldownChunkName("/app/node_modules/@babel/runtime/helpers/esm/typeof.js")).toBe(
+      "vendor-pdf-canvas",
+    );
+    expect(
+      resolveRolldownChunkName("C:\\repo\\node_modules\\@babel\\runtime\\helpers\\esm\\typeof.js"),
+    ).toBe("vendor-pdf-canvas");
+
+    const distDir = path.resolve(__dirname, "../../dist");
+    const distHtmlPath = path.join(distDir, "index.html");
+    const distSwPath = path.join(distDir, "sw.js");
+    if (fs.existsSync(distHtmlPath) && fs.existsSync(distSwPath)) {
+      const distHtml = fs.readFileSync(distHtmlPath, "utf-8");
+      expect(distHtml).not.toMatch(/modulepreload[^>]*vendor-pdf-canvas-/);
+      expect(distHtml).not.toMatch(/modulepreload[^>]*vendor-canvg-/);
+      expect(distHtml).not.toMatch(/modulepreload[^>]*vendor-firebase-/);
+
+      const assetsDir = path.join(distDir, "assets");
+      const assetFiles = fs.readdirSync(assetsDir);
+      const entryIndexFile = assetFiles.find((f) => /^index-[A-Za-z0-9_-]+\.js$/.test(f));
+      expect(entryIndexFile).toBeDefined();
+      if (entryIndexFile) {
+        const entryCode = fs.readFileSync(path.join(assetsDir, entryIndexFile), "utf-8");
+        expect(entryCode).not.toMatch(/from\s*["']\.\/vendor-pdf-canvas-/);
+        expect(entryCode).not.toMatch(/from\s*["']\.\/vendor-canvg-/);
+        expect(entryCode).not.toMatch(/from\s*["']\.\/vendor-firebase-/);
+      }
+
+      // Nenhum chunk precacheado no Workbox SW pode importar estaticamente chunks excluídos (vendor-canvg / vendor-firebase)
+      const swContent = fs.readFileSync(distSwPath, "utf-8");
+      const precachedJs = Array.from(swContent.matchAll(/url:"(assets\/[^"]+\.js)"/g)).map(
+        (m) => m[1],
+      );
+      expect(precachedJs.length).toBeGreaterThan(0);
+      for (const relPath of precachedJs) {
+        const chunkCode = fs.readFileSync(path.join(distDir, relPath), "utf-8");
+        expect(chunkCode, `${relPath} não pode importar vendor-canvg`).not.toMatch(
+          /from\s*["']\.\/vendor-canvg-/,
+        );
+        expect(chunkCode, `${relPath} não pode importar vendor-firebase`).not.toMatch(
+          /from\s*["']\.\/vendor-firebase-/,
+        );
+      }
+    }
   });
 });

@@ -28,8 +28,8 @@
 ## 3. Critério de Aceite e Parada (Definition of Done)
 - [x] Passar no linter/typecheck sem erros (`npm run lint` / `tsc --noEmit` v7.0.2 em modo `strict: true`).
 - [x] Passar no linter de design tokens sem erros ou avisos (`npm run design:lint`).
-- [x] Passar em 100% da suíte determinística Vitest (`npm run test` — `34/34` suítes, `318/318` testes).
-- [x] Gerar build de produção Vite 8/Rolldown e service worker PWA 2.0 sem erros (`npm run build`), mantendo `vendor-firebase`, `vendor-canvg` e `formularios-sus/*.png` fora do precache Workbox.
+- [x] Passar em 100% da suíte determinística Vitest (`npm run test` — `34/34` suítes, `319/319` testes).
+- [x] Gerar build de produção Vite 8/Rolldown e service worker PWA 2.0 sem erros (`npm run build`), mantendo `vendor-firebase`, `vendor-canvg` e `formularios-sus/*.png` fora do precache Workbox e com zero imports estáticos desses chunks no boot ou no grafo precacheado (validado em modo Offline real; precache atual `5309.55 KiB / 60 entries` pós-expansão de protocolos em `d12e4203`).
 
 ## 4. Active Feature Contract: `TASK-26C` — Precision Clinical Minimalist OKLCH AAA, Sculpted Tactile Craft & Governance Parity (`2026-11-28`)
 - **Scope:**
