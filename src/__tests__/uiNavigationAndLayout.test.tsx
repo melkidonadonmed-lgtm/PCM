@@ -1,4 +1,3 @@
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ConsultationReadinessBar } from "../components/bento/ConsultationReadinessBar";
@@ -555,7 +554,7 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
           doctorCrm: configuredDoctor.crm,
           doctorCrmState: configuredDoctor.crmState,
           doctorSpecialty: configuredDoctor.specialty,
-          doctorClinicName: configuredDoctor.clinicName,
+          doctorClinicName: configuredDoctor.clinicName ?? "",
           doctorCnes: "1234567",
           patientName: activePatient.name,
           patientCns: "700000000000001",

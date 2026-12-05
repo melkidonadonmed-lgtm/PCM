@@ -5,9 +5,9 @@ import type { SavedDocument, WorkContext } from "../types";
 export type { SavedDocument };
 
 export class PresCMedDatabase extends Dexie {
-  workContexts!: Table<WorkContext, string>;
-  savedDocuments!: Table<SavedDocument, string>;
-  hospitalBeds!: Table<HospitalBedPatientRecord, string>;
+  declare workContexts: Table<WorkContext, string>;
+  declare savedDocuments: Table<SavedDocument, string>;
+  declare hospitalBeds: Table<HospitalBedPatientRecord, string>;
 
   constructor() {
     super("PresCMed_DB");

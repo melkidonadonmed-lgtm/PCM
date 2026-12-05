@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cloudSyncManager, sanitizeForFirestore } from "../services/cloud/cloudSyncManager";
+import { PresCMedDatabase } from "../services/db";
 
 describe("sanitizeForFirestore - Blindagem de Persistência na Nuvem", () => {
   it("rastreia exclusões pendentes (anti-ressurreição / Zombie Records) por coleção (PCM-SYNC-02)", () => {
@@ -49,5 +50,16 @@ describe("sanitizeForFirestore - Blindagem de Persistência na Nuvem", () => {
 
     const clean = sanitizeForFirestore(data);
     expect(clean).toEqual(data);
+  });
+
+  it("preserva as 3 tabelas Dexie em PresCMedDatabase sob ES2022 class fields (Onda 2B)", () => {
+    const testDb = new PresCMedDatabase();
+    expect(testDb.workContexts).toBeDefined();
+    expect(testDb.workContexts.name).toBe("workContexts");
+    expect(testDb.savedDocuments).toBeDefined();
+    expect(testDb.savedDocuments.name).toBe("savedDocuments");
+    expect(testDb.hospitalBeds).toBeDefined();
+    expect(testDb.hospitalBeds.name).toBe("hospitalBeds");
+    testDb.close();
   });
 });

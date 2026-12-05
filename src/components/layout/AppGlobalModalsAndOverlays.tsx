@@ -91,6 +91,7 @@ export function useAppThemeAndSidebarViewport(onIdlePreload?: () => void) {
         document.body.style.overflow = originalOverflow;
       };
     }
+    return undefined;
   }, [sidebarOpen]);
 
   useEffect(() => {
