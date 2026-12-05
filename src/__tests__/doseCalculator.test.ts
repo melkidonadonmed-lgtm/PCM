@@ -5,8 +5,10 @@ import {
   isIgnoredFromPwaPrecache,
   PWA_INCLUDE_ASSETS,
   PWA_INCLUDE_MANIFEST_ICONS,
+  PWA_ROLLDOWN_CODE_SPLITTING,
   PWA_WORKBOX_GLOB_IGNORES,
   resolvePwaManualChunk,
+  resolveRolldownChunkName,
 } from "../../vite.config";
 import { COMMON_CID10, searchCID10 } from "../data/cidCatalog";
 import { UNIFIED_MEDICATIONS } from "../data/medicationDatabase";
@@ -342,5 +344,34 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
     expect(isIgnoredFromPwaPrecache("formularios-sus/sub/apac-laudo.png")).toBe(false);
     expect(isIgnoredFromPwaPrecache("")).toBe(false);
     expect(isIgnoredFromPwaPrecache(null as unknown as string)).toBe(false);
+  });
+
+  it("adapta particionamento para Rolldown codeSplitting retornando string | null sem vazar chunks ignorados (Onda 2A)", () => {
+    expect(PWA_ROLLDOWN_CODE_SPLITTING.groups).toHaveLength(1);
+    const groupName = PWA_ROLLDOWN_CODE_SPLITTING.groups[0].name;
+
+    expect(resolveRolldownChunkName("/app/node_modules/firebase/app/dist/index.esm.js")).toBe(
+      "vendor-firebase",
+    );
+    expect(resolveRolldownChunkName("C:\\repo\\node_modules\\canvg\\lib\\index.es.js")).toBe(
+      "vendor-canvg",
+    );
+    expect(
+      resolveRolldownChunkName("/app/node_modules/html2canvas-pro/dist/html2canvas-pro.esm.js"),
+    ).toBe("vendor-pdf-canvas");
+    expect(resolveRolldownChunkName("C:\\repo\\src\\data\\protocols\\protocolsDiabetes.ts")).toBe(
+      "protocols-catalog",
+    );
+    expect(resolveRolldownChunkName("/app/src/data/scores/blocks/block_09.json?import")).toBe(
+      "scores-block-09",
+    );
+
+    // Contrato estrito Rolldown: módulos não casados ou adversariais retornam null (nunca undefined)
+    expect(groupName("/app/src/utils/sanitizeHtml.ts")).toBeNull();
+    expect(resolveRolldownChunkName("")).toBeNull();
+    expect(resolveRolldownChunkName("   ")).toBeNull();
+    expect(resolveRolldownChunkName(null as unknown as string)).toBeNull();
+    expect(resolveRolldownChunkName("/app/src/data/scores/blocks/block_00.json")).toBeNull();
+    expect(resolveRolldownChunkName("/app/src/data/scores/blocks/block_10.json")).toBeNull();
   });
 });

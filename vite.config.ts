@@ -147,6 +147,19 @@ export function resolvePwaManualChunk(id: string): string | undefined {
   return undefined;
 }
 
+export function resolveRolldownChunkName(moduleId: string): string | null {
+  return resolvePwaManualChunk(moduleId) ?? null;
+}
+
+export const PWA_ROLLDOWN_CODE_SPLITTING = {
+  groups: [
+    {
+      debugName: "pwa-manual-chunks",
+      name: resolveRolldownChunkName,
+    },
+  ],
+};
+
 export default defineConfig(() => {
   return {
     plugins: [
@@ -239,7 +252,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        "@": path.resolve(__dirname, "."),
+        "@": path.resolve(import.meta.dirname, "."),
       },
     },
     server: {
@@ -247,14 +260,11 @@ export default defineConfig(() => {
       watch: process.env.DISABLE_HMR === "true" ? null : {},
     },
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks: resolvePwaManualChunk,
+          codeSplitting: PWA_ROLLDOWN_CODE_SPLITTING,
         },
       },
-    },
-    test: {
-      fsModuleCache: true,
     },
   };
 });
