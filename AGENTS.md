@@ -5,14 +5,14 @@
 ## 0. PROJECT CONTEXT & COMMANDS
 
 - **Project:** `PCM` (**PresCMed** — Digital Medical Prescription System, Pediatric Dose Calculator, SUS Forms, Hospital Module `MOD-03`, and CDSS Scoreboard).
-- **Active Stack:** TypeScript 5.8+ / Node LTS + React 19 + Vite 6 + Tailwind CSS v4 + Dexie.js 4 (`package.json`) — 100% Client-Side SPA.
+- **Active Stack:** TypeScript 7.0+ (`strict: true`) / Node LTS + React 19.3+ + Vite 8.4+ (Rolldown/Oxc) + `vite-plugin-pwa` 2.0+ + Tailwind CSS v4.3.5 + Dexie.js 4.4.7 + `html2canvas-pro` 2.6.6 + Firebase 13.4+ (optional) (`package.json`) — 100% Client-Side SPA.
 - **Executable Commands (`Command-First`):**
   - `npm ci` — Reproducible install from `package-lock.json`
   - `npm run dev` — Vite dev server on port `3001` (`host 0.0.0.0`)
-  - `npm run lint` — Strict type-check (`tsc --noEmit`)
+  - `npm run lint` — Strict type-check (`tsc --noEmit` v7.0.2)
   - `npm run design:lint` — Validate [`DESIGN.md`](DESIGN.md) compliance
-  - `npm run test` — Full Vitest suite (`30` suites / `288` deterministic tests)
-  - `npm run build` — Production build in `dist/`
+  - `npm run test` — Full Vitest suite (`34` suites / `318` deterministic tests)
+  - `npm run build` — Production build in `dist/` (Vite 8 / Rolldown)
 - **State Triad:** [`.context/context.md`](.context/context.md) | [`.context/spec.md`](.context/spec.md) | [`docs/CLINICAL_AND_RUNTIME_SPEC.md`](docs/CLINICAL_AND_RUNTIME_SPEC.md)
 
 ## 1. NON-NEGOTIABLE CLINICAL (YMYL) & A4 PRINT INVARIANTS
