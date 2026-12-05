@@ -91,7 +91,6 @@
       // while keeping Biome linting and organizeImports active.
       "includes": [
         "src/App.tsx",
-        "src/components/ClinicalProtocolsView.tsx",
         "src/components/DocumentEditorView.tsx",
         "src/components/PediatricCalculator.tsx",
         "src/components/PrescriptionBuilder.tsx",

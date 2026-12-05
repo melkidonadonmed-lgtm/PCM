@@ -60,10 +60,14 @@ describe("Regime da receita: simples, antimicrobiano e controle especial", () =>
   it("em todo o catálogo, só antibióticos e controlados saem em 2 vias", () => {
     UNIFIED_MEDICATIONS.forEach((m) => {
       const regime = classificarReceita(m);
-      if (m.category === "antibioticos") expect(regime, m.name).toBe("antimicrobiano");
-      if (m.isSpecialControl) expect(regime, m.name).toBe("controle_especial");
-      if (!["antibioticos", "snc", "analgesicos"].includes(m.category))
+      if (m.category === "antibioticos") {
+        expect(regime, m.name).toBe("antimicrobiano");
+        expect(m.isSpecialControl, m.name).not.toBe(true);
+      } else if (m.isSpecialControl) {
+        expect(regime, m.name).toBe("controle_especial");
+      } else {
         expect(regime, m.name).toBe("simples");
+      }
     });
   });
 

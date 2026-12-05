@@ -394,4 +394,24 @@ export const DIABETES_AND_INCRETINS_MEDS: UnifiedMedication[] = [
     defaultPosology:
       "Aplicar dose prandial via subcutânea imediatamente antes das refeições conforme glicemia capilar.",
   },
+  {
+    id: "insulina-asparte-100ui",
+    name: "Insulina Asparte 100 UI/mL caneta preenchida / refil 3 mL SC (NovoRapid, Fiasp)",
+    activeIngredient: "Insulina asparte",
+    route: "Uso Subcutâneo",
+    category: "diabetes",
+    defaultQuantity: "2 canetas preenchidas (3 mL)",
+    defaultPosology:
+      "Aplicar dose prandial ultrarrápida via subcutânea imediatamente antes das refeições conforme contagem de carboidratos e glicemia capilar.",
+  },
+  {
+    id: "glucagon-1mg-inj",
+    name: "Glucagon 1 mg pó liofilizado + diluente seringa injetável IM/SC (GlucaGen HypoKit)",
+    activeIngredient: "Cloridrato de glucagon",
+    route: "Uso Intramuscular",
+    category: "diabetes",
+    defaultQuantity: "1 kit (1 frasco-ampola + seringa 1 mL)",
+    defaultPosology:
+      "Em hipoglicemia grave com rebaixamento de consciência ou convulsão (DM1): reconstituir e aplicar 1 mg IM ou SC (crianças < 25 kg: 0,5 mg) e acionar emergência.",
+  },
 ];

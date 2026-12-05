@@ -406,4 +406,34 @@ export const THYROID_AND_VITAMINS_MEDS: UnifiedMedication[] = [
     defaultQuantity: "30 comprimidos",
     defaultPosology: "Tomar 1 comprimido via oral 1 a 2 vezes ao dia junto às refeições.",
   },
+  {
+    id: "carbonato-calcio-500mg-isolado",
+    name: "Carbonato de Cálcio 500 mg cálcio elementar comprimido (1250 mg de sal — sem Vit D3)",
+    activeIngredient: "Carbonato de cálcio",
+    route: "Uso Oral",
+    category: "outros",
+    defaultQuantity: "60 comprimidos",
+    defaultPosology:
+      "Tomar 1 comprimido (500 mg de cálcio elementar) via oral 2 vezes ao dia junto às refeições (profilaxia de pré-eclâmpsia a partir de 12 semanas; espaçar >= 2h do ferro).",
+  },
+  {
+    id: "piridoxina-50mg",
+    name: "Cloridrato de Piridoxina (Vitamina B6) 50 mg comprimido (Seis-B)",
+    activeIngredient: "Cloridrato de piridoxina",
+    route: "Uso Oral",
+    category: "outros",
+    defaultQuantity: "30 comprimidos",
+    defaultPosology:
+      "Tomar 1 comprimido (50 mg) via oral 1 vez ao dia durante todo o tratamento com isoniazida (profilaxia de neuropatia periférica na tuberculose/ILTB).",
+  },
+  {
+    id: "alendronato-70mg",
+    name: "Alendronato de Sódio 70 mg comprimido (Fosamax, Osteotrat)",
+    activeIngredient: "Alendronato de sódio",
+    route: "Uso Oral",
+    category: "outros",
+    defaultQuantity: "4 comprimidos",
+    defaultPosology:
+      "Tomar 1 comprimido (70 mg) 1 vez por semana em jejum absoluto com um copo cheio de água pura; permanecer em pé/sentado e sem comer por no mínimo 30 minutos.",
+  },
 ];

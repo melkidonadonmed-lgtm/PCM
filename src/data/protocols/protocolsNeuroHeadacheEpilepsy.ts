@@ -1,0 +1,475 @@
+import type { UnifiedClinicalProtocol } from "../../types";
+
+export const PROTOCOLS_NEURO_HEADACHE_EPILEPSY: UnifiedClinicalProtocol[] = [
+  {
+    id: "enxaqueca",
+    name: "Enxaqueca (Migrânea) — Crise, Profilaxia e Aura",
+    searchAliases: [
+      "enxaqueca",
+      "migranea",
+      "cefaleia",
+      "aura",
+      "sumatriptana",
+      "naproxeno",
+      "propranolol",
+      "topiramato",
+      "amitriptilina",
+      "divalproato",
+      "candesartana",
+      "flunarizina",
+    ],
+    cid10: "G43.1",
+    category: "Neurológica",
+    firstLineSummary:
+      "Crise aguda: Sumatriptana 50–100 mg (ou AINE como Naproxeno 500 mg + antiemético Metoclopramida) tomada precocemente. Profilaxia (>= 4 dias/mês): Propranolol, Topiramato, Amitriptilina, Divalproato, Candesartana ou Flunarizina.",
+    regimenBadge: "Crise & Profilaxia • SBCe",
+    pediatricRelevant: false,
+    clinicalWarning:
+      "ENXAQUECA COM AURA = CONTRAINDICAÇÃO ABSOLUTA de anticoncepcionais hormonais combinados com estrogênio (OMS Categoria 4 — risco de AVC isquêmico; usar progestagênio isolado como Desogestrel ou DIU). Evitar abuso de analgésicos/triptanas (>= 10–15 dias/mês). Divalproato e Topiramato são teratogênicos (evitar em idade fértil).",
+    reference:
+      "SBCe (Sociedade Brasileira de Cefaleia) / IHS — Consenso Brasileiro de Tratamento da Migrânea.",
+    guidelineYear: "2024",
+    medications: [
+      {
+        id: "sumatriptana-50",
+        audience: "adult",
+        defaultSelected: true,
+        lineTag: "Crise mod-grave • Triptana",
+        name: "Succinato de Sumatriptana",
+        presentation: "50 mg comprimido",
+        route: "Oral",
+        quantity: "6 comprimidos",
+        posology:
+          "50 mg VO no início da fase de cefaleia (pode repetir 1 dose após 2h se recidiva; máx 200 mg/dia e evitar uso >= 10 dias/mês)",
+        frequencyText: "no início da crise (máximo 2 doses em 24h)",
+        scheduleInterval: "S.O.S",
+        instructions:
+          "Tomar 1 comprimido (50 mg) por via oral ao início da cefaleia (na enxaqueca com aura, aguardar o início da dor de cabeça). Se necessário, repetir após 2 horas (máximo 200 mg em 24h). CONTRAINDICADO em doença coronariana, AVC/AIT prévio, HAS não controlada ou enxaqueca hemiplégica/tronco encefálico.",
+      },
+      {
+        id: "naproxeno-500-enxaqueca",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Crise leve-mod • AINE",
+        name: "Naproxeno Sódico",
+        presentation: "500 mg comprimido",
+        route: "Oral",
+        quantity: "10 comprimidos",
+        posology:
+          "500 mg VO no início da crise (pode ser associado à Sumatriptana em crises graves; limitar a < 15 dias/mês)",
+        frequencyText: "no início da crise, após alimentação (se necessário, repetir em 12h)",
+        scheduleInterval: "S.O.S",
+        instructions:
+          "Tomar 1 comprimido (500 mg) por via oral no início da crise de enxaqueca, preferencialmente após alimento. Evitar em úlcera péptica ativa, DRC ou 3º trimestre de gestação.",
+      },
+      {
+        id: "metoclopramida-10-enxaqueca",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Crise • Antiemético",
+        name: "Cloridrato de Metoclopramida",
+        presentation: "10 mg comprimido",
+        route: "Oral",
+        quantity: "10 comprimidos",
+        posology:
+          "10 mg VO no início da crise junto ao analgésico/triptana se náuseas, vômitos ou gastroparese migranosa",
+        frequencyText: "de 8 em 8 horas se náuseas ou vômitos na crise",
+        scheduleInterval: "S.O.S",
+        instructions:
+          "Tomar 1 comprimido (10 mg) por via oral no início da crise de enxaqueca para alívio de náuseas e melhora da absorção gástrica dos analgésicos (máximo 3 comprimidos/dia; uso pontual).",
+      },
+      {
+        id: "propranolol-40-enxaqueca",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Profilaxia • 1ª linha",
+        name: "Cloridrato de Propranolol",
+        presentation: "40 mg comprimido",
+        route: "Oral",
+        quantity: "60 comprimidos",
+        posology:
+          "40 mg de 12/12h inicialmente, titulando até 80–160 mg/dia conforme controle das crises, FC e PA (CI em asma, DPOC grave e BAV)",
+        frequencyText: "de 12 em 12 horas",
+        scheduleInterval: "Uso Contínuo",
+        isContinuous: true,
+        instructions:
+          "Tomar 1 comprimido (40 mg) por via oral de 12 em 12 horas para prevenção de crises de enxaqueca. Uso contínuo (avaliar eficácia após 8 a 12 semanas); não suspender abruptamente.",
+      },
+      {
+        id: "topiramato-50-enxaqueca",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Profilaxia • Lista C1",
+        name: "Topiramato",
+        presentation: "50 mg comprimido",
+        route: "Oral",
+        quantity: "30 comprimidos",
+        posology:
+          "Iniciar 25 mg/noite por 1–2 semanas, titulando 25 mg/semana até 50–100 mg/dia (evitar em gestação/idade fértil sem contracepção eficaz, nefrolitíase e glaucoma)",
+        frequencyText: "1x à noite (ou 12/12h após titulação)",
+        scheduleInterval: "Uso Contínuo",
+        isContinuous: true,
+        isSpecialControl: true,
+        instructions:
+          "Iniciar titulação lenta (25 mg à noite, progredindo para 50 mg/dia até 100 mg/dia conforme orientação). Hidratar-se bem (risco de cálculo renal). TERATOGÊNICO e reduz eficácia de ACOs em doses >= 200 mg/dia. Lista C1.",
+      },
+      {
+        id: "amitriptilina-25-enxaqueca",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Profilaxia • Lista C1",
+        name: "Cloridrato de Amitriptilina",
+        presentation: "25 mg comprimido",
+        route: "Oral",
+        quantity: "30 comprimidos",
+        posology:
+          "12,5 a 25 mg à noite, podendo titular até 50–75 mg/noite (útil quando há insônia, cefaleia tensional mista ou depressão associada)",
+        frequencyText: "1x à noite ao deitar",
+        scheduleInterval: "Uso Contínuo",
+        isContinuous: true,
+        isSpecialControl: true,
+        instructions:
+          "Tomar 1 comprimido (25 mg) por via oral à noite ao deitar para profilaxia da migrânea. Avaliar resposta em 8 a 12 semanas. Lista C1.",
+      },
+      {
+        id: "divalproato-500-enxaqueca",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Profilaxia • EVITAR idade fértil / C1",
+        name: "Divalproato de Sódio",
+        presentation: "500 mg comprimido de liberação prolongada (ER)",
+        route: "Oral",
+        quantity: "30 comprimidos",
+        posology:
+          "500 mg 1x ao dia (até 1000 mg/dia) — EVITAR/CONTRAINDICAR em mulheres em idade fértil pelo alto risco teratogênico e déficit neurocognitivo fetal",
+        frequencyText: "1x ao dia à noite",
+        scheduleInterval: "Uso Contínuo",
+        isContinuous: true,
+        isSpecialControl: true,
+        instructions:
+          "Tomar 1 comprimido (500 mg) por via oral uma vez ao dia, inteiro, para profilaxia de enxaqueca em pacientes SEM potencial gestacional. Contraindicado em gestantes e mulheres em idade fértil sem indicação excepcional. Lista C1.",
+      },
+      {
+        id: "candesartana-16-enxaqueca",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Profilaxia • BRA",
+        name: "Candesartana Cilexetila",
+        presentation: "16 mg comprimido",
+        route: "Oral",
+        quantity: "30 comprimidos",
+        posology:
+          "8 mg/dia na 1ª semana, progredindo para 16 mg 1x ao dia (excelente tolerabilidade; CI na gestação)",
+        frequencyText: "1x ao dia pela manhã",
+        scheduleInterval: "Uso Contínuo",
+        isContinuous: true,
+        instructions:
+          "Tomar 1 comprimido (16 mg) por via oral uma vez ao dia para profilaxia da migrânea (iniciar com 8 mg se tendência à hipotensão). Contraindicado na gestação.",
+      },
+      {
+        id: "flunarizina-10-enxaqueca",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Profilaxia • Bloq. canal Ca",
+        name: "Dicloridrato de Flunarizina",
+        presentation: "10 mg comprimido",
+        route: "Oral",
+        quantity: "30 comprimidos",
+        posology:
+          "5 a 10 mg à noite por 3 a 6 meses (evitar em depressão, doença de Parkinson/extrapiramidalismo e obesidade)",
+        frequencyText: "1x à noite ao deitar",
+        scheduleInterval: "Uso Contínuo",
+        isContinuous: true,
+        instructions:
+          "Tomar 1 comprimido (10 mg — ou meio comprimido de 5 mg em mulheres/idosos) por via oral à noite ao deitar. Suspender se surgirem sintomas depressivos, ganho ponderal excessivo ou parkinsonismo.",
+      },
+    ],
+    topics: [
+      {
+        id: "fisiopatologia",
+        title: "Fisiopatologia e Etiologia",
+        bullets: [
+          "Cefaleia primária neurovascular complexa com forte predisposição genética, envolvendo ativação do sistema trigeminovascular, liberação de neuropeptídeos vasoativos (especialmente CGRP) e sensibilização central.",
+          "A aura migranosa decorre da depressão alastrante cortical (onda de despolarização seguida de hipoperfusão transitória), mais comumente visual (escotomas cintilantes, espectros de fortificação) com duração de 5 a 60 minutos.",
+          "Gatilhos frequentes: privação ou excesso de sono, jejum prolongado, estresse/relaxamento pós-estresse, oscilação hormonal menstrual, álcool e desidratação.",
+        ],
+      },
+      {
+        id: "quadro_clinico",
+        title: "Sinais e Sintomas Clínicos",
+        bullets: [
+          "Critérios ICHD-3 (sem aura): >= 5 crises com duração de 4 a 72 horas, apresentando >= 2 características (unilateral, pulsátil, intensidade moderada/forte, agravada por atividade física rotineira) e >= 1 associado (náuseas/vômitos ou fotofobia + fonofobia).",
+          "Enxaqueca com aura: sintomas neurológicos focais completamente reversíveis (visuais, sensitivos ou de linguagem) que evoluem gradualmente em >= 5 min e duram 5–60 min, geralmente precedendo a cefaleia.",
+          "Enxaqueca crônica: >= 15 dias de cefaleia/mês por > 3 meses, sendo >= 8 dias com características de migrânea.",
+        ],
+      },
+      {
+        id: "exames",
+        title: "Diagnóstico e Exames Complementares",
+        bullets: [
+          "O diagnóstico é estritamente clínico; exames de neuroimagem (TC ou RM de crânio) NÃO são indicados em pacientes com padrão típico de migrânea e exame neurológico normal.",
+          "Aplicar mnemônico SNOOP10 em toda consulta para excluir cefaleias secundárias (sintomas sistêmicos, neoplasia, déficit neurológico focal persistente, início súbito em trovoada, idade > 50 anos, mudança de padrão, papiledema).",
+          "Diário da cefaleia obrigatório para quantificar dias de dor/mês, gatilhos, uso de analgésicos de resgate e resposta à profilaxia.",
+        ],
+      },
+      {
+        id: "conduta",
+        title: "Conduta Terapêutica",
+        bullets: [
+          "Tratamento agudo estratificado (tomar na 1ª hora de dor): crises leves-moderadas respondem a AINEs (Naproxeno 500 mg, Ibuprofeno 400–600 mg) ou Dipirona 1000 mg + antiemético; crises moderadas-graves respondem a Triptanas (Sumatriptana 50–100 mg).",
+          "Prevenção de cefaleia por abuso de medicação: orientar limite estrito de < 10 dias/mês para triptanas/opioides/combinados e < 15 dias/mês para analgésicos simples/AINEs. Evitar opioides e butalbital.",
+          "Indicações de profilaxia: >= 4 dias de migrânea/mês, crises incapacitantes refratárias, abuso de analgésicos ou auras atípicas. Opções 1ª linha: Propranolol, Topiramato, Amitriptilina, Divalproato (não em idade fértil), Candesartana ou Flunarizina; aguardar 8–12 semanas em dose alvo.",
+          "Contracepção na enxaqueca com aura: suspender imediatamente métodos combinados com estrogênio (OMS Categoria 4) e migrar para progestagênio isolado (Desogestrel 75 mcg, implante ou DIU).",
+        ],
+        callout: {
+          tone: "danger",
+          text: "ENXAQUECA COM AURA = CONTRAINDICAÇÃO ABSOLUTA de anticoncepcionais hormonais com estrogênio (OMS Categoria 4) pelo risco elevado de AVC isquêmico. Prescrever apenas progestagênio isolado ou métodos não hormonais.",
+        },
+      },
+      {
+        id: "sinais_alarme",
+        title: "Sinais de Alarme e Critérios de Internação",
+        bullets: [
+          "Cefaleia em trovoada (pico máximo < 1 minuto — descartar hemorragia subaracnoidea, síndrome de vasoconstrição cerebral reversível ou dissecção arterial).",
+          "Déficit neurológico focal persistente (> 60 min), aura motora nova, febre com rigidez de nuca, papiledema ou alteração do nível de consciência.",
+          "Cefaleia nova em pacientes > 50 anos (descartar arterite de células gigantes/neoplasia), gestantes/puérperas (pré-eclâmpsia/trombose venosa cerebral) ou imunossuprimidos.",
+          "Estado migranoso (crise incapacitante > 72 horas) ou vômitos incoercíveis com desidratação — requer terapia parenteral em pronto-atendimento.",
+        ],
+        callout: {
+          tone: "warning",
+          text: "Qualquer sinal positivo do SNOOP10 invalida o diagnóstico presuntivo de enxaqueca simples e exige investigação urgente com neuroimagem.",
+        },
+      },
+      {
+        id: "referencias",
+        title: "Referências e Diretrizes Atualizadas",
+        bullets: [
+          "Sociedade Brasileira de Cefaleia (SBCe) — Consenso Brasileiro de Tratamento Agudo e Profilático da Migrânea (2024).",
+          "International Headache Society (IHS) — ICHD-3 e Global Practice Recommendations for Migraine (2024).",
+          "Organização Mundial da Saúde (OMS) — Critérios Médicos de Elegibilidade para Uso de Contraceptivos (Categoria 4 na Enxaqueca com Aura).",
+        ],
+      },
+    ],
+  },
+  {
+    id: "epilepsia",
+    name: "Epilepsia",
+    searchAliases: [
+      "epilepsia",
+      "convulsao",
+      "crise convulsiva",
+      "levetiracetam",
+      "lamotrigina",
+      "carbamazepina",
+      "valproato",
+      "divalproato",
+      "etossuximida",
+      "diazepam",
+      "ausencia",
+      "estado de mal",
+    ],
+    cid10: "G40.9",
+    category: "Neurológica",
+    firstLineSummary:
+      "Escolha do fármaco anticrise (FAC) guiada pelo tipo de crise e perfil reprodutivo: Levetiracetam ou Lamotrigina (amplo espectro e seguros na idade fértil), Carbamazepina (crises focais), Divalproato/Valproato (generalizadas em pacientes SEM potencial gestacional) e Etossuximida (ausência).",
+    regimenBadge: "Controle Especial C1 / B1",
+    pediatricRelevant: false,
+    clinicalWarning:
+      "VALPROATO / DIVALPROATO CONTRAINDICADO/EVITAR EM MULHERES EM IDADE FÉRTIL (altíssimo risco de teratogenicidade e déficit neurocognitivo fetal). NUNCA suspender anticonvulsivantes abruptamente (risco de estado de mal epiléptico). Anticonvulsivantes = Lista C1 (2 vias); Diazepam/Midazolam/Clobazam = Lista B1 (Notificação B).",
+    reference:
+      "PCDT Epilepsia — Ministério da Saúde / LBE (Liga Brasileira de Epilepsia) / ILAE.",
+    guidelineYear: "2024",
+    medications: [
+      {
+        id: "levetiracetam-500",
+        audience: "adult",
+        defaultSelected: true,
+        lineTag: "1ª linha • Amplo espectro / C1",
+        name: "Levetiracetam",
+        presentation: "500 mg comprimido",
+        route: "Oral",
+        quantity: "60 comprimidos",
+        posology:
+          "500 mg de 12/12h inicialmente, podendo titular até 1500 mg de 12/12h (amplo espectro — focais e generalizadas; perfil seguro em mulheres em idade fértil; mínimas interações medicamentosas)",
+        frequencyText: "de 12 em 12 horas",
+        scheduleInterval: "12/12h",
+        isContinuous: true,
+        isSpecialControl: true,
+        instructions:
+          "Tomar 1 comprimido (500 mg) por via oral de 12 em 12 horas, todos os dias, sem interromper abruptamente. Monitorar irritabilidade ou alterações de humor; ajustar dose na insuficiência renal. Receita de Controle Especial em 2 vias (Lista C1).",
+      },
+      {
+        id: "lamotrigina-25",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Titulação lenta • Idade fértil / C1",
+        name: "Lamotrigina",
+        presentation: "25 mg comprimido",
+        route: "Oral",
+        quantity: "30 comprimidos",
+        posology:
+          "TITULAÇÃO LENTA OBRIGATÓRIA (monoterapia: 25 mg/d sem 1–2 -> 50 mg/d sem 3–4 -> aumentar 50 mg a cada 1–2 sem até 100–200 mg/dia; reduzir à metade se associada a valproato)",
+        frequencyText: "1x ao dia nas 2 primeiras semanas (titulação lenta rigorosa)",
+        scheduleInterval: "24/24h",
+        isContinuous: true,
+        isSpecialControl: true,
+        instructions:
+          "Seguir rigorosamente a titulação lenta prescrita (25 mg/dia nas semanas 1 e 2) para prevenir Síndrome de Stevens-Johnson/NET. Suspender imediatamente e procurar emergência médica ao menor sinal de rash cutâneo, febre ou lesão oral. Lista C1.",
+      },
+      {
+        id: "carbamazepina-200-epilepsia",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Crises focais • Lista C1",
+        name: "Carbamazepina",
+        presentation: "200 mg comprimido",
+        route: "Oral",
+        quantity: "60 comprimidos",
+        posology:
+          "200 mg de 12/12h inicial, titulando gradualmente até 600–1200 mg/dia em 2–3 tomadas (1ª linha em crises focais; PODE PIORAR crises de ausência e mioclônicas)",
+        frequencyText: "de 12 em 12 horas junto às refeições",
+        scheduleInterval: "12/12h",
+        isContinuous: true,
+        isSpecialControl: true,
+        instructions:
+          "Tomar 1 comprimido (200 mg) por via oral de 12 em 12 horas com alimentos. Indutor enzimático potente (reduz eficácia de ACOs e anticoagulantes); evitar em epilepsias generalizadas mioclônicas ou de ausência. Lista C1.",
+      },
+      {
+        id: "divalproato-500-epilepsia",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Generalizadas • EVITAR idade fértil / C1",
+        name: "Divalproato de Sódio (ou Ácido Valproico)",
+        presentation: "500 mg comprimido de liberação prolongada",
+        route: "Oral",
+        quantity: "60 comprimidos",
+        posology:
+          "500 mg 1x a 2x ao dia (10–15 mg/kg/dia, titular até 1000–2000 mg/dia) para epilepsias generalizadas em homens ou mulheres SEM potencial gestacional",
+        frequencyText: "1x a 2x ao dia junto às refeições",
+        scheduleInterval: "12/12h",
+        isContinuous: true,
+        isSpecialControl: true,
+        instructions:
+          "Tomar por via oral junto às refeições, sem suspender abruptamente. CONTRAINDICADO/EVITAR em mulheres em idade fértil pelo alto risco de malformações congênitas e déficit neurocognitivo fetal. Monitorar função hepática e plaquetas. Lista C1.",
+      },
+      {
+        id: "etossuximida-250",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Crises de ausência • C1",
+        name: "Etossuximida",
+        presentation: "250 mg cápsula",
+        route: "Oral",
+        quantity: "60 cápsulas",
+        posology:
+          "250 mg de 12/12h inicial, titulando até 500–1500 mg/dia em 2 tomadas (1ª escolha em crises de ausência típica; não cobre crises tônico-clônicas)",
+        frequencyText: "de 12 em 12 horas com alimentos",
+        scheduleInterval: "12/12h",
+        isContinuous: true,
+        isSpecialControl: true,
+        instructions:
+          "Tomar 1 cápsula (250 mg) por via oral de 12 em 12 horas com alimentos para controle de crises de ausência. Monitorar hemograma periodicamente. Lista C1.",
+      },
+      {
+        id: "acido-folico-5-epilepsia",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Adjuvante • Idade fértil",
+        name: "Ácido Fólico",
+        presentation: "5 mg comprimido",
+        route: "Oral",
+        quantity: "30 comprimidos",
+        posology:
+          "5 mg VO 1x ao dia continuamente para mulheres com epilepsia em idade fértil ou planejando gestação",
+        frequencyText: "1x ao dia",
+        scheduleInterval: "Uso Contínuo",
+        isContinuous: true,
+        instructions:
+          "Tomar 1 comprimido (5 mg) por via oral uma vez ao dia de forma contínua para prevenção de defeitos do tubo neural em mulheres em idade fértil em uso de fármacos anticrise.",
+      },
+      {
+        id: "diazepam-10-resgate",
+        audience: "adult",
+        defaultSelected: false,
+        lineTag: "Resgate urgência • Lista B1",
+        name: "Diazepam (Resgate / Urgência)",
+        presentation: "10 mg/2 mL solução injetável (ou 10 mg comprimido)",
+        route: "Intravenosa",
+        quantity: "Conforme protocolo de emergência (Notificação B)",
+        posology:
+          "Urgência / Estado de Mal Epiléptico (> 5 min): Diazepam 10 mg EV lento (2 mg/min), repetindo 1x após 5 min se persistir (máx 20 mg) — alternativa: Midazolam 10 mg IM se sem acesso venoso",
+        frequencyText: "resgate imediato em crise prolongada (> 5 min)",
+        scheduleInterval: "S.O.S",
+        isSpecialControl: true,
+        instructions:
+          "Uso restrito para resgate de crise convulsiva prolongada (> 5 min) ou crises em salvas, sob monitorização respiratória e oximetria. Medicamento Psicotrópico Lista B1 — exige Notificação de Receita B (Azul).",
+      },
+    ],
+    topics: [
+      {
+        id: "fisiopatologia",
+        title: "Fisiopatologia e Etiologia",
+        bullets: [
+          "Doença cerebral crônica caracterizada por predisposição persistente a gerar crises epilépticas (descargas neuronais anormais, excessivas e hipersíncronas), com consequências neurobiológicas, cognitivas e psicossociais.",
+          "Classificação etiológica ILAE: estrutural (AVC prévio, esclerose hipocampal, tumores, malformações corticais), genética, infecciosa (neurocisticercose, meningite), metabólica, autoimune ou desconhecida.",
+          "Diferenciar crise epiléptica não provocada de crise sintomática aguda (hipoglicemia, hiponatremia grave, abstinência alcoólica, eclâmpsia, intoxicação), cujo tratamento primário é a correção da causa base.",
+        ],
+      },
+      {
+        id: "quadro_clinico",
+        title: "Sinais e Sintomas Clínicos",
+        bullets: [
+          "Crises de início focal: com consciência preservada ou comprometida (automatismos orais/manuais, aura epigástrica, versão cefálica), podendo evoluir para tônico-clônica bilateral.",
+          "Crises de início generalizado: tônico-clônicas bilaterais (perda súbita de consciência, fase tônica e clônica, mordedura lateral de língua, liberação esfincteriana, confusão pós-ictal), mioclônicas ou de ausência (breves lapsos de consciência sem pós-ictal).",
+          "Diagnóstico operacional ILAE: >= 2 crises não provocadas separadas por > 24h, OU 1 crise não provocada com alto risco de recorrência (>= 60%, ex.: lesão estrutural na RM ou EEG epileptiforme), OU diagnóstico de síndrome epiléptica.",
+        ],
+      },
+      {
+        id: "exames",
+        title: "Diagnóstico e Exames Complementares",
+        bullets: [
+          "Na 1ª crise: glicemia capilar imediata, eletrólitos (Na+, Ca2+, Mg2+), função renal/hepática, hemograma, ECG (excluir síncope arrítmica/QT longo) e beta-hCG em mulheres em idade fértil.",
+          "Eletroencefalograma (EEG): auxilia na classificação do tipo de epilepsia (focal vs generalizada) e risco de recorrência, lembrando que EEG interictal normal não exclui epilepsia.",
+          "Ressonância Magnética de encéfalo (protocolo epilepsia): exame de imagem de escolha para identificar lesões estruturais (TC na urgência para excluir sangramento/lesão expansiva aguda).",
+        ],
+      },
+      {
+        id: "conduta",
+        title: "Conduta Terapêutica",
+        bullets: [
+          "Iniciar monoterapia em dose baixa com titulação progressiva conforme tipo de crise: Focais (Levetiracetam, Lamotrigina, Carbamazepina, Oxcarbazepina); Generalizadas (Levetiracetam, Lamotrigina, Topiramato ou Divalproato apenas sem potencial gestacional); Ausência (Etossuximida).",
+          "Mulheres em idade fértil: EVITAR Valproato/Divalproato (risco teratogênico ~10% e queda de QI fetal); preferir Levetiracetam ou Lamotrigina + prescrever Ácido Fólico 5 mg/dia e revisar interações com contraceptivos (indutores enzimáticos como Carbamazepina reduzem eficácia hormonal).",
+          "Orientações obrigatórias de segurança: adesão estrita (NUNCA suspender abruptamente), higiene do sono, evitar álcool/privação de sono, restrição temporária de direção veicular conforme legislação/CTB e vigilância em natação/banhos.",
+          "Regime sanitário (Portaria 344/98): anticonvulsivantes de manutenção pertencem à Lista C1 (Receita de Controle Especial em 2 vias); benzodiazepínicos de resgate/adjuvantes (Diazepam, Midazolam, Clobazam) pertencem à Lista B1 (Notificação B).",
+        ],
+        callout: {
+          tone: "danger",
+          text: "Valproato/Divalproato deve ser EVITADO/CONTRAINDICADO em mulheres em idade fértil pelo alto risco teratogênico e comprometimento neurocognitivo fetal. Nunca suspender anticonvulsivantes de forma abrupta.",
+        },
+      },
+      {
+        id: "sinais_alarme",
+        title: "Sinais de Alarme e Critérios de Internação",
+        bullets: [
+          "Estado de Mal Epiléptico (crise contínua >= 5 minutos ou crises repetidas sem recuperação da consciência entre elas): emergência neurológica — ABC, glicemia, benzodiazepínico imediato (Diazepam EV ou Midazolam IM) e 2ª linha EV (Fenitoína, Valproato EV ou Levetiracetam EV).",
+          "Primeira crise com déficit neurológico focal persistente, febre/meningismo, TCE recente, gestação (descartar eclâmpsia) ou suspeita de intoxicação/abstinência.",
+          "Reações cutâneas graves induzidas por FACs (rash difuso, bolhas, acometimento mucoso, febre — suspeita de Síndrome de Stevens-Johnson ou DRESS por Lamotrigina/Carbamazepina/Fenitoína).",
+          "Epilepsia farmacorresistente (falha de >= 2 FACs bem indicados e tolerados) — encaminhar a centro especializado para avaliação cirúrgica ou neuromodulação.",
+        ],
+        callout: {
+          tone: "warning",
+          text: "Crise com duração >= 5 minutos ou sem recuperação da consciência caracteriza Estado de Mal Epiléptico e exige atendimento hospitalar de emergência imediato.",
+        },
+      },
+      {
+        id: "referencias",
+        title: "Referências e Diretrizes Atualizadas",
+        bullets: [
+          "Ministério da Saúde — Protocolo Clínico e Diretrizes Terapêuticas (PCDT) da Epilepsia.",
+          "Liga Brasileira de Epilepsia (LBE) — Recomendações para Diagnóstico e Tratamento das Epilepsias (2024).",
+          "International League Against Epilepsy (ILAE) — Classification of the Epilepsies e Treatment Guidelines.",
+        ],
+      },
+    ],
+  },
+];

@@ -140,7 +140,7 @@ export const PEDIATRIC_HOSPITAL_EMERGENCY_AND_SUPPLEMENTS: PediatricMedication[]
     id: "adrenalina-pcr",
     category: "Emergência",
     name: "Adrenalina 1:10.000 (PCR - EV/IO)",
-    presentation: "0.1 mg/mL (Diluição 1 mL adrenalina 1:1.000 + 9 mL SF 0,9%)",
+    presentation: "0,1 mg/mL (Diluição 1 mL adrenalina 1:1.000 + 9 mL SF 0,9%)",
     concentrationMgPerMl: 0.1,
     standardDoseMgKg: 0.01,
     maxDoseMg: 1.0,

@@ -101,6 +101,48 @@ describe("Notificação de Receita (Portaria SVS/MS nº 344/98)", () => {
     });
   });
 
+  it("antirretrovirais (Lista C4) exigem Formulário ARV (SICLOM) e fármacos simples permanecem sem notificação", () => {
+    [
+      "Tenofovir + Lamivudina",
+      "Tenofovir + Entricitabina",
+      "Emtricitabina 200 mg",
+      "Dolutegravir 50 mg",
+      "Darunavir 600 mg",
+      "Ritonavir 100 mg",
+      "Efavirenz 600 mg",
+    ].forEach((nome) => {
+      const notif = notificacaoExigida(nome);
+      expect(notif, nome).not.toBeNull();
+      expect(notif?.lista, nome).toBe("C4");
+      expect(notif?.tipo, nome).toBe("formulario_c4");
+      expect(notif?.exigeTalonarioProprio, nome).toBe(false);
+      expect(notif?.documento, nome).toContain("SICLOM");
+      expect(notif?.rotuloCurto, nome).toBe("Formulário ARV (C4)");
+      expect(classificarReceita(nome), nome).toBe("controle_especial");
+    });
+
+    // Casos adversariais negativos e colisões de substring: não disparam notificação
+    [
+      "Mirabegrona 50 mg",
+      "Metotrexato 2,5 mg",
+      "Estradiol gel 0,06%",
+      "Colírio frasco opaco",
+      "Dapagliflozina 10 mg",
+      "Clopidogrel 75 mg",
+      "Lactulose 667 mg/mL",
+      "Etodolaco 400 mg",
+      "Tenoxicam 20 mg",
+      "Apomorfina 3 mg",
+    ].forEach((nome) => {
+      expect(classificarReceita(nome), nome).toBe("simples");
+      expect(notificacaoExigida(nome), nome).toBeNull();
+    });
+
+    // Miltefosina (Lista C1 — RDC Anvisa nº 337/2020): controle especial 2 vias, sem talonário de Notificação
+    expect(classificarReceita("Miltefosina 50 mg")).toBe("controle_especial");
+    expect(notificacaoExigida("Miltefosina 50 mg")).toBeNull();
+  });
+
   it('"morfina" e "frontal" só valem como palavra inteira', () => {
     // apomorfina não consta nas listas; etilmorfina é A2 e sai em Receita de Controle Especial pelo adendo
     expect(notificacaoExigida("Apomorfina 3mg")).toBeNull();
@@ -283,6 +325,45 @@ describe("Aviso de Notificação de Receita na tela", () => {
     expect(texto).toContain("Clonazepam 2mg");
     expect(texto).toContain("Lista B1");
     expect(texto).not.toContain("Fluoxetina");
+  });
+
+  it("distingue aviso de tela e texto para 1 ou múltiplos ARVs (Lista C4: SICLOM, 2 vias, até 5 substâncias) sem citar Notificação de Receita", () => {
+    const umArv = [item("1", "Tenofovir + Lamivudina")];
+    const multiplosArvs = [item("1", "Tenofovir + Lamivudina"), item("2", "Dolutegravir 50 mg")];
+
+    [umArv, multiplosArvs].forEach((lista) => {
+      const html = renderToStaticMarkup(<AvisoNotificacaoReceita items={lista} />);
+      expect(html).toContain("no-print");
+      expect(html).toContain("SICLOM");
+      expect(html).toContain("2 vias");
+      expect(html).toContain("até 5 substâncias");
+      expect(html).not.toContain("talonário próprio de Notificação de Receita");
+      expect(html).not.toContain("Notificação de Receita");
+      expect(html).not.toContain("um único medicamento");
+
+      const texto = avisoTextoNotificacao(lista);
+      expect(texto).toContain("SICLOM");
+      expect(texto).toContain("2 vias");
+      expect(texto).toContain("até 5 substâncias");
+      expect(texto).not.toContain("talonário próprio de Notificação de Receita");
+      expect(texto).not.toContain("um único medicamento");
+    });
+
+    // Mistura de Lista B1 + Lista C4 mantém cada regra separada no aviso
+    const misto = [item("1", "Clonazepam 2 mg"), item("2", "Dolutegravir 50 mg")];
+    const htmlMisto = renderToStaticMarkup(<AvisoNotificacaoReceita items={misto} />);
+    expect(htmlMisto).toContain("Notificação de Receita");
+    expect(htmlMisto).toContain("deste medicamento");
+    expect(htmlMisto).not.toContain("um único medicamento");
+    expect(htmlMisto).toContain("SICLOM");
+    expect(htmlMisto).toContain("até 5 substâncias");
+    expect(htmlMisto).toContain("2 vias");
+
+    const textoMisto = avisoTextoNotificacao(misto);
+    expect(textoMisto).toContain("talonário próprio de Notificação de Receita");
+    expect(textoMisto).toContain("Clonazepam 2 mg");
+    expect(textoMisto).toContain("SICLOM");
+    expect(textoMisto).toContain("Dolutegravir 50 mg");
   });
 
   it("modelo rápido de Receituário de Controle Especial usa fármacos da Lista C1 (sem exigir talonário de Notificação)", () => {

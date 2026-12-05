@@ -133,6 +133,9 @@ export function resolvePwaManualChunk(id: string): string | undefined {
   ) {
     return "pediatric-catalog";
   }
+  if (id.includes("data/protocols/") || id.includes("data\\protocols\\")) {
+    return "protocols-catalog";
+  }
   if (
     id.includes("data/medications/") ||
     id.includes("data\\medications\\") ||

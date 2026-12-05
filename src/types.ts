@@ -161,12 +161,19 @@ export interface ClinicalProtocol {
 // Protocolos Clínicos Unificados (Prescrições e Protocolos A–Z)
 export type ProtocolCategory =
   | "Cardiovascular"
+  | "Dermatológica"
   | "Endocrinológica"
   | "Gastrointestinal"
   | "Ginecológica"
+  | "Hematológica"
   | "Infectológica"
   | "Musculoesquelética"
-  | "Respiratória";
+  | "Neurológica"
+  | "Obstétrica"
+  | "Oftalmológica"
+  | "Psiquiátrica"
+  | "Respiratória"
+  | "Reumatológica";
 
 export type ProtocolTopicId =
   | "fisiopatologia"

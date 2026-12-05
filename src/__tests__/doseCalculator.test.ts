@@ -199,7 +199,7 @@ describe("Gerador de Horários de Posologia (generateScheduleTimes)", () => {
 describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", () => {
   it("deve preservar 100% dos fármacos adultos/ambulatoriais, pediátricos, protocolos e CID-10 sem duplicatas de ID", () => {
     // 1. PEDIATRIC_MEDICATIONS (oral + hospitalar/emergência/suplementos)
-    expect(PEDIATRIC_MEDICATIONS.length).toBe(49);
+    expect(PEDIATRIC_MEDICATIONS.length).toBe(50);
     const pediatricIds = PEDIATRIC_MEDICATIONS.map((m) => m.id);
     expect(new Set(pediatricIds).size).toBe(PEDIATRIC_MEDICATIONS.length);
     expect(pediatricIds).toContain("paracetamol-gotas");
@@ -212,7 +212,7 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
     expect(new Set(protocolIds).size).toBe(CLINICAL_PROTOCOLS.length);
 
     // 3. UNIFIED_MEDICATIONS (todas as fatias clínicas consolidadas)
-    expect(UNIFIED_MEDICATIONS.length).toBe(486);
+    expect(UNIFIED_MEDICATIONS.length).toBe(610);
     const unifiedIds = UNIFIED_MEDICATIONS.map((m) => m.id);
     expect(new Set(unifiedIds).size).toBe(UNIFIED_MEDICATIONS.length);
     expect(unifiedIds).toContain("dipirona-500mg");
@@ -274,6 +274,13 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
     expect(resolvePwaManualChunk("/app/src/data/cidCatalog.ts")).toBe("cid-catalog");
     expect(resolvePwaManualChunk("C:\\repo\\src\\data\\cidSpecialtyAndAdminItems.ts")).toBe(
       "cid-catalog",
+    );
+    expect(resolvePwaManualChunk("C:/repo/src/data/protocols/index.ts")).toBe("protocols-catalog");
+    expect(resolvePwaManualChunk("/app/src/data/protocols/protocolsDiabetes.ts")).toBe(
+      "protocols-catalog",
+    );
+    expect(resolvePwaManualChunk("C:\\repo\\src\\data\\protocols\\protocolsAtoD.ts")).toBe(
+      "protocols-catalog",
     );
 
     // Fronteiras adversariais em resolvePwaManualChunk e searchCID10
