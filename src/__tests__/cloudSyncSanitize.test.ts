@@ -1,6 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { cloudSyncManager, sanitizeForFirestore } from "../services/cloud/cloudSyncManager";
+import { isBenignPopupAuthError } from "../services/cloud/cloudAuthService";
+import {
+  buildSyncableDoctorProfilePayload,
+  cloudSyncManager,
+  sanitizeForFirestore,
+} from "../services/cloud/cloudSyncManager";
 import { PresCMedDatabase } from "../services/db";
+import type { DoctorProfile } from "../types";
 
 describe("sanitizeForFirestore - Blindagem de Persistência na Nuvem", () => {
   it("rastreia exclusões pendentes (anti-ressurreição / Zombie Records) por coleção (PCM-SYNC-02)", () => {
@@ -61,5 +69,62 @@ describe("sanitizeForFirestore - Blindagem de Persistência na Nuvem", () => {
     expect(testDb.hospitalBeds).toBeDefined();
     expect(testDb.hospitalBeds.name).toBe("hospitalBeds");
     testDb.close();
+  });
+
+  it("valida que o Firebase JS SDK v13 exporta toda a superfície modular dinâmica usada por Auth e Firestore", async () => {
+    const pkgPath = path.resolve(__dirname, "../../package.json");
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8"));
+    expect(String(pkg.dependencies.firebase)).toMatch(/^\^?13\./);
+
+    const [appMod, authMod, firestoreMod] = await Promise.all([
+      import("firebase/app"),
+      import("firebase/auth"),
+      import("firebase/firestore"),
+    ]);
+
+    expect(typeof appMod.initializeApp).toBe("function");
+    for (const fn of [
+      "getAuth",
+      "GoogleAuthProvider",
+      "signInWithPopup",
+      "signInWithRedirect",
+      "getRedirectResult",
+      "onAuthStateChanged",
+      "signOut",
+    ] as const) {
+      expect(typeof authMod[fn], `firebase/auth.${fn}`).toBe("function");
+    }
+    for (const fn of [
+      "getFirestore",
+      "collection",
+      "doc",
+      "getDoc",
+      "getDocs",
+      "setDoc",
+      "writeBatch",
+    ] as const) {
+      expect(typeof firestoreMod[fn], `firebase/firestore.${fn}`).toBe("function");
+    }
+  });
+
+  it("classifica erros benignos de popup Auth e bloqueia vazamento de dados de paciente no perfil sincronizável (LGPD)", () => {
+    expect(isBenignPopupAuthError({ code: "auth/popup-closed-by-user" })).toBe(true);
+    expect(isBenignPopupAuthError({ code: "auth/cancelled-popup-request" })).toBe(true);
+    expect(isBenignPopupAuthError({ code: "auth/popup-blocked" })).toBe(false);
+    expect(isBenignPopupAuthError(null)).toBe(false);
+    expect(isBenignPopupAuthError(undefined)).toBe(false);
+    expect(isBenignPopupAuthError({})).toBe(false);
+
+    const adversarialPayload = buildSyncableDoctorProfilePayload({
+      name: "Dra. Ana",
+      crm: "123456",
+      crmState: "SP",
+      patientName: "Paciente Confidencial",
+      cid10: "F32.9",
+    } as unknown as Partial<DoctorProfile>);
+
+    expect(adversarialPayload).toHaveProperty("name", "Dra. Ana");
+    expect(adversarialPayload).not.toHaveProperty("patientName");
+    expect(adversarialPayload).not.toHaveProperty("cid10");
   });
 });
