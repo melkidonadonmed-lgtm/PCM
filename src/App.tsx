@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { DocumentsSubTab } from './components/ClinicalDocumentsHub';
 import { Header } from './components/Header';
 import {
@@ -14,7 +14,10 @@ import {
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { PuxarParaAtualizar } from './components/PuxarParaAtualizar';
 import { Sidebar } from './components/Sidebar';
-import type { ClinicalKit } from './data/clinicalKits';
+import type {
+  ProtocolNavigationRequest,
+  ProtocolsSubTab,
+} from './components/PrescriptionsAndProtocolsView';
 import type { UnifiedMedication } from './data/medicationDatabase';
 import { useHospitalWardSession } from './hooks/useHospitalWardSession';
 import { useModalAccessibility } from './hooks/useModalAccessibility';
@@ -25,7 +28,6 @@ import { useWorkContext } from './hooks/useWorkContext';
 import { db } from './services/db';
 import type { ActiveTab, PrescriptionItem, SusDocumentId } from './types';
 import type { TipoDocumento } from './utils/documentoClinico';
-import { montarItensDoKit } from './utils/montarItensDoKit';
 
 const preloadDocumentEditorSilently = () => {
   loadDocumentEditor().catch(() => {});
@@ -257,6 +259,10 @@ export default function App() {
         setActiveTab('documents');
         return;
       }
+      if (tab === 'protocols') {
+        setActiveTab('presc_comum');
+        return;
+      }
       setActiveTab(tab);
     });
   }, [activeTab, documentsSubTab, lastClinicalDocSubTab]);
@@ -310,9 +316,26 @@ export default function App() {
 
   const documentsBadgeCount = selectedExams.length;
 
-  // Medicamento pendente vindo de outras telas (ex: Protocolos)
+  // Medicamento pendente e solicitação incremental de navegação para Prescrições e Protocolos
   const [medicamentoPendente, setMedicamentoPendente] = useState<UnifiedMedication | null>(null);
-  const [protocolSearchQuery, setProtocolSearchQuery] = useState<string | null>(null);
+  const [protocolNavigationRequest, setProtocolNavigationRequest] = useState<ProtocolNavigationRequest | null>(null);
+  const protocolNavSeqRef = useRef(0);
+  const handleSelectProtocolFromPalette = useCallback(
+    ({ protocolId, query, subTab }: { protocolId?: string; query?: string; subTab?: ProtocolsSubTab }) => {
+      protocolNavSeqRef.current += 1;
+      setProtocolNavigationRequest({
+        requestId: protocolNavSeqRef.current,
+        protocolId: protocolId ?? null,
+        query: query ?? null,
+        subTab: subTab ?? 'patologias',
+      });
+      setActiveTab('presc_comum');
+    },
+    [],
+  );
+  const handleConsumeProtocolNavigation = useCallback(() => {
+    setProtocolNavigationRequest(null);
+  }, []);
 
   useEffect(() => {
     if (!kitToast) return;
@@ -335,20 +358,14 @@ export default function App() {
     }
   };
 
-  const handleAplicarKit = (kit: ClinicalKit) => {
-    const novosItens = montarItensDoKit(kit, patient);
-    setPrescriptionItems(prev => [...prev, ...novosItens]);
-    setActiveTab('prescription');
-    if (typeof window !== 'undefined') {
-      if (window.innerWidth < 1024) {
-        setSidebarOpen(false);
-      }
-      const reducedMotion =
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-    }
-    setKitToast(`Kit ${kit.name} adicionado à receita.`);
+  const handleAddPrescriptionItems = (items: PrescriptionItem[], sourceLabel: string) => {
+    if (items.length === 0) return;
+    setPrescriptionItems(prev => [...prev, ...items]);
+    setKitToast(
+      `${items.length} ${items.length === 1 ? 'item' : 'itens'} de ${sourceLabel} ${
+        items.length === 1 ? 'adicionado' : 'adicionados'
+      } à receita.`,
+    );
   };
 
   const handleUsarMedicamento = (med: UnifiedMedication) => {
@@ -464,7 +481,8 @@ export default function App() {
           selectedScoreboardId={selectedScoreboardId}
           medicamentoPendente={medicamentoPendente}
           setMedicamentoPendente={setMedicamentoPendente}
-          protocolSearchQuery={protocolSearchQuery}
+          protocolNavigationRequest={protocolNavigationRequest}
+          onConsumeProtocolNavigation={handleConsumeProtocolNavigation}
           hospitalBeds={hospitalBeds}
           activeHospitalBedId={activeHospitalBedId}
           setActiveHospitalBedId={setActiveHospitalBedId}
@@ -495,7 +513,7 @@ export default function App() {
           handleAddPrescriptionItem={handleAddPrescriptionItem}
           handleClearPrescription={handleClearPrescription}
           handleClearPatient={handleClearPatient}
-          handleAplicarKit={handleAplicarKit}
+          handleAddPrescriptionItems={handleAddPrescriptionItems}
           handleUsarMedicamento={handleUsarMedicamento}
           handleAddExamFromScoreboard={handleAddExamFromScoreboard}
           handleUpdateHospitalBed={handleUpdateHospitalBed}
@@ -534,14 +552,13 @@ export default function App() {
         hospitalBeds={hospitalBeds}
         setActiveHospitalBedId={setActiveHospitalBedId}
         setHospitalSubView={setHospitalSubView}
-        setProtocolSearchQuery={setProtocolSearchQuery}
+        onSelectProtocolFromPalette={handleSelectProtocolFromPalette}
         setActiveTab={setActiveTab}
         isCommandPaletteOpen={isCommandPaletteOpen}
         handleCloseCommandPalette={handleCloseCommandPalette}
         handleSelectTab={handleSelectTab}
         handleSelectSusDocFromPalette={handleSelectSusDocFromPalette}
         handleSelectScoreFromPalette={handleSelectScoreFromPalette}
-        handleAplicarKit={handleAplicarKit}
         handleUsarMedicamento={handleUsarMedicamento}
         isPatientModalOpen={isPatientModalOpen}
         handleOpenPatientModal={handleOpenPatientModal}

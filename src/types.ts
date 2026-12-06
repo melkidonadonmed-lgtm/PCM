@@ -158,31 +158,80 @@ export interface ClinicalProtocol {
   calculateVolume: (weight: number) => { volumeText: string; detail: string; rate?: string };
 }
 
-// Decks de patologias (protocolos ambulatoriais acionáveis)
-export interface ProtocolMedication {
-  /** Referência opcional ao id em PEDIATRIC_MEDICATIONS para cálculo de dose por peso */
-  pediatricMedId?: string;
-  name: string;
-  presentation: string;
-  route: string; // Oral, Tópica, Inalatória, Injetável, etc.
-  quantity: string; // ex: "1 frasco", "30 comprimidos"
-  posology: string; // posologia de referência (texto exibido no card)
-  frequencyText: string; // ex: "de 6 em 6 horas se dor ou febre"
-  scheduleInterval: string; // "6/6h", "12/12h", "24/24h", "Dose Única", "Uso Contínuo", "S.O.S"
-  durationDays?: number;
-  isContinuous?: boolean;
-  instructions?: string; // instruções extras para a prescrição
+// Protocolos Clínicos Unificados (Prescrições e Protocolos A–Z)
+export type ProtocolCategory =
+  | "Cardiovascular"
+  | "Dermatológica"
+  | "Endocrinológica"
+  | "Gastrointestinal"
+  | "Ginecológica"
+  | "Hematológica"
+  | "Infectológica"
+  | "Musculoesquelética"
+  | "Neurológica"
+  | "Obstétrica"
+  | "Oftalmológica"
+  | "Psiquiátrica"
+  | "Respiratória"
+  | "Reumatológica";
+
+export type ProtocolTopicId =
+  | "fisiopatologia"
+  | "quadro_clinico"
+  | "exames"
+  | "conduta"
+  | "sinais_alarme"
+  | "referencias";
+
+export interface ProtocolTopicSection {
+  id: ProtocolTopicId;
+  title: string;
+  summary?: string;
+  bullets: string[];
+  callout?: {
+    tone: "info" | "warning" | "danger";
+    text: string;
+  };
 }
 
-export interface PathologyProtocol {
+export interface ProtocolMedicationOption {
   id: string;
+  /** Exact ID in PEDIATRIC_MEDICATIONS for deterministic weight calculation via calculatePediatricDose */
+  pediatricMedId?: string;
+  /** Target profile so adult/pediatric alternatives switch cleanly by patientWeight */
+  audience?: "all" | "adult" | "pediatric";
+  /** Defaults to true; set false for mutually exclusive 2nd options (HAS, ITU, Candidíase) or optional adjuncts */
+  defaultSelected?: boolean;
+  /** Short tag displayed in the card checklist (e.g. "1ª linha", "1ª linha tópica", "2ª linha VO", "Sintomático") */
+  lineTag?: string;
   name: string;
-  category: string; // grupo (ex: Infectológica, Cardiovascular)
-  firstLineSummary: string; // resumo do tratamento de 1ª linha
-  pediatricRelevant: boolean; // se contempla dose pediátrica por peso
-  clinicalWarning?: string; // alerta clínico de segurança
-  reference: string; // fonte de referência (ex: manual/protocolo do MS)
-  medications: ProtocolMedication[];
+  presentation: string;
+  route: string;
+  quantity: string;
+  posology: string;
+  frequencyText: string;
+  scheduleInterval: string;
+  durationDays?: number;
+  isContinuous?: boolean;
+  isSpecialControl?: boolean;
+  instructions?: string;
+}
+
+export interface UnifiedClinicalProtocol {
+  id: string;
+  /** Canonical name optimized for pt-BR alphabetical A–Z sorting */
+  name: string;
+  searchAliases?: string[];
+  cid10?: string;
+  category: ProtocolCategory;
+  firstLineSummary: string;
+  regimenBadge: string;
+  pediatricRelevant: boolean;
+  clinicalWarning?: string;
+  reference: string;
+  guidelineYear: string;
+  medications: ProtocolMedicationOption[];
+  topics: ProtocolTopicSection[];
 }
 
 export type ActiveTab =

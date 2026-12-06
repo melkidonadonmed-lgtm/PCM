@@ -10,9 +10,33 @@ export interface CalculatedDoseResult {
   rawDoseText: string;
   volumeText: string;
   dropsText: string;
+  dosePhrase: string;
   formattedPrescriptionText: string;
   instructionsText?: string;
   summaryBadge: string;
+}
+
+const DURATION_CLAUSE_REGEX =
+  /\b(?:por|durante)\s+(?:at[ée]\s+)?\d+|\b\d+\s*(?:(?:a|[–-])\s*\d+\s*)?dias?\b|\bdose\s+[úu]nica\b|\bcontinuamente\b|\buso\s+cont[íi]nuo\b/i;
+
+export function hasExplicitDurationClause(text: string): boolean {
+  return DURATION_CLAUSE_REGEX.test(text);
+}
+
+export function buildDosePrescriptionText(params: {
+  dosePhrase: string;
+  route: string;
+  frequencyText: string;
+  durationDays?: number;
+}): string {
+  const normalizedRoute = params.route.trim().toLowerCase();
+  const normalizedFrequency = params.frequencyText.trim().replace(/\.+$/, "").toLowerCase();
+  const hasDuration = hasExplicitDurationClause(normalizedFrequency);
+  const daysClause =
+    !hasDuration && typeof params.durationDays === "number" && params.durationDays > 0
+      ? ` por ${params.durationDays} ${params.durationDays === 1 ? "dia" : "dias"}`
+      : "";
+  return `${params.dosePhrase} por via ${normalizedRoute}, ${normalizedFrequency}${daysClause}.`;
 }
 
 export function calculatePediatricDose(
@@ -24,6 +48,12 @@ export function calculatePediatricDose(
   // Custom fixed dosages (e.g. Vitamin D or fixed dose labels)
   if (med.unitType === "fixed" || med.standardDoseMgKg === 0) {
     const text = med.doseCustomLabel || med.observations;
+    const dosePhrase = `Administrar ${text}`;
+    const formattedPrescriptionText = buildDosePrescriptionText({
+      dosePhrase,
+      route: med.route,
+      frequencyText: med.frequency,
+    });
     return {
       medicationId: med.id,
       weightKg: safeWeight,
@@ -34,8 +64,9 @@ export function calculatePediatricDose(
       rawDoseText: "Dose Fixa",
       volumeText: "-",
       dropsText: text.includes("gotas") ? text : "-",
-      formattedPrescriptionText: `Administrar ${text} por via ${med.route.toLowerCase()}, ${med.frequency.toLowerCase()}.`,
-      instructionsText: `Administrar ${text} por via ${med.route.toLowerCase()}, ${med.frequency.toLowerCase()}.`,
+      dosePhrase,
+      formattedPrescriptionText,
+      instructionsText: formattedPrescriptionText,
       summaryBadge: text,
     };
   }
@@ -116,8 +147,12 @@ export function calculatePediatricDose(
     posologyDetail = `Administrar ${mlText} (${mgText})`;
   }
 
-  const daysClause = med.defaultDays ? ` por ${med.defaultDays} dias` : "";
-  const formattedPrescriptionText = `${posologyDetail} por via ${med.route.toLowerCase()}, ${med.frequency.toLowerCase()}${daysClause}.`;
+  const formattedPrescriptionText = buildDosePrescriptionText({
+    dosePhrase: posologyDetail,
+    route: med.route,
+    frequencyText: med.frequency,
+    durationDays: med.defaultDays,
+  });
 
   let summaryBadge = "";
   if (med.unitType === "drops" && calculatedDrops !== undefined) {
@@ -136,6 +171,7 @@ export function calculatePediatricDose(
     rawDoseText: mgText,
     volumeText: mlText,
     dropsText,
+    dosePhrase: posologyDetail,
     formattedPrescriptionText,
     instructionsText: formattedPrescriptionText,
     summaryBadge,

@@ -1,10 +1,9 @@
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
-import { CLINICAL_KITS, type ClinicalKit } from "../../data/clinicalKits";
-import { PATHOLOGY_PROTOCOLS } from "../../data/clinicalProtocols";
 import { UNIFIED_MEDICATIONS, type UnifiedMedication } from "../../data/medicationDatabase";
 import { CLINICAL_PROTOCOLS } from "../../data/pediatricMeds";
+import { UNIFIED_CLINICAL_PROTOCOLS } from "../../data/protocols";
 import { searchScoreboardCatalog } from "../../data/scores/scoreboardManifest";
 import { SUS_DOCUMENTS_CATALOG } from "../../data/susDocumentsCatalog";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
@@ -24,10 +23,13 @@ export interface CommandPaletteModalProps {
   onSelectTab: (tab: ActiveTab) => void;
   onSelectSusDoc?: (docId: SusDocumentId) => void;
   onSelectScore?: (calculatorId: string) => void;
-  onSelectProtocol?: (protocolSearchQuery: string) => void;
+  onSelectProtocol?: (target: {
+    protocolId?: string;
+    query?: string;
+    subTab?: "patologias" | "urgencia";
+  }) => void;
   hospitalBeds?: HospitalBedPatientRecord[];
   onSelectHospitalBed?: (bedId: string) => void;
-  onAplicarKit: (kit: ClinicalKit) => void;
   onUsarMedicamento: (med: UnifiedMedication) => void;
   onOpenPatientModal: () => void;
   onOpenDoctorModal: () => void;
@@ -38,10 +40,10 @@ interface CommandOption {
   group:
     | "Navegação Rápida"
     | "Leitos Hospitalares (MOD-03)"
-    | "Protocolos Clínicos & Urgência"
+    | "Prescrições e Protocolos"
+    | "Urgência & Volêmia"
     | "Escores Clínicos (Scoreboard)"
     | "Formulários SUS"
-    | "Kits de Plantão"
     | "Medicamentos (RENAME/SUS)";
   title: string;
   subtitle: string;
@@ -60,7 +62,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onSelectProtocol,
   hospitalBeds = [],
   onSelectHospitalBed,
-  onAplicarKit,
   onUsarMedicamento,
   onOpenPatientModal,
   onOpenDoctorModal,
@@ -96,8 +97,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: "nav-presc-comum",
         group: "Navegação Rápida",
-        title: "Presc comum",
-        subtitle: "Prescrições comuns por patologia para aplicação rápida na receita",
+        title: "Prescrições e Protocolos (A–Z)",
+        subtitle: "Prescrições rápidas por patologia, diretrizes resumidas e urgência por peso",
+        shortcut: "Alt+4",
         icon: "medication",
         action: () => {
           onSelectTab("presc_comum");
@@ -173,18 +175,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         icon: "calculate",
         action: () => {
           onSelectTab("pediatric_calc");
-          onClose();
-        },
-      },
-      {
-        id: "nav-protocols",
-        group: "Navegação Rápida",
-        title: "Protocolos Clínicos & Urgência",
-        subtitle: "Condutas ambulatoriais e diluições de emergência por peso",
-        shortcut: "Alt+4",
-        icon: "coracao",
-        action: () => {
-          onSelectTab("protocols");
           onClose();
         },
       },
@@ -267,19 +257,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       },
     }));
 
-    const kitOptions: CommandOption[] = CLINICAL_KITS.map((kit) => ({
-      id: `kit-${kit.id}`,
-      group: "Kits de Plantão",
-      title: `Kit: ${kit.name}`,
-      subtitle: kit.description || `${kit.items.length} medicamentos padronizados`,
-      badge: kit.badge,
-      icon: "medication",
-      action: () => {
-        onAplicarKit(kit);
-        onClose();
-      },
-    }));
-
     const bedOptions: CommandOption[] = hospitalBeds.map((bed) => ({
       id: `bed-${bed.id}`,
       group: "Leitos Hospitalares (MOD-03)",
@@ -297,18 +274,18 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       },
     }));
 
-    const pathologyProtocolOptions: CommandOption[] = PATHOLOGY_PROTOCOLS.map((prot) => ({
+    const unifiedProtocolOptions: CommandOption[] = UNIFIED_CLINICAL_PROTOCOLS.map((prot) => ({
       id: `prot-path-${prot.id}`,
-      group: "Protocolos Clínicos & Urgência",
-      title: `Protocolo: ${prot.name}`,
-      subtitle: `${prot.category} • ${prot.firstLineSummary}`,
-      badge: prot.category,
-      icon: "coracao",
+      group: "Prescrições e Protocolos",
+      title: prot.name,
+      subtitle: `${prot.category}${prot.cid10 ? ` (${prot.cid10})` : ""} • ${prot.firstLineSummary}`,
+      badge: prot.cid10 || prot.category,
+      icon: "clinical_notes",
       action: () => {
         if (onSelectProtocol) {
-          onSelectProtocol(prot.name);
+          onSelectProtocol({ protocolId: prot.id, subTab: "patologias" });
         } else {
-          onSelectTab("protocols");
+          onSelectTab("presc_comum");
         }
         onClose();
       },
@@ -316,16 +293,16 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
     const emergencyProtocolOptions: CommandOption[] = CLINICAL_PROTOCOLS.map((em) => ({
       id: `prot-em-${em.id}`,
-      group: "Protocolos Clínicos & Urgência",
-      title: `Urgência: ${em.title} (${em.condition})`,
+      group: "Urgência & Volêmia",
+      title: `Urgência: ${em.title}`,
       subtitle: `${em.ruleFormula} • ${em.routeDilution}`,
       badge: "Urgência",
       icon: "emergency",
       action: () => {
         if (onSelectProtocol) {
-          onSelectProtocol(em.title);
+          onSelectProtocol({ subTab: "urgencia" });
         } else {
-          onSelectTab("protocols");
+          onSelectTab("presc_comum");
         }
         onClose();
       },
@@ -334,14 +311,12 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     return [
       ...navOptions,
       ...bedOptions,
-      ...pathologyProtocolOptions,
+      ...unifiedProtocolOptions,
       ...emergencyProtocolOptions,
       ...susOptions,
-      ...kitOptions,
     ];
   }, [
     hospitalBeds,
-    onAplicarKit,
     onClose,
     onOpenDoctorModal,
     onOpenPatientModal,

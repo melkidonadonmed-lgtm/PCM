@@ -17,7 +17,7 @@ import {
   extractDoctorInitials,
   LogoGeneratorControlsColumn,
 } from "../components/logo/LogoGeneratorControlsColumn";
-import { PrescComumView } from "../components/PrescComumView";
+import { PrescriptionsAndProtocolsView } from "../components/PrescriptionsAndProtocolsView";
 import { acionarImpressaoDiretaDaBancada } from "../components/PrescriptionBuilder";
 import { PrintPreview } from "../components/PrintPreview";
 import { buildSidebarNavGroups } from "../components/SidebarKitsAndFooterSection";
@@ -65,7 +65,7 @@ describe("Governança de Rotas e Navegação do Editor", () => {
     expect(uniqueTabs.size).toBe(13);
     expect(uniqueTabs).toEqual(VALID_DIRECT_TABS);
     for (const tab of validTabs) {
-      expect(parseTabFromHash(`#${tab}`)).toBe(tab);
+      expect(parseTabFromHash(`#${tab}`)).toBe(tab === "protocols" ? "presc_comum" : tab);
     }
     expect(parseTabFromHash("#patients")).toBeNull();
     expect(parseTabFromHash("#models")).toBeNull();
@@ -374,7 +374,8 @@ describe("Governança de Rotas e Navegação do Editor", () => {
     expect(groupsZero.clinicalToolsNavItems[2].badge).toBeUndefined();
 
     const prescComumItem = groupsZero.coreHubNavItems.find((item) => item.id === "presc_comum");
-    expect(prescComumItem?.label).toBe("Presc comum");
+    expect(prescComumItem?.label).toBe("Prescrições");
+    expect(prescComumItem?.shortcut).toBe("Alt+4");
     expect(prescComumItem?.badge).toBeUndefined();
 
     const groupsActive = buildSidebarNavGroups(3, 5, 18.5);
@@ -384,14 +385,15 @@ describe("Governança de Rotas e Navegação do Editor", () => {
     expect(groupsActive.clinicalToolsNavItems[0].badge).toBe("18.5kg");
 
     const prescComumHtml = renderToStaticMarkup(
-      React.createElement(PrescComumView, {
+      React.createElement(PrescriptionsAndProtocolsView, {
         patient: { id: "p-1", name: "Paciente Teste", documentNumber: "", weightKg: 20, gender: "female", allergies: [] },
-        onAplicarKit: vi.fn(),
+        prescriptionCount: 0,
+        onAddPrescriptionItems: vi.fn(),
         onNavigateToPrescription: vi.fn(),
       }),
     );
     expect(prescComumHtml).toContain('id="presc-comum-view"');
-    expect(prescComumHtml).toContain("Presc comum");
+    expect(prescComumHtml).toContain("Prescrições e Protocolos");
     expect(prescComumHtml).toContain("Amigdalite Bacteriana");
     expect(prescComumHtml).not.toContain("Presc comum (6)");
 

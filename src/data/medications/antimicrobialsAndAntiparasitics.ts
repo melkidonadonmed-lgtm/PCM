@@ -469,4 +469,14 @@ export const ANTIMICROBIALS_AND_ANTIPARASITICS: UnifiedMedication[] = [
     defaultPosology:
       "Pingar 1 a 2 gotas no(s) olho(s) afetado(s) de 4 em 4 horas ou de 6 em 6 horas por 7 dias.",
   },
+  {
+    id: "tobramicina-dexametasona-pomada-oft",
+    name: "Tobramicina 0,3% (3 mg/g) + Dexametasona 0,1% (1 mg/g) pomada oftálmica (Tobradex Pomada)",
+    activeIngredient: "Tobramicina + dexametasona",
+    route: "Uso Oftálmico",
+    category: "antibioticos",
+    defaultQuantity: "1 bisnaga (3,5 g)",
+    defaultPosology:
+      "Aplicar pequena quantidade (cerca de 1 cm) na margem palpebral ou fundo de saco conjuntival 2 a 3 vezes ao dia por 7 dias após compressas mornas (hordéolo/blefarite).",
+  },
 ];

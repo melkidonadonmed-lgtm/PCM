@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
-import type { ClinicalKit } from "../../data/clinicalKits";
+import type { ProtocolsSubTab } from "../PrescriptionsAndProtocolsView";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import { cloudAuthService, type DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import { lgpdConsentService } from "../../services/lgpdConsentService";
@@ -91,6 +91,7 @@ export function useAppThemeAndSidebarViewport(onIdlePreload?: () => void) {
         document.body.style.overflow = originalOverflow;
       };
     }
+    return undefined;
   }, [sidebarOpen]);
 
   useEffect(() => {
@@ -257,14 +258,17 @@ export interface AppGlobalModalsAndOverlaysProps {
   hospitalBeds: HospitalBedPatientRecord[];
   setActiveHospitalBedId: React.Dispatch<React.SetStateAction<string>>;
   setHospitalSubView: React.Dispatch<React.SetStateAction<HospitalSubViewId>>;
-  setProtocolSearchQuery: React.Dispatch<React.SetStateAction<string | null>>;
+  onSelectProtocolFromPalette: (target: {
+    protocolId?: string;
+    query?: string;
+    subTab?: ProtocolsSubTab;
+  }) => void;
   setActiveTab: React.Dispatch<React.SetStateAction<ActiveTab>>;
   isCommandPaletteOpen: boolean;
   handleCloseCommandPalette: () => void;
   handleSelectTab: (tab: ActiveTab) => void;
   handleSelectSusDocFromPalette: (docId: SusDocumentId) => void;
   handleSelectScoreFromPalette: (calculatorId: string) => void;
-  handleAplicarKit: (kit: ClinicalKit) => void;
   handleUsarMedicamento: (med: UnifiedMedication) => void;
   isPatientModalOpen: boolean;
   handleOpenPatientModal: () => void;
@@ -313,14 +317,13 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   hospitalBeds,
   setActiveHospitalBedId,
   setHospitalSubView,
-  setProtocolSearchQuery,
+  onSelectProtocolFromPalette,
   setActiveTab,
   isCommandPaletteOpen,
   handleCloseCommandPalette,
   handleSelectTab,
   handleSelectSusDocFromPalette,
   handleSelectScoreFromPalette,
-  handleAplicarKit,
   handleUsarMedicamento,
   isPatientModalOpen,
   handleOpenPatientModal,
@@ -358,7 +361,6 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
             onSelectTab={handleSelectTab}
             onSelectSusDoc={handleSelectSusDocFromPalette}
             onSelectScore={handleSelectScoreFromPalette}
-            onAplicarKit={handleAplicarKit}
             onUsarMedicamento={handleUsarMedicamento}
             onOpenPatientModal={handleOpenPatientModal}
             onOpenDoctorModal={handleOpenDoctorModal}
@@ -368,10 +370,7 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
               setHospitalSubView("evolution_form");
               setActiveTab("hospital");
             }}
-            onSelectProtocol={(query) => {
-              setProtocolSearchQuery(query);
-              setActiveTab("protocols");
-            }}
+            onSelectProtocol={onSelectProtocolFromPalette}
           />
         </Suspense>
       )}

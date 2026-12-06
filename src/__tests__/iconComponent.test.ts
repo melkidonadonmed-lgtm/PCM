@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   CANONICAL_MATERIAL_SYMBOLS_SUBSET,
   evaluateMaterialSymbolsSubset,
-  ICON_ALIASES,
   isCanonicalMaterialSymbol,
   resolveIconName,
 } from "../components/Icon";

@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ConsultationReadinessBar } from "../components/bento/ConsultationReadinessBar";
@@ -186,7 +185,10 @@ describe("Auditoria dos 4 Eixos de Refatoração UI/UX e Invariantes Clínicos",
 
   it("Eixo 3 & Fronteira Adversarial YMYL: remove literais hex dos componentes e blinda FolhaA4 contra dark mode", () => {
     const migratedFiles = [
-      "components/ClinicalProtocolsView.tsx",
+      "components/PrescriptionsAndProtocolsView.tsx",
+      "components/protocols/ProtocolPathologyCard.tsx",
+      "components/protocols/ProtocolDetailDrawer.tsx",
+      "components/protocols/UrgencyProtocolsPanel.tsx",
       "components/CidSearchBar.tsx",
       "components/PediatricCalculator.tsx",
       "components/ExamRequester.tsx",

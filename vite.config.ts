@@ -95,7 +95,9 @@ export function resolvePwaManualChunk(id: string): string | undefined {
     id.includes("node_modules/jspdf") ||
     id.includes("node_modules\\jspdf") ||
     id.includes("node_modules/html2canvas-pro") ||
-    id.includes("node_modules\\html2canvas-pro")
+    id.includes("node_modules\\html2canvas-pro") ||
+    id.includes("node_modules/@babel/runtime") ||
+    id.includes("node_modules\\@babel\\runtime")
   ) {
     return "vendor-pdf-canvas";
   }
@@ -133,6 +135,9 @@ export function resolvePwaManualChunk(id: string): string | undefined {
   ) {
     return "pediatric-catalog";
   }
+  if (id.includes("data/protocols/") || id.includes("data\\protocols\\")) {
+    return "protocols-catalog";
+  }
   if (
     id.includes("data/medications/") ||
     id.includes("data\\medications\\") ||
@@ -143,6 +148,33 @@ export function resolvePwaManualChunk(id: string): string | undefined {
   }
   return undefined;
 }
+
+export function resolveRolldownChunkName(moduleId: string): string | null {
+  return resolvePwaManualChunk(moduleId) ?? null;
+}
+
+export const PWA_ROLLDOWN_CODE_SPLITTING = {
+  groups: [
+    {
+      name: "vendor-react",
+      priority: 30,
+      test: (moduleId: string) => resolveRolldownChunkName(moduleId) === "vendor-react",
+      includeDependenciesRecursively: true,
+    },
+    {
+      name: "vendor-pdf-canvas",
+      priority: 25,
+      test: (moduleId: string) => resolveRolldownChunkName(moduleId) === "vendor-pdf-canvas",
+      includeDependenciesRecursively: true,
+    },
+    {
+      debugName: "pwa-manual-chunks",
+      priority: 10,
+      name: resolveRolldownChunkName,
+      includeDependenciesRecursively: true,
+    },
+  ],
+};
 
 export default defineConfig(() => {
   return {
@@ -236,7 +268,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        "@": path.resolve(__dirname, "."),
+        "@": path.resolve(import.meta.dirname, "."),
       },
     },
     server: {
@@ -244,14 +276,11 @@ export default defineConfig(() => {
       watch: process.env.DISABLE_HMR === "true" ? null : {},
     },
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks: resolvePwaManualChunk,
+          codeSplitting: PWA_ROLLDOWN_CODE_SPLITTING,
         },
       },
-    },
-    test: {
-      fsModuleCache: true,
     },
   };
 });

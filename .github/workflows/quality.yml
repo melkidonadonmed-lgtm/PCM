@@ -33,9 +33,16 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Biome check (advisory)
+        continue-on-error: true
+        run: npx biome check --config-path=biome.jsonc .
       - name: Typecheck
         run: npm run lint
+      - name: Design lint
+        run: npm run design:lint
       - name: Test
         run: npm test
       - name: Build
         run: npm run build
+      - name: Verify dist chunk graph
+        run: npm run verify:dist

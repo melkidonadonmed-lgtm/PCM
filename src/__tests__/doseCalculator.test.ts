@@ -1,12 +1,16 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { verifyDistChunkGraph } from "../../scripts/verify-dist-chunks.mjs";
 import {
   isIgnoredFromPwaPrecache,
   PWA_INCLUDE_ASSETS,
   PWA_INCLUDE_MANIFEST_ICONS,
+  PWA_ROLLDOWN_CODE_SPLITTING,
   PWA_WORKBOX_GLOB_IGNORES,
   resolvePwaManualChunk,
+  resolveRolldownChunkName,
 } from "../../vite.config";
 import { COMMON_CID10, searchCID10 } from "../data/cidCatalog";
 import { UNIFIED_MEDICATIONS } from "../data/medicationDatabase";
@@ -64,11 +68,13 @@ describe("Calculadora de Doses Pediátricas por Peso (YMYL / Segurança Clínica
   describe("Amoxicilina Suspensão 250 mg/5 mL (50 mg/mL)", () => {
     const amoxi = getMed("amoxicilina-250-habitual");
 
-    it("deve calcular volume em mL compatível com peso e concentração", () => {
+    it("deve calcular volume em mL compatível com peso e concentração sem duplicar duração no texto", () => {
       // 12 kg * 16.67 mg/kg = ~200 mg por dose -> 200 / 50 mg/mL = 4 mL
       const result = calculatePediatricDose(amoxi, 12);
       expect(result.calculatedMl).toBeCloseTo(4.0, 1);
       expect(result.volumeText).toContain("4 mL");
+      expect(result.formattedPrescriptionText).toContain("8/8h por 7 a 10 dias.");
+      expect(result.formattedPrescriptionText).not.toMatch(/por\s+7\s+a\s+10\s+dias\s+por\s+10\s+dias/i);
     });
   });
 
@@ -199,20 +205,22 @@ describe("Gerador de Horários de Posologia (generateScheduleTimes)", () => {
 describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", () => {
   it("deve preservar 100% dos fármacos adultos/ambulatoriais, pediátricos, protocolos e CID-10 sem duplicatas de ID", () => {
     // 1. PEDIATRIC_MEDICATIONS (oral + hospitalar/emergência/suplementos)
-    expect(PEDIATRIC_MEDICATIONS.length).toBe(49);
+    expect(PEDIATRIC_MEDICATIONS.length).toBe(50);
     const pediatricIds = PEDIATRIC_MEDICATIONS.map((m) => m.id);
     expect(new Set(pediatricIds).size).toBe(PEDIATRIC_MEDICATIONS.length);
     expect(pediatricIds).toContain("paracetamol-gotas");
     expect(pediatricIds).toContain("adrenalina-anafilaxia");
     expect(pediatricIds).toContain("vitamina-d3-gotas");
 
-    // 2. CLINICAL_PROTOCOLS
-    expect(CLINICAL_PROTOCOLS.length).toBe(5);
+    // 2. CLINICAL_PROTOCOLS (Dengue A Adulto + Pediatria, Dengue C, Dengue D, Choque Séptico, Hipoglicemia)
+    expect(CLINICAL_PROTOCOLS.length).toBe(6);
     const protocolIds = CLINICAL_PROTOCOLS.map((p) => p.id);
     expect(new Set(protocolIds).size).toBe(CLINICAL_PROTOCOLS.length);
+    expect(protocolIds).toContain("dengue-grupo-a");
+    expect(protocolIds).toContain("dengue-grupo-a-pediatria");
 
     // 3. UNIFIED_MEDICATIONS (todas as fatias clínicas consolidadas)
-    expect(UNIFIED_MEDICATIONS.length).toBe(486);
+    expect(UNIFIED_MEDICATIONS.length).toBe(610);
     const unifiedIds = UNIFIED_MEDICATIONS.map((m) => m.id);
     expect(new Set(unifiedIds).size).toBe(UNIFIED_MEDICATIONS.length);
     expect(unifiedIds).toContain("dipirona-500mg");
@@ -275,6 +283,13 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
     expect(resolvePwaManualChunk("C:\\repo\\src\\data\\cidSpecialtyAndAdminItems.ts")).toBe(
       "cid-catalog",
     );
+    expect(resolvePwaManualChunk("C:/repo/src/data/protocols/index.ts")).toBe("protocols-catalog");
+    expect(resolvePwaManualChunk("/app/src/data/protocols/protocolsDiabetes.ts")).toBe(
+      "protocols-catalog",
+    );
+    expect(resolvePwaManualChunk("C:\\repo\\src\\data\\protocols\\protocolsAtoD.ts")).toBe(
+      "protocols-catalog",
+    );
 
     // Fronteiras adversariais em resolvePwaManualChunk e searchCID10
     expect(resolvePwaManualChunk("")).toBeUndefined();
@@ -335,5 +350,93 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
     expect(isIgnoredFromPwaPrecache("formularios-sus/sub/apac-laudo.png")).toBe(false);
     expect(isIgnoredFromPwaPrecache("")).toBe(false);
     expect(isIgnoredFromPwaPrecache(null as unknown as string)).toBe(false);
+  });
+
+  it("adapta particionamento para Rolldown codeSplitting retornando string | null sem vazar chunks ignorados (Onda 2A)", () => {
+    expect(PWA_ROLLDOWN_CODE_SPLITTING.groups).toHaveLength(3);
+    const dynamicGroup = PWA_ROLLDOWN_CODE_SPLITTING.groups[2];
+    expect(typeof dynamicGroup.name).toBe("function");
+    const groupName = dynamicGroup.name as (moduleId: string) => string | null;
+
+    expect(resolveRolldownChunkName("/app/node_modules/firebase/app/dist/index.esm.js")).toBe(
+      "vendor-firebase",
+    );
+    expect(resolveRolldownChunkName("C:\\repo\\node_modules\\canvg\\lib\\index.es.js")).toBe(
+      "vendor-canvg",
+    );
+    expect(
+      resolveRolldownChunkName("/app/node_modules/html2canvas-pro/dist/html2canvas-pro.esm.js"),
+    ).toBe("vendor-pdf-canvas");
+    expect(resolveRolldownChunkName("C:\\repo\\src\\data\\protocols\\protocolsDiabetes.ts")).toBe(
+      "protocols-catalog",
+    );
+    expect(resolveRolldownChunkName("/app/src/data/scores/blocks/block_09.json?import")).toBe(
+      "scores-block-09",
+    );
+
+    // Contrato estrito Rolldown: módulos não casados ou adversariais retornam null (nunca undefined)
+    expect(groupName("/app/src/utils/sanitizeHtml.ts")).toBeNull();
+    expect(resolveRolldownChunkName("")).toBeNull();
+    expect(resolveRolldownChunkName("   ")).toBeNull();
+    expect(resolveRolldownChunkName(null as unknown as string)).toBeNull();
+    expect(resolveRolldownChunkName("/app/src/data/scores/blocks/block_00.json")).toBeNull();
+    expect(resolveRolldownChunkName("/app/src/data/scores/blocks/block_10.json")).toBeNull();
+  });
+
+  it("prioriza vendor-react e vendor-pdf-canvas em PWA_ROLLDOWN_CODE_SPLITTING e falha explicitamente em verifyDistChunkGraph se dist/ estiver ausente ou vazar chunks", () => {
+    const [reactGroup, pdfGroup, fallbackGroup] = PWA_ROLLDOWN_CODE_SPLITTING.groups;
+    expect(reactGroup.name).toBe("vendor-react");
+    expect(pdfGroup.name).toBe("vendor-pdf-canvas");
+    expect(reactGroup.priority).toBeGreaterThan(pdfGroup.priority);
+    expect(pdfGroup.priority).toBeGreaterThan(fallbackGroup.priority);
+
+    // Helpers compartilhados de @babel/runtime devem ficar em vendor-pdf-canvas (precached), nunca em vendor-canvg
+    expect(resolveRolldownChunkName("/app/node_modules/@babel/runtime/helpers/esm/typeof.js")).toBe(
+      "vendor-pdf-canvas",
+    );
+    expect(
+      resolveRolldownChunkName("C:\\repo\\node_modules\\@babel\\runtime\\helpers\\esm\\typeof.js"),
+    ).toBe("vendor-pdf-canvas");
+
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "pcm-verify-dist-"));
+    try {
+      // 1. Adversarial: diretório limpo sem build deve falhar (nunca pular silenciosamente)
+      expect(() => verifyDistChunkGraph(tmpRoot)).toThrow(/Artefato obrigatório ausente/);
+
+      // 2. Estrutura válida mínima passa
+      const assetsDir = path.join(tmpRoot, "assets");
+      fs.mkdirSync(assetsDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpRoot, "index.html"),
+        '<link rel="modulepreload" href="/assets/vendor-react-abc.js">',
+      );
+      fs.writeFileSync(path.join(assetsDir, "index-abc123.js"), 'import "./vendor-react-abc.js";');
+      fs.writeFileSync(path.join(assetsDir, "vendor-react-abc.js"), "export const r = 1;");
+      fs.writeFileSync(
+        path.join(tmpRoot, "sw.js"),
+        'self.__WB_MANIFEST=[{url:"assets/index-abc123.js"},{url:"assets/vendor-react-abc.js"}];',
+      );
+      expect(verifyDistChunkGraph(tmpRoot)).toEqual({
+        entryIndexFile: "index-abc123.js",
+        precachedJsCount: 2,
+      });
+
+      // 3. Adversarial: vazamento de modulepreload de vendor-firebase falha
+      fs.writeFileSync(
+        path.join(tmpRoot, "index.html"),
+        '<link rel="modulepreload" href="/assets/vendor-firebase-xyz.js">',
+      );
+      expect(() => verifyDistChunkGraph(tmpRoot)).toThrow(/modulepreload.*vendor-firebase-/);
+
+      // 4. Adversarial: chunk precacheado importando vendor-canvg falha
+      fs.writeFileSync(path.join(tmpRoot, "index.html"), "<html></html>");
+      fs.writeFileSync(
+        path.join(assetsDir, "vendor-react-abc.js"),
+        'import { x } from "./vendor-canvg-leak.js";',
+      );
+      expect(() => verifyDistChunkGraph(tmpRoot)).toThrow(/vendor-canvg-/);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 });

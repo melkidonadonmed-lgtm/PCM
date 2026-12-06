@@ -72,7 +72,11 @@ src/
       SusSheetPreviewAndActionsColumn.tsx # Coluna de prévia A4 SUS e ações de impressão/PDF
       SusVectorSheetBlocks.tsx # Blocos vetoriais componíveis da grade oficial SUS
     AvisoNotificacaoReceita.tsx # Aviso de tela (.no-print) para controlados que exigem Notificação de Receita
-    ClinicalProtocolsView.tsx  # Protocolos de conduta clínica e catálogo por classes terapêuticas SUS/RENAME
+    PrescriptionsAndProtocolsView.tsx # Módulo unificado Prescrições e Protocolos (A–Z, adição direta e Drawer de tópicos)
+    protocols/
+      ProtocolPathologyCard.tsx # Card compacto com checklist direto, dose pediátrica ao vivo e botão Ver protocolo
+      ProtocolDetailDrawer.tsx # Slide-over Drawer (z-1100, matte) com 6 tópicos sanfona recolhidos por padrão
+      UrgencyProtocolsPanel.tsx # Aba Urgência & Volêmia (5 cálculos por peso)
     DocumentEditorView.tsx     # Editor visual avançado para laudos e documentos médicos livres (orquestrador Tiptap)
     editor/
       editorConfigAndFormatters.ts # Constantes tipográficas, temas de documento e geradores HTML (1 via e 2 vias)
@@ -145,8 +149,11 @@ src/
     examCatalog.ts             # Catálogo de exames laboratoriais e procedimentos diagnósticos
     cidCatalog.ts              # Base de códigos e descrições CID-10 com termos de busca
     cidSpecialtyAndAdminItems.ts # Itens especializados de CID-10 e cadastros administrativos complementares
-    clinicalKits.ts            # Kits clínicos de plantão ambulatorial (amigdalite, GECA, IVAS, ITU, etc.)
-    clinicalProtocols.ts       # Protocolos patológicos com doses de emergência e cálculo de hidratação
+    protocols/                 # Catálogo unificado de 12 patologias A–Z com diretrizes 2024–2026 e 6 tópicos por protocolo
+      index.ts
+      protocolsAtoD.ts
+      protocolsEtoL.ts
+      protocolsMtoZ.ts
     medicationDatabase.ts      # Ponto único de agregação (barrel) da base de medicamentos SUS/RENAME
     medications/               # Base modular RENAME (11 submódulos por classe terapêutica <= 600 linhas)
       analgesicsAndAntiInflammatories.ts
@@ -212,7 +219,7 @@ src/
     fuzzySearch.ts             # Algoritmo de busca textual fonética/aproximada com priorização de monofármacos
     fuzzySearchTaxonomy.ts     # Taxonomia e sinônimos farmacológicos para busca clínica
     medicoConfigurado.ts       # Validador de obrigatoriedade de identificação médica (nome e CRM)
-    montarItensDoKit.ts        # Montagem inteligente e cálculo por peso de kits clínicos de plantão
+    protocolPrescriptionBuilder.ts # Ordenação A–Z, seleção padrão segura e montagem determinística de itens dos protocolos
     documentoClinico.ts        # Regras de conteúdo dos documentos (identidade do cabeçalho, título, orientação, textos)
     folhaA4.ts                 # Geometria da folha e `exportarFolhaPdf` (entrada leve; carrega o motor sob demanda)
     renderSheetToPdf.ts        # Motor de PDF: fotografa a folha na largura real do A4 e pagina
@@ -225,7 +232,7 @@ src/
     sanitizeHtml.ts            # Sanitizador anti-XSS (DOMPurify + escapeHtml preservando operadores < e >)
     compartilhamentoTexto.ts   # Formatadores puros de texto para cópia e WhatsApp por regime sanitário
     susFormSync.ts             # Sincronização 0ms bidirecional entre Paciente, Médico, Posto e Formulários SUS
-  __tests__/                   # 30 suítes Vitest (288 testes Nível 4 + 1 snapshot) cobrindo cálculo pediátrico, Portaria 344/98, RDC 471/2021, CFM CID-10, APAC/LME, Módulo Hospitalar (MOD-03), Scoreboard CDSS (114 escores) e UI/A11y/PWA
+  __tests__/                   # 33 suítes Vitest (294 testes determinísticos) cobrindo cálculo pediátrico, Portaria 344/98, RDC 471/2021, CFM CID-10, APAC/LME, Prescrições & Protocolos A–Z, Módulo Hospitalar (MOD-03), Scoreboard CDSS (114 escores) e UI/A11y/PWA
 ```
 
 ---

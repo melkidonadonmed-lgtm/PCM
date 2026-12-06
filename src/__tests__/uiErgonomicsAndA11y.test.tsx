@@ -1,10 +1,9 @@
-import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { ConsultationReadinessBar } from '../components/bento/ConsultationReadinessBar';
 import { CidSearchBar } from '../components/CidSearchBar';
 import { ClinicalDocumentsHub } from '../components/ClinicalDocumentsHub';
-import { ClinicalProtocolsView } from '../components/ClinicalProtocolsView';
+import { PrescriptionsAndProtocolsView } from '../components/PrescriptionsAndProtocolsView';
 import { ContextSwitcher } from '../components/ContextSwitcher';
 import { DocumentoClinico } from '../components/documento/DocumentoClinico';
 import { EditorModelsAndStylesDrawer } from '../components/editor/EditorModelsAndStylesDrawer';
@@ -480,7 +479,6 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
         onSelectSusDoc={vi.fn()}
         onSelectProtocol={vi.fn()}
         onSelectHospitalBed={vi.fn()}
-        onAplicarKit={vi.fn()}
         onUsarMedicamento={vi.fn()}
         onOpenPatientModal={vi.fn()}
         onOpenDoctorModal={vi.fn()}
@@ -489,8 +487,10 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
     expect(paletteHtml).toContain('Atestado Médico (Res. CFM 1.658/2002)');
   });
 
-  it('garante zero atributos ARIA proibidos (role="region"/role="img"), sincronia bidirecional de hash (parseTabFromHash) e paginação de catálogo em ClinicalProtocolsView', () => {
+  it('garante zero atributos ARIA proibidos (role="region"/role="img"), sincronia bidirecional de hash (parseTabFromHash) e redirecionamento de #protocols para Prescrições e Protocolos', () => {
     expect(parseTabFromHash('#prescription')).toBe('prescription');
+    expect(parseTabFromHash('#protocols')).toBe('presc_comum');
+    expect(parseTabFromHash('#presc_comum')).toBe('presc_comum');
     expect(parseTabFromHash('#documents/certificate')).toBe('certificate');
     expect(parseTabFromHash('#documents/referral')).toBe('referral');
     expect(parseTabFromHash('#documents/exams')).toBe('exams');
@@ -564,17 +564,14 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
     expect(ctxSwitcherHtml).toContain('id="work-context-select"');
     expect(ctxSwitcherHtml).toContain('name="workContext"');
 
-    const protocolsAllMedsHtml = renderToStaticMarkup(
-      <ClinicalProtocolsView
-        darkMode={false}
+    const protocolsHtml = renderToStaticMarkup(
+      <PrescriptionsAndProtocolsView
         patient={activePatient}
-        onUpdatePatientWeight={vi.fn()}
-        onAddPrescriptionItem={vi.fn()}
+        onAddPrescriptionItems={vi.fn()}
         onNavigateToPrescription={vi.fn()}
-        onUsarMedicamento={vi.fn()}
       />
     );
-    expect(protocolsAllMedsHtml).toContain('Mostrar todos os');
-    expect(protocolsAllMedsHtml).toContain('medicamentos RENAME');
+    expect(protocolsHtml).toContain('Prescrições e Protocolos');
+    expect(protocolsHtml).not.toContain('Medicamentos por classe (SUS/RENAME)');
   });
 });
