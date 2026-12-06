@@ -439,7 +439,7 @@ export const PROTOCOLS_A_TO_D: UnifiedClinicalProtocol[] = [
         route: "Oral",
         quantity: "10 envelopes",
         posology:
-          "Diluir 1 envelope em 1 L de água e compor 1/3 da meta diária (adulto 60 mL/kg/dia; criança 80–100 mL/kg/dia) + 2/3 líquidos caseiros",
+          "Diluir 1 envelope em 1 L de água e compor 1/3 da meta diária (adulto ≥ 13 anos: 60 mL/kg/dia; criança < 13 anos: ≤ 10 kg = 130, 10–20 kg = 100, > 20 kg = 80 mL/kg/dia) + 2/3 líquidos caseiros",
         frequencyText: "fracionado ao longo do dia",
         scheduleInterval: "Uso Contínuo",
         durationDays: 5,
@@ -521,7 +521,7 @@ export const PROTOCOLS_A_TO_D: UnifiedClinicalProtocol[] = [
         id: "conduta",
         title: "Conduta Terapêutica",
         bullets: [
-          "Grupo A: acompanhamento ambulatorial com hidratação oral precoce — 60 mL/kg/dia em adultos e 80–100 mL/kg/dia em crianças (1/3 SRO + 2/3 líquidos caseiros).",
+          "Grupo A: acompanhamento ambulatorial com hidratação oral precoce — adulto (≥ 13 anos): 60 mL/kg/dia; criança (< 13 anos): ≤ 10 kg: 130 mL/kg/dia, > 10–20 kg: 100 mL/kg/dia, > 20 kg: 80 mL/kg/dia (1/3 SRO + 2/3 líquidos caseiros, ofertando 1/3 nas primeiras 4–6 h).",
           "Sintomáticos permitidos apenas com Dipirona ou Paracetamol; orientar retorno na defervescência (3º–5º dia) e entregar Cartão da Dengue.",
           "Notificação compulsória de caso suspeito (SINAN).",
         ],

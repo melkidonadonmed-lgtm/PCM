@@ -250,25 +250,56 @@ export const PEDIATRIC_HOSPITAL_EMERGENCY_AND_SUPPLEMENTS: PediatricMedication[]
 export const CLINICAL_PROTOCOLS: ClinicalProtocol[] = [
   {
     id: "dengue-grupo-a",
-    title: "Dengue Grupo A (Ambulatorial)",
-    condition: "Sem sinais de alarme / Hidratação Oral (MS 6ª ed., 2024)",
-    ruleFormula: "Criança: 80–100 mL/kg/dia | Adulto: 60 mL/kg/dia (1/3 SRO + 2/3 líquidos)",
+    title: "Dengue Grupo A — Adulto (≥ 13 anos)",
+    condition: "Sem sinais de alarme / Hidratação Oral Adulto (MS 6ª ed., 2024)",
+    ruleFormula: "Adulto (≥ 13 anos): 60 mL/kg/dia (1/3 SRO + 2/3 líquidos)",
     routeDilution:
       "Oral fracionado: 1/3 SRO (Soro de Reidratação Oral) + 2/3 líquidos caseiros (água, água de coco, sucos)",
-    frequencyTime: "Fracionado continuamente ao longo do dia com retorno na defervescência",
+    frequencyTime:
+      "Ofertar 1/3 do volume nas primeiras 4–6 h e o restante ao longo do dia até 24–48 h após defervescência",
     clinicalNotes:
-      "MS 6ª ed. (2024): sintomáticos permitidos apenas com Paracetamol ou Dipirona. PROIBIDO AAS e AINEs (ibuprofeno, cetoprofeno, nimesulida) pelo risco hemorrágico.",
+      "MS 6ª ed. (2024): sintomáticos permitidos apenas com Paracetamol ou Dipirona. PROIBIDO AAS e AINEs (ibuprofeno, cetoprofeno, nimesulida) pelo risco hemorrágico. Para crianças < 13 anos, utilizar o card pediátrico.",
     calculateVolume: (weight: number) => {
-      let totalMl = 0;
-      if (weight <= 10) totalMl = weight * 130;
-      else if (weight <= 20) totalMl = 1000 + (weight - 10) * 50;
-      else totalMl = 1500 + (weight - 20) * 20;
-
+      const totalMl = Math.round(weight * 60);
       const sro = Math.round(totalMl / 3);
-      const liquids = Math.round((totalMl * 2) / 3);
+      const liquids = totalMl - sro;
       return {
         volumeText: `${totalMl.toLocaleString("pt-BR")} mL/dia`,
-        detail: `SRO: ${sro.toLocaleString("pt-BR")} mL + Líquidos caseiros: ${liquids.toLocaleString("pt-BR")} mL ao dia`,
+        detail: `Regra 60 mL/kg/dia — SRO: ${sro.toLocaleString("pt-BR")} mL + Líquidos caseiros: ${liquids.toLocaleString("pt-BR")} mL (1/3 em 4–6 h: ${sro.toLocaleString("pt-BR")} mL)`,
+        rate: `Aprox. ${Math.round(totalMl / 24)} mL/hora`,
+      };
+    },
+  },
+  {
+    id: "dengue-grupo-a-pediatria",
+    title: "Dengue Grupo A — Pediatria (< 13 anos)",
+    condition: "Sem sinais de alarme / Hidratação Oral Pediátrica (MS 6ª ed., 2024)",
+    ruleFormula: "≤ 10 kg: 130 | > 10–20 kg: 100 | > 20 kg: 80 mL/kg/dia",
+    routeDilution:
+      "Oral fracionado: 1/3 SRO (Soro de Reidratação Oral) + 2/3 líquidos caseiros; manter aleitamento materno",
+    frequencyTime:
+      "Ofertar 1/3 do volume nas primeiras 4–6 h e fracionar o restante ao longo do dia com retorno na defervescência",
+    clinicalNotes:
+      "MS 6ª ed. (2024): crianças < 13 anos (Holliday-Segar + 3% de reposição). Sintomáticos apenas com Paracetamol ou Dipirona; PROIBIDO AAS e AINEs. Para ≥ 13 anos, utilizar Dengue Grupo A — Adulto (60 mL/kg/dia).",
+    calculateVolume: (weight: number) => {
+      let totalMl = 0;
+      let appliedRule = "";
+      if (weight <= 10) {
+        totalMl = Math.round(weight * 130);
+        appliedRule = "130 mL/kg/dia";
+      } else if (weight <= 20) {
+        totalMl = Math.round(weight * 100);
+        appliedRule = "100 mL/kg/dia";
+      } else {
+        totalMl = Math.round(weight * 80);
+        appliedRule = "80 mL/kg/dia";
+      }
+
+      const sro = Math.round(totalMl / 3);
+      const liquids = totalMl - sro;
+      return {
+        volumeText: `${totalMl.toLocaleString("pt-BR")} mL/dia`,
+        detail: `Regra ${appliedRule} — SRO: ${sro.toLocaleString("pt-BR")} mL + Líquidos caseiros: ${liquids.toLocaleString("pt-BR")} mL (1/3 em 4–6 h: ${sro.toLocaleString("pt-BR")} mL)`,
         rate: `Aprox. ${Math.round(totalMl / 24)} mL/hora`,
       };
     },

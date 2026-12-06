@@ -20,7 +20,8 @@
     "lint:md": "markdownlint-cli2 \"**/*.md\"",
     "design:lint": "npx -p @google/design.md designmd lint DESIGN.md",
     "icons:subset": "python scripts/subset-material-symbols.py",
-    "verify": "node -e \"const {execSync}=require('node:child_process'); for(const c of ['npm run check','npm run lint','npm run test','npm run build']) execSync(c,{stdio:'inherit'})\"",
+    "verify:dist": "node scripts/verify-dist-chunks.mjs",
+    "verify": "node -e \"const {execSync}=require('node:child_process'); for(const c of ['npm run check','npm run lint','npm run test','npm run build','npm run verify:dist']) execSync(c,{stdio:'inherit'})\"",
     "test": "vitest run",
     "test:watch": "vitest"
   },

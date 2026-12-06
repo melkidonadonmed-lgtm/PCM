@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { DocumentsSubTab } from './components/ClinicalDocumentsHub';
 import { Header } from './components/Header';
 import {
@@ -14,7 +14,10 @@ import {
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { PuxarParaAtualizar } from './components/PuxarParaAtualizar';
 import { Sidebar } from './components/Sidebar';
-import type { ProtocolsSubTab } from './components/PrescriptionsAndProtocolsView';
+import type {
+  ProtocolNavigationRequest,
+  ProtocolsSubTab,
+} from './components/PrescriptionsAndProtocolsView';
 import type { UnifiedMedication } from './data/medicationDatabase';
 import { useHospitalWardSession } from './hooks/useHospitalWardSession';
 import { useModalAccessibility } from './hooks/useModalAccessibility';
@@ -313,11 +316,26 @@ export default function App() {
 
   const documentsBadgeCount = selectedExams.length;
 
-  // Medicamento pendente e contexto inicial de navegação para Prescrições e Protocolos
+  // Medicamento pendente e solicitação incremental de navegação para Prescrições e Protocolos
   const [medicamentoPendente, setMedicamentoPendente] = useState<UnifiedMedication | null>(null);
-  const [protocolSearchQuery, setProtocolSearchQuery] = useState<string | null>(null);
-  const [protocolInitialId, setProtocolInitialId] = useState<string | null>(null);
-  const [protocolInitialSubTab, setProtocolInitialSubTab] = useState<ProtocolsSubTab>('patologias');
+  const [protocolNavigationRequest, setProtocolNavigationRequest] = useState<ProtocolNavigationRequest | null>(null);
+  const protocolNavSeqRef = useRef(0);
+  const handleSelectProtocolFromPalette = useCallback(
+    ({ protocolId, query, subTab }: { protocolId?: string; query?: string; subTab?: ProtocolsSubTab }) => {
+      protocolNavSeqRef.current += 1;
+      setProtocolNavigationRequest({
+        requestId: protocolNavSeqRef.current,
+        protocolId: protocolId ?? null,
+        query: query ?? null,
+        subTab: subTab ?? 'patologias',
+      });
+      setActiveTab('presc_comum');
+    },
+    [],
+  );
+  const handleConsumeProtocolNavigation = useCallback(() => {
+    setProtocolNavigationRequest(null);
+  }, []);
 
   useEffect(() => {
     if (!kitToast) return;
@@ -463,9 +481,8 @@ export default function App() {
           selectedScoreboardId={selectedScoreboardId}
           medicamentoPendente={medicamentoPendente}
           setMedicamentoPendente={setMedicamentoPendente}
-          protocolSearchQuery={protocolSearchQuery}
-          protocolInitialId={protocolInitialId}
-          protocolInitialSubTab={protocolInitialSubTab}
+          protocolNavigationRequest={protocolNavigationRequest}
+          onConsumeProtocolNavigation={handleConsumeProtocolNavigation}
           hospitalBeds={hospitalBeds}
           activeHospitalBedId={activeHospitalBedId}
           setActiveHospitalBedId={setActiveHospitalBedId}
@@ -535,9 +552,7 @@ export default function App() {
         hospitalBeds={hospitalBeds}
         setActiveHospitalBedId={setActiveHospitalBedId}
         setHospitalSubView={setHospitalSubView}
-        setProtocolSearchQuery={setProtocolSearchQuery}
-        setProtocolInitialId={setProtocolInitialId}
-        setProtocolInitialSubTab={setProtocolInitialSubTab}
+        onSelectProtocolFromPalette={handleSelectProtocolFromPalette}
         setActiveTab={setActiveTab}
         isCommandPaletteOpen={isCommandPaletteOpen}
         handleCloseCommandPalette={handleCloseCommandPalette}

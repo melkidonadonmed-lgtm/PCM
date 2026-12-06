@@ -1,6 +1,8 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { verifyDistChunkGraph } from "../../scripts/verify-dist-chunks.mjs";
 import {
   isIgnoredFromPwaPrecache,
   PWA_INCLUDE_ASSETS,
@@ -66,11 +68,13 @@ describe("Calculadora de Doses Pediátricas por Peso (YMYL / Segurança Clínica
   describe("Amoxicilina Suspensão 250 mg/5 mL (50 mg/mL)", () => {
     const amoxi = getMed("amoxicilina-250-habitual");
 
-    it("deve calcular volume em mL compatível com peso e concentração", () => {
+    it("deve calcular volume em mL compatível com peso e concentração sem duplicar duração no texto", () => {
       // 12 kg * 16.67 mg/kg = ~200 mg por dose -> 200 / 50 mg/mL = 4 mL
       const result = calculatePediatricDose(amoxi, 12);
       expect(result.calculatedMl).toBeCloseTo(4.0, 1);
       expect(result.volumeText).toContain("4 mL");
+      expect(result.formattedPrescriptionText).toContain("8/8h por 7 a 10 dias.");
+      expect(result.formattedPrescriptionText).not.toMatch(/por\s+7\s+a\s+10\s+dias\s+por\s+10\s+dias/i);
     });
   });
 
@@ -208,10 +212,12 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
     expect(pediatricIds).toContain("adrenalina-anafilaxia");
     expect(pediatricIds).toContain("vitamina-d3-gotas");
 
-    // 2. CLINICAL_PROTOCOLS
-    expect(CLINICAL_PROTOCOLS.length).toBe(5);
+    // 2. CLINICAL_PROTOCOLS (Dengue A Adulto + Pediatria, Dengue C, Dengue D, Choque Séptico, Hipoglicemia)
+    expect(CLINICAL_PROTOCOLS.length).toBe(6);
     const protocolIds = CLINICAL_PROTOCOLS.map((p) => p.id);
     expect(new Set(protocolIds).size).toBe(CLINICAL_PROTOCOLS.length);
+    expect(protocolIds).toContain("dengue-grupo-a");
+    expect(protocolIds).toContain("dengue-grupo-a-pediatria");
 
     // 3. UNIFIED_MEDICATIONS (todas as fatias clínicas consolidadas)
     expect(UNIFIED_MEDICATIONS.length).toBe(610);
@@ -377,7 +383,7 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
     expect(resolveRolldownChunkName("/app/src/data/scores/blocks/block_10.json")).toBeNull();
   });
 
-  it("prioriza vendor-react e vendor-pdf-canvas em PWA_ROLLDOWN_CODE_SPLITTING e bloqueia vazamento estático de vendor-canvg/vendor-pdf-canvas no boot e precache offline", () => {
+  it("prioriza vendor-react e vendor-pdf-canvas em PWA_ROLLDOWN_CODE_SPLITTING e falha explicitamente em verifyDistChunkGraph se dist/ estiver ausente ou vazar chunks", () => {
     const [reactGroup, pdfGroup, fallbackGroup] = PWA_ROLLDOWN_CODE_SPLITTING.groups;
     expect(reactGroup.name).toBe("vendor-react");
     expect(pdfGroup.name).toBe("vendor-pdf-canvas");
@@ -392,41 +398,45 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
       resolveRolldownChunkName("C:\\repo\\node_modules\\@babel\\runtime\\helpers\\esm\\typeof.js"),
     ).toBe("vendor-pdf-canvas");
 
-    const distDir = path.resolve(__dirname, "../../dist");
-    const distHtmlPath = path.join(distDir, "index.html");
-    const distSwPath = path.join(distDir, "sw.js");
-    if (fs.existsSync(distHtmlPath) && fs.existsSync(distSwPath)) {
-      const distHtml = fs.readFileSync(distHtmlPath, "utf-8");
-      expect(distHtml).not.toMatch(/modulepreload[^>]*vendor-pdf-canvas-/);
-      expect(distHtml).not.toMatch(/modulepreload[^>]*vendor-canvg-/);
-      expect(distHtml).not.toMatch(/modulepreload[^>]*vendor-firebase-/);
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "pcm-verify-dist-"));
+    try {
+      // 1. Adversarial: diretório limpo sem build deve falhar (nunca pular silenciosamente)
+      expect(() => verifyDistChunkGraph(tmpRoot)).toThrow(/Artefato obrigatório ausente/);
 
-      const assetsDir = path.join(distDir, "assets");
-      const assetFiles = fs.readdirSync(assetsDir);
-      const entryIndexFile = assetFiles.find((f) => /^index-[A-Za-z0-9_-]+\.js$/.test(f));
-      expect(entryIndexFile).toBeDefined();
-      if (entryIndexFile) {
-        const entryCode = fs.readFileSync(path.join(assetsDir, entryIndexFile), "utf-8");
-        expect(entryCode).not.toMatch(/from\s*["']\.\/vendor-pdf-canvas-/);
-        expect(entryCode).not.toMatch(/from\s*["']\.\/vendor-canvg-/);
-        expect(entryCode).not.toMatch(/from\s*["']\.\/vendor-firebase-/);
-      }
-
-      // Nenhum chunk precacheado no Workbox SW pode importar estaticamente chunks excluídos (vendor-canvg / vendor-firebase)
-      const swContent = fs.readFileSync(distSwPath, "utf-8");
-      const precachedJs = Array.from(swContent.matchAll(/url:"(assets\/[^"]+\.js)"/g)).map(
-        (m) => m[1],
+      // 2. Estrutura válida mínima passa
+      const assetsDir = path.join(tmpRoot, "assets");
+      fs.mkdirSync(assetsDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpRoot, "index.html"),
+        '<link rel="modulepreload" href="/assets/vendor-react-abc.js">',
       );
-      expect(precachedJs.length).toBeGreaterThan(0);
-      for (const relPath of precachedJs) {
-        const chunkCode = fs.readFileSync(path.join(distDir, relPath), "utf-8");
-        expect(chunkCode, `${relPath} não pode importar vendor-canvg`).not.toMatch(
-          /from\s*["']\.\/vendor-canvg-/,
-        );
-        expect(chunkCode, `${relPath} não pode importar vendor-firebase`).not.toMatch(
-          /from\s*["']\.\/vendor-firebase-/,
-        );
-      }
+      fs.writeFileSync(path.join(assetsDir, "index-abc123.js"), 'import "./vendor-react-abc.js";');
+      fs.writeFileSync(path.join(assetsDir, "vendor-react-abc.js"), "export const r = 1;");
+      fs.writeFileSync(
+        path.join(tmpRoot, "sw.js"),
+        'self.__WB_MANIFEST=[{url:"assets/index-abc123.js"},{url:"assets/vendor-react-abc.js"}];',
+      );
+      expect(verifyDistChunkGraph(tmpRoot)).toEqual({
+        entryIndexFile: "index-abc123.js",
+        precachedJsCount: 2,
+      });
+
+      // 3. Adversarial: vazamento de modulepreload de vendor-firebase falha
+      fs.writeFileSync(
+        path.join(tmpRoot, "index.html"),
+        '<link rel="modulepreload" href="/assets/vendor-firebase-xyz.js">',
+      );
+      expect(() => verifyDistChunkGraph(tmpRoot)).toThrow(/modulepreload.*vendor-firebase-/);
+
+      // 4. Adversarial: chunk precacheado importando vendor-canvg falha
+      fs.writeFileSync(path.join(tmpRoot, "index.html"), "<html></html>");
+      fs.writeFileSync(
+        path.join(assetsDir, "vendor-react-abc.js"),
+        'import { x } from "./vendor-canvg-leak.js";',
+      );
+      expect(() => verifyDistChunkGraph(tmpRoot)).toThrow(/vendor-canvg-/);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
 });

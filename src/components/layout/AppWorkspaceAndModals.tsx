@@ -3,7 +3,7 @@ import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
 } from "../../core/domain/clinicalEntities";
-import type { ProtocolsSubTab } from "../PrescriptionsAndProtocolsView";
+import type { ProtocolNavigationRequest } from "../PrescriptionsAndProtocolsView";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import type { DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import type {
@@ -136,9 +136,8 @@ export interface AppModuleWorkspaceSectionProps {
   selectedScoreboardId: string | null;
   medicamentoPendente: UnifiedMedication | null;
   setMedicamentoPendente: React.Dispatch<React.SetStateAction<UnifiedMedication | null>>;
-  protocolSearchQuery: string | null;
-  protocolInitialId?: string | null;
-  protocolInitialSubTab?: ProtocolsSubTab;
+  protocolNavigationRequest?: ProtocolNavigationRequest | null;
+  onConsumeProtocolNavigation?: () => void;
   hospitalBeds: HospitalBedPatientRecord[];
   activeHospitalBedId: string;
   setActiveHospitalBedId: React.Dispatch<React.SetStateAction<string>>;
@@ -221,9 +220,8 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
   selectedScoreboardId,
   medicamentoPendente,
   setMedicamentoPendente,
-  protocolSearchQuery,
-  protocolInitialId = null,
-  protocolInitialSubTab = "patologias",
+  protocolNavigationRequest = null,
+  onConsumeProtocolNavigation,
   hospitalBeds,
   activeHospitalBedId,
   setActiveHospitalBedId,
@@ -334,9 +332,8 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
             <PrescriptionsAndProtocolsView
               patient={patient}
               prescriptionCount={prescriptionItems.length}
-              initialSearchQuery={protocolSearchQuery}
-              initialProtocolId={protocolInitialId}
-              initialSubTab={protocolInitialSubTab}
+              navigationRequest={protocolNavigationRequest}
+              onConsumeNavigationRequest={onConsumeProtocolNavigation}
               onAddPrescriptionItems={handleAddPrescriptionItems}
               onNavigateToPrescription={() => setActiveTab("prescription")}
               onNavigateToScores={() => handleSelectTab("scores")}

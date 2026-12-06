@@ -13,7 +13,10 @@ import { classificarReceita } from "../utils/isSpecialControlOrAntibiotic";
 import {
   buildSelectedProtocolItems,
   getDefaultSelectedMedicationIds,
+  type ProtocolNavigationRequest,
+  type ProtocolsSubTab,
   protocolMedicationKey,
+  resolveProtocolNavigationTransition,
 } from "../utils/protocolPrescriptionBuilder";
 import { Icon } from "./Icon";
 import { ProtocolCompactRow } from "./protocols/ProtocolCompactRow";
@@ -22,7 +25,8 @@ import { ProtocolPathologyCard } from "./protocols/ProtocolPathologyCard";
 import { UrgencyProtocolsPanel } from "./protocols/UrgencyProtocolsPanel";
 import { IconMedallion } from "./ui/IconMedallion";
 
-export type ProtocolsSubTab = "patologias" | "urgencia";
+export type { ProtocolNavigationRequest, ProtocolsSubTab };
+export { resolveProtocolNavigationTransition };
 export type ProtocolsViewDensity = "cards" | "compact";
 
 export interface PrescriptionsAndProtocolsViewProps {
@@ -31,6 +35,8 @@ export interface PrescriptionsAndProtocolsViewProps {
   initialSearchQuery?: string | null;
   initialProtocolId?: string | null;
   initialSubTab?: ProtocolsSubTab;
+  navigationRequest?: ProtocolNavigationRequest | null;
+  onConsumeNavigationRequest?: () => void;
   initialViewDensity?: ProtocolsViewDensity;
   onAddPrescriptionItems: (items: PrescriptionItem[], sourceLabel: string) => void;
   onNavigateToPrescription: () => void;
@@ -74,23 +80,62 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
   initialSearchQuery = null,
   initialProtocolId = null,
   initialSubTab = "patologias",
+  navigationRequest = null,
+  onConsumeNavigationRequest,
   initialViewDensity = "cards",
   onAddPrescriptionItems,
   onNavigateToPrescription,
   onNavigateToScores,
 }) => {
-  const [subTab, setSubTab] = useState<ProtocolsSubTab>(initialSubTab);
+  const [subTab, setSubTab] = useState<ProtocolsSubTab>(
+    navigationRequest?.subTab ?? initialSubTab,
+  );
   const [viewDensity, setViewDensity] = useState<ProtocolsViewDensity>(initialViewDensity);
-  const [searchQuery, setSearchQuery] = useState<string>(initialSearchQuery || "");
+  const [searchQuery, setSearchQuery] = useState<string>(
+    navigationRequest?.query ?? initialSearchQuery ?? "",
+  );
   const [selectedCategory, setSelectedCategory] = useState<string>("Todas");
   const [selectedLetter, setSelectedLetter] = useState<string>("Todas");
-  const [activeDrawerProtocolId, setActiveDrawerProtocolId] = useState<string | null>(initialProtocolId);
+  const [activeDrawerProtocolId, setActiveDrawerProtocolId] = useState<string | null>(
+    navigationRequest?.protocolId ?? initialProtocolId,
+  );
   const [customOverrides, setCustomOverrides] = useState<Record<string, boolean>>({});
   const [justAddedMap, setJustAddedMap] = useState<Record<string, boolean>>({});
   const [applyBanner, setApplyBanner] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastConsumedNavIdRef = useRef<number>(0);
   const patientWeight = patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : 0;
+
+  useEffect(() => {
+    const next = resolveProtocolNavigationTransition(
+      {
+        subTab,
+        activeDrawerProtocolId,
+        searchQuery,
+        selectedCategory,
+        selectedLetter,
+      },
+      navigationRequest,
+      lastConsumedNavIdRef.current,
+    );
+    if (!next || !navigationRequest) return;
+    lastConsumedNavIdRef.current = navigationRequest.requestId;
+    setSubTab(next.subTab);
+    setActiveDrawerProtocolId(next.activeDrawerProtocolId);
+    setSearchQuery(next.searchQuery);
+    setSelectedCategory(next.selectedCategory);
+    setSelectedLetter(next.selectedLetter);
+    onConsumeNavigationRequest?.();
+  }, [
+    navigationRequest,
+    onConsumeNavigationRequest,
+    subTab,
+    activeDrawerProtocolId,
+    searchQuery,
+    selectedCategory,
+    selectedLetter,
+  ]);
 
   useEffect(() => { if (initialSubTab) setSubTab(initialSubTab); }, [initialSubTab]);
   useEffect(() => {

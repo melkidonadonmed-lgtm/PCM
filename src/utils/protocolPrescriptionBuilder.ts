@@ -1,10 +1,67 @@
 import { PEDIATRIC_MEDICATIONS } from "../data/pediatricMeds";
 import type {
+  PediatricMedication,
   PrescriptionItem,
   ProtocolMedicationOption,
   UnifiedClinicalProtocol,
 } from "../types";
-import { calculatePediatricDose } from "./doseCalculator";
+import { buildDosePrescriptionText, calculatePediatricDose } from "./doseCalculator";
+
+export type ProtocolsSubTab = "patologias" | "urgencia";
+
+export interface ProtocolNavigationRequest {
+  requestId: number;
+  protocolId?: string | null;
+  query?: string | null;
+  subTab?: ProtocolsSubTab;
+}
+
+export interface ProtocolNavigationLocalState {
+  subTab: ProtocolsSubTab;
+  activeDrawerProtocolId: string | null;
+  searchQuery: string;
+  selectedCategory: string;
+  selectedLetter: string;
+}
+
+/**
+ * Resolve uma solicitação incremental de navegação vinda da paleta de comandos.
+ * Retorna `null` se não houver nova solicitação ou se o `requestId` já tiver sido consumido.
+ */
+export function resolveProtocolNavigationTransition(
+  current: ProtocolNavigationLocalState,
+  request: ProtocolNavigationRequest | null | undefined,
+  lastConsumedRequestId: number,
+): ProtocolNavigationLocalState | null {
+  if (!request || request.requestId === lastConsumedRequestId) {
+    return null;
+  }
+  if (request.protocolId) {
+    return {
+      ...current,
+      activeDrawerProtocolId: request.protocolId,
+      subTab: "patologias",
+    };
+  }
+  if (request.query !== null && request.query !== undefined) {
+    return {
+      ...current,
+      searchQuery: request.query,
+      selectedCategory: "Todas",
+      selectedLetter: "Todas",
+      activeDrawerProtocolId: null,
+      subTab: "patologias",
+    };
+  }
+  if (request.subTab) {
+    return {
+      ...current,
+      activeDrawerProtocolId: null,
+      subTab: request.subTab,
+    };
+  }
+  return null;
+}
 
 export interface ProtocolMedicationPreview {
   isPediatricLinked: boolean;
@@ -89,6 +146,56 @@ export function getDefaultSelectedMedicationIds(
   return selected;
 }
 
+interface ResolvedProtocolCalculatedSchedule {
+  summaryBadge: string;
+  isMaxDoseReached: boolean;
+  frequencyText: string;
+  scheduleInterval: string;
+  durationDays?: number;
+  instructions: string;
+  route: string;
+}
+
+function resolveScheduleIntervalFromFrequency(frequency: string): string {
+  if (frequency.includes("6/6") || frequency.includes("6 em 6")) return "6/6h";
+  if (frequency.includes("8/8") || frequency.includes("8 em 8")) return "8/8h";
+  if (frequency.includes("12/12") || frequency.includes("12 em 12")) return "12/12h";
+  return "24/24h";
+}
+
+/**
+ * Concilia dose calculada por peso com o esquema específico do protocolo (frequência e duração),
+ * garantindo 100% de paridade entre prévia, receita A4 e texto compartilhado sem duplicar duração.
+ */
+function resolveCalculatedProtocolSchedule(
+  med: ProtocolMedicationOption,
+  pedMed: PediatricMedication,
+  safeWeight: number,
+): ResolvedProtocolCalculatedSchedule {
+  const calc = calculatePediatricDose(pedMed, safeWeight);
+  const frequencyText = med.frequencyText.trim() || pedMed.frequency;
+  const durationDays = med.durationDays ?? pedMed.defaultDays;
+  const route = med.route.trim() || pedMed.route;
+  const scheduleInterval =
+    med.scheduleInterval || resolveScheduleIntervalFromFrequency(frequencyText);
+  const instructions = buildDosePrescriptionText({
+    dosePhrase: calc.dosePhrase,
+    route,
+    frequencyText,
+    durationDays,
+  });
+
+  return {
+    summaryBadge: calc.summaryBadge,
+    isMaxDoseReached: calc.isMaxDoseReached,
+    frequencyText,
+    scheduleInterval,
+    durationDays,
+    instructions,
+    route,
+  };
+}
+
 /**
  * Resolve a prévia exibida no card e no Drawer, integrando cálculo determinístico por peso
  * quando houver `pediatricMedId` cadastrado em PEDIATRIC_MEDICATIONS.
@@ -104,16 +211,16 @@ export function resolveProtocolMedicationPreview(
 
   if (pedMed) {
     if (safeWeight > 0) {
-      const calc = calculatePediatricDose(pedMed, safeWeight);
+      const resolved = resolveCalculatedProtocolSchedule(med, pedMed, safeWeight);
       return {
         isPediatricLinked: true,
         hasCalculatedDose: true,
         requiresWeight: false,
-        doseSummary: calc.summaryBadge,
+        doseSummary: resolved.summaryBadge,
         resolvedName: pedMed.name,
         resolvedPresentation: pedMed.presentation,
-        resolvedPosology: calc.formattedPrescriptionText,
-        isMaxDoseReached: calc.isMaxDoseReached,
+        resolvedPosology: resolved.instructions,
+        isMaxDoseReached: resolved.isMaxDoseReached,
       };
     }
 
@@ -137,13 +244,6 @@ export function resolveProtocolMedicationPreview(
   };
 }
 
-function resolveScheduleIntervalFromFrequency(frequency: string): string {
-  if (frequency.includes("6/6")) return "6/6h";
-  if (frequency.includes("8/8")) return "8/8h";
-  if (frequency.includes("12/12")) return "12/12h";
-  return "24/24h";
-}
-
 /**
  * Converte uma opção terapêutica do protocolo em `PrescriptionItem` determinístico.
  * Preserva o invariante sanitário: antimicrobianos NÃO recebem `isSpecialControl: true`.
@@ -164,7 +264,7 @@ export function buildProtocolPrescriptionItem(
 
   if (pedMed) {
     if (safeWeight > 0) {
-      const calc = calculatePediatricDose(pedMed, safeWeight);
+      const resolved = resolveCalculatedProtocolSchedule(med, pedMed, safeWeight);
       const fallbackQuantity =
         pedMed.unitType === "drops" || pedMed.unitType === "ml" ? "1 frasco" : "1 caixa";
 
@@ -172,15 +272,14 @@ export function buildProtocolPrescriptionItem(
         id,
         name: pedMed.name,
         presentation: pedMed.presentation,
-        route: pedMed.route,
+        route: resolved.route,
         quantity: med.quantity || fallbackQuantity,
-        doseCalculatedText: calc.summaryBadge,
-        frequencyText: pedMed.frequency,
-        scheduleInterval:
-          med.scheduleInterval || resolveScheduleIntervalFromFrequency(pedMed.frequency),
+        doseCalculatedText: resolved.summaryBadge,
+        frequencyText: resolved.frequencyText,
+        scheduleInterval: resolved.scheduleInterval,
         scheduleTimes: [],
-        durationDays: med.durationDays ?? pedMed.defaultDays,
-        instructions: calc.formattedPrescriptionText,
+        durationDays: resolved.durationDays,
+        instructions: resolved.instructions,
         isContinuous: false,
         isSpecialControl: med.isSpecialControl ? true : undefined,
         calculatedFromWeight: safeWeight,

@@ -16,7 +16,7 @@ COPY . .
 # é construída — e, portanto, nada é publicado.
 RUN npm run lint && npm run test
 
-RUN npm run build
+RUN npm run build && npm run verify:dist
 
 # ==============================================================================
 # ESTÁGIO 2: runtime (Nginx Alpine servindo os arquivos estáticos)
