@@ -6,32 +6,32 @@
 
 - Install dependencies with `npm ci`. The repository uses `package-lock.json`.
 - Run the Vite development server with `npm run dev`; it listens on `0.0.0.0:3001`.
-- Create the production bundle in `dist/` with `npm run build`; preview it with `npm run preview`.
-- Type-check with `npm run lint`. Despite its name, this runs `tsc --noEmit`; there is no ESLint configuration.
-- Run the test suite with `npm run test` (Vitest); `npm run test:watch` for watch mode. Run a single file with `npx vitest run src/__tests__/<file>`.
+- Create the production bundle in `dist/` with `npm run build` and verify chunk/SW isolation with `npm run verify:dist`; preview it with `npm run preview`.
+- Type-check with `npm run lint`. Despite its name, this runs `tsc --noEmit` (TypeScript 7 strict); Biome handles lint/format via `npm run check`.
+- Run the test suite with `npm run test` (Vitest — 35 suites / 326 deterministic tests); `npm run test:watch` for watch mode. Run a single file with `npx vitest run src/__tests__/<file>`.
 - Check `DESIGN.md` conformance with `npm run design:lint`.
 - `npm run clean` removes `dist/`.
-- After changing dose logic, clinical kits, medication catalogs, or sanitary compliance, run `npm run test`, `npm run lint`, and `npm run design:lint`.
+- After changing dose logic, clinical protocols, medication catalogs, or sanitary compliance, run `npm run test`, `npm run lint`, and `npm run design:lint`.
 - For medication, dose, protocol, CID, legal wording, or other safety-critical changes, request review from the `prescmed-clinical-reviewer` agent (defined in `.github/agents/` and `.agents/agents/`).
 
 ## Deploy
 
 - **A push to `main` deploys to production** (Google Cloud Run, service `prescmed`, region `southamerica-east1`). The Cloud Build trigger runs `cloudbuild.yaml`: image build, push, deploy, smoke test.
-- The `Dockerfile` runs `npm run lint && npm run test` before the build; a red test means no image and no deploy.
+- The `Dockerfile` runs `npm run lint && npm run test` before `npm run build && npm run verify:dist`; a red test or leaked chunk means no image and no deploy.
 - Work on a branch and open a pull request; never push to `main` without the owner's confirmation.
 
 ## Architecture
 
-PresCMed is a React 19 + TypeScript + Vite 6 SPA for Brazilian medical prescriptions, pediatric dose calculations, exam requests, certificates, referrals, SUS documents, clinical protocols, and A4/PDF output. It is entirely client-side: there is no backend. The only server communication is the optional Firebase sync (Google sign-in + Firestore), loaded on demand. `express`, `dotenv`, `@google/genai`, and `motion` are no longer dependencies; do not write code that assumes a server, Gemini calls, or `motion` animations.
+PresCMed is a React 19.3 + TypeScript 7 (`strict`) + Vite 8 (Rolldown) SPA for Brazilian medical prescriptions, pediatric dose calculations, exam requests, certificates, referrals, SUS documents, unified clinical protocols (A–Z), hospital ward management (`MOD-03`), CDSS scoreboard (`MOD-02`), and A4/PDF output. It is entirely client-side: there is no backend. The only server communication is the optional Firebase 13 sync (Google sign-in + Firestore), loaded on demand. `express`, `dotenv`, `@google/genai`, and `motion` are not dependencies; do not write code that assumes a server, Gemini calls, or `motion` animations.
 
 - `src/main.tsx` mounts `App` in `StrictMode`.
 - `src/App.tsx` is the application shell. It implements tab-based navigation without a router (`activeTab: ActiveTab`), opens the patient/doctor modals, and passes data and callbacks down through props. The `documents`, `certificate`, `referral`, and `exams` tabs all render `ClinicalDocumentsHub.tsx` on the matching sub-tab; SUS documents are its fourth sub-tab.
 - Session state (doctor, patient, prescription, exams, certificate, referral) lives in `src/hooks/usePrescriptionSession.ts` and is persisted to `localStorage` under `prescmed_*` keys through `src/services/storageService.ts`. When adding persisted state, follow the existing lazy initializer plus synchronizing `useEffect` pattern and keep compatibility with older partial objects by merging defaults.
 - Work contexts (workplaces) and saved documents live in IndexedDB through Dexie (`src/services/db.ts`, tables `workContexts` and `savedDocuments`). `src/services/cloud/` optionally syncs work contexts and reusable templates to Firestore; patient and consultation data are not part of that sync.
 - `src/types.ts` is the shared domain model for patients, doctors, prescriptions, exams, documents, and protocols.
-- `src/data/` contains static clinical catalogs. `pediatricMeds.ts` drives weight-based calculations; `clinicalProtocols.ts` references pediatric entries by exact `pediatricMedId`; `examCatalog.ts` and `cidCatalog.ts` drive their respective search UIs; `susDocumentsCatalog.ts` and `formulariosOficiaisSus.ts` drive the SUS documents.
-- The prescription composer in `PrescriptionBuilder.tsx` reads `UNIFIED_MEDICATIONS` from `src/data/medicationDatabase.ts`, searched through `utils/fuzzySearch.ts`.
-- `src/utils/doseCalculator.ts` is the only dose calculator; it is shared by the pediatric calculator and the clinical protocols. Protocol entries with `pediatricMedId` must match an ID in `PEDIATRIC_MEDICATIONS` to receive weight-based dosing. Clinical kits do not use it: `src/utils/montarItensDoKit.ts` has its own fixed pediatric doses, which are pending clinical review; do not change them without a clinical source.
+- `src/data/` contains static clinical catalogs. `pediatricMeds.ts` and `pediatricHospitalAndProtocols.ts` drive weight-based calculations and 6 urgency protocols; `src/data/protocols/` (21 partitioned files, 57 pathologies A–Z) references pediatric entries by exact `pediatricMedId`; `examCatalog.ts` and `cidCatalog.ts` drive their respective search UIs; `susDocumentsCatalog.ts` and `formulariosOficiaisSus.ts` drive the SUS documents.
+- The prescription composer in `PrescriptionBuilder.tsx` reads `UNIFIED_MEDICATIONS` (610 entries across 16 files) from `src/data/medicationDatabase.ts`, searched through `utils/fuzzySearch.ts`.
+- `src/utils/doseCalculator.ts` is the only dose calculator; it is shared by the pediatric calculator and the unified clinical protocols via `src/utils/protocolPrescriptionBuilder.ts` (`resolveCalculatedProtocolSchedule`). Protocol entries with `pediatricMedId` must match an ID in `PEDIATRIC_MEDICATIONS` to receive weight-based dosing, preserving protocol `frequencyText` and `durationDays` without duplicating duration clauses.
 - Document output has a single source: `components/documento/DocumentoClinico.tsx` rendered inside `FolhaA4.tsx`. The on-screen preview, browser print and the downloaded PDF (`exportarFolhaPdf` in `utils/folhaA4.ts`, a capture of that same sheet) all come from it. Never add a second, hand-drawn rendering of a document (e.g. jsPDF drawing calls): that is what used to make the preview and the file disagree. Content rules (header identity, titles, derived text) live in `utils/documentoClinico.ts`; `PrintPreview.tsx` only hosts the sheet, the actions and the sharing text.
 - APAC and LME are printed on the official form: the form image (`public/formularios-sus/`) is the sheet background and the app only writes data into each numbered field (`FormularioOficialSus.tsx`, `data/formulariosOficiaisSus.ts`). Never redraw a form "in SUS style".
 

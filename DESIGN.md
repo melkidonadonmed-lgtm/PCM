@@ -135,9 +135,9 @@ O **PresCMed (`PCM`)** é uma plataforma clínica assistencial de **precisão ci
 
 1. **Parâmetros Canônicos de Identidade**:
    - **`project_purpose`**: `medtech_clinico` — Sistema clínico crítico (YMYL) de prescrição médica, suporte avançado à decisão clínica (CDSS), evolução hospitalar multimodal e impressão A4 regulatória (Portaria SVS/MS 344/98, RDC Anvisa 471/2021, Res. CFM 1.658/2002 e guias SUS APAC/LME/SISREG/GAL/SISCAN/TRM-TB).
-   - **`complexity_tier`**: `tier_2_spa_feature_driven` (**Nível 2: SPA Modular Feature-Driven + PWA 100% Offline-First** em React 19 + TypeScript 5.8 + Vite 6 + Tailwind CSS v4 + Dexie.js 4, com contratos preparados para interoperabilidade **Nível 3: Fullstack App Router & PWA**).
+   - **`complexity_tier`**: `tier_2_spa_feature_driven` (**Nível 2: SPA Modular Feature-Driven + PWA 100% Offline-First** em React 19.3 + TypeScript 7.0 `strict` + Vite 8/Rolldown + Tailwind CSS v4 + Dexie.js 4, com contratos preparados para interoperabilidade **Nível 3: Fullstack App Router & PWA**).
    - **`spatial_archetype`**: Composição multi-arquétipo governada pela tarefa clínica ativa:
-     - **Arquétipo 1 (`Workbench Split-View`) + Arquétipo 6 (`Folha Vetorial de Impressão A4`)**: Aplicado no Construtor de Receitas (`PrescriptionBuilder`), Central de Documentos (`ClinicalDocumentsHub`) e Guias SUS (`SusFormsHub`), combinando painel de parâmetros à esquerda (`xl:col-span-7`) com a bancada A4 ao vivo à direita (`xl:col-span-5`, `xl:sticky xl:top-20`).
+     - **Arquétipo 1 (`Workbench Split-View`) + Arquétipo 6 (`Folha Vetorial de Impressão A4`)**: Aplicado no Construtor de Receitas (`PrescriptionBuilder`), Central de Documentos (`ClinicalDocumentsHub`) e Guias SUS (`SusDocumentsFiller`), combinando painel de parâmetros à esquerda (`xl:col-span-7`) com a bancada A4 ao vivo à direita (`xl:col-span-5`, `xl:sticky xl:top-20`).
      - **Arquétipo 3 (`Command Center / Data Grid de Alta Densidade`) + Arquétipo 2 (`Bento Grid Assimétrico 12 Colunas`)**: Aplicado no Módulo Hospitalar (`MOD-03`, `Alt+7`) e no Scoreboard CDSS (`Alt+8`), com cabeçalhos `sticky`, métricas em `tabular-nums`, cruzamento Conduta × Evolução em 6 eixos e gavetas contextuais (*Slide-over Drawers*).
 2. **Polaridade Luminosa Assistencial (`clinical-day` & `clinical-night`)**:
    - **Modo Diurno (`clinical-day`)**: Superfície mineral alabastro (`oklch(0.962 0.006 248)`) com cartões em branco puro (`#FFFFFF` / `oklch(1.000 0.000 0)`) e contraste AAA (`>= 7.0:1`, `> 15:1` em texto primário) para doses, fármacos e alertas sanitários.
@@ -161,19 +161,19 @@ PCM/
 │   ├── components/               # BIBLIOTECA DE COMPONENTES & DOMÍNIOS VISUAIS
 │   │   ├── ui/                   # Primitivas atômicas com FSM (SurfaceCard, ActionButton, Badge)
 │   │   ├── bento/                # Blocos operacionais (ConsultationReadinessBar, BentoGrid)
-│   │   ├── layout/               # Casca espacial e sincronia de abas (AppShell, useNavigationSync)
-│   │   ├── documento/            # Motor de folha A4 única (FolhaA4, DocumentoClinico, ReceitaDuasVias)
+│   │   ├── layout/               # Casca espacial e sincronia de abas (AppWorkspaceAndModals, AppGlobalModalsAndOverlays, CommandPaletteModal)
+│   │   ├── documento/            # Motor de folha A4 única (FolhaA4, DocumentoClinico, ReceitaViaShell, ReceitaDuasVias)
 │   │   ├── sus/                  # Grade vetorial 12 colunas SUS (SusInteractiveVectorSheet)
-│   │   ├── hospital/             # Módulo Hospitalar MOD-03 (Alt+7: Leitos, Evolução, Ingestor IA, Live API)
+│   │   ├── hospital/             # Módulo Hospitalar MOD-03 (Alt+7: Leitos, Evolução, Ingestor Determinístico, Assistente Contextual)
 │   │   ├── scores/               # Scoreboard CDSS (Alt+8: 114 escores, EPARADA, BIC, Rastreio INCA)
 │   │   └── editor/               # Editor rico Tiptap A4 sob demanda
 │   ├── config/                   # Contratos tipados de tokens (tokens.ts)
-│   ├── data/                     # Catálogos determinísticos (medicationDatabase, pediatricMeds, scores/)
-│   ├── services/                 # Backup portátil .pcm.json e sincronização opcional Firebase 12
-│   ├── styles/                   # TOKENS EM 3 CAMADAS E REGRAS DE BASE
+│   ├── data/                     # Catálogos determinísticos (610 fármacos, 57 protocolos A-Z, 50 pediátricos, 114 escores)
+│   ├── services/                 # Backup portátil .pcm.json e sincronização opcional Firebase 13
+│   ├── styles/                   # TOKENS EM 3 CAMADAS E REGRAS DE BASE (7 folhas CSS)
 │   │   └── globals.css           # Camadas semânticas OKLCH, clamp(), @container e trilhos táteis
-│   ├── utils/                    # Motores matemáticos puros (doseCalculator, isSpecialControlOrAntibiotic)
-│   └── __tests__/                # 32 suítes determinísticas Vitest
+│   ├── utils/                    # Motores matemáticos puros (doseCalculator, protocolPrescriptionBuilder, isSpecialControlOrAntibiotic)
+│   └── __tests__/                # 35 suítes determinísticas Vitest (326 testes)
 ├── DESIGN.md                     # Contrato canônico do Design System (validado por npm run design:lint)
 ├── AGENTS.md                     # Diretrizes operacionais e invariantes clínicos
 └── package.json
@@ -416,7 +416,7 @@ A arquitetura espacial separa rigorosamente **Macrolayouts** (casca da página) 
 
 | Arquétipo Espacial | Domínio / Aplicação no PresCMed (`PCM`) | Composição Macro (`@media`) e Micro (`@container`) |
 | :--- | :--- | :--- |
-| **1. Workbench Split-View** | `PrescriptionBuilder`, `ClinicalDocumentsHub`, `SusFormsHub`. | Coluna esquerda de edição (`xl:col-span-7`) + bancada A4 sticky à direita (`xl:col-span-5`) + gaveta `@container`. |
+| **1. Workbench Split-View** | `PrescriptionBuilder`, `ClinicalDocumentsHub`, `SusDocumentsFiller`. | Coluna esquerda de edição (`xl:col-span-7`) + bancada A4 sticky à direita (`xl:col-span-5`) + gaveta `@container`. |
 | **2. Bento Grid Assimétrico (12 col)** | `ConsultationReadinessBar`, painéis de resumo de leito e sinais vitais. | CSS Grid 12 colunas (`col-span-4`, `col-span-8`, `gap: var(--space-6)`) + `grid-template-rows: subgrid`. |
 | **3. Command Center / Data Grid** | `HospitalWardModuleView` (`MOD-03`, `Alt+7`) e `ScoreboardView` (`Alt+8`). | Cabeçalhos `sticky`, linhas `nowrap` em `tabular-nums`, barra `Cluster` de filtros e *Slide-over Drawer*. |
 | **4. Canvas Editorial & Leitura** | `DocumentEditorView` (Tiptap A4), notas científicas e relatórios SOAP/SBAR. | Coluna central `max-inline-size: 65ch`, `.prose > * + *`, *Table of Contents* local e Breadcrumbs. |
@@ -619,7 +619,7 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
 - **Do** manter a folha A4 (`FolhaA4.tsx` e `.sus-grid`) estritamente em fundo `#FFFFFF` e tinta `#0F172A` nos dois temas.
 - **Do** aplicar `font-variant-numeric: tabular-nums` e `.clinical-unit` (`white-space: nowrap`) em todas as doses, pesos, contadores, escores CDSS e atalhos.
 - **Do** usar propriedades lógicas (`inline-size`, `padding-inline`, `margin-block`), `display: flow-root`, `100dvh`, `text-wrap: balance/pretty` e `font-synthesis: none`.
-- **Do** garantir alvos de toque $\ge 44\times 44\text{px}$ (`48\times 48\text{px}$ em`any-pointer: coarse`), Ordem DOM = Ordem Visual, anel`:focus-visible` e suporte a `@media (prefers-reduced-motion: reduce)`.
+- **Do** garantir alvos de toque `>= 44×44 px` (`48×48 px` em `any-pointer: coarse`), Ordem DOM = Ordem Visual, anel `:focus-visible` e suporte a `@media (prefers-reduced-motion: reduce)`.
 - **Do** formatar doses em miligramas com vírgula decimal e zero separador de milhar (`"7,5 mg"`, `"1000 mg"`).
 
 ### Don'ts (Práticas Proibidas)
@@ -635,7 +635,7 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
 
 - [x] **1. Modelo de Caixa e BFC**: Reset `box-sizing: border-box`, propriedades lógicas (`inline-size`, `margin-inline`, `padding-block`), `display: flow-root` e `gap` no pai ativos.
 - [x] **2. Tokens em 3 Camadas OKLCH**: Primitivos, Semânticos (`:root` / `:root.dark` explícitos, `color-mix(in oklab)`, RCS `from`) e Componente com Regra 60-30-10.
-- [x] **3. Modo Escuro Progressivo**: Superfícies com luminosidade $L$ progressiva (`0.185 -> 0.245 -> 0.295`) e topo zenital sutil sem `#000000` puro.
+- [x] **3. Modo Escuro Progressivo**: Superfícies com luminosidade $L$ progressiva (`0.132` recessed `< 0.155` canvas `< 0.188` card `< 0.222` card-lit) e topo zenital sutil sem `#000000` puro.
 - [x] **4. Arquitetura Macro/Micro**: Macrolayouts em CSS Grid (`100dvh`) e Microlayouts autônomos com `@container` (`container-type: inline-size` + `cqw`).
 - [x] **5. Leitura e Nitidez GPU**: Extensão limitada a `60ch`–`65ch`, `text-wrap: balance/pretty`, `antialiased`, `font-synthesis: none` e `tabular-nums` (`.clinical-unit`).
 - [x] **6. Acessibilidade de Foco**: Anel `:focus-visible` nítido e Regra LVHA sem remoção global de contorno.
@@ -950,12 +950,12 @@ Aplicável ao **Ingestor Multimodal sob Diretriz de Rigor Terapêutico**, **Chat
 
 | Desafio de Interface no PresCMed (`PCM`) | Solução Padrão Canônica (`DESIGN.md` v8.0.0) |
 | :--- | :--- |
-| **Layout geral da aplicação (Shell)** | CSS Grid + Media Queries + `100dvh` (`AppShell.tsx` + `Header` `64px` + `Sidebar` Deep Navy) |
+| **Layout geral da aplicação (Shell)** | CSS Grid + Media Queries + `100dvh` (`AppWorkspaceAndModals.tsx` + `Header` `64px` + `Sidebar` Deep Navy) |
 | **Componente adaptável a qualquer coluna ou gaveta** | `@container` (`container-type: inline-size`) + unidades `cqw` (Microlayout) |
 | **Alinhamento interno entre cards de escores/leitos** | `display: grid` + `grid-template-rows: subgrid` (`grid-row: span 3`) |
 | **Grade responsiva sem Media Queries** | `grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))` (RAM Pattern) |
 | **Paleta de cores consistente e acessível** | Espaço `oklch(L C H)` em 3 camadas + Regra 60-30-10 / 90-8-2 + `:root` / `:root.dark` + `color-mix()` / RCS |
-| **Elevação no Modo Escuro (`clinical-night`)** | Clareamento progressivo de $L$ em OKLCH (`0.185 -> 0.245 -> 0.295`) + topo zenital sutil (`Delta L >= 0.05`) |
+| **Elevação no Modo Escuro (`clinical-night`)** | Clareamento progressivo de $L$ em OKLCH (`0.132 < 0.155 < 0.188 < 0.222`) + topo zenital sutil (Obsidiana Acetinada AAA) |
 | **Arredondamento de card com item interno** | Raios concêntricos: $R_{\text{interno}} = \max(0, R_{\text{externo}} - P_{\text{padding}})$ |
 | **Animação de entrada de `<dialog>` / Modal** | `transition: display 0.25s allow-discrete` + `@starting-style` |
 | **Validação visual de campos clínicos** | Pseudoclasses `:user-invalid` e `:user-valid` + placeholders iniciados por `"Ex.:"` |

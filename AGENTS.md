@@ -10,9 +10,11 @@
   - `npm ci` — Reproducible install from `package-lock.json`
   - `npm run dev` — Vite dev server on port `3001` (`host 0.0.0.0`)
   - `npm run lint` — Strict type-check (`tsc --noEmit` v7.0.2)
+  - `npm run check` — Biome lint & formatting check
   - `npm run design:lint` — Validate [`DESIGN.md`](DESIGN.md) compliance
-  - `npm run test` — Full Vitest suite (`34` suites / `319` deterministic tests)
+  - `npm run test` — Full Vitest suite (`35` suites / `326` deterministic tests)
   - `npm run build` — Production build in `dist/` (Vite 8 / Rolldown)
+  - `npm run verify:dist` — Post-build verification of `dist/index.html`, `dist/sw.js`, and chunk graph
 - **State Triad:** [`.context/context.md`](.context/context.md) | [`.context/spec.md`](.context/spec.md) | [`docs/CLINICAL_AND_RUNTIME_SPEC.md`](docs/CLINICAL_AND_RUNTIME_SPEC.md)
 
 ## 1. NON-NEGOTIABLE CLINICAL (YMYL) & A4 PRINT INVARIANTS

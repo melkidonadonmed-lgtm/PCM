@@ -1,30 +1,37 @@
 # Especificação Clínica, Sanitária e de Runtime — PresCMed (`PCM`)
 
-> Documento de referência detalhada carregado sob demanda (*Progressive Disclosure*) a partir de [`../AGENTS.md`](../AGENTS.md).
+> Documento de referência detalhada carregado sob demanda (*Progressive Disclosure*) a partir de [`../AGENTS.md`](../AGENTS.md) e [`../README.md`](../README.md).
 
 ---
 
-## 1. Árvore Completa de Código (`src/` — 220 Arquivos)
+## 1. Árvore Completa de Código (`src/` — 264 Arquivos)
 
 ```text
-index.html                     # Entry HTML com script inline de tema e fontes
-vite.config.ts                 # Plugins React + Tailwind + VitePWA; code-splitting granular e alias '@' → raiz
+index.html                     # Entry HTML com script inline anti-FOUC de tema e fontes
+vite.config.ts                 # Plugins React + Tailwind + VitePWA 2.0; Rolldown codeSplitting e alias '@' -> raiz
+vitest.config.ts               # Configuração Vitest 5.1 (environment node, fsModuleCache: true)
+scripts/
+  subset-material-symbols.py   # Gerador determinístico do subset offline WOFF2 de Material Symbols
+  verify-dist-chunks.mjs       # Validador pós-build obrigatório (npm run verify:dist) do grafo de chunks e SW
 src/
   vite-env.d.ts                # Declarações de ambiente Vite/PWA (ambient types)
-  main.tsx                     # Bootstrap React 19 (StrictMode)
-  App.tsx                      # Estado global da aplicação + roteamento por abas (activeTab)
-  types.ts                     # Interfaces de domínio (DoctorProfile, Patient, PrescriptionItem, etc.)
+  main.tsx                     # Bootstrap React 19.3 (StrictMode)
+  App.tsx                      # Estado global da aplicação, activeTab e solicitação incremental da paleta
+  types.ts                     # Interfaces de domínio (DoctorProfile, Patient, PrescriptionItem, ActiveTab, etc.)
   types/
     index.ts                   # Contratos de estado finito (UIState) e reexportações de tipos
   assets/
     fonts/
-      material-symbols-outlined.subset.woff2 # Subset determinístico offline dos 135 glifos canônicos (39,5 KB)
+      material-symbols-outlined.subset.woff2 # Subset determinístico offline dos glifos canônicos (39,5 KB)
   config/
-    tokens.ts                  # Registro canônico de tokens semânticos, propósito e densidade
-  styles/
+    tokens.ts                  # Registro canônico de tokens semânticos, propósito e densidade (DESIGN.md v8.0.0)
+  styles/                      # 7 folhas CSS modulares (<= 600 linhas cada)
     globals.css                # Tokens semânticos CSS (:root), escala tipográfica clamp(), .clinical-unit e .touch-target
-    dark-theme.css             # Tokens de contraste Dark Mode AAA e superfícies minerais
+    dark-theme.css             # Tokens Obsidiana Acetinada Dark Mode AAA (0.132 < 0.155 < 0.188 < 0.222)
     tactile-components.css     # Primitivas táteis (.card-surface, .btn-tactile-*, .chip-neutral, .nav-segmented-*)
+    satin-surface.css          # Micro-textura acetinada (feTurbulence) isolada fora da Folha A4
+    satin-controls.css         # Controles acetinados, inputs rebaixados SC 1.4.11 e .pcm-select (base-select)
+    visual-craft.css           # Refinamentos ópticos, --in-oklab, .icon-medallion, .protocol-card-cv e view transitions
     a4-and-editor.css          # Estilos isolados da folha A4 (#FFFFFF) e @font-face offline de Material Symbols
   core/
     domain/
@@ -32,246 +39,240 @@ src/
     storage/
       clinicalRepository.ts    # Repositório desacoplado (IClinicalRepository / LocalDexieClinicalRepository)
   index.css                    # Tailwind v4, @theme e orquestração das folhas em src/styles/
-  components/
-    Header.tsx                 # Header superior (fundo claro no Light, Command Bar unificada, perfil e nuvem)
-    Sidebar.tsx                # Menu lateral de navegação, macro-módulos e kits clínicos de plantão (deep navy contínuo)
-    SidebarKitsAndFooterSection.tsx # Gaveta de kits clínicos e rodapé de utilidades da sidebar
-    MobileBottomNav.tsx        # Barra de navegação inferior mobile com 5 destinos (Receitas, Documentos, Hospitalar, Editor, Mais)
-    ui/
+  components/                  # 101 componentes (30 raiz + 13 subpastas por domínio)
+    Header.tsx                 # Barra superior 100% matte, navegação Alt+1..8, Ctrl+K, Nuvem e Escudo LGPD
+    Sidebar.tsx                # Menu lateral grafite acetinado (.panel-navy), posto SUS, módulos e rodapé LGPD/Backup
+    SidebarKitsAndFooterSection.tsx # Entrada unificada de protocolos e rodapé de utilidades da sidebar
+    MobileBottomNav.tsx        # Barra inferior mobile com 5 destinos principais
+    BrandMark.tsx              # Marca visual SVG do PresCMed
+    Icon.tsx                   # Componente canônico anti-mutação baseado no Google Material Symbols offline
+    iconAliases.ts             # Mapa determinístico de aliases clínicos em pt-BR para glifos Material Symbols
+    ui/                        # 5 primitivas atômicas
       SurfaceCard.tsx          # Primitiva de superfície com estados FSM (idle, loading, success, empty, error)
       SoftCard.tsx             # Cartão tátil leve com variantes flat, raised e inset
       ActionButton.tsx         # Botão semântico reutilizável com variantes e estado de loading
-      Badge.tsx                # Pílula de status com suporte a alinhamento tabular (tabular-nums)
+      Badge.tsx                # Pílula de status em 6 tons OKLCH com indicador semântico
+      IconMedallion.tsx        # Medalhão 32x32px em 6 tons semânticos com <Icon size={18} />
     layout/
-      AppGlobalModalsAndOverlays.tsx # Camada global de modais (Paciente, Médico, Backup, LGPD, Confirmação) e atalhos
-      AppWorkspaceAndModals.tsx # Casca principal da área de trabalho (#conteudo-principal) e transições de aba
-      CommandPaletteModal.tsx  # Paleta de comandos global (Ctrl+K) para medicamentos, kits, protocolos e guias SUS
+      AppGlobalModalsAndOverlays.tsx # Modais globais (Paciente, Configuração, Backup, LGPD, Confirmação) e Ctrl+K
+      AppWorkspaceAndModals.tsx # Casca principal (#conteudo-principal), carregamento lazy e transições de aba
+      CommandPaletteModal.tsx  # Paleta global (Ctrl+K) para 610 fármacos, 57 protocolos, leitos, SUS e 114 escores
     bento/
-      ConsultationReadinessBar.tsx # Barra de prontidão clínica (Emitente, Paciente/Peso, Conduta e Busca Ctrl+K)
-    PrescriptionBuilder.tsx    # Construtor de receitas (orquestrador: paciente, sessões, lista e gaveta pediátrica)
-    prescription/
-      PatientQuickCard.tsx     # Card compacto de identificação rápida do paciente e atalhos de documentos
-      MedicationComposerCard.tsx # Card de busca/composição rápida de medicamento, dose, horários e aviso de talonário
-      PrescribedItemsList.tsx  # Lista reordenável de medicamentos prescritos por regime sanitário e modelos
-      PrescriptionModelsModal.tsx # Modal de biblioteca e criação de modelos reutilizáveis de prescrição
-      PrescriptionPreviewColumn.tsx # Coluna direita: alternância de regime (Simples/2 Vias), FolhaA4 e barra de ações
-      prescriptionComposerHelpers.ts # Helpers puros de composição posológica e formatação de itens
-    AcoesDaReceita.tsx         # Barra de ações única da receita (Imprimir/PDF, Editor, WhatsApp, Copiar)
-    PediatricCalculator.tsx    # Calculadora pediátrica dedicada por peso (mg/kg → mL/gotas)
-    ExamRequester.tsx          # Solicitação de exames laboratoriais e diagnósticos por imagem
-    CertificateAndReferral.tsx # Emissão de atestados médicos e encaminhamentos com conformidade CFM
+      ConsultationReadinessBar.tsx # Barra de prontidão clínica (Emitente, Paciente/Peso e Conduta)
+    PrescriptionBuilder.tsx    # Construtor de receitas (orquestrador: paciente, lista, regimes e gaveta pediátrica)
+    prescription/              # 6 subcomponentes do construtor de receitas
+      PatientQuickCard.tsx     # Identificação rápida do paciente e atalhos de documentos
+      MedicationComposerCard.tsx # Busca/composição rápida de medicamento, dose, vias e aviso de talonário
+      PrescribedItemsList.tsx  # Lista reordenável por regime sanitário, escalação sanitária e modelos
+      PrescriptionModelsModal.tsx # Biblioteca e criação de modelos reutilizáveis de prescrição
+      PrescriptionPreviewColumn.tsx # Coluna direita: alternância de regime, FolhaA4 e barra de ações
+      prescriptionComposerHelpers.ts # Helpers puros de composição posológica e formatação
+    AcoesDaReceita.tsx         # Barra única de ações da receita (Imprimir/PDF, Editor, WhatsApp, Copiar)
+    PediatricCalculator.tsx    # Calculadora pediátrica por peso (50 fármacos, mg/kg -> mL/gotas)
+    ExamRequester.tsx          # Solicitação de exames laboratoriais e de imagem (14 rotinas clínicas)
+    CertificateAndReferral.tsx # Atestados médicos (sigilo CID-10 CFM) e encaminhamentos
     ReferralFormSection.tsx    # Seção modular do formulário de encaminhamento clínico
-    ClinicalDocumentsHub.tsx   # Central de Documentos: abas Atestado, Encaminhamento, Pedidos de Exames e Documentos SUS
-    SusDocumentsFiller.tsx     # Catálogo e preenchimento dos documentos SUS (orquestrador de estado e impressão/PDF)
-    sus/
+    ClinicalDocumentsHub.tsx   # Central de Documentos: Atestado, Encaminhamento, Exames e Guias SUS
+    SusDocumentsFiller.tsx     # Catálogo e preenchimento dos 9 documentos SUS (orquestrador)
+    sus/                       # 7 módulos dos formulários regulatórios do SUS
       SusCatalogListView.tsx   # Grade filtrável dos 9 formulários SUS (APAC, LME, SISREG, GAL/LACEN, SISCAN, TRM-TB)
-      SusCommonIdentityFields.tsx # Campos comuns de identificação (unidade/CNES, paciente/CNS, CID-10 e justificativa)
-      SusRegulatorySpecificFields.tsx # Campos específicos de LME (anamnese, 1º–6º mês, incapaz) e APAC (procedimentos/oncologia/nefrologia)
-      SusLmeMedicationFieldsSection.tsx # Seção de medicamentos e quantidades mensais da LME
-      SusInteractiveVectorSheet.tsx # Grade vetorial interativa de 12 colunas (.sus-grid) para edição direta na folha SUS
-      SusSheetPreviewAndActionsColumn.tsx # Coluna de prévia A4 SUS e ações de impressão/PDF
+      SusCommonIdentityFields.tsx # Campos comuns (unidade/CNES, paciente/CNS, CID-10 e justificativa)
+      SusRegulatorySpecificFields.tsx # Campos específicos de LME e APAC (oncologia/nefrologia/procedimentos)
+      SusLmeMedicationFieldsSection.tsx # Medicamentos e quantidades mensais (1º–6º mês) da LME
+      SusInteractiveVectorSheet.tsx # Grade vetorial interativa de 12 colunas (.sus-grid)
+      SusSheetPreviewAndActionsColumn.tsx # Prévia A4 SUS e ações de impressão/PDF
       SusVectorSheetBlocks.tsx # Blocos vetoriais componíveis da grade oficial SUS
-    AvisoNotificacaoReceita.tsx # Aviso de tela (.no-print) para controlados que exigem Notificação de Receita
-    PrescriptionsAndProtocolsView.tsx # Módulo unificado Prescrições e Protocolos (A–Z, adição direta e Drawer de tópicos)
-    protocols/
-      ProtocolPathologyCard.tsx # Card compacto com checklist direto, dose pediátrica ao vivo e botão Ver protocolo
-      ProtocolDetailDrawer.tsx # Slide-over Drawer (z-1100, matte) com 6 tópicos sanfona recolhidos por padrão
-      UrgencyProtocolsPanel.tsx # Aba Urgência & Volêmia (5 cálculos por peso)
-    DocumentEditorView.tsx     # Editor visual avançado para laudos e documentos médicos livres (orquestrador Tiptap)
-    editor/
-      editorConfigAndFormatters.ts # Constantes tipográficas, temas de documento e geradores HTML (1 via e 2 vias)
-      editorDocumentPayloads.ts # Payloads e serialização de rascunhos/modelos do Editor A4
-      EditorTopActionsBar.tsx  # Barra superior do editor (alternância 1/2 vias, modelos, impressão, PDF e salvar)
-      EditorSheetConfigBar.tsx # Barra de ajustes pontuais da folha no Editor A4 (overrides locais sem mutar WorkContext)
-      EditorTextFormattingToolbar.tsx # Barra de formatação rich-text Tiptap (fontes, alinhamento, listas, tabelas e imagem)
-      EditorSheetViewport.tsx  # Palco de visualização com zoom e área imprimível do Editor A4
-      EditorSingleViaCanvas.tsx # Folha A4 (1 via) com cabeçalho editável, corpo ProseMirror e rodapé de assinatura
-      EditorTwoViasCanvas.tsx  # Folha A4 paisagem (2 vias) unificada sobre a casca canônica ReceitaViaShell
-      EditorModelsAndStylesDrawer.tsx # Gaveta lateral de modelos salvos, modelos clínicos predefinidos e estilos rápidos
-      EditorStylesTabAndSaveModals.tsx # Aba de estilos rápidos e modal de salvamento de modelos do Editor A4
-    settings/
+    AvisoNotificacaoReceita.tsx # Aviso `.no-print` para Notificação de Receita (A1..C3) e Lista C4 (SICLOM)
+    PrescriptionsAndProtocolsView.tsx # Módulo unificado Prescrições e Protocolos (57 patologias A–Z + Urgência)
+    protocols/                 # 4 componentes do módulo unificado de protocolos
+      ProtocolPathologyCard.tsx # Card com checklist colapsável (> 3 itens), dose pediátrica ao vivo e selo sanitário
+      ProtocolCompactRow.tsx   # Visualização em lista compacta A–Z (densidade Cards vs. Lista)
+      ProtocolDetailDrawer.tsx # Slide-over Drawer matte (z-1100) com 6 tópicos sanfona recolhidos por padrão
+      UrgencyProtocolsPanel.tsx # Aba Urgência & Volêmia (6 protocolos por peso, com Dengue A Adulto e Pediatria)
+    DocumentEditorView.tsx     # Editor visual avançado para laudos e documentos livres (Tiptap 3)
+    editor/                    # 11 módulos do Editor A4 Rico
+      editorConfigAndFormatters.ts # Constantes tipográficas, temas de documento e geradores HTML (1 e 2 vias)
+      editorDocumentPayloads.ts # Payloads e serialização de rascunhos/modelos
+      EditorTopActionsBar.tsx  # Barra superior (1/2 vias, modelos, impressão, PDF e salvar)
+      EditorSheetConfigBar.tsx # Ajustes pontuais da folha no Editor A4 (overrides locais sem mutar WorkContext)
+      EditorTextFormattingToolbar.tsx # Formatação rich-text Tiptap (fontes, alinhamento, listas, tabelas, imagem)
+      EditorSheetViewport.tsx  # Palco de visualização com zoom e área imprimível A4
+      EditorSingleViaCanvas.tsx # Folha A4 (1 via) com cabeçalho editável, ProseMirror e assinatura
+      EditorTwoViasCanvas.tsx  # Folha A4 paisagem (2 vias) sobre a casca canônica ReceitaViaShell
+      EditorModelsAndStylesDrawer.tsx # Gaveta lateral de modelos salvos e estilos rápidos
+      EditorStylesTabAndSaveModals.tsx # Aba de estilos rápidos e modal de salvamento
+      EditorDocumentHeaderBlock.tsx # Bloco de cabeçalho institucional editável no canvas do Editor A4
+    settings/                  # 4 módulos da configuração unificada de receitas e locais
       PrescriptionConfigModal.tsx # Modal unificado de 3 abas (Médico, Locais & Timbre, Folha & Impressão)
       DoctorIdentityTab.tsx    # Identidade pessoal/profissional do médico emitente
       WorkContextsTab.tsx      # CRUD de locais de atuação, timbres (principal/secundário) e CNES
-      SheetAppearanceTab.tsx   # Layout da Receita Simples, 4 fontes canônicas, pré-timbrado, marca d'água e prévia A4 ao vivo
-    hospital/
-      HospitalWardModuleView.tsx # Bancada principal do Módulo Hospitalar (MOD-03, Alt+7), Mapa de Leitos e seletor rápido de round
-      HospitalWardCensusGrid.tsx # Mapa de Leitos e Censo da Enfermaria (cards clínicos, filtro por setor e ações rápidas)
-      HospitalQuickAdmissionModal.tsx # Modal de Nova Admissão Rápida (manual essencial ou prontuário colado em novo leito)
-      HospitalEvolutionFormPanel.tsx # Formulário padronizado de evolução/admissão hospitalar em acordeão e exportação A4
-      HospitalAdmissionIdentitySection.tsx # Seção de identificação e dados de admissão do paciente internado
-      HospitalPhysicalExamAndConductSection.tsx # Seção de exame físico estruturado e plano terapêutico do leito
-      HospitalLabsAndAnalyticsPanel.tsx # Monitoramento longitudinal de exames, escores CDSS e Dashboard Conduta x Evolução
+      SheetAppearanceTab.tsx   # Layout Receita Simples, 4 fontes canônicas, pré-timbrado, marca d'água e prévia A4
+    hospital/                  # 10 módulos do Módulo Hospitalar (MOD-03, Alt+7)
+      HospitalWardModuleView.tsx # Bancada principal, Mapa de Leitos e seletor rápido de round
+      HospitalWardCensusGrid.tsx # Censo da enfermaria, filtro por setor e ações rápidas
+      HospitalQuickAdmissionModal.tsx # Nova Admissão Rápida (manual essencial ou prontuário colado)
+      HospitalEvolutionFormPanel.tsx # Formulário padronizado de evolução/admissão e exportação A4
+      HospitalAdmissionIdentitySection.tsx # Identificação e dados de admissão do paciente internado
+      HospitalPhysicalExamAndConductSection.tsx # Exame físico estruturado e plano terapêutico do leito
+      HospitalLabsAndAnalyticsPanel.tsx # Monitoramento longitudinal de exames, escores CDSS e analytics
       HospitalAnalyticsDashboardSection.tsx # Painel analítico Conduta × Evolução em 6 eixos terapêuticos
-      HospitalBedChatAndSciencePanel.tsx # Copiloto do leito (Live API) e Agente Science de protocolos e evidências
-      HospitalMultimodalImportModal.tsx # Modal de ingestão multimodal (PDF, DOC, imagem, voz e texto) sem alucinação
-    scores/
-      ScoreboardModuleView.tsx # Bancada principal do Scoreboard CDSS (Alt+8, 114 calculadoras em 9 blocos) e ponte com leitos
-      ScoreCatalogTabSection.tsx # Catálogo filtrável por blocos de especialidade e busca do Scoreboard CDSS
-      ScoreCalculatorDetailView.tsx # Calculadora interativa com interpretação, condutas, BIC, Radar e envio p/ Receita/Leito/A4
-      EparadaAndScreeningPanel.tsx # Painel EPARADA (PCR ACLS/PALS + 5H/5T) e Rastreio Oncológico Rápido INCA/MS
+      HospitalBedChatAndSciencePanel.tsx # Assistente contextual do leito e apoio de protocolos
+      HospitalMultimodalImportModal.tsx # Ingestão multimodal determinística (PDF, DOC, imagem, voz, texto) sem alucinação
+    scores/                    # 9 módulos do Scoreboard CDSS (MOD-02, Alt+8)
+      ScoreboardModuleView.tsx # Bancada principal (114 calculadoras em 9 blocos) e ponte com leitos
+      ScoreCatalogTabSection.tsx # Catálogo filtrável por blocos de especialidade e busca
+      ScoreCalculatorDetailView.tsx # Calculadora interativa com interpretação, BIC, Radar e envio p/ Receita/Leito/A4
+      EparadaAndScreeningPanel.tsx # Painel EPARADA (PCR ACLS/PALS + 5H/5T) e Rastreio Oncológico INCA/MS
       OncologyScreeningSubPanel.tsx # Subpainel de rastreio oncológico INCA/MS (Mama, Colo e Próstata)
       ScoreBicInfusionCard.tsx # Calculadora de Bomba de Infusão Contínua (mcg/kg/min <-> mL/h)
-      ScoreParameterGroupInput.tsx # Controles segmentados e numéricos dos parâmetros de escores
+      ScoreParameterGroupInput.tsx # Controles segmentados e numéricos dos parâmetros
       ScorePhysiologicalRadar.tsx # Radar fisiológico SVG multissistêmico
-      ScoreExportAndBedBridgeCard.tsx # Exportação SOAP/SBAR para prontuário, Editor A4 e vínculo direto ao leito hospitalar
+      ScoreExportAndBedBridgeCard.tsx # Exportação SOAP/SBAR para prontuário, Editor A4 e vínculo ao leito
     PrintPreview.tsx           # Tela de emissão: folha A4 + ações (baixar PDF, imprimir, WhatsApp, copiar)
-    documento/
-      FolhaA4.tsx              # Papel A4 em tamanho real (794×1123 px), reduzido por zoom para caber; impressão fiel
+    documento/                 # 7 módulos do motor único de Folha A4
+      FolhaA4.tsx              # Papel A4 em tamanho real (794×1123 px / 1123×794 px) reduzido por zoom
       DocumentoClinico.tsx     # ÚNICO desenho de receita, exames, atestado e encaminhamento
-      ReceitaViaShell.tsx      # Casca regulatória única (Portaria 344/98 e RDC 471/2021) compartilhada entre Bancada e Editor A4
-      ReceitaDuasVias.tsx      # Receitas A4: simples (PEC meia-folha, retrato inteiro ou 2 vias), antimicrobiano (2 vias RDC 471/2021) e controle especial (2 vias Portaria 344/98)
-      CabecalhoInstitucional.tsx  # Timbre: logo do órgão + local de atendimento + segundo logo (SUS na rede pública)
-      FormularioOficialSus.tsx # Impresso oficial (APAC, LME) como fundo da folha, com os dados escritos por cima
+      ReceitaViaShell.tsx      # Casca regulatória única (Portaria 344/98 e RDC 471/2021) Bancada + Editor A4
+      ReceitaDuasVias.tsx      # Receitas A4: simples (PEC meia-folha, retrato ou 2 vias), antimicrobiano e controle especial
+      CabecalhoInstitucional.tsx # Timbre: logo do órgão + local de atendimento + segundo logo (SUS na rede pública)
+      FormularioOficialSus.tsx # Impresso oficial (APAC, LME) como fundo com sobreposição por coordenadas
       AssinaturaMedico.tsx     # Local, data e assinatura com nome/CRM do médico
-    PatientModal.tsx           # Modal de edição rápida e cadastro de dados do paciente
-    DoctorProfileModal.tsx     # Modal de configuração do médico emitente (nome, CRM/UF, clínica)
-    CidSearchBar.tsx           # Campo de busca preditiva de diagnósticos e códigos CID-10
-    BackupModal.tsx            # Modal de exportação e restauração de backups portáteis (.pcm.json)
-    ConfirmationModal.tsx      # Modal genérico de confirmação para ações destrutivas ou de descarte
-    AsyncErrorBoundary.tsx     # Barreira de erro das telas carregadas sob demanda, com opção de tentar de novo
-    ContextSwitcher.tsx        # Seletor rápido de postos de trabalho e contextos clínicos do médico
-    LogoGeneratorModal.tsx     # Utilitário para personalização de cabeçalho e monograma de receituário
+    PatientModal.tsx           # Modal de edição e cadastro de dados do paciente
+    DoctorProfileModal.tsx     # Compatibilidade / acesso ao perfil do médico emitente
+    CidSearchBar.tsx           # Busca preditiva de diagnósticos e códigos CID-10
+    BackupModal.tsx            # Exportação e restauração de backups portáteis (.pcm.json)
+    ConfirmationModal.tsx      # Confirmação para ações destrutivas ou de descarte
+    AsyncErrorBoundary.tsx     # Barreira de erro para módulos carregados sob demanda
+    ContextSwitcher.tsx        # Seletor rápido de postos de trabalho / contextos clínicos
+    LogoGeneratorModal.tsx     # Gerador vetorial de brasões e monogramas
     logo/
-      LogoGeneratorControlsColumn.tsx # Controles de personalização cromática, tipográfica e simbólica do logotipo
-      LogoSvgCanvas.tsx        # Renderizador SVG vetorial parametrizado para logotipos e monogramas médicos
+      LogoGeneratorControlsColumn.tsx # Controles cromáticos, tipográficos e simbólicos
+      LogoSvgCanvas.tsx        # Renderizador SVG vetorial parametrizado
     lgpd/
-      LgpdConsentBanner.tsx    # Banner inferior não-bloqueante de 1º acesso para seleção de cookies e aviso LGPD
-      LgpdLocalModeNotice.tsx  # Faixa contextual de Modo Local Sem Login e alerta de Computador Compartilhado (Art. 46 LGPD)
-      LgpdSecurityModal.tsx    # Central de Segurança, Seleção Granular de Cookies e Direitos do Titular (Art. 18 LGPD)
-    PuxarParaAtualizar.tsx     # Gesto tátil de pull-to-refresh para atualização em dispositivos móveis
+      LgpdConsentBanner.tsx    # Banner inferior não-bloqueante de 1º acesso (cookies e LGPD)
+      LgpdLocalModeNotice.tsx  # Faixa de Modo Local Sem Login e alerta de Computador Compartilhado (Art. 46 LGPD)
+      LgpdSecurityModal.tsx    # Central LGPD, seleção granular de cookies e direitos do titular (Art. 18 LGPD)
+    PuxarParaAtualizar.tsx     # Gesto tátil de pull-to-refresh em dispositivos móveis
     WatermarkOverlay.tsx       # Camada visual de marca d'água no preview de documentos
     WatermarkSelector.tsx      # Seletor de marcas d'água predefinidas e personalizadas
-    Icon.tsx                   # Componente canônico anti-mutação baseado no Google Material Symbols
-  data/
-    pediatricMeds.ts           # Catálogo de fármacos pediátricos com faixas de dosagem (mg/kg)
-    pediatricHospitalAndProtocols.ts # Protocolos pediátricos hospitalares e regimes clínicos complementares
-    examCatalog.ts             # Catálogo de exames laboratoriais e procedimentos diagnósticos
-    cidCatalog.ts              # Base de códigos e descrições CID-10 com termos de busca
-    cidSpecialtyAndAdminItems.ts # Itens especializados de CID-10 e cadastros administrativos complementares
-    protocols/                 # Catálogo unificado de 12 patologias A–Z com diretrizes 2024–2026 e 6 tópicos por protocolo
-      index.ts
-      protocolsAtoD.ts
-      protocolsEtoL.ts
-      protocolsMtoZ.ts
-    medicationDatabase.ts      # Ponto único de agregação (barrel) da base de medicamentos SUS/RENAME
-    medications/               # Base modular RENAME (11 submódulos por classe terapêutica <= 600 linhas)
+  data/                        # 61 arquivos de catálogos clínicos determinísticos
+    pediatricMeds.ts           # Catálogo de 50 fármacos pediátricos (oral + hospitalar/emergência/suplementos)
+    pediatricHospitalAndProtocols.ts # Fármacos pediátricos hospitalares + 6 protocolos de urgência/expansão volêmica
+    examCatalog.ts             # Catálogo de exames laboratoriais/imagem e 14 rotinas clínicas
+    cidCatalog.ts              # Base de códigos e descrições CID-10
+    cidSpecialtyAndAdminItems.ts # Itens especializados e administrativos de CID-10
+    protocols/                 # 21 arquivos (index.ts + 20 fatias temáticas) consolidando 57 patologias únicas A–Z
+      index.ts                 # Barrel ordenado A–Z pt-BR, índice alfabético e categorias
+      protocolsAtoD.ts / protocolsEtoL.ts / protocolsMtoZ.ts # Núcleo ambulatorial A–Z
+      protocolsCardioHemaEndo.ts / protocolsDiabetes.ts # Cardio, Hematologia e Endocrinologia (HAS 2025, DM1/DM2/DMG)
+      protocolsDermatologyEczema.ts / protocolsDermatologyPsoriasisTinea.ts # Dermatologia
+      protocolsGynecology.ts / protocolsObstetricsUro.ts # Ginecologia, Obstetrícia e Urologia
+      protocolsInfectiousEndemic.ts / protocolsInfectiousHiv.ts / protocolsInfectiousSti.ts # Infectologia, HIV (C4) e IST
+      protocolsNeuroHeadacheEpilepsy.ts / protocolsNeurology.ts # Neurologia
+      protocolsRheumOrlOftalmo.ts # Reumatologia, ORL e Oftalmologia
+      protocolsExtrasPart1.ts..protocolsExtrasPart5.ts # Expansão ambulatorial complementar
+    medicationDatabase.ts      # Barrel único consolidando 610 medicamentos (UNIFIED_MEDICATIONS)
+    medications/               # 16 submódulos por classe terapêutica (<= 600 linhas cada)
       analgesicsAndAntiInflammatories.ts
       antimicrobialsAndAntiparasitics.ts
       cardioAndMetabolicMeds.ts
       cardioBetablockersLipidsAndAntithrombotics.ts
+      cardioHypertensionExtrasMeds.ts
       cnsAntidepressantsMeds.ts
       cnsAntipsychoticsSedativesAndOphthalmicMeds.ts
       cnsMoodStabilizersAndAnticonvulsantsMeds.ts
+      dermatologyAndImmunosuppressantsMeds.ts
       diabetesAndIncretinsMeds.ts
+      gynecologyObstetricsAndUrologyMeds.ts
+      hematologyRespiratoryAndGoutMeds.ts
+      infectiousProgramsMeds.ts
       opioidsSteroidsAndTriptans.ts
       respiratoryGastroAndCnsMeds.ts
       thyroidAndVitaminsMeds.ts
-    scores/
-      manifest.json            # Manifesto indexado das 114 calculadoras clínicas CDSS
-      scoreboardBlockLoader.ts # Carregamento sob demanda por bloco (scores-block-01..09)
-      scoreboardCatalog.ts     # Catálogo, busca fonética/sinônimos e metadados dos 9 blocos de especialidades
-      scoreboardManifest.ts    # Índice leve do Scoreboard para boot e Ctrl+K
-      blocks/
-        block_01.json..block_09.json # 9 blocos monográficos (Emergência/UTI, Cardio, Neuro, Pneumo, Nefro, Gastro, Trauma, Infecto, Ped/GO/Tox)
-    exemplos.ts                # Dados fictícios de exemplo (Melki Donadon / Seu Melki) para prévia e placeholders
+    scores/                    # 4 módulos + 9 blocos JSON (114 calculadoras CDSS)
+      manifest.json / scoreboardManifest.ts / scoreboardCatalog.ts / scoreboardBlockLoader.ts
+      blocks/block_01.json..block_09.json
+    exemplos.ts                # Dados fictícios de demonstração para prévia/placeholders
     externalUrlsConfig.ts      # Endpoints externos isolados (documentação/links seguros)
-    presetAssets.ts            # Logos e marcas d'água predefinidos (apontam para arquivos em public/; nunca embutir base64 aqui)
-    presetClinicalTemplates.ts # Modelos estruturados de documentos e atestados clínicos
-    susDocumentsCatalog.ts     # Catálogo dos 9 documentos SUS, laudo copiável e HTML do modelo do app (`TimbreSus`)
-    formulariosOficiaisSus.ts  # Campos numerados da APAC (matriz 55 campos) e da LME: coordenadas e grade vetorial
-  hooks/
-    useDocumentActiveLoadersAndDraft.ts # Carregamento de consulta ativa e rascunho no Editor A4
-    useDocumentLogoManager.ts  # Estado e persistência de logotipos esquerdo/direito e estilos do Editor A4
-    useDocumentTemplatesAndStyles.ts # Gerenciamento de modelos personalizados, estilos visuais e sincronização com a receita
-    useHospitalWardSession.ts  # Estado e persistência do censo hospitalar (MOD-03)
-    useModalAccessibility.ts   # Focus trap, restauração de foco e fechamento por Escape em modais
-    useNavigationSync.ts       # Sincronização de abas com URL hash e atalhos de teclado Alt+1..8 / Ctrl+K
-    usePrescriptionModels.ts   # Persistência local de modelos reutilizáveis de prescrição
-    usePrescriptionSession.ts  # Gerenciamento de sessão, rascunhos e ciclo de vida da receita
-    usePwaInstall.ts           # Detecção de suporte e acionamento de instalação como Progressive Web App
-    useWorkContext.ts          # Controle de posto de trabalho ativo e alternância de contexto
-  services/
-    db.ts                      # Banco IndexedDB local via Dexie.js (esquema v3: workContexts, savedDocuments e hospitalBeds)
-    storageService.ts          # Camada de persistência segura com fallback tipado para localStorage
-    lgpdConsentService.ts      # Governança de consentimento LGPD, seleção de cookies e higienização de plantão
-    backupService.ts           # Geração e importação de backups integrais em formato .pcm.json
+    presetAssets.ts            # Logos e marcas d'água apontando para public/logos/ (zero Base64 embutido)
+    susDocumentsCatalog.ts     # Catálogo dos 9 documentos SUS, laudo copiável e HTML (`TimbreSus`)
+    formulariosOficiaisSus.ts  # Coordenadas exatas da APAC (55 campos) e LME (23 campos) e grade vetorial
+  hooks/                       # 10 hooks customizados
+    useDocumentActiveLoadersAndDraft.ts
+    useDocumentLogoManager.ts
+    useDocumentTemplatesAndStyles.ts
+    useHospitalWardSession.ts
+    useModalAccessibility.ts
+    useNavigationSync.ts       # Hash sync, view transitions e atalhos Alt+1..8 / Ctrl+K
+    usePrescriptionModels.ts
+    usePrescriptionSession.ts
+    usePwaInstall.ts
+    useWorkContext.ts
+  services/                    # 8 serviços (local + nuvem lazy)
+    db.ts                      # Dexie.js v4 (esquema v3 com declare: workContexts, savedDocuments, hospitalBeds)
+    storageService.ts          # Persistência tipada em localStorage com tratamento de QuotaExceededError
+    lgpdConsentService.ts      # Governança de consentimento LGPD, cookies e higienização de plantão
+    backupService.ts           # Exportação e importação de backups portáteis (.pcm.json)
     cloud/
-      cloudAuthService.ts      # Autenticação Google e controle de estado do médico na nuvem
-      cloudSyncManager.ts      # Orquestrador de sincronização Zero-Knowledge lazy
-      firebaseClient.ts        # Inicialização dos serviços Firebase/Firestore
-  utils/
+      cloudAuthService.ts      # Autenticação Google sob demanda (Firebase 13)
+      cloudSyncManager.ts      # Sincronização Zero-Knowledge (timbrados, perfil médico e modelos; zero pacientes)
+      firebaseClient.ts        # Inicialização lazy de Firebase/Firestore
+  utils/                       # 31 motores determinísticos (19 raiz + 3 hospital + 9 scores)
     hospital/
-      hospitalEvolutionFormatter.ts # Formatador do Modelo Padronizado de Evolução, deltas de escores e Conduta x Evolução
-      hospitalMultimodalIngestor.ts # Ingestor multimodal determinístico sob Diretriz de Rigor Terapêutico (zero alucinação)
-      hospitalAiAssistantService.ts # Motor contextual do Copiloto do Leito e Agente Science
+      hospitalEvolutionFormatter.ts # Evolução padronizada, deltas de escores e Conduta x Evolução
+      hospitalMultimodalIngestor.ts # Ingestor multimodal determinístico (zero alucinação)
+      hospitalAiAssistantService.ts # Motor contextual do assistente de leito
     scores/
-      calculationEngine.ts     # Motor principal de avaliação numérica e estratificação das 114 calculadoras
-      clinicalSpecialtyScores.ts # Fórmulas clínicas especializadas por domínio
-      neuroSpineEngine.ts      # Motor de neuro-intensivismo, Glasgow-P e escalas de coluna (TLICS, SLIC, ASIA, ODI)
-      neurovascularEngine.ts   # Motor neurovascular complementar (NIHSS, ABCD2, escalas de AVC)
-      eparadaAndScreeningEngine.ts # Motor de PCR (ACLS/PALS por peso) e Rastreio Oncológico INCA/MS (BI-RADS, Colo, PSA)
-      infusionEngine.ts        # Motor de diluição e vazão em Bomba de Infusão Contínua (BIC)
-      radarEngine.ts           # Normalizador de eixos fisiológicos para o Radar SVG
-      pepExportEngine.ts       # Exportador estruturado SOAP/SBAR para prontuário e Editor A4
-      scoreTypes.ts            # Contratos tipados das calculadoras, parâmetros e interpretações
-    doseCalculator.ts          # Motor de cálculo pediátrico, volumes, gotas e horários de tomada
-    fuzzySearch.ts             # Algoritmo de busca textual fonética/aproximada com priorização de monofármacos
-    fuzzySearchTaxonomy.ts     # Taxonomia e sinônimos farmacológicos para busca clínica
-    medicoConfigurado.ts       # Validador de obrigatoriedade de identificação médica (nome e CRM)
-    protocolPrescriptionBuilder.ts # Ordenação A–Z, seleção padrão segura e montagem determinística de itens dos protocolos
-    documentoClinico.ts        # Regras de conteúdo dos documentos (identidade do cabeçalho, título, orientação, textos)
-    folhaA4.ts                 # Geometria da folha e `exportarFolhaPdf` (entrada leve; carrega o motor sob demanda)
-    renderSheetToPdf.ts        # Motor de PDF: fotografa a folha na largura real do A4 e pagina
-    downloadPdf.ts             # Download por blob compatível com WebView/PWA
-    isSpecialControlOrAntibiotic.ts # `classificarReceita`: regime da receita (simples, antimicrobiano, controle especial)
-    notificacaoDeReceita.ts    # `notificacaoExigida`: controlados que pedem Notificação de Receita em talonário próprio
-    formularioOficial.ts       # Encaixe e quebra de linha do texto nas caixas do impresso oficial
-    prescricaoRapida.ts        # Prescrição rápida: posologia estruturada e total de comprimidos a dispensar
-    parsePrescriptionHtml.ts   # Converte o HTML do Editor A4 de volta em itens tipados da receita
+      calculationEngine.ts / clinicalSpecialtyScores.ts / neuroSpineEngine.ts / neurovascularEngine.ts
+      eparadaAndScreeningEngine.ts / infusionEngine.ts / radarEngine.ts / pepExportEngine.ts / scoreTypes.ts
+    doseCalculator.ts          # Cálculo pediátrico, volumes, gotas, horários e buildDosePrescriptionText
+    protocolPrescriptionBuilder.ts # Ordenação A–Z, resolveCalculatedProtocolSchedule e resolveProtocolNavigationTransition
+    fuzzySearch.ts / fuzzySearchTaxonomy.ts # Busca fonética/aproximada com priorização de monofármacos
+    medicoConfigurado.ts       # Validador de identificação médica obrigatória (nome e CRM)
+    prescriptionConfig.ts      # Configuração canônica de folha por WorkContext e migração idempotente
+    logoAssetProcessor.ts      # Sanitização SVG em TS puro (sanitizeSvgDataUrl) e rasterização <= 220 KB
+    documentoClinico.ts        # Regras de conteúdo de documentos, cabeçalho e dataLocalISO
+    folhaA4.ts / renderSheetToPdf.ts / downloadPdf.ts # Geometria A4 e captura PDF via html2canvas-pro + jsPDF
+    isSpecialControlOrAntibiotic.ts # `classificarReceita`: simples, antimicrobiano e controle_especial
+    notificacaoDeReceita.ts    # `notificacaoExigida`: listas A1..C3 (talonário) e separação da Lista C4 (SICLOM)
+    formularioOficial.ts       # Encaixe e quebra de linha nos campos da APAC/LME
+    prescricaoRapida.ts        # Posologia estruturada e cálculo de quantidade a dispensar
+    parsePrescriptionHtml.ts   # Engenharia reversa de HTML do Editor A4 para PrescriptionItem[]
     sanitizeHtml.ts            # Sanitizador anti-XSS (DOMPurify + escapeHtml preservando operadores < e >)
     compartilhamentoTexto.ts   # Formatadores puros de texto para cópia e WhatsApp por regime sanitário
-    susFormSync.ts             # Sincronização 0ms bidirecional entre Paciente, Médico, Posto e Formulários SUS
-  __tests__/                   # 33 suítes Vitest (294 testes determinísticos) cobrindo cálculo pediátrico, Portaria 344/98, RDC 471/2021, CFM CID-10, APAC/LME, Prescrições & Protocolos A–Z, Módulo Hospitalar (MOD-03), Scoreboard CDSS (114 escores) e UI/A11y/PWA
+    susFormSync.ts             # Sincronização bidirecional e persistência de rascunho SUS
+  __tests__/                   # 35 suítes Vitest (326 testes determinísticos e adversariais)
 ```
 
 ---
 
 ## 2. Estado em Tempo de Execução e Chaves `localStorage`
 
-- **SPA sem roteador (`activeTab: ActiveTab` em `App.tsx`):** Valores `'prescription'`, `'pediatric_calc'`, `'documents'`, `'exams'`, `'certificate'`, `'referral'`, `'sus'`, `'protocols'`, `'scores'`, `'editor'`, `'print_preview'`, `'hospital'` (`12` rotas válidas).
+- **SPA sem roteador (`activeTab: ActiveTab` em `src/types.ts` — `13` valores):** `'prescription'`, `'presc_comum'`, `'pediatric_calc'`, `'documents'`, `'exams'`, `'certificate'`, `'referral'`, `'sus'`, `'protocols'` (redireciona para `'presc_comum'`), `'scores'`, `'editor'`, `'print_preview'`, `'hospital'`.
   - `'documents'`, `'certificate'`, `'referral'` e `'exams'` abrem a Central de Documentos (`ClinicalDocumentsHub.tsx`) na aba correspondente; documentos SUS são a 4ª aba.
-- **12 Chaves Oficiais de `localStorage` (`storageService`):**
-  1. `prescmed_theme`: `'light'` ou `'dark'`.
-  2. `prescmed_doctor`: Perfil cadastrado do médico (`DoctorProfile`).
-  3. `prescmed_patient`: Dados do paciente atual (`Patient`).
-  4. `prescmed_prescription`: Lista de medicamentos da receita ativa (`PrescriptionItem[]`).
-  5. `prescmed_exams`: Lista de exames solicitados (`ExamItem[]`).
-  6. `prescmed_exam_indication`: Indicação clínica da solicitação de exames.
-  7. `prescmed_certificate`: Dados do atestado médico ativo.
-  8. `prescmed_referral`: Dados do encaminhamento ativo.
-  9. `prescmed_show_kits`: Preferência de exibição da gaveta de kits clínicos na sidebar.
-  10. `prescmed_custom_styles`: Estilos e personalizações visuais de impressão.
-  11. `prescmed_cloud_auth_active`: Flag de sessão ativa para sincronização na nuvem.
-  12. `prescmed_lgpd_consent`: Preferências de cookies, modo computador compartilhado e consentimento LGPD (`LgpdConsentPreferences`).
-  - Prefixo de backups: `prescmed_backup_` (`.pcm.json`). A chave legada `prescmed_show_pedia_calc` foi removida.
+- **Chaves Oficiais de `localStorage` (`storageService` / prefixo `prescmed_`):**
+  - **Sessão clínica ativa:** `prescmed_doctor`, `prescmed_patient`, `prescmed_prescription`, `prescmed_exams`, `prescmed_exam_indication`, `prescmed_certificate`, `prescmed_referral`, `prescmed_sus_draft`, `prescmed_draft_certificate`, `prescmed_draft_referral`.
+  - **Preferências, contextos e modelos:** `prescmed_theme`, `prescmed_active_context_id`, `prescmed_show_kits`, `prescmed_custom_styles`, `prescmed_prescription_models`, `prescmed_logo_left`, `prescmed_logo_right`.
+  - **Governança LGPD, backup e nuvem opcional:** `prescmed_lgpd_consent`, `prescmed_cloud_auth_active`, `prescmed_cloud_pending_deletes`, `prescmed_last_export_timestamp`, além do prefixo de backup `prescmed_backup_` (`.pcm.json`).
 
 ---
 
 ## 3. Regras Clínicas, Sanitárias e de Impressão A4 (Invariantes YMYL)
 
-1. **Fonte Única de Desenho A4 (`FolhaA4.tsx` + `DocumentoClinico.tsx`):**
-   - A prévia na tela, a tela de emissão, a impressão (`window.print`) e o PDF (`html2canvas-pro` → `jsPDF` via `exportarFolhaPdf`) saem do **mesmo componente**. Nunca crie um segundo desenho manual em jsPDF.
+1. **Fonte Única de Desenho A4 (`FolhaA4.tsx` + `DocumentoClinico.tsx` + `ReceitaViaShell.tsx`):**
+   - A prévia na tela, a tela de emissão, a impressão (`window.print`) e o PDF (`html2canvas-pro` → `jsPDF` via `exportarFolhaPdf`) saem do **mesmo componente**. Nunca crie um segundo desenho manual em `jsPDF`.
    - Largura fixa A4 (`794 px` retrato / `1123 px` paisagem) reduzida por `zoom` na tela. Proibido usar variantes responsivas (`sm:`, `md:`) ou `dark:` dentro da folha A4 (`#FFFFFF` com tinta escura sempre).
    - Datas de documento usam `dataLocalISO` (nunca `toISOString()`, que à noite avança para o dia seguinte em UTC).
 2. **Três Regimes de Receita em A4 Paisagem (`classificarReceita` em `utils/isSpecialControlOrAntibiotic.ts`):**
-   - *Simples:* 1 via na metade esquerda da folha A4 paisagem, linha de corte central (`✂`) e metade direita livre (padrão PEC do SUS).
-   - *Antimicrobiano (RDC Anvisa nº 471/2021):* 2 vias lado a lado no modelo limpo da receita simples, validade de 10 dias; farmácia retém a **2ª via** e a 1ª fica com o paciente.
+   - *Simples:* 1 via na metade esquerda da folha A4 paisagem, linha de corte central (`✂`) e metade direita livre (padrão PEC do SUS), ou formatos retrato/2 vias conforme `WorkContext.sheetConfig`.
+   - *Antimicrobiano (RDC Anvisa nº 471/2021):* 2 vias lado a lado no modelo limpo, validade de 10 dias; farmácia retém a **2ª via** e a 1ª fica com o paciente.
    - *Controle Especial (Portaria SVS/MS nº 344/98):* 2 vias lado a lado; farmácia retém a **1ª via**; quadros de comprador/fornecedor e endereço do paciente.
-   - *Notificação de Receita (Listas A1, A3, B1, B2, C2):* O app não emite talonário físico; `notificacaoExigida` exibe `AvisoNotificacaoReceita` sempre com `.no-print`. Codeína/tramadol $\le 100\text{ mg}$/unidade e fenobarbital seguem em Controle Especial.
-3. ** Segredos Clínicos e Posologia Segura:**
-   - **Sem Peso, Sem Dose:** Calculadora pediátrica (`PediatricCalculator.tsx` / `doseCalculator.ts`) e protocolos bloqueiam cálculo sem peso cadastrado.
-   - **Formatação Numérica:** Vírgula decimal e **sem separador de milhar** em mg (`"7,5 mg"`, `"1000 mg"` — nunca `"1.000 mg"`). Concordância singular/plural (`"1 gota"`, `"X gotas"`).
+   - *Notificação de Receita & Lista C4 (`notificacaoDeReceita.ts` / `AvisoNotificacaoReceita.tsx`):* O app não emite talonário físico (`A1`, `A2` > 100 mg, `A3`, `B1`, `B2`, `C2`, `C3`) e distingue explicitamente antirretrovirais da **Lista C4** (formulário próprio do programa DST/AIDS / SICLOM) sempre em aviso `.no-print`. Codeína/tramadol `<= 100 mg`/unidade e fenobarbital seguem em Controle Especial.
+3. **Travas Clínicas e Posologia Segura:**
+   - **Sem Peso, Sem Dose:** Calculadora pediátrica (`PediatricCalculator.tsx` / `doseCalculator.ts`), protocolos unificados (`protocolPrescriptionBuilder.ts`) e `EPARADA` bloqueiam doses calculadas sem peso cadastrado.
+   - **Formatação Numérica:** Vírgula decimal e **sem separador de milhar** em mg (`"7,5 mg"`, `"1000 mg"` — nunca `"1.000 mg"`). Concordância singular/plural (`"1 gota"` / `"X gotas"`, `"1 dia"` / `"N dias"`).
+   - **Paridade Protocolo ↔ Receita ↔ WhatsApp:** `resolveCalculatedProtocolSchedule` garante que frequência e duração definidas no protocolo clínico sejam preservadas na prévia, na folha A4 e no WhatsApp sem duplicar cláusulas `"por X dias"`.
+   - **Hidratação Dengue Grupo A (MS 6ª ed., 2024):** Cards independentes em `UrgencyProtocolsPanel.tsx` para Adulto (`≥ 13 anos`: `60 mL/kg/dia`) e Pediatria (`< 13 anos`: `≤ 10 kg = 130`, `> 10–20 kg = 100`, `> 20 kg = 80 mL/kg/dia`), evitando contradição por falta de idade.
    - **Sem Horários ou Dados Inventados:** `scheduleTimes` só é preenchido a partir de catálogo/protocolo estruturado; itens livres usam `scheduleInterval: 'Conforme posologia'` e `scheduleTimes: []`. Em documentos SUS (`susDocumentsCatalog.ts`), campos vazios jamais recebem valores clínicos default (`susSemDadosInventados.test.ts`).
-   - **Impresso Oficial SUS (APAC e LME):** Usa a imagem oficial em `<img>` (`public/formularios-sus/`) e posiciona os dados nas coordenadas numeradas (`formulariosOficiaisSus.ts` / `FormularioOficialSus.tsx`). Demais guias (SISREG, GAL/LACEN, SISCAN, TRM-TB) usam `TimbreSus` (`LOGO_DO_ESTADO` para categoria `apac`, logo do posto ativo + `LOGO_DO_SUS` para rede pública).
-   - **Sigilo CID-10 (Res. CFM 1.658/2002 e 1.819/2007):** CID-10 só é impresso com `authorizedByPatient = true`.
+   - **Impresso Oficial SUS (APAC e LME):** Usa a imagem oficial em `<img>` (`public/formularios-sus/`) e posiciona os dados nas coordenadas numeradas (`formulariosOficiaisSus.ts` / `FormularioOficialSus.tsx`). Demais guias (SISREG, GAL/LACEN, SISCAN, TRM-TB) usam `TimbreSus`.
+   - **Sigilo CID-10 (Resoluções CFM nº 1.658/2002, 1.819/2007 e 2.381/2024):** CID-10 só é impresso em atestados com `authorizedByPatient = true`. Consulte [`REGRAS_DOCUMENTOS_CLINICOS_SUS_CFM_ANVISA.md`](REGRAS_DOCUMENTOS_CLINICOS_SUS_CFM_ANVISA.md) para o detalhamento legal completo.
