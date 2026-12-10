@@ -160,7 +160,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
   return (
     <>
       {/* BARRA UNIFICADA ESTILO GOOGLE DOCS: gatilho fixo + trilha rolável com fade no mobile */}
-      <div className="no-print sticky top-16 sm:top-18 z-30 rounded-2xl px-2 py-1.5 sm:px-3 sm:py-2 border shadow-[var(--elevation-low)] bg-[var(--surface-card)] border-[var(--hairline)] text-[var(--ink-primary)] flex items-center gap-1.5 lg:flex-wrap">
+      <div className="no-print sticky top-16 sm:top-18 z-30 min-w-0 max-w-full overflow-hidden rounded-2xl px-2 py-1.5 sm:px-3 sm:py-2 border shadow-[var(--elevation-low)] bg-[var(--surface-card)] border-[var(--hairline)] text-[var(--ink-primary)] flex items-center gap-1.5 lg:flex-wrap">
         {/* Gatilho Retrátil de Configuração da Folha & Timbrado (sempre visível) */}
         {onToggleSheetConfig && (
           <>

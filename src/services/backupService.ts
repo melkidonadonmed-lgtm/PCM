@@ -1,5 +1,4 @@
 import type { HospitalBedPatientRecord } from "../core/domain/clinicalEntities";
-import { CLINICAL_STORAGE_KEYS } from "../core/storage/clinicalRepository";
 import type { DoctorProfile, PrescriptionStyle, WorkContext } from "../types";
 import {
   ACTIVE_CONTEXT_STORAGE_KEY,
@@ -32,18 +31,6 @@ export interface BackupStats {
   hospitalBedsCount: number;
 }
 
-function loadLocalHospitalBedsFallback(): HospitalBedPatientRecord[] {
-  if (typeof window === "undefined" || !window.localStorage) return [];
-  try {
-    const raw = window.localStorage.getItem(CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as HospitalBedPatientRecord[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 function loadLocalCustomStyles(): PrescriptionStyle[] {
   if (typeof window === "undefined" || !window.localStorage) return [];
   try {
@@ -67,7 +54,7 @@ export async function getLocalDatabaseStats(): Promise<BackupStats> {
     db.hospitalBeds ? db.hospitalBeds.toArray().catch(() => []) : Promise.resolve([]),
   ]);
   const templatesCount = savedDocuments.filter((d) => d.isTemplate).length;
-  const hospitalBeds = idbBeds.length > 0 ? idbBeds : loadLocalHospitalBedsFallback();
+  const hospitalBeds = idbBeds;
 
   return {
     contextsCount: workContexts.length,
@@ -89,7 +76,7 @@ export async function exportCompleteBackup(
     db.savedDocuments.toArray(),
     db.hospitalBeds ? db.hospitalBeds.toArray().catch(() => []) : Promise.resolve([]),
   ]);
-  const hospitalBeds = idbBeds.length > 0 ? idbBeds : loadLocalHospitalBedsFallback();
+  const hospitalBeds = idbBeds;
   const customStyles = loadLocalCustomStyles();
   const activeContextId =
     localStorage.getItem(ACTIVE_CONTEXT_STORAGE_KEY) ||
@@ -256,7 +243,14 @@ export async function importBackupData(
     activeContextId,
     doctorProfile,
   } = backup.data;
-  const bedsToImport = Array.isArray(hospitalBeds) ? hospitalBeds : [];
+  const bedsToImport: HospitalBedPatientRecord[] = Array.isArray(hospitalBeds)
+    ? (hospitalBeds as HospitalBedPatientRecord[]).map((bed) => ({
+        ...bed,
+        wardName: typeof bed.wardName === "string" ? bed.wardName : "",
+        patientNameOrInitials:
+          typeof bed.patientNameOrInitials === "string" ? bed.patientNameOrInitials : "",
+      }))
+    : [];
 
   const sanitizedContexts = workContexts.map((ctx) => normalizeWorkContext(ctx));
   const sanitizedDocs = savedDocuments
@@ -293,18 +287,6 @@ export async function importBackupData(
 
   if (db.hospitalBeds && bedsToImport.length > 0) {
     await db.hospitalBeds.bulkPut(bedsToImport);
-  }
-
-  if (Array.isArray(hospitalBeds)) {
-    try {
-      const updatedBeds = db.hospitalBeds ? await db.hospitalBeds.toArray() : bedsToImport;
-      localStorage.setItem(
-        CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK,
-        JSON.stringify(updatedBeds),
-      );
-    } catch (e) {
-      console.warn("[BackupService] Falha ao sincronizar cache de leitos no localStorage:", e);
-    }
   }
 
   if (Array.isArray(customStyles)) {

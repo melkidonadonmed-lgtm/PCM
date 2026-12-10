@@ -1,4 +1,5 @@
 import type React from "react";
+import { PRIMARY_NAV_ITEMS } from "../config/navigation";
 import type { ActiveTab } from "../types";
 import { Icon, type IconName } from "./Icon";
 
@@ -20,78 +21,26 @@ export function buildSidebarNavGroups(
   coreHubNavItems: SidebarNavItem[];
   clinicalToolsNavItems: SidebarNavItem[];
 } {
+  const resolveBadge = (id: ActiveTab): string | undefined => {
+    if (id === "prescription" && prescriptionCount > 0) return `${prescriptionCount}`;
+    if (id === "documents" && selectedExamsCount > 0) return `${selectedExamsCount}`;
+    if (id === "pediatric_calc" && patientWeight > 0) return `${patientWeight}kg`;
+    return undefined;
+  };
+
+  const mapItem = (item: (typeof PRIMARY_NAV_ITEMS)[number]): SidebarNavItem => ({
+    id: item.id,
+    label: item.label,
+    fullLabel: item.fullLabel,
+    shortLabel: item.shortLabel,
+    iconName: item.iconName,
+    shortcut: item.shortcut,
+    badge: resolveBadge(item.id),
+  });
+
   return {
-    coreHubNavItems: [
-      {
-        id: "prescription",
-        label: "Prescrever",
-        fullLabel: "Prescrição Médica",
-        shortLabel: "Prescrever",
-        iconName: "receita",
-        shortcut: "Alt+1",
-        badge: prescriptionCount > 0 ? `${prescriptionCount}` : undefined,
-      },
-      {
-        id: "presc_comum",
-        label: "Prescrições",
-        fullLabel: "Prescrições e Protocolos",
-        shortLabel: "Prescrições",
-        iconName: "medication",
-        shortcut: "Alt+4",
-      },
-      {
-        id: "documents",
-        label: "Documentos",
-        fullLabel: "Central de Documentos (Atestados, Encaminhamentos e Exames)",
-        shortLabel: "Documentos",
-        iconName: "documentos",
-        shortcut: "Alt+2",
-        badge: selectedExamsCount > 0 ? `${selectedExamsCount}` : undefined,
-      },
-      {
-        id: "sus",
-        label: "APAC",
-        fullLabel: "Guias Oficiais SUS (APAC, LME, SISREG, GAL/LACEN, SISCAN, TRM-TB)",
-        shortLabel: "APAC",
-        iconName: "sus",
-        shortcut: "Alt+6",
-      },
-      {
-        id: "editor",
-        label: "Editor A4",
-        fullLabel: "Editor de Prescrições e Laudos A4",
-        shortLabel: "Editor",
-        iconName: "editor",
-        shortcut: "Alt+5",
-      },
-    ],
-    clinicalToolsNavItems: [
-      {
-        id: "pediatric_calc",
-        label: "Pediatria",
-        fullLabel: "Calculadora Pediátrica por Peso (mg/kg)",
-        shortLabel: "Pediatria",
-        iconName: "calculate",
-        shortcut: "Alt+3",
-        badge: patientWeight > 0 ? `${patientWeight}kg` : undefined,
-      },
-      {
-        id: "scores",
-        label: "Scores",
-        fullLabel: "Escores Clínicos, Radar Fisiológico, BIC, EPARADA & Rastreio INCA",
-        shortLabel: "Scores",
-        iconName: "monitor_heart",
-        shortcut: "Alt+8",
-      },
-      {
-        id: "hospital",
-        label: "Hospitalar",
-        fullLabel: "Módulo Hospitalar e Gestão de Pacientes (EF/LT, Evolução, Exames e Science)",
-        shortLabel: "Hospitalar",
-        iconName: "local_hospital",
-        shortcut: "Alt+7",
-      },
-    ],
+    coreHubNavItems: PRIMARY_NAV_ITEMS.filter((i) => i.group === "core").map(mapItem),
+    clinicalToolsNavItems: PRIMARY_NAV_ITEMS.filter((i) => i.group === "tools").map(mapItem),
   };
 }
 

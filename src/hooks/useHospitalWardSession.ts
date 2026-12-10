@@ -14,6 +14,7 @@ interface UseHospitalWardSessionOptions {
   setActiveTab: (tab: ActiveTab) => void;
   setSelectedScoreboardId: (id: string | null) => void;
   onShowToast: (message: string) => void;
+  initialSubView?: HospitalSubViewId;
 }
 
 const SAVE_BED_DEBOUNCE_MS = 300;
@@ -22,6 +23,7 @@ export function useHospitalWardSession({
   setActiveTab,
   setSelectedScoreboardId,
   onShowToast,
+  initialSubView = "ward_map",
 }: UseHospitalWardSessionOptions) {
   const [hospitalBeds, setHospitalBeds] = useState<HospitalBedPatientRecord[]>(
     DEFAULT_HOSPITAL_BEDS_SEED,
@@ -29,7 +31,7 @@ export function useHospitalWardSession({
   const [activeHospitalBedId, setActiveHospitalBedId] = useState<string>(
     DEFAULT_HOSPITAL_BEDS_SEED[0].id,
   );
-  const [hospitalSubView, setHospitalSubView] = useState<HospitalSubViewId>("ward_map");
+  const [hospitalSubView, setHospitalSubView] = useState<HospitalSubViewId>(initialSubView);
   const [hospitalDashboardMetricSource, setHospitalDashboardMetricSource] =
     useState<DashboardMetricSource>("labs");
   const [hospitalDashboardScoreAcronym, setHospitalDashboardScoreAcronym] = useState<string | null>(

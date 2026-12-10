@@ -5,6 +5,7 @@ import StarterKit from '@tiptap/starter-kit';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type EditorConfirmDialogState, useDocumentLogoManager } from '../hooks/useDocumentLogoManager';
+import { AiToastSlot } from './ui/AiToastSlot';
 import { resolveDraftRecipeType, useDocumentTemplatesAndStyles } from '../hooks/useDocumentTemplatesAndStyles';
 import { db } from '../services/db';
 import { LGPD_CANCEL_AUTOSAVE_EVENT } from '../services/lgpdConsentService';
@@ -54,13 +55,14 @@ interface DocumentEditorViewProps {
   onOpenDoctorModal?: () => void;
   onOpenConfigModal?: (tab?: 'doctor' | 'contexts' | 'sheet') => void;
   editorInitialSyncTrigger?: number;
+  returnTabLabel?: string;
   onNavigateBack?: () => void;
 }
 
 export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   darkMode, doctor, patient, prescriptionItems = [], onUpdatePrescriptionItems,
   referral, certificate, initialDocumentToLoad, activeContext, onOpenConfigModal,
-  editorInitialSyncTrigger = 0, onNavigateBack,
+  editorInitialSyncTrigger = 0, returnTabLabel = 'Receitas', onNavigateBack,
 }) => {
   const [sheetOverrides, setSheetOverrides] = useState<EditorSheetOverrides>({});
   const [drawerTab, setDrawerTab] = useState<'padrao' | 'salvos' | 'estilos'>('padrao');
@@ -361,10 +363,16 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   return (
     <div role="presentation" className="w-full min-w-0 max-w-7xl mx-auto flex flex-col gap-3 sm:gap-4 pb-16 transition-colors duration-150" onClick={() => setLogoSelected(false)}>
       {toastMessage && (
-        <div role="status" aria-live="polite" data-state="idle" aria-busy={false} className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] px-4 py-2.5 rounded-xl shadow-[var(--elevation-high)] text-xs font-semibold flex items-center gap-2 border border-[var(--surface-panel-border)] animate-tab-fade no-print">
+        <AiToastSlot
+          role="status"
+          ariaLive="polite"
+          dataState="idle"
+          ariaBusy={false}
+          className="bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] px-4 py-2.5 rounded-xl shadow-[var(--elevation-high)] text-xs font-semibold flex items-center gap-2 border border-[var(--surface-panel-border)] animate-tab-fade"
+        >
           <Icon name="check" size={16} className="text-[var(--status-dot-clinical)]" />
           <span>{toastMessage}</span>
-        </div>
+        </AiToastSlot>
       )}
 
       <EditorTopActionsBar
@@ -372,7 +380,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
         setIsEditingModelTitle={setIsEditingModelTitle} tempModelTitle={tempModelTitle}
         setTempModelTitle={setTempModelTitle} handleSaveCurrentModelTitle={handleSaveCurrentModelTitle}
         saveStatus={saveStatus} lastSavedTime={lastSavedTime} isExportingPdf={isExportingPdf}
-        savedTemplates={savedTemplates} onNavigateBack={onNavigateBack}
+        savedTemplates={savedTemplates} returnTabLabel={returnTabLabel} onNavigateBack={onNavigateBack}
         syncWithActivePrescription={syncWithActivePrescription} handlePrint={handlePrint}
         handleDownloadPdf={handleDownloadPdf} handleLoadActivePrescription={handleLoadActivePrescription}
         handleLoadActiveReferral={handleLoadActiveReferral} handleLoadActiveCertificate={handleLoadActiveCertificate}

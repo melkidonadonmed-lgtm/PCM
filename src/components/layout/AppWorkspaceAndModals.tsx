@@ -1,4 +1,5 @@
 import React, { Suspense } from "react";
+import { getNavigationLabel } from "../../config/navigation";
 import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
@@ -139,6 +140,7 @@ export interface AppModuleWorkspaceSectionProps {
   protocolSearchQuery: string | null;
   protocolInitialId?: string | null;
   protocolInitialSubTab?: ProtocolsSubTab;
+  onProtocolsSubTabChange?: (subTab: ProtocolsSubTab) => void;
   hospitalBeds: HospitalBedPatientRecord[];
   activeHospitalBedId: string;
   setActiveHospitalBedId: React.Dispatch<React.SetStateAction<string>>;
@@ -224,6 +226,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
   protocolSearchQuery,
   protocolInitialId = null,
   protocolInitialSubTab = "patologias",
+  onProtocolsSubTabChange,
   hospitalBeds,
   activeHospitalBedId,
   setActiveHospitalBedId,
@@ -337,6 +340,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
               initialSearchQuery={protocolSearchQuery}
               initialProtocolId={protocolInitialId}
               initialSubTab={protocolInitialSubTab}
+              onSubTabChange={onProtocolsSubTabChange}
               onAddPrescriptionItems={handleAddPrescriptionItems}
               onNavigateToPrescription={() => setActiveTab("prescription")}
               onNavigateToScores={() => handleSelectTab("scores")}
@@ -439,6 +443,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
               onCreateBed={handleCreateHospitalBed}
               onDeleteBed={handleDeleteHospitalBed}
               initialSubView={hospitalSubView}
+              onSubViewChange={setHospitalSubView}
               initialDashboardMetricSource={hospitalDashboardMetricSource}
               initialDashboardScoreAcronym={hospitalDashboardScoreAcronym}
               onOpenScoreboardForBed={handleOpenScoreboardForBed}
@@ -482,6 +487,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
                 onOpenDoctorModal={handleOpenDoctorModal}
                 onOpenConfigModal={handleOpenConfigModal}
                 editorInitialSyncTrigger={editorInitialSyncTrigger}
+                returnTabLabel={getNavigationLabel(returnNavigationTab)}
                 onNavigateBack={() => setActiveTab(returnNavigationTab)}
               />
             </Suspense>

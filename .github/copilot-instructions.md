@@ -22,7 +22,7 @@
 
 ## Architecture
 
-PresCMed is a React 19 + TypeScript + Vite 6 SPA for Brazilian medical prescriptions, pediatric dose calculations, exam requests, certificates, referrals, SUS documents, clinical protocols, and A4/PDF output. It is entirely client-side: there is no backend. The only server communication is the optional Firebase sync (Google sign-in + Firestore), loaded on demand. `express`, `dotenv`, `@google/genai`, and `motion` are no longer dependencies; do not write code that assumes a server, Gemini calls, or `motion` animations.
+PresCMed is a React 19 + TypeScript + Vite 6 offline-first SPA for Brazilian medical prescriptions, pediatric dose calculations, exam requests, certificates, referrals, SUS documents, clinical protocols, and A4/PDF output. Core clinical workflows stay 100% client-side and work offline without sign-in; optional cloud sync uses Firebase (loaded on demand), and optional AI/multimodal BFF endpoints are strictly isolated under `server/` (`prescmed-api`, see `docs/PLAN_V2_BACKEND_AI_A2UI.md`). Never import `@google/genai`, `firebase-admin`, `hono`, `busboy`, `mammoth`, `express`, `dotenv`, or `motion` inside `src/`.
 
 - `src/main.tsx` mounts `App` in `StrictMode`.
 - `src/App.tsx` is the application shell. It implements tab-based navigation without a router (`activeTab: ActiveTab`), opens the patient/doctor modals, and passes data and callbacks down through props. The `documents`, `certificate`, `referral`, and `exams` tabs all render `ClinicalDocumentsHub.tsx` on the matching sub-tab; SUS documents are its fourth sub-tab.
@@ -45,7 +45,7 @@ PresCMed is a React 19 + TypeScript + Vite 6 SPA for Brazilian medical prescript
 - Preserve the explicit CID consent tied to Resoluções CFM nº 1.658/2002 and 1.819/2007 in both the certificate UI and generated documents.
 - Emitting a document (print, PDF, WhatsApp, copy) requires the doctor's name and CRM (`utils/medicoConfigurado.ts`).
 - Components are functional React components with local interfaces and named exports; `App` is the default export. Shared domain types belong in `src/types.ts`.
-- The app intentionally uses prop drilling from `App.tsx`; do not introduce a router or global state library.
+- The app uses prop drilling from `App.tsx` plus fine-grained clinical session contexts (`ClinicalSessionStateContext` / `ClinicalSessionActionsContext`) when decoupling A2UI/assistant overlays without exceeding the 600-line ceiling; do not introduce a commercial public router or heavy global state library.
 - Styling uses Tailwind CSS v4 through `@tailwindcss/vite`, configured in `src/index.css` with `@import "tailwindcss"`, `@theme`, CSS variables, and reusable classes such as `tactile-*` and `panel-navy`. There is no `tailwind.config.js`. Component classes go inside `@layer components`; never write CSS outside a layer.
 - Prefer existing `var(--*)` design tokens and tactile classes over new hard-coded colors. The sidebar and the mobile bottom navigation stay navy (`.panel-navy`) in both themes; the header uses the card surface (light in the light theme). The desktop/mobile behavior pivots at Tailwind's `lg` breakpoint (1024px).
 - Icons: use the canonical `<Icon name="..." />` component (`src/components/Icon.tsx`, Material Symbols, offline). Do not add other icon packages.

@@ -1,4 +1,5 @@
 import { db } from "../../services/db";
+import { ensureBootMigration } from "../../services/configMigrationService";
 import { storageService } from "../../services/storageService";
 import type {
   DoctorProfile,
@@ -56,6 +57,7 @@ export interface IClinicalRepository {
   listHospitalBeds?(wardFilter?: string): Promise<HospitalBedPatientRecord[]>;
   saveHospitalBed?(record: HospitalBedPatientRecord): Promise<void>;
   deleteHospitalBed?(bedId: string): Promise<void>;
+  clearHospitalBedsSessionCache?(): void;
 }
 
 export const CLINICAL_STORAGE_KEYS = {
@@ -68,22 +70,6 @@ export const CLINICAL_STORAGE_KEYS = {
 class LocalDexieClinicalRepository implements IClinicalRepository {
   public readonly driverName = "local-dexie-v2" as const;
   private memoryBedsFallback: HospitalBedPatientRecord[] = [];
-  private fallbackWriteTimer: ReturnType<typeof setTimeout> | null = null;
-  private hasDeletedBedExplicitly = false;
-
-  private scheduleFallbackPersistence(records: HospitalBedPatientRecord[]): void {
-    this.memoryBedsFallback = records;
-    if (this.fallbackWriteTimer) {
-      clearTimeout(this.fallbackWriteTimer);
-    }
-    this.fallbackWriteTimer = setTimeout(() => {
-      this.fallbackWriteTimer = null;
-      storageService.saveItem(
-        CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK,
-        this.memoryBedsFallback,
-      );
-    }, 350);
-  }
 
   public listModules(): readonly ClinicalModuleDescriptor[] {
     return CLINICAL_MODULES_REGISTRY;
@@ -137,65 +123,53 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
   }
 
   public async listHospitalBeds(wardFilter?: string): Promise<HospitalBedPatientRecord[]> {
-    try {
-      const all = await db.hospitalBeds.orderBy("wardAndBed").toArray();
-      if (all.length > 0 || this.hasDeletedBedExplicitly) {
+    if (typeof indexedDB !== "undefined") {
+      try {
+        await ensureBootMigration();
+        const all = await db.hospitalBeds.orderBy("wardAndBed").toArray();
         this.memoryBedsFallback = all;
         return wardFilter
-          ? all.filter((b) => b.wardName.toLowerCase().includes(wardFilter.toLowerCase()))
+          ? all.filter((b) => (b.wardName || "").toLowerCase().includes(wardFilter.toLowerCase()))
           : all;
+      } catch {
+        // Fallback estritamente em memória para ambientes sem IndexedDB funcional
       }
-    } catch {
-      // Fallback para ambientes de teste sem IndexedDB
     }
-    const local =
-      this.memoryBedsFallback.length > 0
-        ? this.memoryBedsFallback
-        : storageService.loadItem<HospitalBedPatientRecord[]>(
-            CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK,
-            this.memoryBedsFallback,
-          );
     return wardFilter
-      ? local.filter((b) => b.wardName.toLowerCase().includes(wardFilter.toLowerCase()))
-      : local;
+      ? this.memoryBedsFallback.filter((b) =>
+          (b.wardName || "").toLowerCase().includes(wardFilter.toLowerCase()),
+        )
+      : this.memoryBedsFallback;
+  }
+
+  public clearHospitalBedsSessionCache(): void {
+    this.memoryBedsFallback = [];
   }
 
   public async saveHospitalBed(record: HospitalBedPatientRecord): Promise<void> {
-    const current =
-      this.memoryBedsFallback.length > 0
-        ? this.memoryBedsFallback
-        : storageService.loadItem<HospitalBedPatientRecord[]>(
-            CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK,
-            this.memoryBedsFallback,
-          );
-    const next = current.some((item) => item.id === record.id)
-      ? current.map((item) => (item.id === record.id ? record : item))
-      : [...current, record];
-    this.scheduleFallbackPersistence(next);
-    try {
-      await db.hospitalBeds.put(record);
-    } catch {
-      // Silencioso em SSR/Vitest sem IndexedDB
-      storageService.saveItem(CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK, next);
+    const next = this.memoryBedsFallback.some((item) => item.id === record.id)
+      ? this.memoryBedsFallback.map((item) => (item.id === record.id ? record : item))
+      : [...this.memoryBedsFallback, record];
+    this.memoryBedsFallback = next;
+
+    if (typeof indexedDB !== "undefined") {
+      try {
+        await db.hospitalBeds.put(record);
+      } catch {
+        // Silencioso em SSR/Vitest sem IndexedDB
+      }
     }
   }
 
   public async deleteHospitalBed(bedId: string): Promise<void> {
-    this.hasDeletedBedExplicitly = true;
-    const current =
-      this.memoryBedsFallback.length > 0
-        ? this.memoryBedsFallback
-        : storageService.loadItem<HospitalBedPatientRecord[]>(
-            CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK,
-            this.memoryBedsFallback,
-          );
-    const next = current.filter((item) => item.id !== bedId);
-    this.memoryBedsFallback = next;
-    storageService.saveItem(CLINICAL_STORAGE_KEYS.HOSPITAL_BEDS_FALLBACK, next);
-    try {
-      await db.hospitalBeds.delete(bedId);
-    } catch {
-      // Silencioso em SSR/Vitest sem IndexedDB
+    this.memoryBedsFallback = this.memoryBedsFallback.filter((item) => item.id !== bedId);
+
+    if (typeof indexedDB !== "undefined") {
+      try {
+        await db.hospitalBeds.delete(bedId);
+      } catch {
+        // Silencioso em SSR/Vitest sem IndexedDB
+      }
     }
   }
 }

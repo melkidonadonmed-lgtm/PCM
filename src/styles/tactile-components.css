@@ -41,11 +41,13 @@
     transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, transform 0.16s var(--ease-spring);
   }
 
-  .chip-neutral:hover:not(:disabled) {
-    background-color: var(--surface-chip-muted-hover);
-    border-color: var(--border-control-hover);
-    color: var(--ink-primary);
-    transform: translate3d(0, -1px, 0);
+  @media (hover: hover) and (pointer: fine) {
+    .chip-neutral:hover:not(:disabled) {
+      background-color: var(--surface-chip-muted-hover);
+      border-color: var(--border-control-hover);
+      color: var(--ink-primary);
+      transform: translate3d(0, -1px, 0);
+    }
   }
 
   .chip-neutral:active:not(:disabled) {
@@ -450,8 +452,10 @@
                 color 0.16s ease;
   }
 
-  .nav-btn-tactile:hover {
-    transform: translate3d(2px, 0, 0);
+  @media (hover: hover) and (pointer: fine) {
+    .nav-btn-tactile:hover {
+      transform: translate3d(2px, 0, 0);
+    }
   }
 
   .font-display {
@@ -512,9 +516,11 @@
       background: var(--scrollbar-thumb);
       border-radius: 8px;
     }
-    ::-webkit-scrollbar-thumb:hover,
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: var(--scrollbar-thumb-hover);
+    @media (hover: hover) and (pointer: fine) {
+      ::-webkit-scrollbar-thumb:hover,
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: var(--scrollbar-thumb-hover);
+      }
     }
   }
 

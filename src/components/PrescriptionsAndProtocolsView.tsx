@@ -28,6 +28,7 @@ export interface PrescriptionsAndProtocolsViewProps {
   initialSearchQuery?: string | null;
   initialProtocolId?: string | null;
   initialSubTab?: ProtocolsSubTab;
+  onSubTabChange?: (subTab: ProtocolsSubTab) => void;
   onAddPrescriptionItems: (items: PrescriptionItem[], sourceLabel: string) => void;
   onNavigateToPrescription: () => void;
   onNavigateToScores?: () => void;
@@ -44,11 +45,17 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
   initialSearchQuery = null,
   initialProtocolId = null,
   initialSubTab = "patologias",
+  onSubTabChange,
   onAddPrescriptionItems,
   onNavigateToPrescription,
   onNavigateToScores,
 }) => {
   const [subTab, setSubTab] = useState<ProtocolsSubTab>(initialSubTab);
+
+  const selectSubTab = (next: ProtocolsSubTab) => {
+    setSubTab(next);
+    onSubTabChange?.(next);
+  };
   const [searchQuery, setSearchQuery] = useState<string>(initialSearchQuery || "");
   const [selectedCategory, setSelectedCategory] = useState<string>("Todas");
   const [selectedLetter, setSelectedLetter] = useState<string>("Todas");
@@ -238,7 +245,7 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
               type="button"
               role="tab"
               aria-selected={subTab === "patologias"}
-              onClick={() => setSubTab("patologias")}
+              onClick={() => selectSubTab("patologias")}
               className={`touch-target min-h-[44px] px-3 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 subTab === "patologias"
                   ? "nav-segmented-pill-active"
@@ -257,7 +264,7 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
               type="button"
               role="tab"
               aria-selected={subTab === "urgencia"}
-              onClick={() => setSubTab("urgencia")}
+              onClick={() => selectSubTab("urgencia")}
               className={`touch-target min-h-[44px] px-3 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 subTab === "urgencia"
                   ? "nav-segmented-pill-active"

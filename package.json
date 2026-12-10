@@ -54,7 +54,7 @@
   "overrides": {
     "@grpc/grpc-js": ">=1.13.6",
     "@vitest/mocker": "^5.1.0",
-    "dompurify": ">=3.4.17",
+    "dompurify": ">=3.5.1",
     "fast-uri": ">=3.1.9",
     "glob": ">=14.0.2",
     "minimatch": ">=11.0.1",

@@ -1,0 +1,212 @@
+/**
+ * Nüwa — Superfície Acrílica Clínica (chunk CSS lazy separado de index.css e dist/sw.js)
+ * Calibrada em OKLCH para legibilidade WCAG AA (>= 4.5:1) inclusive sobre FolhaA4 branca (#FFFFFF).
+ */
+
+:root {
+  --ai-acrylic-bg: oklch(0.985 0.004 268 / 0.88);
+  --ai-acrylic-header-bg: oklch(0.985 0.004 268 / 0.93);
+  --ai-acrylic-subbar-bg: oklch(0.972 0.005 268 / 0.84);
+  --ai-acrylic-card-bg: oklch(0.990 0.003 268 / 0.94);
+  --ai-acrylic-recessed-bg: oklch(0.960 0.005 268 / 0.92);
+  --ai-acrylic-shadow-tint: oklch(0.245 0.032 248);
+  --ai-acrylic-fresnel-top: oklch(1 0 0 / 0.88);
+  --ai-acrylic-fresnel-edge: oklch(0.68 0.015 248 / 0.34);
+  --ai-acrylic-fallback-bg: var(--surface-card);
+}
+
+.dark,
+[data-mode="dark"] {
+  --ai-acrylic-bg: oklch(0.165 0.006 268 / 0.92);
+  --ai-acrylic-header-bg: oklch(0.165 0.006 268 / 0.94);
+  --ai-acrylic-subbar-bg: oklch(0.155 0.006 268 / 0.90);
+  --ai-acrylic-card-bg: oklch(0.190 0.006 268 / 0.94);
+  --ai-acrylic-recessed-bg: oklch(0.145 0.005 268 / 0.94);
+  --ai-acrylic-shadow-tint: oklch(0.120 0.006 268);
+  --ai-acrylic-fresnel-top: oklch(0.96 0.004 268 / 0.24);
+  --ai-acrylic-fresnel-edge: oklch(0.70 0.006 268 / 0.14);
+  --ai-acrylic-fallback-bg: var(--surface-card);
+}
+
+.surface-ai-acrylic {
+  isolation: isolate;
+  background: var(--ai-acrylic-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  backdrop-filter: blur(22px) saturate(1.45);
+  border: 1px solid transparent;
+  box-shadow:
+    0 2px 6px -1px color-mix(in oklab, var(--ai-acrylic-shadow-tint) 10%, transparent),
+    0 12px 28px -6px color-mix(in oklab, var(--ai-acrylic-shadow-tint) 16%, transparent),
+    0 24px 48px -12px color-mix(in oklab, var(--ai-acrylic-shadow-tint) 22%, transparent);
+}
+
+.dark .surface-ai-acrylic,
+[data-mode="dark"] .surface-ai-acrylic {
+  --ink-secondary: oklch(0.860 0.006 268);
+  --ink-muted: oklch(0.760 0.006 268);
+}
+
+.surface-ai-acrylic::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    155deg,
+    var(--ai-acrylic-fresnel-top) 0%,
+    var(--ai-acrylic-fresnel-edge) 48%,
+    color-mix(in oklab, var(--ai-acrylic-shadow-tint) 12%, transparent) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.surface-ai-acrylic-header {
+  background: var(--ai-acrylic-header-bg);
+}
+
+.surface-ai-acrylic-subbar {
+  background: var(--ai-acrylic-subbar-bg);
+}
+
+.surface-ai-acrylic-footer {
+  background: var(--ai-acrylic-header-bg);
+}
+
+.surface-ai-acrylic-card {
+  background: var(--ai-acrylic-card-bg);
+}
+
+.surface-ai-recessed {
+  background: var(--ai-acrylic-recessed-bg);
+  box-shadow:
+    0 1px 2px color-mix(in oklab, var(--ai-acrylic-shadow-tint) 8%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--ai-acrylic-shadow-tint) 6%, transparent);
+}
+
+@supports not ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  .surface-ai-acrylic {
+    border: 1px solid var(--border-medium);
+  }
+
+  .surface-ai-acrylic::before {
+    display: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .surface-ai-acrylic {
+    background: var(--ai-acrylic-fallback-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .surface-ai-acrylic-header,
+  .surface-ai-acrylic-subbar,
+  .surface-ai-acrylic-footer,
+  .surface-ai-acrylic-card,
+  .surface-ai-recessed {
+    background: var(--ai-acrylic-fallback-bg);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface-ai-acrylic {
+    background: var(--ai-acrylic-fallback-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .surface-ai-acrylic-header,
+  .surface-ai-acrylic-subbar,
+  .surface-ai-acrylic-footer,
+  .surface-ai-acrylic-card,
+  .surface-ai-recessed {
+    background: var(--ai-acrylic-fallback-bg);
+  }
+}
+
+:root[data-fx="reduced"] .surface-ai-acrylic {
+  background: var(--ai-acrylic-fallback-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-fx="reduced"] .surface-ai-acrylic-header,
+:root[data-fx="reduced"] .surface-ai-acrylic-subbar,
+:root[data-fx="reduced"] .surface-ai-acrylic-footer,
+:root[data-fx="reduced"] .surface-ai-acrylic-card,
+:root[data-fx="reduced"] .surface-ai-recessed {
+  background: var(--ai-acrylic-fallback-bg);
+}
+
+@media (prefers-contrast: more) {
+  .surface-ai-acrylic {
+    background: var(--ai-acrylic-fallback-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid var(--ink-primary);
+  }
+
+  .surface-ai-acrylic::before {
+    display: none;
+  }
+
+  .surface-ai-acrylic-header,
+  .surface-ai-acrylic-subbar,
+  .surface-ai-acrylic-footer,
+  .surface-ai-acrylic-card,
+  .surface-ai-recessed {
+    background: var(--ai-acrylic-fallback-bg);
+  }
+}
+
+@media (forced-colors: active) {
+  .surface-ai-acrylic {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid ButtonBorder;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .surface-ai-acrylic::before,
+  .surface-ai-acrylic::after {
+    display: none;
+  }
+
+  .surface-ai-acrylic-header,
+  .surface-ai-acrylic-subbar,
+  .surface-ai-acrylic-footer,
+  .surface-ai-acrylic-card,
+  .surface-ai-recessed {
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+@media (pointer: coarse) {
+  .surface-ai-acrylic button,
+  .surface-ai-acrylic [role="button"],
+  .surface-ai-acrylic a {
+    min-height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface-ai-acrylic,
+  .surface-ai-acrylic * {
+    transition: none;
+    animation: none;
+  }
+}

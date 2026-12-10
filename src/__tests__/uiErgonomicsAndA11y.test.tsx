@@ -395,8 +395,8 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
         patient={activePatient}
       />
     );
-    expect(sidebarOnSusHtml).toMatch(/id="nav-btn-sus"[^>]*aria-current="page"/);
-    expect(sidebarOnSusHtml).not.toMatch(/id="nav-btn-documents"[^>]*aria-current="page"/);
+    expect(sidebarOnSusHtml).toMatch(/id="nav-btn-documents"[^>]*aria-current="page"/);
+    expect(sidebarOnSusHtml).not.toContain('id="nav-btn-sus"');
 
     const builderHtml = renderToStaticMarkup(
       <PrescriptionBuilder
@@ -417,7 +417,7 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
     expect(builderHtml).toContain('h-11 min-h-[44px]');
   });
 
-  it('sincroniza de forma mutuamente exclusiva a seleção entre Central de Documentos (Alt+2) e Guias SUS (Alt+6) e barra compacta do Editor A4', () => {
+  it('sincroniza a seleção entre Central de Documentos / Guias SUS (Alt+3) e barra compacta do Editor A4', () => {
     const hubDirectSusHtml = renderToStaticMarkup(
       <ClinicalDocumentsHub
         darkMode={false}

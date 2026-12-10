@@ -4,10 +4,11 @@
  * 1. `escapeHtml`: escapa caracteres especiais (`&`, `<`, `>`, `"`, `'`) em campos de texto
  *    do usuário antes de interpolar em templates HTML (preservando símbolos clínicos como
  *    `eTFG < 60 mL/min` ou `lesão > 2 cm` sem quebrar tags HTML).
- * 2. `DOMPurify.sanitize`: remove tags executáveis (`<script>`, `<iframe>`, `<object>`,
- *    `<embed>`, `<form>`, `<meta>`), handlers inline (`onerror=`, `onload=`, `onclick=`)
- *    e protocolos perigosos (`javascript:`, `vbscript:`, `data:text/html`) mantendo
- *    a formatação clínica segura do Editor A4 e dos documentos SUS.
+ * 2. `DOMPurify.sanitize` / `sanitizeHtml`: usa `DOMParser` W3C com allowlist estrita no navegador
+ *    (e fallback multi-pass endurecido em Node, zero import de `dompurify` no bundle offline),
+ *    removendo tags executáveis, handlers inline (`onerror=`, `onload=`, `onclick=`) e vetores
+ *    de exfiltração (`img` externo, `style url()`, `srcset`, `ping`, `data:`), mantendo a formatação
+ *    clínica segura do Editor A4 e dos documentos SUS.
  */
 
 const ENTIDADES_HTML: Record<string, string> = {
@@ -27,64 +28,264 @@ export function escapeHtml(valor: string | number | null | undefined): string {
 }
 
 const TAGS_BLOQUEADAS_COM_CONTEUDO =
-  /<\s*(script|iframe|object|embed|applet|style|math|svg|template|noscript)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi;
+  /<\s*(script|iframe|object|embed|applet|style|math|svg|template|noscript|video|audio|details|dialog|marquee|portal)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi;
 const TAGS_PERIGOSAS_ISOLADAS =
-  /<\s*\/?\s*(script|iframe|object|embed|applet|form|input|button|select|textarea|meta|link|base|frame|frameset|svg|math|template|noscript)\b[^>]*\/?>/gi;
+  /<\s*\/?\s*(script|iframe|object|embed|applet|form|input|button|select|textarea|meta|link|base|frame|frameset|svg|math|template|noscript|video|audio|source|details|dialog|marquee|portal)\b[^>]*\/?>/gi;
 const ATRIBUTOS_EVENTO_INLINE =
   /(?:\s+|\/|(?<=['"]))on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
 const ATRIBUTOS_URL =
-  /\s+(href|src|xlink:href|action|formaction)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
-const EXPRESSOES_CSS_PERIGOSAS = /expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding/gi;
+  /(?:\s+|\/|(?<=['"]))(href|src|xlink:href|action|formaction|srcset|ping|poster|background)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
+const EXPRESSOES_CSS_PERIGOSAS =
+  /expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding|url\s*\(|@import/gi;
+
+const ALLOWED_HTML_TAGS = new Set([
+  "p",
+  "br",
+  "strong",
+  "b",
+  "em",
+  "i",
+  "u",
+  "s",
+  "ul",
+  "ol",
+  "li",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "blockquote",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
+  "div",
+  "span",
+  "hr",
+  "sub",
+  "sup",
+  "a",
+  "img",
+]);
+
+const DROP_SUBTREE_TAGS = new Set([
+  "script",
+  "style",
+  "iframe",
+  "object",
+  "embed",
+  "applet",
+  "svg",
+  "math",
+  "template",
+  "noscript",
+  "video",
+  "audio",
+  "source",
+  "form",
+  "input",
+  "button",
+  "select",
+  "textarea",
+  "details",
+  "meta",
+  "link",
+  "base",
+  "frame",
+  "frameset",
+]);
+
+const ALLOWED_STYLE_PROPERTIES = new Set([
+  "text-align",
+  "font-weight",
+  "font-style",
+  "text-decoration",
+  "margin",
+  "margin-top",
+  "margin-bottom",
+  "margin-left",
+  "margin-right",
+  "padding",
+  "padding-top",
+  "padding-bottom",
+  "padding-left",
+  "padding-right",
+  "color",
+  "background-color",
+  "font-size",
+  "line-height",
+]);
+
+function stripControlAndWhitespace(str: string): string {
+  let out = "";
+  for (let i = 0; i < str.length; i += 1) {
+    if (str.charCodeAt(i) > 32) {
+      out += str[i];
+    }
+  }
+  return out;
+}
 
 function decodeHtmlEntitiesForProtocolCheck(raw: string): string {
-  return raw
+  const decoded = raw
     .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
     .replace(/&#([0-9]+);?/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
     .replace(/&colon;/gi, ":")
-    .replace(/&tab;|&newline;/gi, "")
-    .replace(/[\u0000-\u0020]+/g, "");
+    .replace(/&tab;|&newline;/gi, "");
+  return stripControlAndWhitespace(decoded);
+}
+
+function isSafeHref(rawHref: string): boolean {
+  const normalized = decodeHtmlEntitiesForProtocolCheck(rawHref).toLowerCase();
+  return (
+    normalized.startsWith("https://") ||
+    normalized.startsWith("http://") ||
+    normalized.startsWith("mailto:") ||
+    normalized.startsWith("#") ||
+    normalized.startsWith("/")
+  );
+}
+
+function sanitizeInlineStyle(rawStyle: string): string {
+  const safeDeclarations: string[] = [];
+  for (const part of rawStyle.split(";")) {
+    const colonIdx = part.indexOf(":");
+    if (colonIdx <= 0) continue;
+    const prop = part.slice(0, colonIdx).trim().toLowerCase();
+    const val = part.slice(colonIdx + 1).trim();
+    if (!ALLOWED_STYLE_PROPERTIES.has(prop) || !val) continue;
+    if (EXPRESSOES_CSS_PERIGOSAS.test(val)) {
+      EXPRESSOES_CSS_PERIGOSAS.lastIndex = 0;
+      continue;
+    }
+    EXPRESSOES_CSS_PERIGOSAS.lastIndex = 0;
+    safeDeclarations.push(`${prop}: ${val}`);
+  }
+  return safeDeclarations.join("; ");
+}
+
+function sanitizeDomNode(node: Node): void {
+  const children = Array.from(node.childNodes);
+  for (const child of children) {
+    if (child.nodeType === 8) {
+      node.removeChild(child);
+      continue;
+    }
+    if (child.nodeType !== 1) continue;
+
+    const el = child as Element;
+    const tag = el.tagName.toLowerCase();
+
+    if (DROP_SUBTREE_TAGS.has(tag)) {
+      node.removeChild(el);
+      continue;
+    }
+
+    sanitizeDomNode(el);
+
+    if (!ALLOWED_HTML_TAGS.has(tag)) {
+      while (el.firstChild) {
+        node.insertBefore(el.firstChild, el);
+      }
+      node.removeChild(el);
+      continue;
+    }
+
+    for (const attr of Array.from(el.attributes)) {
+      const name = attr.name.toLowerCase();
+      const val = attr.value;
+      if (name === "class" || name === "colspan" || name === "rowspan" || name === "align") {
+        continue;
+      }
+      if (name === "alt" && tag === "img") {
+        continue;
+      }
+      if (name === "href" && tag === "a" && isSafeHref(val)) {
+        continue;
+      }
+      if (name === "src" && tag === "img") {
+        const safeSrc = sanitizeImageAssetUrl(val);
+        if (safeSrc) {
+          el.setAttribute("src", safeSrc);
+          continue;
+        }
+      }
+      if (name === "style") {
+        const safeStyle = sanitizeInlineStyle(val);
+        if (safeStyle) {
+          el.setAttribute("style", safeStyle);
+          continue;
+        }
+      }
+      el.removeAttribute(attr.name);
+    }
+
+    if (tag === "img" && !el.hasAttribute("src")) {
+      node.removeChild(el);
+    }
+  }
+}
+
+const ATRIBUTOS_STYLE = /(?:\s+|\/|(?<=['"]))style\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
+
+function stripDangerousStyleAttributes(html: string): string {
+  return html.replace(ATRIBUTOS_STYLE, (_fullMatch, rawVal: string) => {
+    const unquoted = rawVal.replace(/^['"]|['"]$/g, "");
+    const safeStyle = sanitizeInlineStyle(unquoted);
+    return safeStyle ? ` style="${safeStyle}"` : "";
+  });
 }
 
 function stripDangerousUrlAttributes(html: string): string {
-  return html.replace(ATRIBUTOS_URL, (fullMatch, _attrName: string, rawVal: string) => {
+  return html.replace(ATRIBUTOS_URL, (fullMatch, attrName: string, rawVal: string) => {
     const unquoted = rawVal.replace(/^['"]|['"]$/g, "");
-    const normalized = decodeHtmlEntitiesForProtocolCheck(unquoted).toLowerCase();
-    if (
-      normalized.startsWith("javascript:") ||
-      normalized.startsWith("vbscript:") ||
-      normalized.startsWith("data:text/html") ||
-      normalized.startsWith("data:application/xhtml")
-    ) {
-      return "";
+    const lowerAttr = attrName.toLowerCase();
+    if (lowerAttr === "src" || lowerAttr === "xlink:href") {
+      return sanitizeImageAssetUrl(unquoted) ? fullMatch : "";
     }
-    return fullMatch;
+    if (lowerAttr === "href" || lowerAttr === "action" || lowerAttr === "formaction") {
+      return isSafeHref(unquoted) ? fullMatch : "";
+    }
+    // Bloqueia atributos de exfiltração (srcset, ping, poster, background)
+    return "";
   });
 }
 
 /**
- * Sanitiza um fragmento HTML em ponto fixo (multi-pass) removendo vetores de injeção XSS
- * (incluindo tags aninhadas reconstruídas, delimitadores `/` sem espaço e protocolos
- * codificados em entidades HTML) e preservando a marcação estrutural de documentos médicos.
+ * Sanitiza um fragmento HTML prevenindo XSS e exfiltração externa (`img`/`style`/`details`/`video`).
+ * No navegador usa `DOMParser` W3C com allowlist estrita; em ambiente Node usa fallback multi-pass endurecido.
  */
 export function sanitizeHtml(dirtyHtml: string | null | undefined): string {
   if (!dirtyHtml) return "";
-  let clean = String(dirtyHtml);
+  const raw = String(dirtyHtml);
+
+  if (typeof DOMParser !== "undefined") {
+    try {
+      const parsed = new DOMParser().parseFromString(raw, "text/html");
+      if (parsed?.body) {
+        sanitizeDomNode(parsed.body);
+        return parsed.body.innerHTML;
+      }
+    } catch {
+      // Cai para fallback multi-pass caso o parser lance exceção
+    }
+  }
+
+  let clean = raw;
   let previous = "";
   let iterations = 0;
 
-  while (clean !== previous && iterations < 6) {
+  while (clean !== previous && iterations < 20) {
     previous = clean;
     iterations += 1;
 
-    // Remove blocos inteiros de script/iframe/object/svg/math
     clean = clean.replace(TAGS_BLOQUEADAS_COM_CONTEUDO, "");
-    // Remove tags perigosas remanescentes, aninhadas ou auto-fechadas
     clean = clean.replace(TAGS_PERIGOSAS_ISOLADAS, "");
-    // Remove atributos de evento inline (onerror, onload, onclick, inclusive precedidos por /)
     clean = clean.replace(ATRIBUTOS_EVENTO_INLINE, "");
-    // Remove URLs com javascript:, vbscript: ou data:text/html (mesmo com entidades numéricas/hex)
     clean = stripDangerousUrlAttributes(clean);
-    // Remove expressões maliciosas dentro de atributos style
+    clean = stripDangerousStyleAttributes(clean);
     clean = clean.replace(EXPRESSOES_CSS_PERIGOSAS, "");
   }
 
@@ -101,7 +302,8 @@ const SVG_DANGEROUS_TAGS =
   /<\s*\/?\s*(script|foreignobject|iframe|object|embed|applet|audio|video|handler|animate|set|animatetransform|animatemotion|style|meta|link|base|form|input)\b[^>]*\/?>/gi;
 const SVG_PROCESSING_OR_DTD =
   /<\?(?:xml-stylesheet)[\s\S]*?\?>|<!DOCTYPE[\s\S]*?>|<!ENTITY[\s\S]*?>/gi;
-const SVG_HREF_ATTR = /\s+((?:xlink:)?href)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
+const SVG_HREF_ATTR =
+  /(?:\s+|\/|(?<=['"]))((?:xlink:)?href)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
 
 function decodeBase64Utf8(b64: string): string | null {
   const cleaned = b64.replace(/\s+/g, "");

@@ -1,4 +1,5 @@
 import type React from "react";
+import { PRIMARY_NAV_ITEMS } from "../config/navigation";
 import type { ActiveTab } from "../types";
 import { Icon, type IconName } from "./Icon";
 
@@ -26,30 +27,23 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   selectedExamsCount,
   onOpenMenu,
 }) => {
-  const items: Array<{ id: ActiveTab; label: string; iconName: IconName; badge?: string }> = [
-    {
-      id: "prescription",
-      label: "Receitas",
-      iconName: "receita",
-      badge: prescriptionCount > 0 ? `${prescriptionCount}` : undefined,
-    },
-    {
-      id: "documents",
-      label: "Documentos",
-      iconName: "documentos",
-      badge: selectedExamsCount > 0 ? `${selectedExamsCount}` : undefined,
-    },
-    {
-      id: "hospital",
-      label: "Hospitalar",
-      iconName: "local_hospital",
-    },
-    {
-      id: "editor",
-      label: "Editor",
-      iconName: "editor",
-    },
-  ];
+  const resolveBadge = (id: ActiveTab): string | undefined => {
+    if (id === "prescription" && prescriptionCount > 0) return `${prescriptionCount}`;
+    if (id === "documents" && selectedExamsCount > 0) return `${selectedExamsCount}`;
+    return undefined;
+  };
+
+  const mobileTabIds: ActiveTab[] = ["prescription", "documents", "hospital", "editor"];
+  const items: Array<{ id: ActiveTab; label: string; iconName: IconName; badge?: string }> =
+    mobileTabIds.map((id) => {
+      const config = PRIMARY_NAV_ITEMS.find((item) => item.id === id);
+      return {
+        id,
+        label: config?.shortLabel ?? id,
+        iconName: config?.iconName ?? "receita",
+        badge: resolveBadge(id),
+      };
+    });
 
   // Itens secundários (Doses, Prescrições e Protocolos, Escores e Exportar) acessíveis via "Mais"
   const isMoreActive =
@@ -103,7 +97,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               )}
             </div>
             <span
-              className={`text-[11px] sm:text-xs font-semibold mt-0.5 tracking-tight transition-colors duration-150 whitespace-nowrap text-center leading-none ${
+              className={`text-[11px] sm:text-xs font-semibold mt-0.5 tracking-tight transition-colors duration-150 whitespace-nowrap truncate max-w-full text-center leading-none ${
                 isActive ? "text-[var(--sidebar-text-primary)]" : "text-[var(--sidebar-text-muted)]"
               }`}
             >

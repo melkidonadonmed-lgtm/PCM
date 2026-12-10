@@ -376,6 +376,8 @@
 /* Editor Toolbar Horizontal Scroll Affordance Fades (< lg) */
 @media (max-width: 1023.98px) {
   .editor-toolbar-scroller {
+    min-width: 0;
+    max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
     scroll-snap-type: x proximity;
@@ -495,8 +497,10 @@
     box-shadow: var(--shadow-input-recessed);
   }
 
-  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):not(:is(.a4-editor-canvas, #printable-a4-sheet, .folha-a4, #pcm-print-root, .panel-navy) *):not(.bg-transparent):hover:not(:disabled, :focus) {
-    border-color: var(--border-control-hover);
+  @media (hover: hover) and (pointer: fine) {
+    :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):not(:is(.a4-editor-canvas, #printable-a4-sheet, .folha-a4, #pcm-print-root, .panel-navy) *):not(.bg-transparent):hover:not(:disabled, :focus) {
+      border-color: var(--border-control-hover);
+    }
   }
 
   :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):not(:is(.a4-editor-canvas, #printable-a4-sheet, .folha-a4, #pcm-print-root, .panel-navy) *):not(.bg-transparent):focus-visible {

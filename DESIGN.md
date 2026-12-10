@@ -138,12 +138,12 @@ O **PresCMed (`PCM`)** é uma plataforma clínica assistencial de **precisão ci
    - **`complexity_tier`**: `tier_2_spa_feature_driven` (**Nível 2: SPA Modular Feature-Driven + PWA 100% Offline-First** em React 19 + TypeScript 5.8 + Vite 6 + Tailwind CSS v4 + Dexie.js 4, com contratos preparados para interoperabilidade **Nível 3: Fullstack App Router & PWA**).
    - **`spatial_archetype`**: Composição multi-arquétipo governada pela tarefa clínica ativa:
      - **Arquétipo 1 (`Workbench Split-View`) + Arquétipo 6 (`Folha Vetorial de Impressão A4`)**: Aplicado no Construtor de Receitas (`PrescriptionBuilder`), Central de Documentos (`ClinicalDocumentsHub`) e Guias SUS (`SusFormsHub`), combinando painel de parâmetros à esquerda (`xl:col-span-7`) com a bancada A4 ao vivo à direita (`xl:col-span-5`, `xl:sticky xl:top-20`).
-     - **Arquétipo 3 (`Command Center / Data Grid de Alta Densidade`) + Arquétipo 2 (`Bento Grid Assimétrico 12 Colunas`)**: Aplicado no Módulo Hospitalar (`MOD-03`, `Alt+7`) e no Scoreboard CDSS (`Alt+8`), com cabeçalhos `sticky`, métricas em `tabular-nums`, cruzamento Conduta × Evolução em 6 eixos e gavetas contextuais (*Slide-over Drawers*).
+     - **Arquétipo 3 (`Command Center / Data Grid de Alta Densidade`) + Arquétipo 2 (`Bento Grid Assimétrico 12 Colunas`)**: Aplicado no Módulo Hospitalar (`MOD-03`, `Alt+7`) e no Scoreboard CDSS (`Alt+6`), com cabeçalhos `sticky`, métricas em `tabular-nums`, cruzamento Conduta × Evolução em 6 eixos e gavetas contextuais (*Slide-over Drawers*).
 2. **Polaridade Luminosa Assistencial (`clinical-day` & `clinical-night`)**:
    - **Modo Diurno (`clinical-day`)**: Superfície mineral alabastro (`oklch(0.962 0.006 248)`) com cartões em branco puro (`#FFFFFF` / `oklch(1.000 0.000 0)`) e contraste AAA (`>= 7.0:1`, `> 15:1` em texto primário) para doses, fármacos e alertas sanitários.
    - **Modo Plantão Noturno (`clinical-night` — Obsidiana Acetinada `ui-satin`)**: Elevação monotônica neutra em `OKLCH` (`C = 0.004–0.006`, `H = 268`; `L = 0.132 -> 0.155 -> 0.188 -> 0.222 -> 0.258`, via `--satin-recessed < --surface-canvas < --surface-card < --surface-card-lit < elev3`), eliminando pretos abissais (`#000000`) que causam *OLED smearing*, neutralizando qualquer croma azulado/esverdeado nas escritas (`--ink-primary 0.955`, `--ink-accent 0.935`, `--ink-clinical 0.945`) e preservando contraste WCAG 2.2 AAA (`>= 7.29:1`) e SC 1.4.11 (`>= 3.05:1`).
 3. **Chrome Estrutural Esculpido & Imutabilidade da Folha Física A4**:
-   - **`Header` Command Bar (`64px` / `h-16`)**: Superfície fosca adaptativa (`--surface-card`, 100% matte sem `backdrop-blur-*`), integrando o **Segmented Workspace Track** (`Alt+1..8`) e o **Command & Context Cluster** (`Ctrl+K`, Paciente, Peso, CRM, Nuvem, Tema).
+   - **`Header` Command Bar (`64px` / `h-16`)**: Superfície fosca adaptativa (`--surface-card`, 100% matte sem `backdrop-blur-*`), integrando o **Segmented Workspace Track** estável (3 Macro-Contextos `Ambulatorial & SUS`, `Escores CDSS`, `Hospitalar`) e o **Command & Context Cluster** (`Ctrl+K`, Nuvem, LGPD, Tema).
    - **`Sidebar` & `MobileBottomNav` em Grafite Anodizado Acetinado (`.panel-navy`)**: Ancoram o perímetro de navegação em ambos os temas (`--sidebar-surface-bg: oklch(0.185 0.008 262)` Light / `oklch(0.172 0.005 268)` Dark), com seleção em tecla acetinada elevada sem entalhes laterais/superiores e micro-textura SVG `feTurbulence` isolada.
    - **Folha Física A4 (`#printable-a4-sheet`, `.folha-a4`, `.sus-grid`)**: Simula papel físico real (`210mm × 297mm` retrato / `297mm × 210mm` paisagem) e permanece **incondicionalmente branca (`#FFFFFF`) com tinta escura (`#0F172A`)** em qualquer tema.
 
@@ -165,7 +165,7 @@ PCM/
 │   │   ├── documento/            # Motor de folha A4 única (FolhaA4, DocumentoClinico, ReceitaDuasVias)
 │   │   ├── sus/                  # Grade vetorial 12 colunas SUS (SusInteractiveVectorSheet)
 │   │   ├── hospital/             # Módulo Hospitalar MOD-03 (Alt+7: Leitos, Evolução, Ingestor IA, Live API)
-│   │   ├── scores/               # Scoreboard CDSS (Alt+8: 114 escores, EPARADA, BIC, Rastreio INCA)
+│   │   ├── scores/               # Scoreboard CDSS (Alt+6: 114 escores, EPARADA, BIC, Rastreio INCA)
 │   │   └── editor/               # Editor rico Tiptap A4 sob demanda
 │   ├── config/                   # Contratos tipados de tokens (tokens.ts)
 │   ├── data/                     # Catálogos determinísticos (medicationDatabase, pediatricMeds, scores/)
@@ -321,7 +321,7 @@ A tipografia do PresCMed combina **3 famílias tipográficas especializadas**, *
      - `--step-2` / `--text-xl`: `clamp(1.375rem, 1.20rem + 0.45vw, 1.5625rem)` (`22–25px`)
      - `--step-3` / `--text-2xl`: `clamp(1.625rem, 1.45rem + 0.75vw, 2rem)` (`26–32px`)
 2. **JetBrains Mono / IBM Plex Mono (`--font-mono` — Precision Tabular Engine)**:
-   - Obrigatória com `font-variant-numeric: tabular-nums` em todas as doses (`mg`, `mL`, `gotas`), pesos (`kg`), escores CDSS, vazões de bomba de infusão (`mL/h`, `mcg/kg/min`), códigos `CID-10`/`SIGTAP`, `CNS`/`CNES` e atalhos (`Alt+1..8`, `Ctrl+K`).
+   - Obrigatória com `font-variant-numeric: tabular-nums` em todas as doses (`mg`, `mL`, `gotas`), pesos (`kg`), escores CDSS, vazões de bomba de infusão (`mL/h`, `mcg/kg/min`), códigos `CID-10`/`SIGTAP`, `CNS`/`CNES` e atalhos (`Alt+1..7`, `Ctrl+K`).
    - **Blindagem de Unidades (`.clinical-unit`)**: Unidades clínicas usam `white-space: nowrap; flex-shrink: 0` para jamais quebrar linha separadas do algarismo.
 3. **Cormorant Garamond (`--font-serif-doc` — A4 Document Engine)**:
    - Exclusiva do interior editorial da folha A4 de receituários, atestados e encaminhamentos.
@@ -418,7 +418,7 @@ A arquitetura espacial separa rigorosamente **Macrolayouts** (casca da página) 
 | :--- | :--- | :--- |
 | **1. Workbench Split-View** | `PrescriptionBuilder`, `ClinicalDocumentsHub`, `SusFormsHub`. | Coluna esquerda de edição (`xl:col-span-7`) + bancada A4 sticky à direita (`xl:col-span-5`) + gaveta `@container`. |
 | **2. Bento Grid Assimétrico (12 col)** | `ConsultationReadinessBar`, painéis de resumo de leito e sinais vitais. | CSS Grid 12 colunas (`col-span-4`, `col-span-8`, `gap: var(--space-6)`) + `grid-template-rows: subgrid`. |
-| **3. Command Center / Data Grid** | `HospitalWardModuleView` (`MOD-03`, `Alt+7`) e `ScoreboardView` (`Alt+8`). | Cabeçalhos `sticky`, linhas `nowrap` em `tabular-nums`, barra `Cluster` de filtros e *Slide-over Drawer*. |
+| **3. Command Center / Data Grid** | `HospitalWardModuleView` (`MOD-03`, `Alt+7`) e `ScoreboardView` (`Alt+6`). | Cabeçalhos `sticky`, linhas `nowrap` em `tabular-nums`, barra `Cluster` de filtros e *Slide-over Drawer*. |
 | **4. Canvas Editorial & Leitura** | `DocumentEditorView` (Tiptap A4), notas científicas e relatórios SOAP/SBAR. | Coluna central `max-inline-size: 65ch`, `.prose > * + *`, *Table of Contents* local e Breadcrumbs. |
 | **5. HUD Espacial com Dock Flutuante** | Visualizadores, barras de ferramentas flutuantes do Editor e alertas `EPARADA`. | Docks flutuantes `--surface-glass` (`backdrop-filter: blur(16px)`) + `--shadow-elevation-3`. |
 | **6. Folha Vetorial de Impressão A4** | `FolhaA4.tsx`, `ReceitaDuasVias.tsx`, `SusInteractiveVectorSheet.tsx`. | Folha `210mm × 297mm` (`794×1123px`) em **100% CSS Grid vetorial e SVG** (zero bitmaps Base64 pesados). |
@@ -519,8 +519,8 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
 ### 2. Arquitetura de Navegação Semântica em 3 Camadas
 
 1. **Camada 1 — Navegação Global (Perímetro da Aplicação)**:
-   - `Header.tsx` (`h-16` / `64px`): Gatilho da Sidebar, botão Início, **Segmented Workspace Track** (`Receitas`, `Documentos`, `Doses`, `Protocolos`, `Editor`, `Guias SUS`, `Hospitalar`, `Scores CDSS` com atalhos `Alt+1..8`) e **Command & Context Cluster** (`Ctrl+K`).
-   - `Sidebar.tsx` (Deep Navy `.panel-navy`, `256px` expandida / `64px` recolhida) e `MobileBottomNav.tsx` (5 destinos abaixo de `1024px`).
+   - `Header.tsx` (`h-16` / `64px`): Gatilho da Sidebar (`lg+`), botão Início, **Segmented Workspace Track** estável (3 Macro-Contextos: `Ambulatorial & SUS`, `Escores CDSS`, `Hospitalar`) e **Command & Context Cluster** (`Ctrl+K`, Nuvem, LGPD, Tema).
+   - `Sidebar.tsx` (Deep Navy `.panel-navy`, `256px` expandida / `64px` recolhida, com os 7 módulos `Alt+1..7` + `SidebarCloudAuthCard` para acesso mobile) e `MobileBottomNav.tsx` (5 destinos abaixo de `1024px`, gatilho único `Mais`).
 2. **Camada 2 — Navegação Local / In-Page (Trilhos de Domínio)**:
    - Trilhos segmentados côncavos (`.nav-segmented-track` + `.nav-segmented-pill-active`) com `role="tablist"` e `role="tab"` (`aria-selected`, `aria-controls`) na Central de Documentos (`Atestado`, `Encaminhamento`, `Exames`, `Guias SUS`), nos 9 blocos de especialidade do `ScoreboardView` e nas sub-abas do paciente internado (`MOD-03`).
 3. **Camada 3 — Navegação Estrutural e Breadcrumbs Silenciosos**:

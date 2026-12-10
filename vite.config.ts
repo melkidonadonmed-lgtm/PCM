@@ -7,6 +7,8 @@ import { VitePWA } from "vite-plugin-pwa";
 export const PWA_WORKBOX_GLOB_IGNORES: readonly string[] = [
   "**/vendor-firebase-*.js",
   "**/vendor-canvg-*.js",
+  "**/ai-assistant-*.js",
+  "**/ai-assistant-*.css",
   "**/formularios-sus/*.png",
 ];
 
@@ -22,6 +24,9 @@ export function isIgnoredFromPwaPrecache(assetPath: string): boolean {
     return true;
   }
   if (/^(?:assets\/)?vendor-canvg-[A-Za-z0-9_-]+\.js$/.test(normalized)) {
+    return true;
+  }
+  if (/^(?:assets\/)?ai-assistant-[A-Za-z0-9_-]+\.(?:js|css)$/.test(normalized)) {
     return true;
   }
   if (/^formularios-sus\/[^/]+\.png$/i.test(normalized)) {
@@ -141,6 +146,49 @@ export function resolvePwaManualChunk(id: string): string | undefined {
   ) {
     return "clinical-catalogs";
   }
+  if (
+    id.includes("src/components/ai/") ||
+    id.includes("src\\components\\ai\\") ||
+    id.includes("src/hooks/useClinicalAiAssistant") ||
+    id.includes("src\\hooks\\useClinicalAiAssistant") ||
+    id.includes("src/services/api/") ||
+    id.includes("src\\services\\api\\") ||
+    id.includes("src/utils/ai/") ||
+    id.includes("src\\utils\\ai\\") ||
+    id.includes("src/styles/ai-acrylic") ||
+    id.includes("src\\styles\\ai-acrylic")
+  ) {
+    return "ai-assistant";
+  }
+  return undefined;
+}
+
+/**
+ * Garante que dependências compartilhadas do núcleo não sejam puxadas pelo Rollup
+ * para o chunk manual lazy `"ai-assistant"`, mantendo `index.html` e `index-*.js`
+ * livres de imports/preloads de `ai-assistant` para boot 100% offline.
+ */
+export function resolveRollupManualChunk(id: string): string | undefined {
+  const manual = resolvePwaManualChunk(id);
+  if (manual) {
+    return manual;
+  }
+  const normalized = id.replace(/\\/g, "/");
+  if (
+    normalized.includes("/src/components/Icon") ||
+    normalized.includes("/src/components/ui/AiToastSlot") ||
+    normalized.includes("/src/contexts/") ||
+    normalized.includes("/src/core/") ||
+    normalized.includes("/src/services/") ||
+    normalized.includes("/src/config/") ||
+    normalized.includes("/src/data/protocols") ||
+    normalized.includes("/src/utils/documentoClinico") ||
+    normalized.includes("/src/utils/doseCalculator") ||
+    normalized.includes("/src/utils/isSpecialControlOrAntibiotic") ||
+    normalized.includes("/src/utils/sanitizeHtml")
+  ) {
+    return "app-core";
+  }
   return undefined;
 }
 
@@ -197,11 +245,16 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
           globIgnores: [...PWA_WORKBOX_GLOB_IGNORES],
+          navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
           maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
           runtimeCaching: [
+            {
+              urlPattern: /^\/api\/.*/i,
+              handler: "NetworkOnly",
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: "CacheFirst",
@@ -242,11 +295,21 @@ export default defineConfig(() => {
     server: {
       hmr: process.env.DISABLE_HMR !== "true",
       watch: process.env.DISABLE_HMR === "true" ? null : {},
+      proxy: {
+        "/api": {
+          target: "http://127.0.0.1:8080",
+          changeOrigin: true,
+        },
+        "/health": {
+          target: "http://127.0.0.1:8080",
+          changeOrigin: true,
+        },
+      },
     },
     build: {
       rollupOptions: {
         output: {
-          manualChunks: resolvePwaManualChunk,
+          manualChunks: resolveRollupManualChunk,
         },
       },
     },

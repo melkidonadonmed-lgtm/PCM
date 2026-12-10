@@ -1,5 +1,8 @@
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AI_BRAND } from "../../config/aiBrand";
+import { PRIMARY_NAV_ITEMS } from "../../config/navigation";
+import { useAiAssistantUi } from "../../contexts/AiAssistantUiContext";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import { UNIFIED_MEDICATIONS, type UnifiedMedication } from "../../data/medicationDatabase";
 import { CLINICAL_PROTOCOLS } from "../../data/pediatricMeds";
@@ -66,6 +69,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onOpenPatientModal,
   onOpenDoctorModal,
 }) => {
+  const { openAi } = useAiAssistantUi();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -81,43 +85,23 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   }, [isOpen]);
 
   const allOptions = useMemo<CommandOption[]>(() => {
-    const navOptions: CommandOption[] = [
-      {
-        id: "nav-prescription",
-        group: "Navegação Rápida",
-        title: "Receitas Médicas",
-        subtitle: "Construtor de prescrição simples, antimicrobianos e controle especial",
-        shortcut: "Alt+1",
-        icon: "receita",
-        action: () => {
-          onSelectTab("prescription");
-          onClose();
-        },
-      },
-      {
-        id: "nav-presc-comum",
-        group: "Navegação Rápida",
-        title: "Prescrições e Protocolos (A–Z)",
-        subtitle: "Prescrições rápidas por patologia, diretrizes resumidas e urgência por peso",
-        shortcut: "Alt+4",
-        icon: "medication",
-        action: () => {
-          onSelectTab("presc_comum");
-          onClose();
-        },
-      },
-      {
-        id: "nav-documents",
-        group: "Navegação Rápida",
-        title: "Central de Documentos (Atestado, Encaminhamento, Exames)",
-        subtitle: "Emissão de atestados CFM, encaminhamentos e pedidos de exames",
-        shortcut: "Alt+2",
-        icon: "documentos",
-        action: () => {
-          onSelectTab("documents");
-          onClose();
-        },
-      },
+    const navSubtitles: Partial<Record<ActiveTab, string>> = {
+      prescription: "Construtor de prescrição simples, antimicrobianos e controle especial",
+      presc_comum: "Prescrições rápidas por patologia, diretrizes resumidas e urgência por peso",
+      documents: "Atestados CFM, encaminhamentos, exames e guias oficiais do SUS",
+      editor: "Processador de texto livre em folha A4 com 1 ou 2 vias",
+      pediatric_calc: "Calculadora pediátrica por peso (mg/kg → mL e gotas)",
+      scores:
+        "Catálogo de 114 escores clínicos, Radar Fisiológico SVG, BIC, EPARADA e Rastreio INCA",
+      hospital:
+        "Admissão manual e multimodal via IA, evolução 24h, curva de exames, Conduta x Evolução e Agente Science",
+      certificate: "Atestado Médico CFM",
+      referral: "Encaminhamento Médico Especializado",
+      exams: "Pedidos de Exames (SADT / Laboratório e Imagem)",
+      sus: "Guias Oficiais do SUS",
+    };
+
+    const documentSubOptions: CommandOption[] = [
       {
         id: "nav-certificate",
         group: "Navegação Rápida",
@@ -157,65 +141,34 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: "nav-sus",
         group: "Navegação Rápida",
-        title: "Formulários Oficiais do SUS (APAC, LME, SISREG, GAL, SISCAN)",
-        subtitle: "Abrir aba de guias e impressos oficiais do SUS",
-        shortcut: "Alt+6",
+        title: "Guias Oficiais do SUS (APAC, LME, SISREG, GAL, SISCAN)",
+        subtitle: "Abrir aba de guias e impressos oficiais do SUS em Documentos",
+        badge: "SUS",
         icon: "description",
         action: () => {
           onSelectTab("sus");
           onClose();
         },
       },
-      {
-        id: "nav-pediatric",
+    ];
+
+    const navOptions: CommandOption[] = PRIMARY_NAV_ITEMS.flatMap((item) => {
+      const option: CommandOption = {
+        id: `nav-${item.id.replaceAll("_", "-")}`,
         group: "Navegação Rápida",
-        title: "Calculadora Pediátrica por Peso",
-        subtitle: "Cálculo determinístico mg/kg → mL e gotas",
-        shortcut: "Alt+3",
-        icon: "calculate",
+        title: item.label,
+        subtitle: navSubtitles[item.id] ?? item.fullLabel,
+        shortcut: item.shortcut,
+        icon: item.iconName,
         action: () => {
-          onSelectTab("pediatric_calc");
+          onSelectTab(item.id);
           onClose();
         },
-      },
-      {
-        id: "nav-scores",
-        group: "Navegação Rápida",
-        title: "Escores Clínicos & Scoreboard CDSS (114 Escores, BIC & EPARADA)",
-        subtitle:
-          "Catálogo monográfico de 114 escores, Radar Fisiológico SVG, Drogas Vasoativas em BIC, EPARADA e Rastreio INCA",
-        shortcut: "Alt+8",
-        icon: "monitor_heart",
-        action: () => {
-          onSelectTab("scores");
-          onClose();
-        },
-      },
-      {
-        id: "nav-editor",
-        group: "Navegação Rápida",
-        title: "Editor A4 & Timbrados",
-        subtitle: "Processador de texto livre em folha A4 com 1 ou 2 vias",
-        shortcut: "Alt+5",
-        icon: "editor",
-        action: () => {
-          onSelectTab("editor");
-          onClose();
-        },
-      },
-      {
-        id: "nav-hospital",
-        group: "Navegação Rápida",
-        title: "Módulo Hospitalar e Gestão de Pacientes (Leitos EF/LT)",
-        subtitle:
-          "Admissão manual e multimodal via IA, evolução 24h, curva de exames, Conduta x Evolução e Agente Science",
-        shortcut: "Alt+7",
-        icon: "local_hospital",
-        action: () => {
-          onSelectTab("hospital");
-          onClose();
-        },
-      },
+      };
+      return item.id === "documents" ? [option, ...documentSubOptions] : [option];
+    });
+
+    navOptions.push(
       {
         id: "nav-patient",
         group: "Navegação Rápida",
@@ -238,7 +191,19 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           onOpenDoctorModal();
         },
       },
-    ];
+      {
+        id: "nav-nuwa-ai",
+        group: "Navegação Rápida",
+        title: AI_BRAND.fullTitle,
+        subtitle: "Abrir painel acrílico clínico lateral para prescrições, laudos e revisão",
+        shortcut: AI_BRAND.shortcut,
+        icon: "auto_awesome",
+        action: () => {
+          onClose();
+          openAi({ focusPanel: true });
+        },
+      },
+    );
 
     const susOptions: CommandOption[] = SUS_DOCUMENTS_CATALOG.map((doc) => ({
       id: `sus-${doc.id}`,
@@ -324,6 +289,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     onSelectProtocol,
     onSelectSusDoc,
     onSelectTab,
+    openAi,
   ]);
 
   const filteredOptions = useMemo(() => {
@@ -375,7 +341,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         },
       }));
     return [...matchedNonMeds, ...matchedScores, ...matchedMeds].slice(0, 20);
-  }, [allOptions, onClose, onSelectScore, onSelectTab, onUsarMedicamento, query]);
+  }, [
+    allOptions,
+    onClose,
+    onSelectScore,
+    onSelectTab,
+    onUsarMedicamento,
+    query,
+  ]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -528,7 +501,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               <strong className="text-[var(--text-main)]">Esc</strong> fechar
             </span>
           </div>
-          <span className="hidden sm:inline clinical-tabular-nums">Atalhos: Alt+1..8 • Ctrl+K</span>
+          <span className="hidden sm:inline clinical-tabular-nums">Atalhos: Alt+1..7 • Ctrl+K</span>
         </div>
       </div>
     </div>

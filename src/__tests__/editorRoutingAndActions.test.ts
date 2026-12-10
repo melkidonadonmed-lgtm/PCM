@@ -374,8 +374,8 @@ describe("Governança de Rotas e Navegação do Editor", () => {
     expect(groupsZero.clinicalToolsNavItems[2].badge).toBeUndefined();
 
     const prescComumItem = groupsZero.coreHubNavItems.find((item) => item.id === "presc_comum");
-    expect(prescComumItem?.label).toBe("Prescrições");
-    expect(prescComumItem?.shortcut).toBe("Alt+4");
+    expect(prescComumItem?.label).toBe("Protocolos");
+    expect(prescComumItem?.shortcut).toBe("Alt+2");
     expect(prescComumItem?.badge).toBeUndefined();
 
     const groupsActive = buildSidebarNavGroups(3, 5, 18.5);

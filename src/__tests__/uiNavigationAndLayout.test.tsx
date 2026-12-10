@@ -132,7 +132,7 @@ const defaultReferral: MedicalReferral = {
 };
 
 describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
-  it("Header exibe botão Início unificado, barra de módulos visível a partir de lg (1024px) com atalhos Alt+1..6 e mantém frente limpa sem duplicar Paciente e CRM", () => {
+  it("Header exibe Topbar estável com 3 macro-contextos visíveis em lg (1024px), gatilho da Sidebar restrito a lg+ e frente limpa sem duplicar Paciente e CRM", () => {
     // 1. Estado inicial sem médico nem paciente configurados
     const htmlUnconfigured = renderToStaticMarkup(
       <Header
@@ -154,11 +154,13 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
     expect(htmlUnconfigured).toContain('aria-label="PresCMed — Início"');
     expect(htmlUnconfigured).toContain('aria-label="Áreas clínicas"');
     expect(htmlUnconfigured).toContain("hidden lg:flex");
+    expect(htmlUnconfigured).toContain("hidden lg:inline-flex");
     expect(htmlUnconfigured).toContain("nav-segmented-track");
     expect(htmlUnconfigured).toContain("nav-segmented-pill-active");
-    expect(htmlUnconfigured).toContain("Alt+1");
-    expect(htmlUnconfigured).toContain("Alt+6");
-    expect(htmlUnconfigured).toContain("Guias SUS");
+    expect(htmlUnconfigured).toContain("Ambulatorial &amp; SUS");
+    expect(htmlUnconfigured).toContain("Escores CDSS");
+    expect(htmlUnconfigured).toContain("Hospitalar");
+    expect(htmlUnconfigured).not.toContain("Guias SUS");
     expect(htmlUnconfigured).not.toContain('id="header-patient-chip"');
     expect(htmlUnconfigured).not.toContain('id="header-doctor-chip"');
 
@@ -182,8 +184,8 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
       />,
     );
 
-    expect(htmlConfigured).toContain("18.5kg");
-    expect(htmlConfigured).toContain("clinical-unit");
+    expect(htmlConfigured).toContain('data-macro-module="mod-01"');
+    expect(htmlConfigured).toContain("5");
     expect(htmlConfigured).toContain('aria-current="page"');
     expect(htmlConfigured).toContain('id="btn-header-install-pwa"');
     expect(htmlConfigured).toContain('aria-label="Instalar Aplicativo PresCMed"');
@@ -225,16 +227,19 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
     expect(htmlExpanded).toContain('id="sidebar-patient-chip"');
     expect(htmlExpanded).toContain("Carlos Eduardo Lima");
     expect(htmlExpanded).toContain("18,5 kg");
-    expect(htmlExpanded).toContain("Prescrever");
-    expect(htmlExpanded).toContain("Prescrições");
+    expect(htmlExpanded).toContain("Receitas");
+    expect(htmlExpanded).toContain("Protocolos");
+    expect(htmlExpanded).toContain("Documentos");
     expect(htmlExpanded).not.toContain("Presc comum");
     expect(htmlExpanded).not.toContain("Kits de plantão");
-    expect(htmlExpanded).toContain("APAC");
+    expect(htmlExpanded).not.toContain(">APAC<");
     expect(htmlExpanded).toContain("Módulo de Apoio Clínico");
     expect(htmlExpanded).toContain("Pediatria");
-    expect(htmlExpanded).not.toContain(">Protocolos<");
-    expect(htmlExpanded).toContain("Scores");
+    expect(htmlExpanded).toContain("Escores");
     expect(htmlExpanded).toContain("Hospitalar");
+    expect(htmlExpanded).toContain('id="sidebar-cloud-auth-btn"');
+    expect(htmlExpanded).toContain("Conectar Google");
+    expect(htmlExpanded).not.toContain("hidden sm:flex");
     expect(htmlExpanded).not.toContain("MOD-01 Ativo");
     expect(htmlExpanded).toContain("Novo Atendimento");
     expect(htmlExpanded).toContain("Backup (.pcm)");

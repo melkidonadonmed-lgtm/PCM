@@ -1,3 +1,4 @@
+import type { HospitalBedPatientRecord } from "../core/domain/clinicalEntities";
 import {
   ACTIVE_CONTEXT_STORAGE_KEY,
   createDefaultNationalWorkContexts,
@@ -10,6 +11,7 @@ import { db } from "./db";
 
 export interface BootMigrationSummary {
   migratedActiveContextKey: boolean;
+  migratedHospitalBedsFromLocalStorage: number;
   normalizedContexts: number;
   seededDefaultContexts: boolean;
   normalizedDocuments: number;
@@ -59,9 +61,41 @@ function migrateActiveContextStorageKey(): boolean {
   }
 }
 
+const LEGACY_HOSPITAL_BEDS_STORAGE_KEY = "prescmed_hospital_beds_v3";
+
+async function migrateHospitalBedsFromLocalStorage(): Promise<number> {
+  if (typeof window === "undefined" || !window.localStorage || typeof indexedDB === "undefined") {
+    return 0;
+  }
+  try {
+    const raw = window.localStorage.getItem(LEGACY_HOSPITAL_BEDS_STORAGE_KEY);
+    if (!raw) return 0;
+
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      window.localStorage.removeItem(LEGACY_HOSPITAL_BEDS_STORAGE_KEY);
+      return 0;
+    }
+
+    const existingBeds = await db.hospitalBeds.toArray();
+    const existingIds = new Set(existingBeds.map((b) => b.id));
+    const toInsert = (parsed as HospitalBedPatientRecord[]).filter(
+      (b) => b && typeof b === "object" && typeof b.id === "string" && !existingIds.has(b.id),
+    );
+    if (toInsert.length > 0) {
+      await db.hospitalBeds.bulkPut(toInsert);
+    }
+    window.localStorage.removeItem(LEGACY_HOSPITAL_BEDS_STORAGE_KEY);
+    return toInsert.length;
+  } catch {
+    return 0;
+  }
+}
+
 async function runBootMigrationInternal(): Promise<BootMigrationSummary> {
   const summary: BootMigrationSummary = {
     migratedActiveContextKey: migrateActiveContextStorageKey(),
+    migratedHospitalBedsFromLocalStorage: 0,
     normalizedContexts: 0,
     seededDefaultContexts: false,
     normalizedDocuments: 0,
@@ -75,6 +109,7 @@ async function runBootMigrationInternal(): Promise<BootMigrationSummary> {
   migrationInFlight = true;
   try {
     await db.open();
+    summary.migratedHospitalBedsFromLocalStorage = await migrateHospitalBedsFromLocalStorage();
 
     // 1. Normalizar WorkContexts preservando updatedAt original (não atropela LWW remoto)
     const rawContexts = await db.workContexts.toArray();

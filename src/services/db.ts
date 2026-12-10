@@ -1,13 +1,23 @@
 import Dexie, { type Table } from "dexie";
+import type { AiChatTurnStep } from "../../shared/contracts/ai";
 import type { HospitalBedPatientRecord } from "../core/domain/clinicalEntities";
 import type { SavedDocument, WorkContext } from "../types";
 
 export type { SavedDocument };
 
+export interface LocalAiSessionRecord {
+  id: string;
+  title: string;
+  turns: AiChatTurnStep[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export class PresCMedDatabase extends Dexie {
   workContexts!: Table<WorkContext, string>;
   savedDocuments!: Table<SavedDocument, string>;
   hospitalBeds!: Table<HospitalBedPatientRecord, string>;
+  aiSessions!: Table<LocalAiSessionRecord, string>;
 
   constructor() {
     super("PresCMed_DB");
@@ -22,6 +32,12 @@ export class PresCMedDatabase extends Dexie {
       workContexts: "id, name, sphere, isDefault, updatedAt",
       savedDocuments: "id, title, contextId, isTemplate, updatedAt",
       hospitalBeds: "id, wardAndBed, wardName, specialtyTemplate, updatedAt",
+    });
+    this.version(4).stores({
+      workContexts: "id, name, sphere, isDefault, updatedAt",
+      savedDocuments: "id, title, contextId, isTemplate, updatedAt",
+      hospitalBeds: "id, wardAndBed, wardName, specialtyTemplate, updatedAt",
+      aiSessions: "id, updatedAt",
     });
   }
 }

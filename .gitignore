@@ -1,6 +1,8 @@
 # Dependências e build
 node_modules/
 dist/
+dist-server/
+server/node_modules/
 coverage/
 
 # Segredos e configuração local (nunca commitar)

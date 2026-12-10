@@ -14,11 +14,12 @@ import {
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { PuxarParaAtualizar } from './components/PuxarParaAtualizar';
 import { Sidebar } from './components/Sidebar';
+import { ClinicalSessionProvider, useClinicalSessionBridge } from './contexts/ClinicalSessionContext';
 import type { ProtocolsSubTab } from './components/PrescriptionsAndProtocolsView';
 import type { UnifiedMedication } from './data/medicationDatabase';
 import { useHospitalWardSession } from './hooks/useHospitalWardSession';
 import { useModalAccessibility } from './hooks/useModalAccessibility';
-import { parseTabFromHash, runTabViewTransition, useNavigationSync } from './hooks/useNavigationSync';
+import { parseRouteFromHash, runTabViewTransition, useNavigationSync } from './hooks/useNavigationSync';
 import { usePrescriptionSession } from './hooks/usePrescriptionSession';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { useWorkContext } from './hooks/useWorkContext';
@@ -37,7 +38,8 @@ export default function App() {
     useAppThemeAndSidebarViewport(preloadDocumentEditorSilently);
 
   // Navegação entre abas (inicializada pelo hash para evitar montagem descartável de módulos)
-  const initialHashTab = typeof window !== 'undefined' ? parseTabFromHash(window.location.hash) : null;
+  const initialRoute = typeof window !== 'undefined' ? parseRouteFromHash(window.location.hash) : null;
+  const initialHashTab = initialRoute?.tab ?? null;
   const isInitialSubDoc = initialHashTab === 'certificate' || initialHashTab === 'referral' || initialHashTab === 'exams' || initialHashTab === 'sus';
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => (isInitialSubDoc ? 'documents' : (initialHashTab ?? 'prescription')));
   const [documentsSubTab, setDocumentsSubTab] = useState<DocumentsSubTab>(() => (isInitialSubDoc ? initialHashTab : 'certificate'));
@@ -137,6 +139,7 @@ export default function App() {
     setActiveTab,
     setSelectedScoreboardId,
     onShowToast: setKitToast,
+    initialSubView: initialRoute?.hospitalSubView,
   });
 
   const {
@@ -288,11 +291,23 @@ export default function App() {
     }
   }, [activeTab]);
 
-  // Sincronização de navegação, hash leve e atalhos rápidos (Alt+1..6 e Ctrl+K)
+  // Medicamento pendente e contexto inicial de navegação para Prescrições e Protocolos
+  const [medicamentoPendente, setMedicamentoPendente] = useState<UnifiedMedication | null>(null);
+  const [protocolSearchQuery, setProtocolSearchQuery] = useState<string | null>(null);
+  const [protocolInitialId, setProtocolInitialId] = useState<string | null>(null);
+  const [protocolInitialSubTab, setProtocolInitialSubTab] = useState<ProtocolsSubTab>(
+    () => initialRoute?.protocolsSubTab ?? 'patologias',
+  );
+
+  // Sincronização de navegação, hash e atalhos rápidos (Alt+1..7 e Ctrl+K)
   useNavigationSync({
     activeTab,
     documentsSubTab,
+    hospitalSubView,
+    protocolsSubTab: protocolInitialSubTab,
     onSelectTab: handleSelectTab,
+    onSelectHospitalSubView: setHospitalSubView,
+    onSelectProtocolsSubTab: setProtocolInitialSubTab,
     onOpenCommandPalette: handleOpenCommandPalette,
     isAnyModalOpen:
       isPatientModalOpen ||
@@ -312,12 +327,6 @@ export default function App() {
   });
 
   const documentsBadgeCount = selectedExams.length;
-
-  // Medicamento pendente e contexto inicial de navegação para Prescrições e Protocolos
-  const [medicamentoPendente, setMedicamentoPendente] = useState<UnifiedMedication | null>(null);
-  const [protocolSearchQuery, setProtocolSearchQuery] = useState<string | null>(null);
-  const [protocolInitialId, setProtocolInitialId] = useState<string | null>(null);
-  const [protocolInitialSubTab, setProtocolInitialSubTab] = useState<ProtocolsSubTab>('patologias');
 
   useEffect(() => {
     if (!kitToast) return;
@@ -358,11 +367,19 @@ export default function App() {
     }
   };
 
+  const clinicalBridge = useClinicalSessionBridge({
+    activeTab, doctor, patient, activeContext, prescriptionItems, selectedExams, examIndication, certificate, referral, lgpdConsent, cloudUser,
+    setPatient, setPrescriptionItems, addPrescriptionItems: handleAddPrescriptionItems, setSelectedExams, setExamIndication, setCertificate, setReferral,
+    selectTab: handleSelectTab, navigateToPrint: handleNavigateToPrint, navigateToEditor: handleNavigateToEditor,
+    navigateToEditorWithHtml: handleNavigateToEditorWithHtml, openLgpdModal: handleOpenLgpdModal, showToast: setKitToast, startNewConsultation,
+  });
+
   return (
+    <ClinicalSessionProvider state={clinicalBridge.state} actions={clinicalBridge.actions}>
     <div
       data-state="idle"
       aria-busy={false}
-      className="min-h-screen font-sans antialiased flex flex-col surface-raised"
+      className="min-h-dvh font-sans antialiased flex flex-col surface-raised"
       style={{ backgroundColor: 'var(--bg-app)', color: 'var(--text-main)' }}
     >
       <a href="#conteudo-principal" className="skip-link no-print">
@@ -466,6 +483,7 @@ export default function App() {
           protocolSearchQuery={protocolSearchQuery}
           protocolInitialId={protocolInitialId}
           protocolInitialSubTab={protocolInitialSubTab}
+          onProtocolsSubTabChange={setProtocolInitialSubTab}
           hospitalBeds={hospitalBeds}
           activeHospitalBedId={activeHospitalBedId}
           setActiveHospitalBedId={setActiveHospitalBedId}
@@ -572,5 +590,6 @@ export default function App() {
         kitToast={kitToast}
       />
     </div>
+    </ClinicalSessionProvider>
   );
 }

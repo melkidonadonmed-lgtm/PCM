@@ -44,6 +44,7 @@ export interface HospitalWardModuleViewProps {
   onCreateBed?: (created: HospitalBedPatientRecord) => void;
   onDeleteBed?: (bedId: string) => void;
   initialSubView?: HospitalSubViewId;
+  onSubViewChange?: (subView: HospitalSubViewId) => void;
   initialDashboardMetricSource?: DashboardMetricSource;
   initialDashboardScoreAcronym?: string | null;
   onOpenScoreboardForBed?: (bed: HospitalBedPatientRecord, calculatorId?: string) => void;
@@ -59,6 +60,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
   onCreateBed,
   onDeleteBed,
   initialSubView = "ward_map",
+  onSubViewChange,
   initialDashboardMetricSource = "labs",
   initialDashboardScoreAcronym = null,
   onOpenScoreboardForBed,
@@ -114,12 +116,17 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
     }
   };
 
+  const selectSubView = (nextView: HospitalSubViewId) => {
+    setActiveSubView(nextView);
+    onSubViewChange?.(nextView);
+  };
+
   const handleOpenBedSubView = (
     bedId: string,
     targetView: "evolution_form" | "longitudinal_labs" | "analytics_dashboard" | "science_and_chat",
   ) => {
     handleSelectBed(bedId);
-    setActiveSubView(targetView);
+    selectSubView(targetView);
   };
 
   const handleUpdateBedRecord = (updated: HospitalBedPatientRecord) => {
@@ -140,7 +147,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       clinicalRepository.saveHospitalBed?.(created);
     }
     handleSelectBed(created.id);
-    setActiveSubView("evolution_form");
+    selectSubView("evolution_form");
   };
 
   const handleDeleteBedRecord = (bedId: string) => {
@@ -180,10 +187,10 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       id="hospital-ward-module-root"
       data-state="idle"
       aria-busy={false}
-      className="w-full max-w-7xl mx-auto flex flex-col gap-3"
+      className="w-full min-w-0 max-w-7xl mx-auto flex flex-col gap-3"
     >
       {/* Cabeçalho Principal Enxuto do Módulo Hospitalar */}
-      <section className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5">
+      <section className="cq-card card-surface surface-card-minimal min-w-0 max-w-full rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             <IconMedallion icon="local_hospital" tone="primary" />
@@ -199,7 +206,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
           </div>
 
           {/* Ações Globais de Admissão e Escores */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 max-w-full">
             <button
               type="button"
               onClick={() => handleOpenQuickAdmissionModal("manual")}
@@ -232,14 +239,14 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
         </div>
 
         {/* Trilho Segmentado das 5 Visões Hospitalares (iniciando no Mapa de Leitos) */}
-        <div className="flex items-center gap-1 p-1 rounded-xl nav-segmented-tray overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-1 p-1 min-w-0 max-w-full rounded-xl nav-segmented-tray overflow-x-auto scrollbar-none">
           {subNavItems.map((tab) => {
             const isActive = activeSubView === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveSubView(tab.id)}
+                onClick={() => selectSubView(tab.id)}
                 aria-current={isActive ? "page" : undefined}
                 className={`touch-target shrink-0 whitespace-nowrap lg:flex-1 min-h-[44px] px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   isActive
@@ -261,15 +268,15 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
 
         {/* Barra de Contexto do Paciente Ativo e Troca Rápida (exibida ao entrar em um leito) */}
         {activeSubView !== "ward_map" && (
-          <div className="pt-2 border-t border-[var(--hairline)] space-y-2">
-            <div aria-label="Caminho de navegação">
+          <div className="pt-2 border-t border-[var(--hairline)] space-y-2 min-w-0 max-w-full">
+            <div aria-label="Caminho de navegação" className="min-w-0 max-w-full">
               <ol role="list" className="breadcrumbsList">
                 <li>
                   <a
                     href="#hospital-ward-module-root"
                     onClick={(e) => {
                       e.preventDefault();
-                      setActiveSubView("ward_map");
+                      selectSubView("ward_map");
                     }}
                   >
                     Hospitalar (MOD-03)
@@ -280,7 +287,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                     href="#hospital-ward-module-root"
                     onClick={(e) => {
                       e.preventDefault();
-                      setActiveSubView("ward_map");
+                      selectSubView("ward_map");
                     }}
                   >
                     Enfermaria Clínica
@@ -302,7 +309,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setActiveSubView("ward_map")}
+                  onClick={() => selectSubView("ward_map")}
                   className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <Icon name="arrow_back" size={14} />

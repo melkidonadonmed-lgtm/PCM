@@ -6,10 +6,10 @@
   2. **Módulo Hospitalar (`MOD-03`, `Alt+7`):** Gestão de leitos (`Dexie v3`), admissão e evolução padronizada, ingestão multimodal sem alucinação, monitoramento longitudinal (`tabular-nums`) e cruzamento *Conduta × Evolução* em 6 eixos.
   3. **Scoreboard CDSS & Emergência (`Alt+8`):** 114 calculadoras clínicas determinísticas em 9 blocos de especialidade, painel de PCR `EPARADA` (ACLS/PALS + 5H/5T), Rastreio Oncológico INCA/MS, Bomba de Infusão Contínua (`BIC`), Radar Fisiológico e vínculo com leitos (`HospitalBedScoreEntry`).
   4. **Padronização Visual Fosca Mineral (`DESIGN.md` v8.0.0):** Superfícies foscas minerais (`#F3F5F8` no claro; cartões `#243042` sobre `#141C27` no escuro), cabeçalhos enxutos (`text-sm font-semibold` + `<Icon size={18} />`), campos de identificação lado a lado e ritmo vertical compacto (`p-3.5 sm:p-4`, `gap-3`).
-- **Não-Objetivos (Proibido fazer):**
-  - Proibido adicionar dependências de backend ou IA server-side (`@google/genai`, `express`, `dotenv`, `motion`).
+- **Não-Objetivos e Fronteiras de Isolamento (Proibido fazer):**
+  - Proibido importar dependências de backend ou IA dentro de `src/` (`@google/genai`, `firebase-admin`, `hono`, `busboy`, `mammoth`) — toda a camada BFF/IA opcional vive estritamente isolada em `server/` (`prescmed-api`, ver `docs/PLAN_V2_BACKEND_AI_A2UI.md`). Proibido `express`, `dotenv` e `motion` no repositório.
   - Proibido usar classes responsivas (`sm:`, `md:`) ou `dark:` dentro da `FolhaA4` (`794×1123 px`) ou criar um segundo motor de layout manual em `jsPDF`.
-  - Proibido inventar dados clínicos default (CID-10 sem `authorizedByPatient === true`, posologias de itens livres ou campos de exames/história em guias SUS).
+  - Proibido inventar dados clínicos default (CID-10 sem `authorizedByPatient === true`, posologias de itens livres ou campos de exames/história em guias SUS) ou persistir PHI no Firestore na Fase 1.
 
 ## 2. Contratos de Dados e Interfaces (I/O)
 
@@ -28,11 +28,11 @@
 ## 3. Critério de Aceite e Parada (Definition of Done)
 - [x] Passar no linter/typecheck sem erros (`npm run lint` / `tsc --noEmit`).
 - [x] Passar no linter de design tokens sem erros ou avisos (`npm run design:lint`).
-- [x] Passar em 100% da suíte determinística Vitest (`npm run test` — `30/30` suítes, `288/288` testes).
+- [x] Passar em 100% da suíte determinística Vitest (`npm run test` — `34/34` suítes, `296/296` testes).
 - [x] Gerar build de produção e service worker PWA sem erros (`npm run build`).
 
 ## 4. Active Feature Contract: `TASK-26C` — Precision Clinical Minimalist OKLCH AAA, Sculpted Tactile Craft & Governance Parity (`2026-11-28`)
 - **Scope:**
   1. **Precision Clinical Minimalist UI & WCAG 2.2 AAA (`DESIGN.md` v8.0.0):** Explicit `:root` and `:root.dark` 3-tier OKLCH tokens (`0.185 < 0.245 < 0.295` Dark Mode ladder, zero `light-dark()` for `html2canvas-pro` fidelity, `IBM Plex Sans` + `JetBrains Mono`), 100% matte Header/Modals, sculpted `.btn-tactile-*` keycaps with synchronous active contrast, `.touch-target` (`>= 44px` fine / `48px` coarse), and zero-pastel/zero-slop sweep (`slop=0/100`, `min_cr=7.46:1`).
-  2. **Governance, Portable Skills & `Docs-vs-Disk` Parity:** Remove obsolete Windows absolute user paths and `file://` absolute links, empty stale external entries in `.agents/skills.json`, consolidate the design draft into `DESIGN.md`, align `.github/copilot-instructions.md` and `.agents/agents/*`, and sync `AGENTS.md`, `README.md`, `docs/CLINICAL_AND_RUNTIME_SPEC.md`, and `.context/spec.md` to exact disk inventory (`220` files in `src/`, `30/30` Vitest suites / `288` deterministic tests, `v2.0.0`).
+  2. **Governance, Portable Skills & `Docs-vs-Disk` Parity:** Remove obsolete Windows absolute user paths and `file://` absolute links, empty stale external entries in `.agents/skills.json`, consolidate the design draft into `DESIGN.md`, align `.github/copilot-instructions.md` and `.agents/agents/*`, and sync `AGENTS.md`, `README.md`, `docs/CLINICAL_AND_RUNTIME_SPEC.md`, and `.context/spec.md` to exact disk inventory (`220` files in `src/`, `34/34` Vitest suites / `296` deterministic tests, `v2.0.0`).
 - **Verification Gate:** `npm run lint` (`tsc --noEmit`), `npm run test` (`30/30`, `288/288`), `npm run design:lint`, and `npm run build` (`dist/sw.js < 5,000,000` B).

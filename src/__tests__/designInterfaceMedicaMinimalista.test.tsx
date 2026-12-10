@@ -101,9 +101,9 @@ describe("Design Interface Médica Minimalista (v3.0.0) — Regressão Mobile & 
     );
     expect(html).not.toContain("max-w-16");
     expect(html).toContain("whitespace-nowrap");
-    expect(html).toContain("Documentos");
+    expect(html).toContain("Docs");
     expect(html).toContain('id="mobile-nav-hospital"');
-    expect(html).toContain("Hospitalar");
+    expect(html).toContain("Leitos");
     expect(html).not.toContain('id="mobile-nav-pediatric_calc"');
   });
 

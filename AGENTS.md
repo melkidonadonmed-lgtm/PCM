@@ -5,19 +5,19 @@
 ## 0. PROJECT CONTEXT & COMMANDS
 
 - **Project:** `PCM` (**PresCMed** — Digital Medical Prescription System, Pediatric Dose Calculator, SUS Forms, Hospital Module `MOD-03`, and CDSS Scoreboard).
-- **Active Stack:** TypeScript 5.8+ / Node LTS + React 19 + Vite 6 + Tailwind CSS v4 + Dexie.js 4 (`package.json`) — 100% Client-Side SPA.
+- **Active Stack:** TypeScript 5.8+ / Node LTS + React 19 + Vite 6 + Tailwind CSS v4 + Dexie.js 4 (`package.json`) — Offline-First SPA (`src/`) with optional dedicated BFF API (`server/` -> Cloud Run `prescmed-api`, see [`docs/PLAN_V2_BACKEND_AI_A2UI.md`](docs/PLAN_V2_BACKEND_AI_A2UI.md)).
 - **Executable Commands (`Command-First`):**
   - `npm ci` — Reproducible install from `package-lock.json`
   - `npm run dev` — Vite dev server on port `3001` (`host 0.0.0.0`)
   - `npm run lint` — Strict type-check (`tsc --noEmit`)
   - `npm run design:lint` — Validate [`DESIGN.md`](DESIGN.md) compliance
-  - `npm run test` — Full Vitest suite (`30` suites / `288` deterministic tests)
+  - `npm run test` — Full Vitest suite (`38` client suites / `314` tests + `server` `17` tests)
   - `npm run build` — Production build in `dist/`
 - **State Triad:** [`.context/context.md`](.context/context.md) | [`.context/spec.md`](.context/spec.md) | [`docs/CLINICAL_AND_RUNTIME_SPEC.md`](docs/CLINICAL_AND_RUNTIME_SPEC.md)
 
 ## 1. NON-NEGOTIABLE CLINICAL (YMYL) & A4 PRINT INVARIANTS
 
-1. **100% Client-Side SPA & `html2canvas-pro`:** `@google/genai`, `express`, `dotenv`, and `motion` do not exist in this repo. Never replace `html2canvas-pro` with standard `html2canvas`.
+1. **Offline-First SPA (`src/`) Isolation & `html2canvas-pro`:** `src/` remains 100% client-side and functional offline without login; `@google/genai`, `firebase-admin`, `hono`, `busboy`, `mammoth`, `express`, `dotenv`, and `motion` must **never** be imported in `src/` (AI/API BFF code lives strictly isolated under `server/` with its own `server/package.json`). Never replace `html2canvas-pro` with standard `html2canvas`.
 2. **Single-Source Physical `FolhaA4` (`794×1123 px`):** What renders inside `FolhaA4` is exactly what exports to PDF. Never use responsive breakpoints (`sm:`, `md:`) or `dark:` classes inside the physical sheet (always `#FFFFFF` background and dark ink).
 3. **Clinical Safety Locks:**
    - `"Sem peso, sem dose"` (no weight, no dose) in pediatrics and emergency calculators; zero fabricated/assumed clinical data.
