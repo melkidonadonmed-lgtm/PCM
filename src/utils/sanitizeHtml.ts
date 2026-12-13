@@ -27,14 +27,8 @@ export function escapeHtml(valor: string | number | null | undefined): string {
   return String(valor).replace(/[&<>"']/g, (char) => ENTIDADES_HTML[char] || char);
 }
 
-const TAGS_BLOQUEADAS_COM_CONTEUDO =
-  /<\s*(script|iframe|object|embed|applet|style|math|svg|template|noscript|video|audio|details|dialog|marquee|portal)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi;
-const TAGS_PERIGOSAS_ISOLADAS =
-  /<\s*\/?\s*(script|iframe|object|embed|applet|form|input|button|select|textarea|meta|link|base|frame|frameset|svg|math|template|noscript|video|audio|source|details|dialog|marquee|portal)\b[^>]*\/?>/gi;
 const ATRIBUTOS_EVENTO_INLINE =
-  /(?:\s+|\/|(?<=['"]))on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
-const ATRIBUTOS_URL =
-  /(?:\s+|\/|(?<=['"]))(href|src|xlink:href|action|formaction|srcset|ping|poster|background)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
+  /(?:\s+|\/|(?<=['"]))on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|&quot;[^&]*&quot;|[^\s>]+)/gi;
 const EXPRESSOES_CSS_PERIGOSAS =
   /expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding|url\s*\(|@import/gi;
 
@@ -90,6 +84,9 @@ const DROP_SUBTREE_TAGS = new Set([
   "select",
   "textarea",
   "details",
+  "dialog",
+  "marquee",
+  "portal",
   "meta",
   "link",
   "base",
@@ -124,6 +121,11 @@ function stripControlAndWhitespace(str: string): string {
     if (str.charCodeAt(i) > 32) {
       out += str[i];
     }
+  }
+  let prevOut = "";
+  while (out !== prevOut) {
+    prevOut = out;
+    out = out.replace(ATRIBUTOS_EVENTO_INLINE, "");
   }
   return out;
 }
@@ -228,34 +230,156 @@ function sanitizeDomNode(node: Node): void {
   }
 }
 
-const ATRIBUTOS_STYLE = /(?:\s+|\/|(?<=['"]))style\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
+const VOID_HTML_TAGS = new Set(["br", "hr", "img"]);
+const ALLOWED_SIMPLE_ATTRS = new Set(["class", "colspan", "rowspan", "align"]);
 
-function stripDangerousStyleAttributes(html: string): string {
-  return html.replace(ATRIBUTOS_STYLE, (_fullMatch, rawVal: string) => {
-    const unquoted = rawVal.replace(/^['"]|['"]$/g, "");
-    const safeStyle = sanitizeInlineStyle(unquoted);
-    return safeStyle ? ` style="${safeStyle}"` : "";
-  });
+function findTagCloseIndex(html: string, startAfterOpen: number): number {
+  let quote: '"' | "'" | null = null;
+  for (let i = startAfterOpen; i < html.length; i += 1) {
+    const ch = html[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i;
+    }
+  }
+  return -1;
 }
 
-function stripDangerousUrlAttributes(html: string): string {
-  return html.replace(ATRIBUTOS_URL, (fullMatch, attrName: string, rawVal: string) => {
-    const unquoted = rawVal.replace(/^['"]|['"]$/g, "");
-    const lowerAttr = attrName.toLowerCase();
-    if (lowerAttr === "src" || lowerAttr === "xlink:href") {
-      return sanitizeImageAssetUrl(unquoted) ? fullMatch : "";
+function parseAndFilterTagAttrs(tagName: string, rawAttrs: string): { attrs: string; hasSrc: boolean } {
+  const safeParts: string[] = [];
+  let hasSrc = false;
+  let i = 0;
+
+  while (i < rawAttrs.length) {
+    while (i < rawAttrs.length && /[\s/]/.test(rawAttrs[i])) i += 1;
+    if (i >= rawAttrs.length) break;
+
+    const nameStart = i;
+    while (i < rawAttrs.length && !/[\s=/>]/.test(rawAttrs[i])) i += 1;
+    const attrName = rawAttrs.slice(nameStart, i).toLowerCase();
+    while (i < rawAttrs.length && /\s/.test(rawAttrs[i])) i += 1;
+
+    let attrVal = "";
+    if (rawAttrs[i] === "=") {
+      i += 1;
+      while (i < rawAttrs.length && /\s/.test(rawAttrs[i])) i += 1;
+      const q = rawAttrs[i];
+      if (q === '"' || q === "'") {
+        i += 1;
+        const valStart = i;
+        while (i < rawAttrs.length && rawAttrs[i] !== q) i += 1;
+        attrVal = rawAttrs.slice(valStart, i);
+        if (rawAttrs[i] === q) i += 1;
+      } else {
+        const valStart = i;
+        while (i < rawAttrs.length && !/[\s>]/.test(rawAttrs[i])) i += 1;
+        attrVal = rawAttrs.slice(valStart, i);
+      }
     }
-    if (lowerAttr === "href" || lowerAttr === "action" || lowerAttr === "formaction") {
-      return isSafeHref(unquoted) ? fullMatch : "";
+
+    if (!attrName) continue;
+    if (ALLOWED_SIMPLE_ATTRS.has(attrName) || (attrName === "alt" && tagName === "img")) {
+      safeParts.push(`${attrName}="${escapeHtml(attrVal)}"`);
+    } else if (attrName === "href" && tagName === "a" && isSafeHref(attrVal)) {
+      safeParts.push(`href="${escapeHtml(attrVal)}"`);
+    } else if (attrName === "src" && tagName === "img") {
+      const safeSrc = sanitizeImageAssetUrl(attrVal);
+      if (safeSrc) {
+        hasSrc = true;
+        safeParts.push(`src="${escapeHtml(safeSrc)}"`);
+      }
+    } else if (attrName === "style") {
+      const safeStyle = sanitizeInlineStyle(attrVal);
+      if (safeStyle) {
+        safeParts.push(`style="${escapeHtml(safeStyle)}"`);
+      }
     }
-    // Bloqueia atributos de exfiltração (srcset, ping, poster, background)
-    return "";
-  });
+  }
+
+  return { attrs: safeParts.length > 0 ? ` ${safeParts.join(" ")}` : "", hasSrc };
+}
+
+function sanitizeHtmlAllowlistNode(raw: string): string {
+  const dropStack: string[] = [];
+  let out = "";
+  let i = 0;
+
+  while (i < raw.length) {
+    if (raw[i] !== "<") {
+      if (dropStack.length === 0) out += raw[i];
+      i += 1;
+      continue;
+    }
+
+    if (raw.startsWith("<!--", i)) {
+      const endComment = raw.indexOf("-->", i + 4);
+      i = endComment === -1 ? raw.length : endComment + 3;
+      continue;
+    }
+
+    const nextCh = raw[i + 1] ?? "";
+    const isClosing = nextCh === "/";
+    const nameOffset = isClosing ? i + 2 : i + 1;
+    if (nextCh !== "!" && nextCh !== "?" && !/[a-z]/i.test(raw[nameOffset] ?? "")) {
+      if (dropStack.length === 0) out += "&lt;";
+      i += 1;
+      continue;
+    }
+
+    const closeIdx = findTagCloseIndex(raw, i + 1);
+    if (closeIdx === -1) break;
+
+    const inside = raw.slice(i + 1, closeIdx).trim();
+    i = closeIdx + 1;
+
+    if (inside.startsWith("!") || inside.startsWith("?")) continue;
+
+    const cleanInside = isClosing ? inside.slice(1).trimStart() : inside;
+    const match = /^([a-z0-9-]+)/i.exec(cleanInside);
+    if (!match) continue;
+
+    const tagName = match[1].toLowerCase();
+    const restAttrs = cleanInside.slice(match[0].length);
+    const isSelfClosing = VOID_HTML_TAGS.has(tagName) || /\/\s*$/.test(restAttrs);
+
+    if (DROP_SUBTREE_TAGS.has(tagName)) {
+      if (!isClosing && !isSelfClosing) {
+        dropStack.push(tagName);
+      } else if (isClosing) {
+        const idx = dropStack.lastIndexOf(tagName);
+        if (idx !== -1) dropStack.splice(idx);
+      }
+      continue;
+    }
+
+    if (dropStack.length > 0 || !ALLOWED_HTML_TAGS.has(tagName)) {
+      continue;
+    }
+
+    if (isClosing) {
+      if (!VOID_HTML_TAGS.has(tagName)) out += `</${tagName}>`;
+      continue;
+    }
+
+    const { attrs, hasSrc } = parseAndFilterTagAttrs(tagName, restAttrs);
+    if (tagName === "img" && !hasSrc) continue;
+    out += `<${tagName}${attrs}>`;
+  }
+
+  let prevOut = "";
+  while (out !== prevOut) {
+    prevOut = out;
+    out = out.replace(ATRIBUTOS_EVENTO_INLINE, "");
+  }
+  return out;
 }
 
 /**
  * Sanitiza um fragmento HTML prevenindo XSS e exfiltração externa (`img`/`style`/`details`/`video`).
- * No navegador usa `DOMParser` W3C com allowlist estrita; em ambiente Node usa fallback multi-pass endurecido.
+ * No navegador usa `DOMParser` W3C com allowlist estrita; em ambiente Node usa tokenizer allowlist equivalente.
  */
 export function sanitizeHtml(dirtyHtml: string | null | undefined): string {
   if (!dirtyHtml) return "";
@@ -269,27 +393,11 @@ export function sanitizeHtml(dirtyHtml: string | null | undefined): string {
         return parsed.body.innerHTML;
       }
     } catch {
-      // Cai para fallback multi-pass caso o parser lance exceção
+      // Cai para fallback allowlist caso o parser lance exceção
     }
   }
 
-  let clean = raw;
-  let previous = "";
-  let iterations = 0;
-
-  while (clean !== previous && iterations < 20) {
-    previous = clean;
-    iterations += 1;
-
-    clean = clean.replace(TAGS_BLOQUEADAS_COM_CONTEUDO, "");
-    clean = clean.replace(TAGS_PERIGOSAS_ISOLADAS, "");
-    clean = clean.replace(ATRIBUTOS_EVENTO_INLINE, "");
-    clean = stripDangerousUrlAttributes(clean);
-    clean = stripDangerousStyleAttributes(clean);
-    clean = clean.replace(EXPRESSOES_CSS_PERIGOSAS, "");
-  }
-
-  return clean;
+  return sanitizeHtmlAllowlistNode(raw);
 }
 
 export const DOMPurify = {

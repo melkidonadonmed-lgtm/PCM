@@ -141,7 +141,32 @@ const PRESCRIPTION_REDIRECT_RE =
 const CERTIFICATE_LIKE_TITLE_RE = /\b(?:atestado|atesto|comparecimento)\b/i;
 
 function stripHtmlTags(text: string): string {
-  return text.replace(/<[^>]*>/g, "").trim();
+  let prev = "";
+  let cur = text;
+  while (cur !== prev) {
+    prev = cur;
+    let out = "";
+    let inTag = false;
+    for (let i = 0; i < cur.length; i += 1) {
+      const ch = cur[i];
+      if (!inTag && ch === "<") {
+        const next = cur[i + 1] ?? "";
+        if (next === "/" || next === "!" || next === "?" || /[a-z]/i.test(next)) {
+          inTag = true;
+          continue;
+        }
+      }
+      if (inTag) {
+        if (ch === ">") {
+          inTag = false;
+        }
+        continue;
+      }
+      out += ch;
+    }
+    cur = out;
+  }
+  return cur.trim();
 }
 
 export function stripNotificationMentions(text: string): string {
