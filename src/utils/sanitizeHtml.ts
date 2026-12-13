@@ -33,86 +33,21 @@ const EXPRESSOES_CSS_PERIGOSAS =
   /expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding|url\s*\(|@import/gi;
 
 const ALLOWED_HTML_TAGS = new Set([
-  "p",
-  "br",
-  "strong",
-  "b",
-  "em",
-  "i",
-  "u",
-  "s",
-  "ul",
-  "ol",
-  "li",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "blockquote",
-  "table",
-  "thead",
-  "tbody",
-  "tr",
-  "th",
-  "td",
-  "div",
-  "span",
-  "hr",
-  "sub",
-  "sup",
-  "a",
-  "img",
+  "p", "br", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li", "h1", "h2", "h3", "h4",
+  "blockquote", "table", "thead", "tbody", "tr", "th", "td", "div", "span", "hr", "sub", "sup",
+  "a", "img",
 ]);
 
 const DROP_SUBTREE_TAGS = new Set([
-  "script",
-  "style",
-  "iframe",
-  "object",
-  "embed",
-  "applet",
-  "svg",
-  "math",
-  "template",
-  "noscript",
-  "video",
-  "audio",
-  "source",
-  "form",
-  "input",
-  "button",
-  "select",
-  "textarea",
-  "details",
-  "dialog",
-  "marquee",
-  "portal",
-  "meta",
-  "link",
-  "base",
-  "frame",
-  "frameset",
+  "script", "style", "iframe", "object", "embed", "applet", "svg", "math", "template",
+  "noscript", "video", "audio", "source", "form", "input", "button", "select", "textarea",
+  "details", "dialog", "marquee", "portal", "meta", "link", "base", "frame", "frameset",
 ]);
 
 const ALLOWED_STYLE_PROPERTIES = new Set([
-  "text-align",
-  "font-weight",
-  "font-style",
-  "text-decoration",
-  "margin",
-  "margin-top",
-  "margin-bottom",
-  "margin-left",
-  "margin-right",
-  "padding",
-  "padding-top",
-  "padding-bottom",
-  "padding-left",
-  "padding-right",
-  "color",
-  "background-color",
-  "font-size",
-  "line-height",
+  "text-align", "font-weight", "font-style", "text-decoration", "margin", "margin-top",
+  "margin-bottom", "margin-left", "margin-right", "padding", "padding-top", "padding-bottom",
+  "padding-left", "padding-right", "color", "background-color", "font-size", "line-height",
 ]);
 
 function stripControlAndWhitespace(str: string): string {
@@ -248,9 +183,15 @@ function findTagCloseIndex(html: string, startAfterOpen: number): number {
   return -1;
 }
 
-function parseAndFilterTagAttrs(tagName: string, rawAttrs: string): { attrs: string; hasSrc: boolean } {
-  const safeParts: string[] = [];
-  let hasSrc = false;
+interface RawTagAttr {
+  rawName: string;
+  lowerName: string;
+  value: string;
+  hasValue: boolean;
+}
+
+function readRawTagAttributes(rawAttrs: string): RawTagAttr[] {
+  const attrs: RawTagAttr[] = [];
   let i = 0;
 
   while (i < rawAttrs.length) {
@@ -259,11 +200,13 @@ function parseAndFilterTagAttrs(tagName: string, rawAttrs: string): { attrs: str
 
     const nameStart = i;
     while (i < rawAttrs.length && !/[\s=/>]/.test(rawAttrs[i])) i += 1;
-    const attrName = rawAttrs.slice(nameStart, i).toLowerCase();
+    const rawName = rawAttrs.slice(nameStart, i);
     while (i < rawAttrs.length && /\s/.test(rawAttrs[i])) i += 1;
 
-    let attrVal = "";
+    let hasValue = false;
+    let value = "";
     if (rawAttrs[i] === "=") {
+      hasValue = true;
       i += 1;
       while (i < rawAttrs.length && /\s/.test(rawAttrs[i])) i += 1;
       const q = rawAttrs[i];
@@ -271,16 +214,28 @@ function parseAndFilterTagAttrs(tagName: string, rawAttrs: string): { attrs: str
         i += 1;
         const valStart = i;
         while (i < rawAttrs.length && rawAttrs[i] !== q) i += 1;
-        attrVal = rawAttrs.slice(valStart, i);
+        value = rawAttrs.slice(valStart, i);
         if (rawAttrs[i] === q) i += 1;
       } else {
         const valStart = i;
         while (i < rawAttrs.length && !/[\s>]/.test(rawAttrs[i])) i += 1;
-        attrVal = rawAttrs.slice(valStart, i);
+        value = rawAttrs.slice(valStart, i);
       }
     }
 
-    if (!attrName) continue;
+    if (rawName) {
+      attrs.push({ rawName, lowerName: rawName.toLowerCase(), value, hasValue });
+    }
+  }
+
+  return attrs;
+}
+
+function parseAndFilterTagAttrs(tagName: string, rawAttrs: string): { attrs: string; hasSrc: boolean } {
+  const safeParts: string[] = [];
+  let hasSrc = false;
+
+  for (const { lowerName: attrName, value: attrVal } of readRawTagAttributes(rawAttrs)) {
     if (ALLOWED_SIMPLE_ATTRS.has(attrName) || (attrName === "alt" && tagName === "img")) {
       safeParts.push(`${attrName}="${escapeHtml(attrVal)}"`);
     } else if (attrName === "href" && tagName === "a" && isSafeHref(attrVal)) {
@@ -404,14 +359,49 @@ export const DOMPurify = {
   sanitize: sanitizeHtml,
 };
 
-const SVG_DANGEROUS_BLOCKS =
-  /<\s*(script|foreignobject|iframe|object|embed|applet|audio|video|handler|animate|set|animatetransform|animatemotion|style)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi;
-const SVG_DANGEROUS_TAGS =
-  /<\s*\/?\s*(script|foreignobject|iframe|object|embed|applet|audio|video|handler|animate|set|animatetransform|animatemotion|style|meta|link|base|form|input)\b[^>]*\/?>/gi;
-const SVG_PROCESSING_OR_DTD =
-  /<\?(?:xml-stylesheet)[\s\S]*?\?>|<!DOCTYPE[\s\S]*?>|<!ENTITY[\s\S]*?>/gi;
-const SVG_HREF_ATTR =
-  /(?:\s+|\/|(?<=['"]))((?:xlink:)?href)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
+const SVG_DROP_SUBTREE_TAGS = new Set([
+  "script",
+  "foreignobject",
+  "iframe",
+  "object",
+  "embed",
+  "applet",
+  "audio",
+  "video",
+  "handler",
+  "animate",
+  "set",
+  "animatetransform",
+  "animatemotion",
+  "style",
+]);
+const SVG_DROP_SINGLE_TAGS = new Set(["meta", "link", "base", "form", "input"]);
+
+function filterSvgTagAttributes(rawAttrs: string): string {
+  const safeParts: string[] = [];
+
+  for (const { rawName: attrName, lowerName, value: attrVal, hasValue } of readRawTagAttributes(rawAttrs)) {
+    if (lowerName.startsWith("on")) continue;
+    if (lowerName === "href" || lowerName === "xlink:href") {
+      const normalized = decodeHtmlEntitiesForProtocolCheck(attrVal).toLowerCase();
+      if (!(normalized.startsWith("#") && /^#[a-z0-9_-]+$/i.test(attrVal.trim()))) continue;
+    }
+    if (lowerName === "style") {
+      const safeStyle = sanitizeInlineStyle(attrVal);
+      if (!safeStyle) continue;
+      safeParts.push(`style="${escapeHtml(safeStyle)}"`);
+      continue;
+    }
+    if (EXPRESSOES_CSS_PERIGOSAS.test(attrVal)) {
+      EXPRESSOES_CSS_PERIGOSAS.lastIndex = 0;
+      continue;
+    }
+    EXPRESSOES_CSS_PERIGOSAS.lastIndex = 0;
+    safeParts.push(hasValue ? `${attrName}="${escapeHtml(attrVal)}"` : attrName);
+  }
+
+  return safeParts.length > 0 ? ` ${safeParts.join(" ")}` : "";
+}
 
 function decodeBase64Utf8(b64: string): string | null {
   const cleaned = b64.replace(/\s+/g, "");
@@ -435,35 +425,65 @@ function decodeBase64Utf8(b64: string): string | null {
  */
 export function sanitizeSvgMarkup(rawSvg: string | null | undefined): string | null {
   if (!rawSvg || typeof rawSvg !== "string") return null;
-  let clean = rawSvg.trim();
-  if (!/<\s*svg\b/i.test(clean)) return null;
+  const raw = rawSvg.trim();
+  if (!/<\s*svg\b/i.test(raw)) return null;
 
-  let previous = "";
-  let iterations = 0;
-  while (clean !== previous && iterations < 6) {
-    previous = clean;
-    iterations += 1;
+  const dropStack: string[] = [];
+  let out = "";
+  let i = 0;
 
-    clean = clean.replace(SVG_PROCESSING_OR_DTD, "");
-    clean = clean.replace(SVG_DANGEROUS_BLOCKS, "");
-    clean = clean.replace(SVG_DANGEROUS_TAGS, "");
-    clean = clean.replace(ATRIBUTOS_EVENTO_INLINE, "");
-    clean = clean.replace(EXPRESSOES_CSS_PERIGOSAS, "");
-    clean = clean.replace(SVG_HREF_ATTR, (fullMatch, _attr: string, rawVal: string) => {
-      const unquoted = rawVal.replace(/^['"]|['"]$/g, "").trim();
-      const normalized = decodeHtmlEntitiesForProtocolCheck(unquoted).toLowerCase();
-      // Em SVG só permitimos referências internas (#id) seguras
-      if (normalized.startsWith("#") && /^#[a-z0-9_-]+$/i.test(unquoted)) {
-        return fullMatch;
+  while (i < raw.length) {
+    if (raw[i] !== "<") {
+      if (dropStack.length === 0) out += raw[i];
+      i += 1;
+      continue;
+    }
+    if (raw.startsWith("<!--", i)) {
+      const endComment = raw.indexOf("-->", i + 4);
+      i = endComment === -1 ? raw.length : endComment + 3;
+      continue;
+    }
+    const closeIdx = findTagCloseIndex(raw, i + 1);
+    if (closeIdx === -1) break;
+
+    const inside = raw.slice(i + 1, closeIdx).trim();
+    i = closeIdx + 1;
+    if (inside.startsWith("!") || inside.startsWith("?")) continue;
+
+    const isClosing = inside.startsWith("/");
+    const cleanInside = isClosing ? inside.slice(1).trimStart() : inside;
+    const match = /^([a-z0-9:-]+)/i.exec(cleanInside);
+    if (!match) continue;
+
+    const rawTag = match[1];
+    const tagLower = rawTag.toLowerCase();
+    const restAttrs = cleanInside.slice(rawTag.length);
+    const isSelfClosing = /\/\s*$/.test(restAttrs);
+
+    if (SVG_DROP_SUBTREE_TAGS.has(tagLower)) {
+      if (!isClosing && !isSelfClosing) dropStack.push(tagLower);
+      else if (isClosing) {
+        const idx = dropStack.lastIndexOf(tagLower);
+        if (idx !== -1) dropStack.splice(idx);
       }
-      return "";
-    });
+      continue;
+    }
+    if (dropStack.length > 0 || SVG_DROP_SINGLE_TAGS.has(tagLower)) continue;
+
+    if (isClosing) {
+      out += `</${rawTag}>`;
+      continue;
+    }
+
+    const attrs = filterSvgTagAttributes(restAttrs);
+    out += `<${rawTag}${attrs}${isSelfClosing ? " /" : ""}>`;
   }
 
-  if (!/<\s*svg\b[^>]*>[\s\S]*<\s*\/\s*svg\s*>/i.test(clean)) {
+  const trimmed = out.trim();
+  if (!/<\s*svg\b[^>]*>[\s\S]*<\s*\/\s*svg\s*>/i.test(trimmed)) {
     return null;
   }
-  return clean.trim();
+  return trimmed;
 }
 
 /**
