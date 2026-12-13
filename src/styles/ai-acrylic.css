@@ -30,6 +30,7 @@
 
 .surface-ai-acrylic {
   isolation: isolate;
+  overscroll-behavior: contain;
   background: var(--ai-acrylic-bg);
   -webkit-backdrop-filter: blur(22px) saturate(1.45);
   backdrop-filter: blur(22px) saturate(1.45);

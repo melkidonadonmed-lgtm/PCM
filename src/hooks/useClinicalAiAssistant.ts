@@ -63,6 +63,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
   const [recordingSec, setRecordingSec] = useState(0);
   const [entitlements, setEntitlements] = useState<AiEntitlementsResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== "undefined" ? navigator.onLine !== false : true,
   );
@@ -100,6 +101,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
       setActiveSession(createEmptySession());
       setComposerText("");
       setErrorMessage(null);
+      setLastFailedPrompt(null);
     };
 
     window.addEventListener("online", onOnline);
@@ -147,7 +149,11 @@ export function useClinicalAiAssistant(isOpen: boolean) {
 
   const selectSession = useCallback(async (sessionId: string) => {
     const loaded = await getLocalAiSession(sessionId);
-    if (loaded) setActiveSession(loaded);
+    if (loaded) {
+      setActiveSession(loaded);
+      setLastFailedPrompt(null);
+      setErrorMessage(null);
+    }
   }, []);
 
   const startNewSession = useCallback(() => {
@@ -156,6 +162,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     setStreamingText("");
     setStreamingCards([]);
     setErrorMessage(null);
+    setLastFailedPrompt(null);
     setActiveSession(createEmptySession());
   }, []);
 
@@ -167,6 +174,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     setStreamingText("");
     setStreamingCards([]);
     setErrorMessage(null);
+    setLastFailedPrompt(null);
   }, []);
 
   const abortActiveStream = useCallback(() => {
@@ -174,35 +182,18 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     setIsStreaming(false);
   }, []);
 
-  const sendMessage = useCallback(
-    async (overrideText?: string) => {
-      const rawPrompt = (overrideText ?? composerText).trim();
-      if (!rawPrompt || isStreaming) return;
-      setErrorMessage(null);
-
-      const userTurn: AiChatTurnStep = {
-        role: "user",
-        text: rawPrompt,
-        createdAtIso: new Date().toISOString(),
-      };
-      const baseTitle =
-        activeSession.turns.length === 0 ? rawPrompt.slice(0, 48) : activeSession.title;
-      const updatedWithUser: LocalAiSessionRecord = {
-        ...activeSession,
-        title: baseTitle,
-        turns: [...activeSession.turns, userTurn],
-        updatedAt: Date.now(),
-      };
-      setActiveSession(updatedWithUser);
-      await saveLocalAiSession(updatedWithUser);
-      if (!overrideText) setComposerText("");
-
+  const executeChatStream = useCallback(
+    async (
+      rawPrompt: string,
+      sessionWithUser: LocalAiSessionRecord,
+      historySourceTurns: AiChatTurnStep[],
+    ) => {
       const pii = piiSessionRef.current;
       const redactionOpts = { enabled: piiRedactionEnabled, patient: state.patient };
       const redactedPrompt = pii
         ? pii.redact(rawPrompt, redactionOpts).redactedText
         : rawPrompt;
-      const slicedHistory = sliceHistoryForApi(activeSession.turns).map((turn) => ({
+      const slicedHistory = sliceHistoryForApi(historySourceTurns).map((turn) => ({
         ...turn,
         text: pii ? pii.redact(turn.text, redactionOpts).redactedText : turn.text,
       }));
@@ -217,11 +208,12 @@ export function useClinicalAiAssistant(isOpen: boolean) {
       let accumulatedRawText = "";
       const collectedCards: A2uiCardPayload[] = [];
       let collectedCitations: AiGroundingCitation[] = [];
+      let receivedErrorEvent = false;
 
       try {
         await apiClient.streamChat(
           {
-            sessionId: updatedWithUser.id,
+            sessionId: sessionWithUser.id,
             message: redactedPrompt,
             history: slicedHistory,
             enableGrounding,
@@ -249,6 +241,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
               collectedCitations = ev.data.citations;
               setStreamingCitations(ev.data.citations);
             } else if (ev.event === "error") {
+              receivedErrorEvent = true;
               setErrorMessage(ev.data.message);
             }
           },
@@ -257,6 +250,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
 
         const finalText = pii ? pii.rehydrate(accumulatedRawText).trim() : accumulatedRawText.trim();
         if (finalText || collectedCards.length > 0) {
+          setLastFailedPrompt(null);
           const modelTurn: UiChatTurn = {
             role: "model",
             text:
@@ -267,17 +261,25 @@ export function useClinicalAiAssistant(isOpen: boolean) {
             ...(collectedCitations.length > 0 ? { citations: collectedCitations } : {}),
           };
           const finished: LocalAiSessionRecord = {
-            ...updatedWithUser,
-            turns: [...updatedWithUser.turns, modelTurn],
+            ...sessionWithUser,
+            turns: [...sessionWithUser.turns, modelTurn],
             updatedAt: Date.now(),
           };
           setActiveSession(finished);
           await saveLocalAiSession(finished);
           await refreshSessions();
+        } else if (!abortController.signal.aborted) {
+          setLastFailedPrompt(rawPrompt);
+          if (!receivedErrorEvent) {
+            setErrorMessage(
+              "A assistente Nüwa não retornou conteúdo para esta mensagem. Tente novamente.",
+            );
+          }
         }
         void refreshEntitlements();
       } catch (err) {
         if (!abortController.signal.aborted) {
+          setLastFailedPrompt(rawPrompt);
           setErrorMessage(
             err instanceof ApiClientError
               ? err.message
@@ -292,10 +294,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
       }
     },
     [
-      activeSession,
-      composerText,
       enableGrounding,
-      isStreaming,
       piiRedactionEnabled,
       refreshEntitlements,
       refreshSessions,
@@ -304,6 +303,49 @@ export function useClinicalAiAssistant(isOpen: boolean) {
       state.prescriptionItems.length,
     ],
   );
+
+  const sendMessage = useCallback(
+    async (overrideText?: string) => {
+      const rawPrompt = (overrideText ?? composerText).trim();
+      if (!rawPrompt || isStreaming) return;
+      setErrorMessage(null);
+      setLastFailedPrompt(null);
+
+      const userTurn: AiChatTurnStep = {
+        role: "user",
+        text: rawPrompt,
+        createdAtIso: new Date().toISOString(),
+      };
+      const baseTitle =
+        activeSession.turns.length === 0 ? rawPrompt.slice(0, 48) : activeSession.title;
+      const updatedWithUser: LocalAiSessionRecord = {
+        ...activeSession,
+        title: baseTitle,
+        turns: [...activeSession.turns, userTurn],
+        updatedAt: Date.now(),
+      };
+      setActiveSession(updatedWithUser);
+      await saveLocalAiSession(updatedWithUser);
+      if (!overrideText) setComposerText("");
+
+      await executeChatStream(rawPrompt, updatedWithUser, activeSession.turns);
+    },
+    [activeSession, composerText, executeChatStream, isStreaming],
+  );
+
+  const retryLastMessage = useCallback(async () => {
+    const promptToRetry = lastFailedPrompt?.trim();
+    if (!promptToRetry || isStreaming) return;
+    setErrorMessage(null);
+
+    const lastTurn = activeSession.turns[activeSession.turns.length - 1];
+    if (lastTurn?.role === "user" && lastTurn.text === promptToRetry) {
+      await executeChatStream(promptToRetry, activeSession, activeSession.turns.slice(0, -1));
+      return;
+    }
+
+    await sendMessage(promptToRetry);
+  }, [activeSession, executeChatStream, isStreaming, lastFailedPrompt, sendMessage]);
 
   const importDocument = useCallback(
     async (file: File) => {
@@ -455,12 +497,14 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     entitlements,
     errorMessage,
     setErrorMessage,
+    canRetryLastMessage: lastFailedPrompt !== null,
     isOnline,
     selectSession,
     startNewSession,
     handleClearAllSessions,
     abortActiveStream,
     sendMessage,
+    retryLastMessage,
     importDocument,
     toggleRecording,
     cancelRecording,

@@ -4,55 +4,43 @@
 
 ## Commands
 
-- Install dependencies with `npm ci`. The repository uses `package-lock.json`.
-- Run the Vite development server with `npm run dev`; it listens on `0.0.0.0:3001`.
+- Install dependencies with `npm ci` (and `npm --prefix server ci` for the BFF). The repository uses `package-lock.json`.
+- Run the Vite development server with `npm run dev`; it listens on `0.0.0.0:3001` (and proxies `/api` and `/health` to `http://127.0.0.1:8080`).
 - Create the production bundle in `dist/` with `npm run build`; preview it with `npm run preview`.
-- Type-check with `npm run lint`. Despite its name, this runs `tsc --noEmit`; there is no ESLint configuration.
-- Run the test suite with `npm run test` (Vitest); `npm run test:watch` for watch mode. Run a single file with `npx vitest run src/__tests__/<file>`.
+- Type-check with `npm run lint` (`tsc --noEmit`) and `npm --prefix server run lint`. There is no ESLint configuration; use `npm run lint:biome` / `npm run check` for Biome.
+- Run the test suites with `npm run test` (`41` Vitest suites / `329` tests) and `npm --prefix server run test` (`3` suites / `17` tests). Run a single file with `npx vitest run src/__tests__/<file>`.
 - Check `DESIGN.md` conformance with `npm run design:lint`.
 - `npm run clean` removes `dist/`.
-- After changing dose logic, clinical kits, medication catalogs, or sanitary compliance, run `npm run test`, `npm run lint`, and `npm run design:lint`.
-- For medication, dose, protocol, CID, legal wording, or other safety-critical changes, request review from the `prescmed-clinical-reviewer` agent (defined in `.github/agents/` and `.agents/agents/`).
+- After changing dose logic, clinical kits, medication catalogs, A2UI validators, or sanitary compliance, run `npm run test`, `npm run lint`, and `npm run design:lint`.
+- For medication, dose, protocol, CID, A2UI safety, legal wording, or other safety-critical changes, request review from the `prescmed-clinical-reviewer` agent (defined in `.github/agents/` and `.agents/agents/`).
 
 ## Deploy
 
-- **A push to `main` deploys to production** (Google Cloud Run, service `prescmed`, region `southamerica-east1`). The Cloud Build trigger runs `cloudbuild.yaml`: image build, push, deploy, smoke test.
+- **A push to `main` deploys the SPA to production** (Google Cloud Run, service `prescmed`, region `southamerica-east1`) via `cloudbuild.yaml`; the optional AI BFF `prescmed-api` deploys via `cloudbuild-api.yaml`.
 - The `Dockerfile` runs `npm run lint && npm run test` before the build; a red test means no image and no deploy.
-- Work on a branch and open a pull request; never push to `main` without the owner's confirmation.
+- Work on a branch and open a pull request; never push to `main` without the owner's confirmation. Note that `database_backend_assessment` holds Navigation SSOT + Nüwa + `server/` BFF while `origin/main` holds `PR #21` (Vite 8 / TS 7 / Firebase 13 / 57 protocols) + `PR #22`.
 
 ## Architecture
 
-PresCMed is a React 19 + TypeScript + Vite 6 offline-first SPA for Brazilian medical prescriptions, pediatric dose calculations, exam requests, certificates, referrals, SUS documents, clinical protocols, and A4/PDF output. Core clinical workflows stay 100% client-side and work offline without sign-in; optional cloud sync uses Firebase (loaded on demand), and optional AI/multimodal BFF endpoints are strictly isolated under `server/` (`prescmed-api`, see `docs/PLAN_V2_BACKEND_AI_A2UI.md`). Never import `@google/genai`, `firebase-admin`, `hono`, `busboy`, `mammoth`, `express`, `dotenv`, or `motion` inside `src/`.
+PresCMed is a React 19 + TypeScript + Vite offline-first SPA for Brazilian medical prescriptions, pediatric dose calculations, exam requests, certificates, referrals, SUS documents, clinical protocols, CDSS scores, hospital ward management, and A4/PDF output. Core clinical workflows stay 100% client-side and work offline without sign-in; optional cloud sync uses Firebase (loaded on demand), and optional AI/multimodal BFF endpoints are strictly isolated under `server/` (`prescmed-api`, see `docs/PLAN_V2_BACKEND_AI_A2UI.md`). Never import `@google/genai`, `firebase-admin`, `hono`, `busboy`, `mammoth`, `express`, `dotenv`, or `motion` inside `src/`.
 
-- `src/main.tsx` mounts `App` in `StrictMode`.
-- `src/App.tsx` is the application shell. It implements tab-based navigation without a router (`activeTab: ActiveTab`), opens the patient/doctor modals, and passes data and callbacks down through props. The `documents`, `certificate`, `referral`, and `exams` tabs all render `ClinicalDocumentsHub.tsx` on the matching sub-tab; SUS documents are its fourth sub-tab.
-- Session state (doctor, patient, prescription, exams, certificate, referral) lives in `src/hooks/usePrescriptionSession.ts` and is persisted to `localStorage` under `prescmed_*` keys through `src/services/storageService.ts`. When adding persisted state, follow the existing lazy initializer plus synchronizing `useEffect` pattern and keep compatibility with older partial objects by merging defaults.
-- Work contexts (workplaces) and saved documents live in IndexedDB through Dexie (`src/services/db.ts`, tables `workContexts` and `savedDocuments`). `src/services/cloud/` optionally syncs work contexts and reusable templates to Firestore; patient and consultation data are not part of that sync.
-- `src/types.ts` is the shared domain model for patients, doctors, prescriptions, exams, documents, and protocols.
-- `src/data/` contains static clinical catalogs. `pediatricMeds.ts` drives weight-based calculations; `clinicalProtocols.ts` references pediatric entries by exact `pediatricMedId`; `examCatalog.ts` and `cidCatalog.ts` drive their respective search UIs; `susDocumentsCatalog.ts` and `formulariosOficiaisSus.ts` drive the SUS documents.
-- The prescription composer in `PrescriptionBuilder.tsx` reads `UNIFIED_MEDICATIONS` from `src/data/medicationDatabase.ts`, searched through `utils/fuzzySearch.ts`.
-- `src/utils/doseCalculator.ts` is the only dose calculator; it is shared by the pediatric calculator and the clinical protocols. Protocol entries with `pediatricMedId` must match an ID in `PEDIATRIC_MEDICATIONS` to receive weight-based dosing. Clinical kits do not use it: `src/utils/montarItensDoKit.ts` has its own fixed pediatric doses, which are pending clinical review; do not change them without a clinical source.
-- Document output has a single source: `components/documento/DocumentoClinico.tsx` rendered inside `FolhaA4.tsx`. The on-screen preview, browser print and the downloaded PDF (`exportarFolhaPdf` in `utils/folhaA4.ts`, a capture of that same sheet) all come from it. Never add a second, hand-drawn rendering of a document (e.g. jsPDF drawing calls): that is what used to make the preview and the file disagree. Content rules (header identity, titles, derived text) live in `utils/documentoClinico.ts`; `PrintPreview.tsx` only hosts the sheet, the actions and the sharing text.
-- APAC and LME are printed on the official form: the form image (`public/formularios-sus/`) is the sheet background and the app only writes data into each numbered field (`FormularioOficialSus.tsx`, `data/formulariosOficiaisSus.ts`). Never redraw a form "in SUS style".
+- `src/main.tsx` mounts `App` inside `StrictMode` and `AiAssistantUiProvider`.
+- `src/App.tsx` is the application shell (`<= 600` lines). Navigation routes, labels, and shortcuts (`Alt+1..7` + `Alt+N`) are defined in `src/config/navigation.ts` and synchronized with real browser history (`pushState`/`popstate` + `pcmNavDepth`) via `src/hooks/useNavigationSync.ts`. The `documents`, `certificate`, `referral`, and `exams` tabs all render `ClinicalDocumentsHub.tsx` on the matching sub-tab; SUS documents are its fourth sub-tab.
+- **Nüwa** (`Alt+N`, `src/components/ai/ClinicalAiAssistantPanel.tsx`) uses `AiAssistantUiContext` (`src/contexts/AiAssistantUiContext.tsx`) so toggling it never re-renders `FolhaA4`, and mounts lazily via `hasOpenedAi` in `AppGlobalModalsAndOverlays.tsx` with `src/styles/ai-acrylic.css` kept out of `dist/sw.js` precache.
+- Session state (doctor, patient, prescription, exams, certificate, referral) lives in `src/hooks/usePrescriptionSession.ts` (exposed via `ClinicalSessionContext`) and is persisted to `localStorage` under `prescmed_*` keys through `src/services/storageService.ts`.
+- Work contexts (workplaces), saved documents, hospital beds, and local Nüwa AI sessions live in IndexedDB through Dexie (`src/services/db.ts`, schema `v4`: tables `workContexts`, `savedDocuments`, `hospitalBeds`, `aiSessions`). `src/services/cloud/` optionally syncs doctor identity, work contexts, and reusable templates to Firestore; patient and consultation data are not part of that sync.
+- `src/types.ts` is the shared domain model; `shared/contracts/ai.ts` defines client/server AI & A2UI contracts.
+- `src/data/` contains static clinical catalogs (`pediatricMeds.ts`, `protocols/`, `examCatalog.ts`, `cidCatalog.ts`, `susDocumentsCatalog.ts`, `formulariosOficiaisSus.ts`, `medicationDatabase.ts`, `scores/`).
+- `src/utils/doseCalculator.ts` is the only dose calculator, shared by the pediatric calculator, protocols, and `src/utils/ai/a2uiClinicalValidator.ts`.
+- Document output has a single source: `components/documento/DocumentoClinico.tsx` rendered inside `FolhaA4.tsx` (with shared 2-via regulatory shell `ReceitaViaShell.tsx`). Never add manual `jsPDF` drawing calls.
+- APAC and LME are printed on the official form image (`public/formularios-sus/`) or `.sus-grid` 12-column interactive sheet (`SusInteractiveVectorSheet.tsx`).
 
 ## Project-specific conventions
 
-- User-facing text, medication data, legal notices, and generated documents are in Brazilian Portuguese (`pt-BR`). Preserve accents and use pt-BR number/date formatting. Doses in milligrams use a decimal comma and **no thousands separator** ("1000 mg", never "1.000 mg").
-- This is medical/YMYL software. Treat changes to dose formulas, concentration fields, maximum doses, schedules, medication catalogs, clinical kits, clinical protocols, and contraindication warnings as safety-critical. Keep catalog values, `calculatePediatricDose()`, protocol references, UI summaries, and document output consistent.
-- "No weight, no dose": the pediatric calculator and protocols show no calculated dose when the patient's weight is missing.
-- Three prescription regimes, three sheets: `classificarReceita` (`utils/isSpecialControlOrAntibiotic.ts`) returns `simples`, `antimicrobiano` (RDC Anvisa 471/2021), or `controle_especial` (Portaria SVS/MS 344/98). Never emit an antimicrobial with special-control titles or notices. Controlled drugs that require a "Notificação de Receita" get an on-screen `.no-print` warning (`utils/notificacaoDeReceita.ts`); the app does not emit that form.
-- Nothing invented in a document: no QR code, "digital validation", or "electronic signature" (the app does not sign digitally); no city, times, duration, or clinical text the doctor did not enter. Empty fields are not printed, and clinical fields never open pre-filled.
-- Preserve the explicit CID consent tied to Resoluções CFM nº 1.658/2002 and 1.819/2007 in both the certificate UI and generated documents.
-- Emitting a document (print, PDF, WhatsApp, copy) requires the doctor's name and CRM (`utils/medicoConfigurado.ts`).
-- Components are functional React components with local interfaces and named exports; `App` is the default export. Shared domain types belong in `src/types.ts`.
-- The app uses prop drilling from `App.tsx` plus fine-grained clinical session contexts (`ClinicalSessionStateContext` / `ClinicalSessionActionsContext`) when decoupling A2UI/assistant overlays without exceeding the 600-line ceiling; do not introduce a commercial public router or heavy global state library.
-- Styling uses Tailwind CSS v4 through `@tailwindcss/vite`, configured in `src/index.css` with `@import "tailwindcss"`, `@theme`, CSS variables, and reusable classes such as `tactile-*` and `panel-navy`. There is no `tailwind.config.js`. Component classes go inside `@layer components`; never write CSS outside a layer.
-- Prefer existing `var(--*)` design tokens and tactile classes over new hard-coded colors. The sidebar and the mobile bottom navigation stay navy (`.panel-navy`) in both themes; the header uses the card surface (light in the light theme). The desktop/mobile behavior pivots at Tailwind's `lg` breakpoint (1024px).
-- Icons: use the canonical `<Icon name="..." />` component (`src/components/Icon.tsx`, Material Symbols, offline). Do not add other icon packages.
-- Theme state is the `darkMode` boolean in `App.tsx`; it toggles the root `.dark` class.
-- Printed A4 content must remain white with dark text in both themes. Keep print behavior in sync with the `@media print` rules and `#printable-a4-sheet` styles in `src/index.css`.
-- PDF capture uses `html2canvas-pro` (not `html2canvas`, which throws on Tailwind v4 `oklch` colors). Inside the sheet, use fixed sizes and no responsive (`sm:`/`md:`) or `dark:` variants, so the layout never depends on the device.
-- Document dates use `dataLocalISO`, never `toISOString()` (which returns the next day in UTC at night).
-- Use relative imports within `src/`, matching existing code. The `@` alias points to the repository root, not to `src`, and is little used.
+- User-facing text, medication data, legal notices, and generated documents are in Brazilian Portuguese (`pt-BR`). Doses in milligrams use a decimal comma and **no thousands separator** (`"1000 mg"`, never `"1.000 mg"`).
+- This is medical/YMYL software. Keep `"No weight, no dose"`, 3 separate sanitary regimes (`simples`, `antimicrobiano` RDC 471/2021, `controle_especial` Portaria 344/98 with `.no-print` warnings), nothing invented, explicit CID-10 consent (`authorizedByPatient`), and `medicoConfigurado` before document output.
+- Styling uses Tailwind CSS v4 through `@tailwindcss/vite` in `src/index.css` and `src/styles/*.css` (keep `src/**/*.{ts,tsx} <= 600` lines and `ai-acrylic.css <= 220` lines). Header and standard modals stay 100% matte; translucent acrylic is strictly confined to `.surface-ai-acrylic`.
+- Icons: use the canonical `<Icon name="..." />` component (`src/components/Icon.tsx`, `137` Material Symbols glyphs offline, `39,952` bytes WOFF2). Do not add other icon packages.
+- HTML sanitization (`src/utils/sanitizeHtml.ts`) uses a strict `DOMParser` W3C allowlist in the browser + multi-pass Node fallback (no `dompurify` runtime import in `src/`).
+- PDF capture uses `html2canvas-pro` (never `html2canvas`). Document dates use `dataLocalISO`.
 - `vite.config.ts` uses `DISABLE_HMR=true` to disable both HMR and file watching in AI Studio-style environments; preserve that behavior.
-- Do not add network transmission, analytics, or telemetry for patient/doctor data without an explicit requirement. Sensitive data stays on the device (`localStorage` and IndexedDB).

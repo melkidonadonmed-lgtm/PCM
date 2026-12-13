@@ -540,4 +540,34 @@ describe("Etapa 2 — ClinicalSessionContext, apiClient, piiRedactor & Dexie v4 
     expect(await listLocalAiSessions()).toEqual([]);
     expect(abortEvents).toHaveLength(3);
   });
+
+  it("apiClient rejeita resposta 200 non-SSE (ex: fallback HTML) e converte falha de rede em ApiClientError", async () => {
+    const htmlFallbackClient = createApiClient({
+      fetchFn: (async () =>
+        new Response("<!doctype html><html><body>SPA</body></html>", {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        })) as unknown as typeof fetch,
+      isOnline: () => true,
+      getIdToken: async () => "ok",
+      getAiConsentGranted: () => true,
+    });
+
+    await expect(
+      htmlFallbackClient.streamChat({ sessionId: "s-html", message: "oi", history: [] }, () => {}),
+    ).rejects.toMatchObject({ status: 502, code: "UPSTREAM_AI_ERROR" });
+
+    const networkErrorClient = createApiClient({
+      fetchFn: (async () => {
+        throw new TypeError("Failed to fetch");
+      }) as unknown as typeof fetch,
+      isOnline: () => true,
+      getIdToken: async () => "ok",
+      getAiConsentGranted: () => true,
+    });
+
+    await expect(
+      networkErrorClient.streamChat({ sessionId: "s-net", message: "oi", history: [] }, () => {}),
+    ).rejects.toMatchObject({ status: 0, code: "UPSTREAM_AI_ERROR" });
+  });
 });

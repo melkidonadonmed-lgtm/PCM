@@ -1,11 +1,21 @@
 import fs from "node:fs";
 import path from "node:path";
+import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { ClinicalAiAssistantPanel } from "../components/ai/ClinicalAiAssistantPanel";
 import { Header } from "../components/Header";
 import { CommandPaletteModal } from "../components/layout/CommandPaletteModal";
 import { AiToastSlot } from "../components/ui/AiToastSlot";
 import { AI_BRAND } from "../config/aiBrand";
+import { ClinicalSessionProvider } from "../contexts/ClinicalSessionContext";
+import {
+  DEFAULT_DOCTOR,
+  DEFAULT_PATIENT,
+  createDefaultCertificate,
+  createDefaultReferral,
+} from "../hooks/usePrescriptionSession";
+import { DEFAULT_LGPD_CONSENT } from "../services/lgpdConsentService";
 
 describe("Fase 2 — Contexto Nüwa, Gatilho na Topbar, Acrílico Lazy & Toasts Unificados", () => {
   it("Header renderiza #btn-header-nuwa-ai 100% matte sem backdrop-blur e com aria-controls do painel Nüwa", () => {
@@ -129,5 +139,71 @@ describe("Fase 2 — Contexto Nüwa, Gatilho na Topbar, Acrílico Lazy & Toasts 
       "utf8",
     );
     expect(headerSrc).toContain("bg-none bg-[var(--surface-clinical-subtle)]");
+  });
+
+  it("ClinicalAiAssistantPanel usa ícone mic canônico, backdrop/scroll-lock no drawer, botão Entrar com Google e preserva rascunho ao minimizar", () => {
+    const unauthHtml = renderToStaticMarkup(
+      React.createElement(
+        ClinicalSessionProvider,
+        {
+          state: {
+            activeTab: "prescription",
+            doctor: DEFAULT_DOCTOR,
+            patient: DEFAULT_PATIENT,
+            activeContext: null,
+            prescriptionItems: [],
+            selectedExams: [],
+            examIndication: "",
+            certificate: createDefaultCertificate(),
+            referral: createDefaultReferral(),
+            lgpdConsent: { ...DEFAULT_LGPD_CONSENT, aiCloudProcessing: false },
+            cloudUser: null,
+          },
+          actions: {
+            setPatient: () => {},
+            setPrescriptionItems: () => {},
+            addPrescriptionItems: () => {},
+            replacePrescriptionItems: () => {},
+            setSelectedExams: () => {},
+            mergeExams: () => {},
+            setExamIndication: () => {},
+            setCertificate: () => {},
+            setReferral: () => {},
+            selectTab: () => {},
+            navigateToPrint: () => {},
+            navigateToEditor: () => {},
+            navigateToEditorWithHtml: () => {},
+            openLgpdModal: () => {},
+            showToast: () => {},
+            startNewConsultation: () => {},
+          },
+        },
+        React.createElement(ClinicalAiAssistantPanel, { isOpen: true, onClose: () => {} }),
+      ),
+    );
+
+    expect(unauthHtml).toContain('data-testid="nuwa-drawer-backdrop"');
+    expect(unauthHtml).toContain("overscroll-contain");
+    expect(unauthHtml).toContain("Entrar com Google");
+    expect(unauthHtml).toContain(">mic<");
+    expect(unauthHtml).not.toContain(">clinical_notes<");
+    expect(unauthHtml).toMatch(/<textarea[^>]*>.*<\/textarea>/s);
+    // <textarea> não fica travado (sem disabled) quando falta login/LGPD, permitindo digitar antes de conectar
+    expect(unauthHtml).not.toMatch(/<textarea[^>]*\sdisabled(?:=|\s|>)/);
+
+    const panelSrc = fs.readFileSync(
+      path.resolve(__dirname, "../components/ai/ClinicalAiAssistantPanel.tsx"),
+      "utf8",
+    );
+    expect(panelSrc).toContain("pointerdown");
+    expect(panelSrc).toContain("document.body.style.overflow");
+    expect(panelSrc).toContain("stop_circle");
+    expect(panelSrc).toContain("retryLastMessage");
+
+    const overlaysSrc = fs.readFileSync(
+      path.resolve(__dirname, "../components/layout/AppGlobalModalsAndOverlays.tsx"),
+      "utf8",
+    );
+    expect(overlaysSrc).toContain("hasOpenedAi");
   });
 });

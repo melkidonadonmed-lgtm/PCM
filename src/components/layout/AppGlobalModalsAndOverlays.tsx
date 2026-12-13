@@ -355,6 +355,13 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   kitToast,
 }) => {
   const { isAiOpen, closeAi } = useAiAssistantUi();
+  const [hasOpenedAi, setHasOpenedAi] = useState(isAiOpen);
+
+  useEffect(() => {
+    if (isAiOpen) {
+      setHasOpenedAi(true);
+    }
+  }, [isAiOpen]);
 
   return (
     <>
@@ -520,11 +527,11 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
         </div>
       )}
 
-      {isAiOpen && (
+      {hasOpenedAi && (
         <Suspense fallback={null}>
           <ClinicalAiAssistantPanel
             isOpen={isAiOpen}
-            onClose={() => closeAi({ restoreFocus: true })}
+            onClose={(opts) => closeAi(opts ?? { restoreFocus: true })}
           />
         </Suspense>
       )}

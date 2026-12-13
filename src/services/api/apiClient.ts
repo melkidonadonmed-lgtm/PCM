@@ -294,10 +294,28 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
         headers.set("X-Firebase-AppCheck", appCheck);
       }
 
-      return fetchFn(`${baseUrl}${safePath}`, {
-        ...fetchInit,
-        headers,
-      });
+      try {
+        return await fetchFn(`${baseUrl}${safePath}`, {
+          ...fetchInit,
+          headers,
+        });
+      } catch (err) {
+        if (err instanceof ApiClientError) {
+          throw err;
+        }
+        const isAbort =
+          fetchInit.signal?.aborted ||
+          (err instanceof DOMException && err.name === "AbortError") ||
+          (err instanceof Error && err.name === "AbortError");
+        if (isAbort) {
+          throw err;
+        }
+        throw new ApiClientError(
+          0,
+          "UPSTREAM_AI_ERROR",
+          "Não foi possível conectar ao servidor da assistente Nüwa. Verifique sua conexão ou se a API está ativa.",
+        );
+      }
     };
 
     const firstRes = await executeFetch(false);
@@ -369,6 +387,15 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
 
         if (!res.body) {
           throw new ApiClientError(502, "UPSTREAM_AI_ERROR", "Stream SSE indisponível na resposta.");
+        }
+
+        const contentType = res.headers.get("content-type")?.toLowerCase() ?? "";
+        if (contentType && !contentType.includes("text/event-stream")) {
+          throw new ApiClientError(
+            502,
+            "UPSTREAM_AI_ERROR",
+            "A API da assistente Nüwa não retornou uma resposta em streaming (SSE). Verifique a configuração de VITE_API_BASE_URL / prescmed-api.",
+          );
         }
 
         reader = res.body.getReader();
