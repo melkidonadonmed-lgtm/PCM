@@ -93,6 +93,7 @@ export function useAppThemeAndSidebarViewport(onIdlePreload?: () => void) {
         document.body.style.overflow = originalOverflow;
       };
     }
+    return undefined;
   }, [sidebarOpen]);
 
   useEffect(() => {
@@ -260,9 +261,11 @@ export interface AppGlobalModalsAndOverlaysProps {
   hospitalBeds: HospitalBedPatientRecord[];
   setActiveHospitalBedId: React.Dispatch<React.SetStateAction<string>>;
   setHospitalSubView: React.Dispatch<React.SetStateAction<HospitalSubViewId>>;
-  setProtocolSearchQuery: React.Dispatch<React.SetStateAction<string | null>>;
-  setProtocolInitialId: React.Dispatch<React.SetStateAction<string | null>>;
-  setProtocolInitialSubTab: React.Dispatch<React.SetStateAction<ProtocolsSubTab>>;
+  onSelectProtocolFromPalette: (target: {
+    protocolId?: string;
+    query?: string;
+    subTab?: ProtocolsSubTab;
+  }) => void;
   setActiveTab: React.Dispatch<React.SetStateAction<ActiveTab>>;
   isCommandPaletteOpen: boolean;
   handleCloseCommandPalette: () => void;
@@ -318,9 +321,7 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   hospitalBeds,
   setActiveHospitalBedId,
   setHospitalSubView,
-  setProtocolSearchQuery,
-  setProtocolInitialId,
-  setProtocolInitialSubTab,
+  onSelectProtocolFromPalette,
   setActiveTab,
   isCommandPaletteOpen,
   handleCloseCommandPalette,
@@ -382,12 +383,7 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
               setHospitalSubView("evolution_form");
               setActiveTab("hospital");
             }}
-            onSelectProtocol={({ protocolId, query, subTab }) => {
-              setProtocolInitialId(protocolId ?? null);
-              setProtocolSearchQuery(query ?? null);
-              setProtocolInitialSubTab(subTab ?? "patologias");
-              setActiveTab("presc_comum");
-            }}
+            onSelectProtocol={onSelectProtocolFromPalette}
           />
         </Suspense>
       )}

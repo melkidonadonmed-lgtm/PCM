@@ -256,4 +256,33 @@
     border-color: var(--panel-border);
     color: var(--icon-secondary);
   }
+
+  /* Performance de rolagem nos 57 Protocolos Clínicos */
+  .protocol-card-cv {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 380px;
+  }
+
+  /* Máscara horizontal discreta para trilhos roláveis em viewports compactos */
+  @media (max-width: 1023px) {
+    .scroll-fade-x {
+      -webkit-mask-image: linear-gradient(90deg, black 0%, black 92%, transparent 100%);
+      mask-image: linear-gradient(90deg, black 0%, black 92%, transparent 100%);
+    }
+  }
+}
+
+/* Transição de visualização discreta (View Transitions API + respeito vestibular) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+  animation-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
 }

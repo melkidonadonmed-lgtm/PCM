@@ -14,10 +14,10 @@ export interface LocalAiSessionRecord {
 }
 
 export class PresCMedDatabase extends Dexie {
-  workContexts!: Table<WorkContext, string>;
-  savedDocuments!: Table<SavedDocument, string>;
-  hospitalBeds!: Table<HospitalBedPatientRecord, string>;
-  aiSessions!: Table<LocalAiSessionRecord, string>;
+  declare workContexts: Table<WorkContext, string>;
+  declare savedDocuments: Table<SavedDocument, string>;
+  declare hospitalBeds: Table<HospitalBedPatientRecord, string>;
+  declare aiSessions: Table<LocalAiSessionRecord, string>;
 
   constructor() {
     super("PresCMed_DB");

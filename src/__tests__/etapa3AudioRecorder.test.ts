@@ -142,7 +142,7 @@ describe("Etapa 3 — audioRecorder clínico (MIME Safari, limite 10 MB, 120s & 
       getTracks: () => [{ stop: trackStop }],
     } as unknown as MediaStream;
 
-    let deferredOnStop: (() => void) | null = null;
+    const deferredOnStopQueue: Array<() => void> = [];
     const raceRecorder = createClinicalAudioRecorder({
       getUserMedia: async () => fakeStream,
       isTypeSupported: (m) => m === "audio/webm",
@@ -157,7 +157,9 @@ describe("Etapa 3 — audioRecorder clínico (MIME Safari, limite 10 MB, 120s & 
         },
         stop() {
           this.state = "inactive";
-          deferredOnStop = this.onstop;
+          if (this.onstop) {
+            deferredOnStopQueue.push(this.onstop);
+          }
         },
       }),
     });
@@ -167,7 +169,7 @@ describe("Etapa 3 — audioRecorder clínico (MIME Safari, limite 10 MB, 120s & 
     // Cancela antes de o evento assíncrono onstop disparar -> track fecha imediatamente
     raceRecorder.cancel();
     expect(trackStop).toHaveBeenCalledTimes(1);
-    deferredOnStop?.();
+    deferredOnStopQueue.shift()?.();
     await expect(stopPromise).rejects.toThrow(/cancelada/);
     raceRecorder.dispose();
 

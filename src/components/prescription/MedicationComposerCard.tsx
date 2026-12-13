@@ -1,7 +1,11 @@
 import type React from "react";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import { classificarReceita, type RegimeReceita } from "../../utils/isSpecialControlOrAntibiotic";
-import { descreverNotificacao, type NotificacaoDeReceita } from "../../utils/notificacaoDeReceita";
+import {
+  descreverNotificacao,
+  isFormularioArvC4,
+  type NotificacaoDeReceita,
+} from "../../utils/notificacaoDeReceita";
 import type { FrequenciaHorario, UnidadeDose } from "../../utils/prescricaoRapida";
 import { Icon } from "../Icon";
 import { ActionButton } from "../ui/ActionButton";
@@ -260,8 +264,19 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
             role="status"
             className="mt-2 text-xs font-medium text-[var(--ink-secondary)] bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] rounded-[10px] px-3 py-2"
           >
-            Exige {descreverNotificacao(notificacaoDoFormulario)}. O PresCMed não emite a
-            notificação, e a folha impressa aqui não a substitui.
+            {isFormularioArvC4(notificacaoDoFormulario) ? (
+              <>
+                Antirretroviral da Lista C4 (Portaria SVS/MS nº 344/98, arts. 52 § 2º e 57): no SUS,
+                dispensação mediante Formulário de Solicitação de Medicamentos ARV (SICLOM/UDM —
+                admite até 5 substâncias da Lista C4 no mesmo formulário); na rede privada, aceita
+                Receita de Controle Especial em 2 vias.
+              </>
+            ) : (
+              <>
+                Exige {descreverNotificacao(notificacaoDoFormulario)}. O PresCMed não emite a
+                notificação, e a folha impressa aqui não a substitui.
+              </>
+            )}
           </p>
         )}
       </div>
@@ -421,6 +436,8 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
             >
               <option value="Uso Oral">Uso Oral</option>
               <option value="Uso Tópico">Uso Tópico</option>
+              <option value="Uso Transdérmico">Uso Transdérmico</option>
+              <option value="Uso Vaginal">Uso Vaginal</option>
               <option value="Uso Inalatória">Uso Inalatória</option>
               <option value="Uso Nasal">Uso Nasal</option>
               <option value="Uso Oftálmico">Uso Oftálmico</option>

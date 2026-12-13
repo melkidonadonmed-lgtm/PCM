@@ -604,6 +604,9 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
    - Tokens `--icon-primary`, `--icon-secondary`, `--icon-muted`, `--icon-clinical`, `--icon-accent`, `--icon-info`, `--icon-warning`, `--icon-danger`, `--icon-sun`, `--icon-on-navy` e `--icon-on-navy-active` em Light e Dark `(0,2,0)`.
    - `.icon-medallion` (`32x32px` / `2rem`, `border-radius: 9px`) nas 6 variantes (`--clinical`, `--primary`, `--info`, `--warning`, `--danger`, `--neutral`) com `<Icon size={18} />`.
    - `Badge` (`src/components/ui/Badge.tsx`) em 6 tons `OKLCH` (`neutral`, `info`, `clinical`, `warning`, `danger`, `navy`), com ponto indicador semântico em `info`, `clinical`, `warning` e `danger` e zero classes legadas `#1E293B`.
+6. **Ergonomia de Plantão nos 57 Protocolos Clínicos (`visual-craft.css`, `PrescriptionsAndProtocolsView.tsx`, `ProtocolPathologyCard.tsx`, `ProtocolCompactRow.tsx`)**:
+   - **Virtualização Nativa & Transição Discreta**: `.protocol-card-cv` (`content-visibility: auto; contain-intrinsic-size: auto 380px;`), `.scroll-fade-x` (máscara horizontal responsiva abaixo de `1024px`) e `::view-transition-old/new(root)` (`160ms ease-out`, desativado em `prefers-reduced-motion: reduce`).
+   - **Sinalização Sanitária & Simetria de Grade**: selo `<Badge>` automático (`ARV • C4 (SICLOM)`, `Lista C3`, `Lista C2`, `Notif. B1/A1..A3`, `Controle Especial • C1`, `RDC 471 (2 vias)`), checklist colapsável acima de 3 itens (`Ver +N opções terapêuticas`), alternância de densidade (`Cards` vs. `Lista A–Z`), contadores por especialidade, atalho `/` para busca rápida e banner contextual `role="status"` por regime sanitário ao aplicar protocolo.
 
 ---
 

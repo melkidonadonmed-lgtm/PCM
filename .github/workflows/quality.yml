@@ -35,6 +35,9 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install locked server dependencies
         run: npm --prefix server ci --no-audit --no-fund
+      - name: Biome check (advisory)
+        continue-on-error: true
+        run: npx biome check --config-path=biome.jsonc .
       - name: Typecheck
         run: npm run lint
       - name: Typecheck server & shared
@@ -49,6 +52,8 @@ jobs:
         run: npm --prefix server test
       - name: Build
         run: npm run build
+      - name: Verify dist chunk graph
+        run: npm run verify:dist
 
   security-sast:
     name: Security SAST & Secret Scan

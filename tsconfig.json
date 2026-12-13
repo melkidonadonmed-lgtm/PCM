@@ -1,10 +1,9 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "experimentalDecorators": true,
-    "useDefineForClassFields": false,
     "module": "ESNext",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client", "vitest/globals"],
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "isolatedModules": true,
@@ -14,6 +13,9 @@
     "paths": {
       "@/*": ["./*"]
     },
+    "strict": true,
+    "noUnusedLocals": true,
+    "noImplicitReturns": true,
     "allowImportingTsExtensions": true,
     "noFallthroughCasesInSwitch": true,
     "noEmit": true

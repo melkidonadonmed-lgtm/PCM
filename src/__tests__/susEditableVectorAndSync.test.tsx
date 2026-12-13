@@ -1,4 +1,3 @@
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DocumentoClinico } from "../components/documento/DocumentoClinico";
@@ -86,7 +85,7 @@ const BASE_SUS_DATA: SusFilledFormData = {
   doctorCrm: BASE_DOCTOR.crm,
   doctorCrmState: BASE_DOCTOR.crmState,
   doctorSpecialty: BASE_DOCTOR.specialty,
-  doctorClinicName: BASE_DOCTOR.clinicName,
+  doctorClinicName: BASE_DOCTOR.clinicName ?? "",
   doctorCnes: BASE_DOCTOR.cnes || "",
   doctorCpf: BASE_DOCTOR.cpf,
   doctorCns: BASE_DOCTOR.cns,

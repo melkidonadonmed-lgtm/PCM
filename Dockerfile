@@ -19,7 +19,7 @@ RUN npm run lint && npm run test
 ARG VITE_API_BASE_URL=""
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 
-RUN npm run build
+RUN npm run build && npm run verify:dist
 
 # ==============================================================================
 # ESTÁGIO 2: runtime (Nginx Alpine servindo os arquivos estáticos)

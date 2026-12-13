@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildActiveCertificatePayload,
@@ -182,7 +184,7 @@ describe("Auditoria de Segurança XSS e Sanitização HTML (sanitizeHtml)", () =
       doctorCrm: medicoPadrao.crm,
       doctorCrmState: medicoPadrao.crmState,
       doctorSpecialty: medicoPadrao.specialty,
-      doctorClinicName: medicoPadrao.clinicName,
+      doctorClinicName: medicoPadrao.clinicName ?? "",
       doctorCnes: "1234567",
       sigtapCode: "02.04.03.018-8",
       procedureName: "Mamografia bilateral",
@@ -452,5 +454,18 @@ describe("Preservação de Metadados no Editor A4 e Validação Defensiva de Bac
     await expect(
       parseAndValidateBackup({ text: async () => jsonComLeitoInvalido } as unknown as File),
     ).rejects.toThrow("O registro de leito hospitalar #1 contém campos obrigatórios ausentes.");
+  });
+
+  it("mantém tsconfig.json endurecido para TypeScript 7 (strict, types explícitos e sem flags legadas)", () => {
+    const tsconfigPath = path.resolve(__dirname, "../../tsconfig.json");
+    const tsconfig = JSON.parse(fs.readFileSync(tsconfigPath, "utf-8"));
+    const opts = tsconfig.compilerOptions;
+
+    expect(opts.strict).toBe(true);
+    expect(opts.noUnusedLocals).toBe(true);
+    expect(opts.noImplicitReturns).toBe(true);
+    expect(opts.types).toEqual(expect.arrayContaining(["node", "vite/client", "vitest/globals"]));
+    expect(opts.experimentalDecorators).toBeUndefined();
+    expect(opts.useDefineForClassFields).toBeUndefined();
   });
 });

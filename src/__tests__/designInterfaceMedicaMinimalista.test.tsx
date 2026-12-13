@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ConsultationReadinessBar } from "../components/bento/ConsultationReadinessBar";

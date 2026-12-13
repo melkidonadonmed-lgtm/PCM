@@ -4,11 +4,13 @@
 
 ---
 
-## 1. Árvore Completa de Código (`src/` — 263 Arquivos + `server/` — 22 Arquivos)
+## 1. Árvore Completa de Código (`src/` — 288 Arquivos + `server/` — 22 Arquivos)
 
 ```text
 index.html                     # Entry HTML com script inline de tema e fontes
-vite.config.ts                 # Plugins React + Tailwind + VitePWA; code-splitting granular (ai-assistant fora do SW precache) e proxy /api -> :8080
+vite.config.ts                 # Plugins React + Tailwind + VitePWA; Rolldown codeSplitting (ai-assistant fora do SW precache) e proxy /api -> :8080
+scripts/
+  verify-dist-chunks.mjs       # Portão pós-build (verify:dist) contra vazamento de vendor-firebase/vendor-canvg/ai-assistant no boot/SW
 shared/
   contracts/
     ai.ts                      # Contratos Zod/TS compartilhados entre SPA e BFF (SSE, A2UI cards, cotas e limites)
@@ -166,24 +168,11 @@ src/
     examCatalog.ts             # Catálogo de exames laboratoriais e procedimentos diagnósticos
     cidCatalog.ts              # Base de códigos e descrições CID-10 com termos de busca
     cidSpecialtyAndAdminItems.ts # Itens especializados de CID-10 e cadastros administrativos complementares
-    protocols/                 # Catálogo unificado de 12 patologias A–Z com diretrizes 2024–2026 e 6 tópicos por protocolo
+    protocols/                 # Catálogo unificado de 57 patologias A–Z em 21 slices com diretrizes 2024–2026 e 6 tópicos por protocolo
       index.ts
-      protocolsAtoD.ts
-      protocolsEtoL.ts
-      protocolsMtoZ.ts
-    medicationDatabase.ts      # Ponto único de agregação (barrel) da base de medicamentos SUS/RENAME
-    medications/               # Base modular RENAME (11 submódulos por classe terapêutica <= 600 linhas)
-      analgesicsAndAntiInflammatories.ts
-      antimicrobialsAndAntiparasitics.ts
-      cardioAndMetabolicMeds.ts
-      cardioBetablockersLipidsAndAntithrombotics.ts
-      cnsAntidepressantsMeds.ts
-      cnsAntipsychoticsSedativesAndOphthalmicMeds.ts
-      cnsMoodStabilizersAndAnticonvulsantsMeds.ts
-      diabetesAndIncretinsMeds.ts
-      opioidsSteroidsAndTriptans.ts
-      respiratoryGastroAndCnsMeds.ts
-      thyroidAndVitaminsMeds.ts
+      protocolsAtoD.ts ... protocolsUrology.ts
+    medicationDatabase.ts      # Ponto único de agregação (barrel) da base de 610 medicamentos SUS/RENAME
+    medications/               # Base modular RENAME (16 submódulos por classe terapêutica <= 600 linhas)
     scores/
       manifest.json            # Manifesto indexado das 114 calculadoras clínicas CDSS
       scoreboardBlockLoader.ts # Carregamento sob demanda por bloco (scores-block-01..09)
@@ -258,7 +247,7 @@ src/
     sanitizeHtml.ts            # Sanitizador anti-XSS (DOMParser allowlist W3C + fallback Node preservando operadores < e >)
     compartilhamentoTexto.ts   # Formatadores puros de texto para cópia e WhatsApp por regime sanitário
     susFormSync.ts             # Sincronização 0ms bidirecional entre Paciente, Médico, Posto e Formulários SUS
-  __tests__/                   # 41 suítes Vitest client (329 testes determinísticos) + 3 suítes server (17 testes) cobrindo cálculo pediátrico, Portaria 344/98, RDC 471/2021, CFM CID-10, APAC/LME, Prescrições & Protocolos A–Z, Módulo Hospitalar (MOD-03), Scoreboard CDSS (114 escores), Nüwa/A2UI/BFF e UI/A11y/PWA
+  __tests__/                   # 43 suítes Vitest client (361 testes determinísticos) + 3 suítes server (17 testes) cobrindo cálculo pediátrico, Portaria 344/98, RDC 471/2021, CFM CID-10, APAC/LME, 57 Protocolos A–Z, Módulo Hospitalar (MOD-03), Scoreboard CDSS (114 escores), Nüwa/A2UI/BFF, verify:dist e UI/A11y/PWA
 ```
 
 ---

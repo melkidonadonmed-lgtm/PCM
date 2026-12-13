@@ -369,4 +369,135 @@ describe("Busca de Medicamentos — Priorização Clínica (Monofármacos vs. As
       expect(levoIds).toContain(`levotiroxina-${dose}`);
     }
   });
+
+  it("garante unicidade de IDs, presença das novas classes clínicas, conformidade sanitária e ausência de separador de milhar em mg", () => {
+    const ids = UNIFIED_MEDICATIONS.map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    const requiredIds = [
+      "isossorbida-dinitrato-5mg-sl",
+      "enoxaparina-40mg-sc",
+      "eplerenona-25mg",
+      "olmesartana-anlodipino-hctz-20-5-12-5",
+      "ferripolimaltose-100mg",
+      "glucagon-1mg-inj",
+      "estradiol-gel-0-06",
+      "progesterona-micronizada-200mg",
+      "sulfato-magnesio-50-ampola",
+      "mirabegrona-50mg",
+      "clobetasol-creme-0-05",
+      "tacrolimo-pomada-0-03",
+      "terbinafina-creme-1",
+      "metotrexato-2-5mg",
+      "acitretina-25mg",
+      "rhze-dfc",
+      "tdf-ftc-prep",
+      "tdf-3tc-300-300",
+      "dolutegravir-50mg",
+      "pqt-u-adulto",
+      "talidomida-100mg",
+      "miltefosina-50mg",
+      "valaciclovir-500mg",
+      "etossuximida-250mg",
+      "lacosamida-50mg",
+      "permetrina-locao-5",
+      "colchicina-0-5mg",
+      "alopurinol-100mg",
+      "alendronato-70mg",
+      "mupirocina-pomada-2",
+      "budesonida-formoterol-200-6",
+      "tiotropio-respimat-2-5mcg",
+      "heparina-nao-fracionada-5000ui",
+      "heparina-nao-fracionada-25000ui-ev",
+    ];
+
+    for (const id of requiredIds) {
+      expect(ids, `ID ausente no catálogo: ${id}`).toContain(id);
+    }
+
+    // Nenhum antimicrobiano do catálogo recebe isSpecialControl: true (RDC 471/2021 ≠ Portaria 344/98)
+    const antibioticsWithSpecialControl = UNIFIED_MEDICATIONS.filter(
+      (m) => m.category === "antibioticos" && m.isSpecialControl === true,
+    );
+    expect(antibioticsWithSpecialControl).toEqual([]);
+
+    // Todos os novos itens C1/B1/C2/C3/C4 devem possuir isSpecialControl: true e classificarReceita === "controle_especial"
+    const newControlledIds = [
+      "acitretina-10mg",
+      "acitretina-25mg",
+      "talidomida-100mg",
+      "etossuximida-250mg",
+      "etossuximida-xarope-50mg",
+      "lacosamida-50mg",
+      "lacosamida-100mg",
+      "clobazam-10mg",
+      "clobazam-20mg",
+      "midazolam-ampola-15mg",
+      "tdf-3tc-300-300",
+      "dolutegravir-50mg",
+      "lamivudina-dolutegravir-300-50",
+      "tdf-ftc-prep",
+      "miltefosina-50mg",
+      "miltefosina-10mg",
+    ];
+    for (const id of newControlledIds) {
+      const med = UNIFIED_MEDICATIONS.find((m) => m.id === id);
+      expect(med, `Controlado ausente: ${id}`).toBeDefined();
+      expect(med?.isSpecialControl, `isSpecialControl obrigatório em ${id}`).toBe(true);
+      expect(classificarReceita(med), `Regime incorreto para ${id}`).toBe("controle_especial");
+    }
+
+    // Novos antimicrobianos puros (RDC 471/2021) devem classificar como "antimicrobiano" e nunca como "controle_especial"
+    const newAntimicrobialIds = [
+      "rhze-dfc",
+      "rh-dfc-150-75",
+      "rh-dfc-300-150",
+      "isoniazida-300mg-iltb",
+      "rifapentina-150mg",
+      "pqt-u-adulto",
+      "pqt-u-infantil",
+      "ceftriaxona-500mg-im",
+      "metronidazol-250mg",
+      "metronidazol-500mg",
+      "metronidazol-gel-vaginal-100mg",
+      "clindamicina-creme-vaginal-2",
+      "mupirocina-pomada-2",
+      "tobramicina-dexametasona-pomada-oft",
+    ];
+    for (const id of newAntimicrobialIds) {
+      const med = UNIFIED_MEDICATIONS.find((m) => m.id === id);
+      expect(med, `Antimicrobiano ausente: ${id}`).toBeDefined();
+      expect(med?.isSpecialControl, `${id} não deve ter isSpecialControl: true`).not.toBe(true);
+      expect(classificarReceita(med), `Regime incorreto para ${id}`).toBe("antimicrobiano");
+    }
+
+    // Segregação MAV Heparina SC vs EV e correções farmacotécnicas
+    const hnfSc = UNIFIED_MEDICATIONS.find((m) => m.id === "heparina-nao-fracionada-5000ui");
+    const hnfEv = UNIFIED_MEDICATIONS.find((m) => m.id === "heparina-nao-fracionada-25000ui-ev");
+    expect(hnfSc?.route).toBe("Uso Subcutâneo");
+    expect(hnfEv?.route).toBe("Uso Intravenoso");
+
+    const metroGel = UNIFIED_MEDICATIONS.find((m) => m.id === "metronidazol-gel-vaginal-100mg");
+    expect(metroGel?.name).toBe(
+      "Metronidazol 100 mg/g (10%) gel vaginal com aplicadores (Flagyl Ginecológico)",
+    );
+    expect(metroGel?.name).not.toMatch(/rozex|0,75%/i);
+
+    const betaCreme = UNIFIED_MEDICATIONS.find((m) => m.id === "betametasona-creme-0-05");
+    expect(betaCreme?.name).not.toMatch(/betnovate|valerato/i);
+
+    // Zero separador de milhar antes de mg em todo o catálogo
+    const thousandsSeparatorBeforeMg = /\d\.\d{3}\s*mg/i;
+    for (const med of UNIFIED_MEDICATIONS) {
+      expect(med.name, `Separador de milhar em name de ${med.id}`).not.toMatch(
+        thousandsSeparatorBeforeMg,
+      );
+      expect(med.defaultPosology, `Separador de milhar em defaultPosology de ${med.id}`).not.toMatch(
+        thousandsSeparatorBeforeMg,
+      );
+      expect(med.defaultQuantity, `Separador de milhar em defaultQuantity de ${med.id}`).not.toMatch(
+        thousandsSeparatorBeforeMg,
+      );
+    }
+  });
 });

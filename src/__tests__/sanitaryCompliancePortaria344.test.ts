@@ -6,6 +6,8 @@ import { UNIFIED_MEDICATIONS } from "../data/medicationDatabase";
 import type { DoctorProfile, Patient, PrescriptionItem } from "../types";
 import { orientacaoDoDocumento } from "../utils/documentoClinico";
 import { alturaFolhaPx, larguraFolhaPx } from "../utils/folhaA4";
+import { classificarReceita, escalarRegimeItem } from "../utils/isSpecialControlOrAntibiotic";
+import { notificacaoExigida } from "../utils/notificacaoDeReceita";
 
 describe("Conformidade Sanitária: Portaria SVS/MS nº 344/98 e RDC 784/2023 (Controle Especial)", () => {
   it("deve identificar corretamente medicamentos sujeitos a controle especial (Lista C1 e B1)", () => {
@@ -217,6 +219,149 @@ describe("Conformidade Sanitária: Portaria SVS/MS nº 344/98 e RDC 784/2023 (Co
       expect(html).not.toMatch(/assinatura eletr[ôo]nica/i);
       expect(html).not.toMatch(/valida[çc][ãa]o digital/i);
       expect(html).not.toContain("prescmed.digital");
+    });
+  });
+
+  describe("expansão sanitária: antimicrobianos (RDC 471/2021), anticonvulsivantes C1 e ARV C4 (Portaria 344/98)", () => {
+    it("classifica dapsona, clofazimina, rifapentina e PQT-U estritamente como antimicrobiano (nunca controle_especial)", () => {
+      [
+        "dapsona",
+        "clofazimina",
+        "rifapentina",
+        "PQT-U (Rifampicina + Dapsona + Clofazimina)",
+      ].forEach((nome) => {
+        expect(classificarReceita(nome), nome).toBe("antimicrobiano");
+        expect(classificarReceita(nome), nome).not.toBe("controle_especial");
+        expect(notificacaoExigida(nome), nome).toBeNull();
+      });
+    });
+
+    it("classifica novos anticonvulsivantes (C1) e antirretrovirais (C4) como controle_especial", () => {
+      [
+        "etossuximida",
+        "lacosamida",
+        "tenofovir",
+        "lamivudina",
+        "entricitabina",
+        "dolutegravir",
+        "darunavir",
+        "ritonavir",
+        "efavirenz",
+      ].forEach((nome) => {
+        expect(classificarReceita(nome), nome).toBe("controle_especial");
+      });
+    });
+
+    it("mantém fármacos simples (adversariais negativos) como simples e sem notificação", () => {
+      ["Mirabegrona 50 mg", "Metotrexato 2,5 mg", "Estradiol gel 0,06%"].forEach((nome) => {
+        expect(classificarReceita(nome), nome).toBe("simples");
+        expect(notificacaoExigida(nome), nome).toBeNull();
+      });
+    });
+
+    it("classifica Miltefosina (Lista C1 — RDC 337/2020), Mupirocina (RDC 471/2021) e marcas comerciais de controlados corretamente", () => {
+      // Miltefosina (Lista C1): controle_especial em 2 vias, sem talonário de Notificação
+      ["Miltefosina 50 mg", "Impavido 50 mg"].forEach((nome) => {
+        expect(classificarReceita(nome), nome).toBe("controle_especial");
+        expect(notificacaoExigida(nome), nome).toBeNull();
+      });
+
+      // Mupirocina (RDC 471/2021): antimicrobiano mesmo em texto puro, nunca controle_especial
+      ["Mupirocina 2% pomada", "Bactroban pomada"].forEach((nome) => {
+        expect(classificarReceita(nome), nome).toBe("antimicrobiano");
+        expect(notificacaoExigida(nome), nome).toBeNull();
+      });
+
+      // Marcas comerciais de controlados C1, B1, C2 e C4
+      ["Zarontin 250 mg", "Vimpat 100 mg"].forEach((nome) => {
+        expect(classificarReceita(nome), nome).toBe("controle_especial");
+        expect(notificacaoExigida(nome), nome).toBeNull();
+      });
+      ["Frisium 10 mg", "Urbanil 20 mg"].forEach((nome) => {
+        expect(classificarReceita(nome), nome).toBe("controle_especial");
+        expect(notificacaoExigida(nome)?.lista, nome).toBe("B1");
+      });
+      expect(classificarReceita("Neotigason 25 mg")).toBe("controle_especial");
+      expect(notificacaoExigida("Neotigason 25 mg")?.lista).toBe("C2");
+      ["Truvada", "Dovato"].forEach((nome) => {
+        expect(classificarReceita(nome), nome).toBe("controle_especial");
+        expect(notificacaoExigida(nome)?.lista, nome).toBe("C4");
+      });
+    });
+
+    it("impede rebaixamento de regime via regimeReceita: simples e escalarRegimeItem", () => {
+      const baseItem = (id: string, name: string): PrescriptionItem => ({
+        id,
+        name,
+        presentation: "comprimidos",
+        route: "Oral",
+        quantity: "30 comprimidos",
+        doseCalculatedText: "1 comprimido",
+        frequencyText: "1x ao dia",
+        scheduleInterval: "24/24h",
+        scheduleTimes: [],
+        instructions: `Tomar ${name}.`,
+        isContinuous: false,
+      });
+
+      const dapsonaDowngrade = baseItem("d1", "Dapsona 100 mg");
+      expect(classificarReceita({ ...dapsonaDowngrade, regimeReceita: "simples" })).toBe(
+        "antimicrobiano",
+      );
+      expect(escalarRegimeItem(dapsonaDowngrade, "simples")).toMatchObject({
+        regimeReceita: "antimicrobiano",
+        isSpecialControl: true,
+      });
+
+      const dolutegravirDowngrade = baseItem("d2", "Dolutegravir 50 mg");
+      expect(classificarReceita({ ...dolutegravirDowngrade, regimeReceita: "simples" })).toBe(
+        "controle_especial",
+      );
+      expect(escalarRegimeItem(dolutegravirDowngrade, "simples")).toMatchObject({
+        regimeReceita: "controle_especial",
+        isSpecialControl: true,
+      });
+      expect(escalarRegimeItem(dolutegravirDowngrade, "antimicrobiano")).toMatchObject({
+        regimeReceita: "controle_especial",
+        isSpecialControl: true,
+      });
+
+      const etossuximidaDowngrade = baseItem("d3", "Etossuximida 250 mg");
+      expect(classificarReceita({ ...etossuximidaDowngrade, regimeReceita: "simples" })).toBe(
+        "controle_especial",
+      );
+      expect(escalarRegimeItem(etossuximidaDowngrade, "simples")).toMatchObject({
+        regimeReceita: "controle_especial",
+        isSpecialControl: true,
+      });
+    });
+
+    it("evita colisões de substring (opaco, dapagliflozina, clopidogrel, lactulose, etodolaco, tenoxicam, apomorfina) e cobre grafia emtricitabina", () => {
+      [
+        "Colírio frasco opaco",
+        "Dapagliflozina 10 mg",
+        "Clopidogrel 75 mg",
+        "Lactulose 667 mg/mL",
+        "Etodolaco 400 mg",
+        "Tenoxicam 20 mg",
+        "Apomorfina 3 mg",
+      ].forEach((nome) => {
+        expect(classificarReceita(nome), nome).toBe("simples");
+        expect(notificacaoExigida(nome), nome).toBeNull();
+      });
+
+      // Grafia alternativa de entricitabina
+      expect(classificarReceita("Emtricitabina 200 mg")).toBe("controle_especial");
+      expect(notificacaoExigida("Emtricitabina 200 mg")).toMatchObject({
+        lista: "C4",
+        tipo: "formulario_c4",
+        exigeTalonarioProprio: false,
+      });
+
+      // Garante que palavras inteiras de controlados continuam funcionando
+      expect(classificarReceita("Paco 500 mg + 30 mg")).toBe("controle_especial");
+      expect(classificarReceita("Tylex 30 mg")).toBe("controle_especial");
+      expect(classificarReceita("Etilmorfina 10 mg")).toBe("controle_especial");
     });
   });
 });

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { DocumentsSubTab } from './components/ClinicalDocumentsHub';
 import { Header } from './components/Header';
 import {
@@ -15,7 +15,7 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { PuxarParaAtualizar } from './components/PuxarParaAtualizar';
 import { Sidebar } from './components/Sidebar';
 import { ClinicalSessionProvider, useClinicalSessionBridge } from './contexts/ClinicalSessionContext';
-import type { ProtocolsSubTab } from './components/PrescriptionsAndProtocolsView';
+import type { ProtocolNavigationRequest, ProtocolsSubTab } from './components/PrescriptionsAndProtocolsView';
 import type { UnifiedMedication } from './data/medicationDatabase';
 import { useHospitalWardSession } from './hooks/useHospitalWardSession';
 import { useModalAccessibility } from './hooks/useModalAccessibility';
@@ -69,31 +69,13 @@ export default function App() {
 
   // Hook desacoplado de sessão clínica e persistência
   const {
-    doctor,
-    setDoctor,
-    patient,
-    setPatient,
-    prescriptionItems,
-    setPrescriptionItems,
-    selectedExams,
-    setSelectedExams,
-    examIndication,
-    setExamIndication,
-    certificate,
-    setCertificate,
-    referral,
-    setReferral,
-    startNewConsultation
+    doctor, setDoctor, patient, setPatient, prescriptionItems, setPrescriptionItems,
+    selectedExams, setSelectedExams, examIndication, setExamIndication,
+    certificate, setCertificate, referral, setReferral, startNewConsultation,
   } = usePrescriptionSession();
 
   const {
-    contexts: workContexts,
-    activeContext,
-    switchContext,
-    saveContext,
-    createContext,
-    deleteContext,
-    loadContexts
+    contexts: workContexts, activeContext, switchContext, saveContext, createContext, deleteContext, loadContexts,
   } = useWorkContext();
 
   // Capacidade de instalação do PWA
@@ -143,20 +125,10 @@ export default function App() {
   });
 
   const {
-    lgpdConsent,
-    cloudUser,
-    handleAcceptEssentialCookies,
-    handleAcceptAllCookies,
-    handleSaveLgpdPreferences,
-    handleSanitizeShiftData,
-    handleEraseAllLocalData,
-    handleDismissNoLoginNotice,
+    lgpdConsent, cloudUser, handleAcceptEssentialCookies, handleAcceptAllCookies,
+    handleSaveLgpdPreferences, handleSanitizeShiftData, handleEraseAllLocalData, handleDismissNoLoginNotice,
   } = useAppLgpdAndCloudGovernance({
-    startNewConsultation,
-    setDoctor,
-    loadContexts,
-    reloadHospitalBedsFromStorage,
-    onShowToast: setKitToast,
+    startNewConsultation, setDoctor, loadContexts, reloadHospitalBedsFromStorage, onShowToast: setKitToast,
   });
 
   const handleBackupRestored = React.useCallback(async () => {
@@ -291,13 +263,30 @@ export default function App() {
     }
   }, [activeTab]);
 
-  // Medicamento pendente e contexto inicial de navegação para Prescrições e Protocolos
   const [medicamentoPendente, setMedicamentoPendente] = useState<UnifiedMedication | null>(null);
-  const [protocolSearchQuery, setProtocolSearchQuery] = useState<string | null>(null);
-  const [protocolInitialId, setProtocolInitialId] = useState<string | null>(null);
   const [protocolInitialSubTab, setProtocolInitialSubTab] = useState<ProtocolsSubTab>(
     () => initialRoute?.protocolsSubTab ?? 'patologias',
   );
+  const [protocolNavigationRequest, setProtocolNavigationRequest] = useState<ProtocolNavigationRequest | null>(null);
+  const protocolNavSeqRef = useRef(0);
+  const handleSelectProtocolFromPalette = useCallback(
+    ({ protocolId, query, subTab }: { protocolId?: string; query?: string; subTab?: ProtocolsSubTab }) => {
+      const nextSubTab = subTab ?? 'patologias';
+      protocolNavSeqRef.current += 1;
+      setProtocolInitialSubTab(nextSubTab);
+      setProtocolNavigationRequest({
+        requestId: protocolNavSeqRef.current,
+        protocolId: protocolId ?? null,
+        query: query ?? null,
+        subTab: nextSubTab,
+      });
+      setActiveTab('presc_comum');
+    },
+    [],
+  );
+  const handleConsumeProtocolNavigation = useCallback(() => {
+    setProtocolNavigationRequest(null);
+  }, []);
 
   // Sincronização de navegação, hash e atalhos rápidos (Alt+1..7 e Ctrl+K)
   useNavigationSync({
@@ -327,7 +316,6 @@ export default function App() {
   });
 
   const documentsBadgeCount = selectedExams.length;
-
   useEffect(() => {
     if (!kitToast) return;
     const timer = setTimeout(() => {
@@ -480,10 +468,10 @@ export default function App() {
           selectedScoreboardId={selectedScoreboardId}
           medicamentoPendente={medicamentoPendente}
           setMedicamentoPendente={setMedicamentoPendente}
-          protocolSearchQuery={protocolSearchQuery}
-          protocolInitialId={protocolInitialId}
           protocolInitialSubTab={protocolInitialSubTab}
           onProtocolsSubTabChange={setProtocolInitialSubTab}
+          protocolNavigationRequest={protocolNavigationRequest}
+          onConsumeProtocolNavigation={handleConsumeProtocolNavigation}
           hospitalBeds={hospitalBeds}
           activeHospitalBedId={activeHospitalBedId}
           setActiveHospitalBedId={setActiveHospitalBedId}
@@ -553,9 +541,7 @@ export default function App() {
         hospitalBeds={hospitalBeds}
         setActiveHospitalBedId={setActiveHospitalBedId}
         setHospitalSubView={setHospitalSubView}
-        setProtocolSearchQuery={setProtocolSearchQuery}
-        setProtocolInitialId={setProtocolInitialId}
-        setProtocolInitialSubTab={setProtocolInitialSubTab}
+        onSelectProtocolFromPalette={handleSelectProtocolFromPalette}
         setActiveTab={setActiveTab}
         isCommandPaletteOpen={isCommandPaletteOpen}
         handleCloseCommandPalette={handleCloseCommandPalette}

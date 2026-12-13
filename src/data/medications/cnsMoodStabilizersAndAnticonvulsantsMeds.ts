@@ -247,4 +247,91 @@ export const CNS_MOOD_STABILIZERS_AND_ANTICONVULSANTS_MEDS: UnifiedMedication[] 
     defaultPosology: "Tomar 1 comprimido (100mg) via oral 1 vez ao dia à noite ao deitar.",
     isSpecialControl: true,
   },
+  {
+    id: "etossuximida-250mg",
+    name: "Etossuximida 250 mg cápsula (Zarontin 250 mg)",
+    activeIngredient: "Etossuximida",
+    route: "Uso Oral",
+    category: "snc",
+    defaultQuantity: "60 cápsulas",
+    defaultPosology:
+      "Tomar 1 cápsula (250 mg) via oral de 12 em 12 horas junto às refeições (1ª escolha nas crises de ausência típicas; titular até 15 a 40 mg/kg/dia).",
+    isSpecialControl: true,
+  },
+  {
+    id: "etossuximida-xarope-50mg",
+    name: "Etossuximida 50 mg/mL (250 mg/5 mL) xarope solução oral (Zarontin Xarope)",
+    activeIngredient: "Etossuximida",
+    route: "Uso Oral",
+    category: "snc",
+    defaultQuantity: "1 frasco (120 mL)",
+    defaultPosology:
+      "Administrar dose calculada (15 a 40 mg/kg/dia divididos de 12/12h) via oral com seringa dosadora nas crises de ausência pediátricas.",
+    isSpecialControl: true,
+  },
+  {
+    id: "lacosamida-50mg",
+    name: "Lacosamida 50 mg comprimido revestido (Vimpat 50 mg)",
+    activeIngredient: "Lacosamida",
+    route: "Uso Oral",
+    category: "snc",
+    defaultQuantity: "60 comprimidos",
+    defaultPosology:
+      "Tomar 1 comprimido (50 mg) via oral de 12 em 12 horas (dose inicial para crises focais; escalonar semanalmente conforme resposta).",
+    isSpecialControl: true,
+  },
+  {
+    id: "lacosamida-100mg",
+    name: "Lacosamida 100 mg comprimido revestido (Vimpat 100 mg)",
+    activeIngredient: "Lacosamida",
+    route: "Uso Oral",
+    category: "snc",
+    defaultQuantity: "60 comprimidos",
+    defaultPosology:
+      "Tomar 1 comprimido (100 mg) via oral de 12 em 12 horas (dose usual de manutenção 200 a 400 mg/dia; atenção a bloqueio AV de 2º/3º grau).",
+    isSpecialControl: true,
+  },
+  {
+    id: "clobazam-10mg",
+    name: "Clobazam 10 mg comprimido (Frisium 10 mg, Urbanil)",
+    activeIngredient: "Clobazam",
+    route: "Uso Oral",
+    category: "snc",
+    defaultQuantity: "30 comprimidos",
+    defaultPosology:
+      "Tomar 1 comprimido (10 mg) via oral à noite ou de 12 em 12 horas como terapia adjuvante em epilepsia refratária (Lista B1 — Notificação B).",
+    isSpecialControl: true,
+  },
+  {
+    id: "clobazam-20mg",
+    name: "Clobazam 20 mg comprimido (Frisium 20 mg, Urbanil)",
+    activeIngredient: "Clobazam",
+    route: "Uso Oral",
+    category: "snc",
+    defaultQuantity: "30 comprimidos",
+    defaultPosology:
+      "Tomar 1 comprimido (20 mg) via oral à noite ou dividido em 2 tomadas conforme controle de crises (Lista B1 — Notificação B).",
+    isSpecialControl: true,
+  },
+  {
+    id: "midazolam-ampola-15mg",
+    name: "Cloridrato de Midazolam 15 mg/3 mL (5 mg/mL) ampola solução injetável / bucal (Dormonid)",
+    activeIngredient: "Cloridrato de midazolam",
+    route: "Uso Intramuscular",
+    category: "snc",
+    defaultQuantity: "2 ampolas (3 mL)",
+    defaultPosology:
+      "Resgate de crise convulsiva prolongada (> 5 min): 10 mg IM em adultos (>= 40 kg) ou 0,2 mg/kg (máx 10 mg) IM/bucal/intranasal em pediatria (Lista B1 — Notificação B).",
+    isSpecialControl: true,
+  },
+  {
+    id: "flunarizina-10mg",
+    name: "Dicloridrato de Flunarizina 10 mg comprimido (Sibelium, Flunarin)",
+    activeIngredient: "Dicloridrato de flunarizina",
+    route: "Uso Oral",
+    category: "snc",
+    defaultQuantity: "30 comprimidos",
+    defaultPosology:
+      "Tomar 1 comprimido (10 mg) via oral 1 vez ao dia à noite ao deitar para profilaxia de enxaqueca (evitar em idosos, depressão e parkinsonismo).",
+  },
 ];

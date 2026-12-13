@@ -290,4 +290,114 @@ export const CARDIO_BETABLOCKERS_LIPIDS_AND_ANTITHROMBOTICS_MEDS: UnifiedMedicat
     defaultQuantity: "60 cápsulas",
     defaultPosology: "Tomar 1 cápsula via oral de 12 em 12 horas com um copo de água.",
   },
+  {
+    id: "isossorbida-dinitrato-5mg-sl",
+    name: "Dinitrato de Isossorbida 5 mg comprimido sublingual (Isordil 5 mg SL)",
+    activeIngredient: "Dinitrato de isossorbida",
+    route: "Uso Sublingual",
+    category: "cardio",
+    defaultQuantity: "30 comprimidos sublinguais",
+    defaultPosology:
+      "Colocar 1 comprimido (5 mg) sob a língua em caso de dor torácica anginosa; pode repetir a cada 5 min até 3 doses (CONTRAINDICADO com inibidores PDE-5 ou IAM de VD).",
+  },
+  {
+    id: "isossorbida-mononitrato-20mg",
+    name: "Mononitrato de Isossorbida 20 mg comprimido (Monocordil 20 mg)",
+    activeIngredient: "Mononitrato de isossorbida",
+    route: "Uso Oral",
+    category: "cardio",
+    defaultQuantity: "30 comprimidos",
+    defaultPosology:
+      "Tomar 1 comprimido (20 mg) via oral 2 vezes ao dia (ex.: 8h e 15h, garantindo intervalo livre de nitrato para evitar tolerância).",
+  },
+  {
+    id: "isossorbida-mononitrato-40mg",
+    name: "Mononitrato de Isossorbida 40 mg comprimido (Monocordil 40 mg)",
+    activeIngredient: "Mononitrato de isossorbida",
+    route: "Uso Oral",
+    category: "cardio",
+    defaultQuantity: "30 comprimidos",
+    defaultPosology:
+      "Tomar 1 comprimido (40 mg) via oral 1 a 2 vezes ao dia com intervalo assimétrico (8h e 15h).",
+  },
+  {
+    id: "nitroglicerina-5mg-ml-ev",
+    name: "Nitroglicerina 5 mg/mL ampola 5 mL / 10 mL solução injetável EV (Tridil)",
+    activeIngredient: "Nitroglicerina",
+    route: "Uso Intravenoso",
+    category: "cardio",
+    defaultQuantity: "2 ampolas",
+    defaultPosology:
+      "Diluir 50 mg (10 mL) em 240 mL de SG 5% ou SF 0,9% (200 mcg/mL) em bomba de infusão contínua; iniciar 5 a 10 mcg/min e titular conforme dor e PA.",
+  },
+  {
+    id: "ticagrelor-90mg",
+    name: "Ticagrelor 90 mg comprimido revestido (Brilinta 90 mg)",
+    activeIngredient: "Ticagrelor",
+    route: "Uso Oral",
+    category: "cardio",
+    defaultQuantity: "60 comprimidos",
+    defaultPosology:
+      "Dose de ataque na SCA: 180 mg (2 comprimidos) VO; manutenção: 1 comprimido (90 mg) via oral de 12 em 12 horas associado a AAS 100 mg.",
+  },
+  {
+    id: "prasugrel-10mg",
+    name: "Cloridrato de Prasugrel 10 mg comprimido revestido (Effient 10 mg)",
+    activeIngredient: "Cloridrato de prasugrel",
+    route: "Uso Oral",
+    category: "cardio",
+    defaultQuantity: "30 comprimidos",
+    defaultPosology:
+      "Dose de ataque pós-anatomia coronariana definida: 60 mg VO; manutenção: 1 comprimido (10 mg) via oral 1 vez ao dia (contraindicado em AVC/AIT prévio).",
+  },
+  {
+    id: "enoxaparina-40mg-sc",
+    name: "Enoxaparina Sódica 40 mg/0,4 mL seringa preenchida SC (Clexane 40 mg)",
+    activeIngredient: "Enoxaparina sódica",
+    route: "Uso Subcutâneo",
+    category: "cardio",
+    defaultQuantity: "10 seringas preenchidas",
+    defaultPosology:
+      "Aplicar 1 seringa (40 mg) via subcutânea no abdome 1 vez ao dia para profilaxia de TEV (ou dose plena 1 mg/kg SC de 12/12h conforme protocolo).",
+  },
+  {
+    id: "enoxaparina-60mg-sc",
+    name: "Enoxaparina Sódica 60 mg/0,6 mL seringa preenchida SC (Clexane 60 mg)",
+    activeIngredient: "Enoxaparina sódica",
+    route: "Uso Subcutâneo",
+    category: "cardio",
+    defaultQuantity: "10 seringas preenchidas",
+    defaultPosology:
+      "Aplicar 1 seringa (60 mg) via subcutânea no abdome de 12 em 12 horas (dose terapêutica ~1 mg/kg; ajustar para 1 mg/kg 1x/dia se ClCr < 30 mL/min).",
+  },
+  {
+    id: "enoxaparina-80mg-sc",
+    name: "Enoxaparina Sódica 80 mg/0,8 mL seringa preenchida SC (Clexane 80 mg)",
+    activeIngredient: "Enoxaparina sódica",
+    route: "Uso Subcutâneo",
+    category: "cardio",
+    defaultQuantity: "10 seringas preenchidas",
+    defaultPosology:
+      "Aplicar 1 seringa (80 mg) via subcutânea no abdome de 12 em 12 horas (dose terapêutica ~1 mg/kg; ajustar em idosos >= 75 anos e DRC).",
+  },
+  {
+    id: "heparina-nao-fracionada-5000ui",
+    name: "Heparina Sódica Não Fracionada 5.000 UI/0,25 mL ampola SC (Hemofol SC)",
+    activeIngredient: "Heparina sódica",
+    route: "Uso Subcutâneo",
+    category: "cardio",
+    defaultQuantity: "10 ampolas (0,25 mL)",
+    defaultPosology:
+      "Profilaxia de TEV (USO EXCLUSIVAMENTE SUBCUTÂNEO): aplicar 5.000 UI (0,25 mL) SC no abdome de 8/8h ou 12/12h.",
+  },
+  {
+    id: "heparina-nao-fracionada-25000ui-ev",
+    name: "Heparina Sódica Não Fracionada 5.000 UI/mL frasco-ampola 5 mL (25.000 UI) — Uso Intravenoso / BIC",
+    activeIngredient: "Heparina sódica",
+    route: "Uso Intravenoso",
+    category: "cardio",
+    defaultQuantity: "2 frascos-ampola (5 mL)",
+    defaultPosology:
+      "Anticoagulação plena EV (SCA/TEP — MEDICAMENTO DE ALTA VIGILÂNCIA): bolus 60 a 80 UI/kg EV seguido de infusão contínua em bomba de 12 a 18 UI/kg/h guiada por TTPa (alvo 1,5 a 2,5x controle).",
+  },
 ];
