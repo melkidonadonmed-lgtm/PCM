@@ -61,7 +61,7 @@ function migrateActiveContextStorageKey(): boolean {
   }
 }
 
-const LEGACY_HOSPITAL_BEDS_STORAGE_KEY = "prescmed_hospital_beds_v3";
+const LEGACY_HOSPITAL_BEDS_STORAGE_KEY = "prescmed_hospital_beds_v3"; // gitleaks:allow
 
 async function migrateHospitalBedsFromLocalStorage(): Promise<number> {
   if (typeof window === "undefined" || !window.localStorage || typeof indexedDB === "undefined") {
