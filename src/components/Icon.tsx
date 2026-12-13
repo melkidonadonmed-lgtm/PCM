@@ -93,6 +93,7 @@ export const CANONICAL_MATERIAL_SYMBOLS_SUBSET = [
   "medication",
   "menu",
   "menu_open",
+  "mic",
   "monitor_heart",
   "monitoring",
   "more_horiz",
@@ -131,6 +132,7 @@ export const CANONICAL_MATERIAL_SYMBOLS_SUBSET = [
   "square",
   "star",
   "stethoscope",
+  "stop_circle",
   "sync",
   "syringe",
   "tag",
@@ -197,7 +199,7 @@ export interface MaterialSymbolsSubsetEvaluation {
  */
 export function evaluateMaterialSymbolsSubset(): MaterialSymbolsSubsetEvaluation {
   const upstreamWoff2Bytes = 4_001_608;
-  const actualSubsetWoff2Bytes = 39_512;
+  const actualSubsetWoff2Bytes = 39_952;
   const subsetGlyphCount = CANONICAL_MATERIAL_SYMBOLS_SUBSET.length;
   const estimatedSubsetWoff2Bytes = actualSubsetWoff2Bytes;
   const estimatedSavingsPercent =

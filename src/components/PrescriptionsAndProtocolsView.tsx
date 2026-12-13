@@ -35,6 +35,7 @@ export interface PrescriptionsAndProtocolsViewProps {
   initialSearchQuery?: string | null;
   initialProtocolId?: string | null;
   initialSubTab?: ProtocolsSubTab;
+  onSubTabChange?: (subTab: ProtocolsSubTab) => void;
   navigationRequest?: ProtocolNavigationRequest | null;
   onConsumeNavigationRequest?: () => void;
   initialViewDensity?: ProtocolsViewDensity;
@@ -80,6 +81,7 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
   initialSearchQuery = null,
   initialProtocolId = null,
   initialSubTab = "patologias",
+  onSubTabChange,
   navigationRequest = null,
   onConsumeNavigationRequest,
   initialViewDensity = "cards",
@@ -90,6 +92,10 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
   const [subTab, setSubTab] = useState<ProtocolsSubTab>(
     navigationRequest?.subTab ?? initialSubTab,
   );
+  const selectSubTab = (next: ProtocolsSubTab) => {
+    setSubTab(next);
+    onSubTabChange?.(next);
+  };
   const [viewDensity, setViewDensity] = useState<ProtocolsViewDensity>(initialViewDensity);
   const [searchQuery, setSearchQuery] = useState<string>(
     navigationRequest?.query ?? initialSearchQuery ?? "",
@@ -301,7 +307,7 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
               type="button"
               role="tab"
               aria-selected={subTab === "patologias"}
-              onClick={() => setSubTab("patologias")}
+              onClick={() => selectSubTab("patologias")}
               className={`${SEGMENT_BTN_BASE} ${subTab === "patologias" ? "nav-segmented-pill-active" : SEGMENT_INACTIVE}`}
             >
               <Icon name="clinical_notes" size={15} />
@@ -315,7 +321,7 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
               type="button"
               role="tab"
               aria-selected={subTab === "urgencia"}
-              onClick={() => setSubTab("urgencia")}
+              onClick={() => selectSubTab("urgencia")}
               className={`${SEGMENT_BTN_BASE} ${subTab === "urgencia" ? "nav-segmented-pill-active" : SEGMENT_INACTIVE}`}
             >
               <Icon name="emergency" size={15} />

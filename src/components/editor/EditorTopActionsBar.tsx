@@ -1,5 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { getInternalNavDepth } from "../../hooks/useNavigationSync";
 import type { DoctorProfile, SavedDocument } from "../../types";
 import { medicoConfigurado } from "../../utils/medicoConfigurado";
 import {
@@ -39,6 +40,7 @@ export interface EditorTopActionsBarProps {
   lastSavedTime: string | null;
   isExportingPdf: boolean;
   savedTemplates: SavedDocument[];
+  returnTabLabel?: string;
   onNavigateBack?: () => void;
   syncWithActivePrescription: () => void;
   handlePrint: () => void;
@@ -65,6 +67,7 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
   lastSavedTime,
   isExportingPdf,
   savedTemplates,
+  returnTabLabel = "Receitas",
   onNavigateBack,
   syncWithActivePrescription,
   handlePrint,
@@ -277,14 +280,18 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
             type="button"
             onClick={() => {
               syncWithActivePrescription();
+              if (getInternalNavDepth() >= 1 && typeof window !== "undefined" && window.history) {
+                window.history.back();
+                return;
+              }
               onNavigateBack();
             }}
             className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 sm:px-2.5 text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-            title="Sincronizar e voltar à tela de montagem de receitas"
-            aria-label="Voltar à Receita"
+            title={`Sincronizar e voltar para ${returnTabLabel}`}
+            aria-label={`Voltar para ${returnTabLabel}`}
           >
             <ChevronLeft className="w-4 h-4 text-[var(--ink-muted)]" />
-            <span className="hidden md:inline">Receita</span>
+            <span className="hidden md:inline">{returnTabLabel}</span>
           </button>
         )}
 

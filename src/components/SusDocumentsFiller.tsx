@@ -1,5 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AiToastSlot } from "./ui/AiToastSlot";
 import {
   buildSusDocumentHtml,
   buildSusDocumentMarkdown,
@@ -457,14 +458,14 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
       className="flex flex-col gap-3"
     >
       {toastMessage && (
-        <div
+        <AiToastSlot
           role="status"
-          aria-live="polite"
-          className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl border border-[var(--surface-panel-border)] flex items-center gap-2 animate-tab-fade"
+          ariaLive="polite"
+          className="bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl border border-[var(--surface-panel-border)] flex items-center gap-2 animate-tab-fade"
         >
           <Check className="w-4 h-4 text-[var(--status-dot-clinical)]" />
           <span>{toastMessage}</span>
-        </div>
+        </AiToastSlot>
       )}
 
       {viewMode === "list" && (

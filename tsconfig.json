@@ -19,5 +19,7 @@
     "allowImportingTsExtensions": true,
     "noFallthroughCasesInSwitch": true,
     "noEmit": true
-  }
+  },
+  "include": ["src", "shared", "vite.config.ts"],
+  "exclude": ["server", "dist", "dist-server", "node_modules"]
 }

@@ -158,6 +158,25 @@ class CloudAuthService {
     return this.currentUser;
   }
 
+  /**
+   * Retorna o Firebase ID Token do usuário autenticado sem carregar o SDK Firebase
+   * quando o médico está operando offline/sem login.
+   */
+  async getIdToken(forceRefresh = false): Promise<string | null> {
+    if (!this.currentUser) {
+      return null;
+    }
+    try {
+      const { auth } = await getFirebaseInstances();
+      if (!auth.currentUser) {
+        return null;
+      }
+      return await auth.currentUser.getIdToken(forceRefresh);
+    } catch {
+      return null;
+    }
+  }
+
   private notifyListeners(): void {
     this.listeners.forEach((cb) => cb(this.currentUser));
   }

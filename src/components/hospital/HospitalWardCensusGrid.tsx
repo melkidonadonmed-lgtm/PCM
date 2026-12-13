@@ -106,13 +106,13 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
         <div
           role="group"
           aria-label="Filtrar leitos por setor ou especialidade"
-          className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 sm:pb-0 scrollbar-none"
+          className="flex items-center gap-1.5 min-w-0 max-w-full overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 sm:pb-0 scrollbar-none"
         >
           <button
             type="button"
             aria-pressed={selectedSpecialty === "all"}
             onClick={() => setSelectedSpecialty("all")}
-            className={`touch-target min-h-[44px] px-3 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer clinical-tabular-nums ${
+            className={`touch-target min-h-[44px] px-3 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer clinical-tabular-nums ${
               selectedSpecialty === "all" ? "btn-tactile-primary" : "btn-tactile-secondary"
             }`}
           >
@@ -128,7 +128,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setSelectedSpecialty(spec.id)}
-                className={`touch-target min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap cursor-pointer clinical-tabular-nums ${
+                className={`touch-target min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer clinical-tabular-nums ${
                   isActive ? "btn-tactile-primary font-bold" : "btn-tactile-secondary font-semibold"
                 }`}
               >

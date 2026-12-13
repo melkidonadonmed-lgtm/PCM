@@ -10,6 +10,7 @@ import {
   type SidebarNavItem,
   SidebarPinnedFooterSection,
 } from "./SidebarKitsAndFooterSection";
+import { SidebarCloudAuthCard } from "./sidebar/SidebarCloudAuthCard";
 
 /**
  * Deep Navy Clinical Sidebar.
@@ -46,7 +47,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   darkMode,
   activeTab,
-  documentsSubTab,
+  documentsSubTab: _documentsSubTab,
   onSelectTab,
   isOpen,
   onToggleOpen,
@@ -153,16 +154,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const handleOpenLgpd = () => runMobileAwareAction(onOpenLgpdModal);
 
   const renderNavButton = (item: SidebarNavItem) => {
-    const isSusActive =
-      activeTab === "sus" || (activeTab === "documents" && documentsSubTab === "sus");
     const isActive =
       item.id === "documents"
-        ? (activeTab === "documents" && documentsSubTab !== "sus") ||
+        ? activeTab === "documents" ||
           activeTab === "certificate" ||
           activeTab === "referral" ||
-          activeTab === "exams"
-        : item.id === "sus"
-          ? isSusActive
+          activeTab === "exams" ||
+          activeTab === "sus"
+        : item.id === "presc_comum"
+          ? activeTab === "presc_comum" || activeTab === "protocols"
           : activeTab === item.id;
 
     if (!isOpen) {
@@ -326,6 +326,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </span>
             </button>
           )}
+
+          {/* Mobile/Rail Cloud Auth Card (visível no drawer < 640px e no rail desktop) */}
+          <SidebarCloudAuthCard
+            collapsed={!isOpen}
+            onActionComplete={() => {
+              if (!isDesktop) onClose?.();
+            }}
+          />
 
           {/* Context Switcher (SUS Multi-Institution) */}
           {contexts && contexts.length > 0 && activeContext && onSwitchContext && (

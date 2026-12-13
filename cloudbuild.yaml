@@ -6,20 +6,27 @@ substitutions:
   _REGION: southamerica-east1
   _SERVICE: prescmed
   _REPO: prescmed-repo
+  _API_BASE_URL: "https://prescmed-api-syqnqsm4iq-rj.a.run.app"
 
 steps:
   # 1. Verificação (lint + testes) e build da imagem
   - id: build
     name: "gcr.io/cloud-builders/docker"
+    entrypoint: "bash"
     args:
-      - "build"
-      - "-t"
-      - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA"
-      - "-t"
-      - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:latest"
-      - "."
+      - "-c"
+      - |
+        set -euo pipefail
+        RAW_TAG="$SHORT_SHA"
+        if [ -z "$$RAW_TAG" ]; then RAW_TAG="$BUILD_ID"; fi
+        IMAGE_TAG="$(printf '%s' "$$RAW_TAG" | tr '[:upper:]_' '[:lower:]-' | cut -c1-16)"
+        docker build \
+          --build-arg=VITE_API_BASE_URL="${_API_BASE_URL}" \
+          -t "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$$IMAGE_TAG" \
+          -t "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:latest" \
+          .
 
-  # 2. Publica a imagem (tag do commit e latest)
+  # 2. Publica a imagem (tag do commit/build e latest)
   - id: push
     name: "gcr.io/cloud-builders/docker"
     args:
@@ -27,27 +34,39 @@ steps:
       - "--all-tags"
       - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}"
 
-  # 3. Deploy da imagem do commit (rastreável e reversível por revisão)
-  - id: deploy
+  # 3. Deploy canary sem tráfego (quando já existe revisão Ready) para validação isolada
+  - id: deploy-canary
     name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
-    entrypoint: "gcloud"
+    entrypoint: "bash"
     args:
-      - "run"
-      - "deploy"
-      - "${_SERVICE}"
-      - "--image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA"
-      - "--region=${_REGION}"
-      - "--platform=managed"
-      - "--allow-unauthenticated"
-      - "--port=8080"
-      - "--memory=256Mi"
-      - "--cpu=1"
-      - "--min-instances=0"
-      - "--max-instances=10"
-      - "--labels=commit=$SHORT_SHA"
-      - "--quiet"
+      - "-c"
+      - |
+        set -euo pipefail
+        RAW_TAG="$SHORT_SHA"
+        if [ -z "$$RAW_TAG" ]; then RAW_TAG="$BUILD_ID"; fi
+        IMAGE_TAG="$(printf '%s' "$$RAW_TAG" | tr '[:upper:]_' '[:lower:]-' | cut -c1-16)"
+        CANARY_TAG="canary-$$IMAGE_TAG"
+        TRAFFIC_ARGS=(--tag="$$CANARY_TAG")
+        READY_REV="$(gcloud run services describe "${_SERVICE}" --region="${_REGION}" --project="$PROJECT_ID" --format='value(status.latestReadyRevisionName)' 2>/dev/null || true)"
+        if [ -n "$$READY_REV" ]; then
+          TRAFFIC_ARGS+=(--no-traffic)
+        fi
+        gcloud run deploy "${_SERVICE}" \
+          --project="$PROJECT_ID" \
+          --image="${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$$IMAGE_TAG" \
+          --region="${_REGION}" \
+          --platform=managed \
+          --allow-unauthenticated \
+          "$${TRAFFIC_ARGS[@]}" \
+          --port=8080 \
+          --memory=256Mi \
+          --cpu=1 \
+          --min-instances=0 \
+          --max-instances=10 \
+          --labels="commit=$$IMAGE_TAG" \
+          --quiet
 
-  # 4. Teste de fumaça: a revisão nova precisa responder e servir o app
+  # 4. Teste de fumaça EXCLUSIVAMENTE na URL canary antes de promover tráfego
   - id: smoke-test
     name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
     entrypoint: "bash"
@@ -55,20 +74,56 @@ steps:
       - "-c"
       - |
         set -euo pipefail
-        URL="$(gcloud run services describe ${_SERVICE} --region=${_REGION} --format='value(status.url)')"
-        echo "Verificando $$URL"
+        RAW_TAG="$SHORT_SHA"
+        if [ -z "$$RAW_TAG" ]; then RAW_TAG="$BUILD_ID"; fi
+        IMAGE_TAG="$(printf '%s' "$$RAW_TAG" | tr '[:upper:]_' '[:lower:]-' | cut -c1-16)"
+        CANARY_TAG="canary-$$IMAGE_TAG"
+        URL="$(gcloud run services describe "${_SERVICE}" \
+          --region="${_REGION}" \
+          --project="$PROJECT_ID" \
+          --flatten='status.traffic[]' \
+          --format='csv[no-heading](status.traffic.tag,status.traffic.url)' \
+          | tr -d '\r' \
+          | grep "^$${CANARY_TAG}," \
+          | head -n1 \
+          | cut -d',' -f2 || true)"
+        if [ -z "$$URL" ]; then
+          echo "ERRO: URL da tag canary ($$CANARY_TAG) não encontrada em status.traffic." >&2
+          exit 1
+        fi
+        echo "Verificando canary $$URL"
         curl --fail --silent --show-error --retry 5 --retry-delay 3 "$$URL/health"
         curl --fail --silent --show-error "$$URL/" | grep -q '<div id="root"'
-        curl --fail --silent --show-error --head "$$URL/" | grep -qi '^x-content-type-options: nosniff'
+        HEADERS="$(curl --fail --silent --show-error --head "$$URL/")"
+        printf '%s\n' "$$HEADERS" | grep -qi '^x-content-type-options: nosniff'
+        printf '%s\n' "$$HEADERS" | grep -qi '^permissions-policy:.*microphone=(self)'
         # Asset inexistente responde 404 e esse 404 não pode levar cache longo
         if curl --silent --head "$$URL/assets/__inexistente__.js" | grep -qi 'immutable'; then
           echo "ERRO: 404 de /assets/ está saindo com cache imutável." >&2
           exit 1
         fi
-        echo "Revisão publicada e respondendo."
+        echo "Canary SPA validado com sucesso."
+
+  # 5. Promove tráfego 100% e remove tag canary
+  - id: promote-traffic
+    name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        set -euo pipefail
+        RAW_TAG="$SHORT_SHA"
+        if [ -z "$$RAW_TAG" ]; then RAW_TAG="$BUILD_ID"; fi
+        IMAGE_TAG="$(printf '%s' "$$RAW_TAG" | tr '[:upper:]_' '[:lower:]-' | cut -c1-16)"
+        CANARY_TAG="canary-$$IMAGE_TAG"
+        gcloud run services update-traffic "${_SERVICE}" \
+          --project="$PROJECT_ID" \
+          --region="${_REGION}" \
+          --to-latest \
+          --remove-tags="$$CANARY_TAG" \
+          --quiet
 
 images:
-  - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA"
   - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:latest"
 
 timeout: 1200s

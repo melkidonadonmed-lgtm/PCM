@@ -33,16 +33,48 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Install locked server dependencies
+        run: npm --prefix server ci --no-audit --no-fund
       - name: Biome check (advisory)
         continue-on-error: true
         run: npx biome check --config-path=biome.jsonc .
       - name: Typecheck
         run: npm run lint
-      - name: Design lint
+      - name: Typecheck server & shared
+        run: npx tsc -p tsconfig.server.json --noEmit
+      - name: Biome lint (shared & server)
+        run: npx biome lint shared/ server/src/
+      - name: Design tokens lint
         run: npm run design:lint
       - name: Test
         run: npm test
+      - name: Test server
+        run: npm --prefix server test
       - name: Build
         run: npm run build
       - name: Verify dist chunk graph
         run: npm run verify:dist
+
+  security-sast:
+    name: Security SAST & Secret Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3

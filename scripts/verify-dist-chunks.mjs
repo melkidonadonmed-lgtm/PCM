@@ -2,9 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const FORBIDDEN_PRELOAD_CHUNKS = ["vendor-pdf-canvas-", "vendor-canvg-", "vendor-firebase-"];
-const FORBIDDEN_ENTRY_IMPORTS = ["vendor-pdf-canvas-", "vendor-canvg-", "vendor-firebase-"];
-const FORBIDDEN_PRECACHE_IMPORTS = ["vendor-canvg-", "vendor-firebase-"];
+const FORBIDDEN_PRELOAD_CHUNKS = ["vendor-pdf-canvas-", "vendor-canvg-", "vendor-firebase-", "ai-assistant-"];
+const FORBIDDEN_ENTRY_IMPORTS = ["vendor-pdf-canvas-", "vendor-canvg-", "vendor-firebase-", "ai-assistant-"];
+const FORBIDDEN_PRECACHE_IMPORTS = ["vendor-canvg-", "vendor-firebase-", "ai-assistant-"];
 
 /**
  * Valida o grafo de chunks gerados em `dist/` após `npm run build`.
@@ -51,6 +51,9 @@ export function verifyDistChunkGraph(distDir) {
   }
 
   const swContent = fs.readFileSync(distSwPath, "utf-8");
+  if (/ai-assistant-[A-Za-z0-9_-]+\.(?:js|css)/.test(swContent)) {
+    throw new Error("dist/sw.js não pode fazer precache do chunk ai-assistant");
+  }
   const precachedJs = Array.from(swContent.matchAll(/url:"(assets\/[^"]+\.js)"/g)).map(
     (match) => match[1],
   );

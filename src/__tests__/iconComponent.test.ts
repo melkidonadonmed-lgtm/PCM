@@ -49,6 +49,9 @@ describe("Icon Component — Anti-Mutation, Alias Resolution & WOFF2 Subset Eval
     expect(resolveIconName("search")).toBe("search");
     expect(resolveIconName("medication")).toBe("medication");
     expect(resolveIconName("clinical_notes")).toBe("clinical_notes");
+    expect(resolveIconName("microfone")).toBe("mic");
+    expect(isCanonicalMaterialSymbol("mic")).toBe(true);
+    expect(isCanonicalMaterialSymbol("stop_circle")).toBe(true);
   });
 
   it("deve retornar help para strings vazias", () => {
@@ -58,9 +61,9 @@ describe("Icon Component — Anti-Mutation, Alias Resolution & WOFF2 Subset Eval
   it("deve auditar o subset WOFF2 de material-symbols sem glifos duplicados, ordenado alfabeticamente e cobrindo 100% dos aliases", () => {
     const report = evaluateMaterialSymbolsSubset();
     expect(report.upstreamWoff2Bytes).toBe(4_001_608);
-    expect(report.actualSubsetWoff2Bytes).toBe(39_512);
+    expect(report.actualSubsetWoff2Bytes).toBe(39_952);
     expect(report.subsetGlyphCount).toBe(CANONICAL_MATERIAL_SYMBOLS_SUBSET.length);
-    expect(report.subsetGlyphCount).toBe(135);
+    expect(report.subsetGlyphCount).toBe(137);
     expect(report.preservedAxes).toEqual(["FILL", "opsz"]);
     expect(report.instancedAxes).toEqual({ wght: 400, GRAD: 0 });
     expect(report.isSortedAlphabetically).toBe(true);
@@ -83,7 +86,7 @@ describe("Icon Component — Anti-Mutation, Alias Resolution & WOFF2 Subset Eval
     expect(fs.existsSync(woff2Path)).toBe(true);
     const woff2Buf = fs.readFileSync(woff2Path);
     expect(woff2Buf.subarray(0, 4).toString("ascii")).toBe("wOF2");
-    expect(woff2Buf.length).toBe(39_512);
+    expect(woff2Buf.length).toBe(39_952);
     expect(woff2Buf.length).toBeLessThan(100_000);
 
     const walk = (dir: string): string[] => {

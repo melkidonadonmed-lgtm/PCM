@@ -531,6 +531,8 @@ export interface LgpdConsentPreferences {
   essentialStorage: true;
   /** Cookies/tokens de autenticação Google Firebase para sincronização opcional de timbrados e modelos */
   cloudAuthCookies: boolean;
+  /** Opt-in explícito para processamento assistido por IA no BFF (Gemini API, store: false) */
+  aiCloudProcessing: boolean;
   /** Modo Computador Compartilhado (UBS/UPA/Hospital): destaca alerta permanente de plantão e limpeza rápida */
   sharedComputerMode: boolean;
   /** Controla se o aviso compacto de operação sem login (Modo Local) foi recolhido pelo usuário */

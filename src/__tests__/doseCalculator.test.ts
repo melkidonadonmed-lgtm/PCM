@@ -353,8 +353,8 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
   });
 
   it("adapta particionamento para Rolldown codeSplitting retornando string | null sem vazar chunks ignorados (Onda 2A)", () => {
-    expect(PWA_ROLLDOWN_CODE_SPLITTING.groups).toHaveLength(3);
-    const dynamicGroup = PWA_ROLLDOWN_CODE_SPLITTING.groups[2];
+    expect(PWA_ROLLDOWN_CODE_SPLITTING.groups).toHaveLength(4);
+    const dynamicGroup = PWA_ROLLDOWN_CODE_SPLITTING.groups[3];
     expect(typeof dynamicGroup.name).toBe("function");
     const groupName = dynamicGroup.name as (moduleId: string) => string | null;
 
@@ -383,12 +383,14 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
     expect(resolveRolldownChunkName("/app/src/data/scores/blocks/block_10.json")).toBeNull();
   });
 
-  it("prioriza vendor-react e vendor-pdf-canvas em PWA_ROLLDOWN_CODE_SPLITTING e falha explicitamente em verifyDistChunkGraph se dist/ estiver ausente ou vazar chunks", () => {
-    const [reactGroup, pdfGroup, fallbackGroup] = PWA_ROLLDOWN_CODE_SPLITTING.groups;
+  it("prioriza vendor-react, vendor-pdf-canvas e ai-assistant em PWA_ROLLDOWN_CODE_SPLITTING e falha explicitamente em verifyDistChunkGraph se dist/ estiver ausente ou vazar chunks", () => {
+    const [reactGroup, pdfGroup, aiGroup, fallbackGroup] = PWA_ROLLDOWN_CODE_SPLITTING.groups;
     expect(reactGroup.name).toBe("vendor-react");
     expect(pdfGroup.name).toBe("vendor-pdf-canvas");
+    expect(aiGroup.name).toBe("ai-assistant");
     expect(reactGroup.priority).toBeGreaterThan(pdfGroup.priority);
-    expect(pdfGroup.priority).toBeGreaterThan(fallbackGroup.priority);
+    expect(pdfGroup.priority).toBeGreaterThan(aiGroup.priority);
+    expect(aiGroup.priority).toBeGreaterThan(fallbackGroup.priority);
 
     // Helpers compartilhados de @babel/runtime devem ficar em vendor-pdf-canvas (precached), nunca em vendor-canvg
     expect(resolveRolldownChunkName("/app/node_modules/@babel/runtime/helpers/esm/typeof.js")).toBe(

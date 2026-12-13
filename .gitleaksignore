@@ -1,0 +1,2 @@
+# False positive: localStorage key name "prescmed_hospital_beds_v3" in commit edc4a22e
+edc4a22e841be079bbb7cbfa0050dc3040ddf3c9:src/services/configMigrationService.ts:generic-api-key:64

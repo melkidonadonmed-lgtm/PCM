@@ -1,9 +1,13 @@
 import React, { Suspense } from "react";
+import { getNavigationLabel } from "../../config/navigation";
 import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
 } from "../../core/domain/clinicalEntities";
-import type { ProtocolNavigationRequest } from "../PrescriptionsAndProtocolsView";
+import type {
+  ProtocolNavigationRequest,
+  ProtocolsSubTab,
+} from "../PrescriptionsAndProtocolsView";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import type { DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import type {
@@ -136,6 +140,8 @@ export interface AppModuleWorkspaceSectionProps {
   selectedScoreboardId: string | null;
   medicamentoPendente: UnifiedMedication | null;
   setMedicamentoPendente: React.Dispatch<React.SetStateAction<UnifiedMedication | null>>;
+  protocolInitialSubTab?: ProtocolsSubTab;
+  onProtocolsSubTabChange?: (subTab: ProtocolsSubTab) => void;
   protocolNavigationRequest?: ProtocolNavigationRequest | null;
   onConsumeProtocolNavigation?: () => void;
   hospitalBeds: HospitalBedPatientRecord[];
@@ -220,6 +226,8 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
   selectedScoreboardId,
   medicamentoPendente,
   setMedicamentoPendente,
+  protocolInitialSubTab = "patologias",
+  onProtocolsSubTabChange,
   protocolNavigationRequest = null,
   onConsumeProtocolNavigation,
   hospitalBeds,
@@ -332,6 +340,8 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
             <PrescriptionsAndProtocolsView
               patient={patient}
               prescriptionCount={prescriptionItems.length}
+              initialSubTab={protocolInitialSubTab}
+              onSubTabChange={onProtocolsSubTabChange}
               navigationRequest={protocolNavigationRequest}
               onConsumeNavigationRequest={onConsumeProtocolNavigation}
               onAddPrescriptionItems={handleAddPrescriptionItems}
@@ -436,6 +446,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
               onCreateBed={handleCreateHospitalBed}
               onDeleteBed={handleDeleteHospitalBed}
               initialSubView={hospitalSubView}
+              onSubViewChange={setHospitalSubView}
               initialDashboardMetricSource={hospitalDashboardMetricSource}
               initialDashboardScoreAcronym={hospitalDashboardScoreAcronym}
               onOpenScoreboardForBed={handleOpenScoreboardForBed}
@@ -479,6 +490,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
                 onOpenDoctorModal={handleOpenDoctorModal}
                 onOpenConfigModal={handleOpenConfigModal}
                 editorInitialSyncTrigger={editorInitialSyncTrigger}
+                returnTabLabel={getNavigationLabel(returnNavigationTab)}
                 onNavigateBack={() => setActiveTab(returnNavigationTab)}
               />
             </Suspense>

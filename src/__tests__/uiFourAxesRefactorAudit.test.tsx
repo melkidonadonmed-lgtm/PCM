@@ -60,7 +60,7 @@ function listSrcCodeFiles(dir: string): string[] {
 }
 
 describe("Auditoria dos 4 Eixos de Refatoração UI/UX e Invariantes Clínicos", () => {
-  it("Eixo 1: Header adapta navegação conforme isSidebarOpen (3 Macro-Módulos vs. 6 rotas) em >=13px e gap-2 (>=8px)", () => {
+  it("Eixo 1: Header mantém Topbar estável com os 3 Macro-Módulos independente de isSidebarOpen em >=13px e gap-2 (>=8px)", () => {
     const headerExpandedSidebar = renderToStaticMarkup(
       <Header
         darkMode={false}
@@ -101,9 +101,11 @@ describe("Auditoria dos 4 Eixos de Refatoração UI/UX e Invariantes Clínicos",
       />,
     );
 
-    expect(headerCollapsedSidebar).not.toContain('data-macro-module="mod-01"');
-    expect(headerCollapsedSidebar).toContain("Guias SUS");
-    expect(headerCollapsedSidebar).toContain("Hospitalar");
+    expect(headerCollapsedSidebar).toContain('data-macro-module="mod-01"');
+    expect(headerCollapsedSidebar).toContain('data-macro-module="mod-02"');
+    expect(headerCollapsedSidebar).toContain('data-macro-module="mod-03"');
+    expect(headerCollapsedSidebar).not.toContain("Guias SUS");
+    expect(headerCollapsedSidebar).toMatch(/data-macro-module="mod-02"[^>]*aria-current="page"/);
     expect(headerCollapsedSidebar).toContain("text-[13px]");
     expect(headerCollapsedSidebar).toMatch(/<nav[^>]*class="[^"]*gap-(?:1\.5|2)/);
     expect(headerCollapsedSidebar).toContain("min-h-[44px]");

@@ -65,9 +65,9 @@ export const AcoesDaReceita: React.FC<AcoesDaReceitaProps> = ({
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {/* Primary CTA: Print / Generate PDF (always enabled, including blank sheet printing) */}
+        {/* Primary CTA: Print / Generate PDF (always enabled; de-emphasized to secondary when blank) */}
         <ActionButton
-          variant="primary"
+          variant={itemsCount === 0 ? "secondary" : "primary"}
           iconName="print"
           onClick={onNavigateToPrint}
           aria-describedby={isDisabledSemMedico ? avisoId : undefined}

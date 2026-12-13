@@ -18,6 +18,7 @@ export interface LgpdSecurityModalProps {
   cloudUserEmail?: string | null;
   onSavePreferences: (prefs: {
     cloudAuthCookies: boolean;
+    aiCloudProcessing?: boolean;
     sharedComputerMode: boolean;
     dismissedNoLoginNotice?: boolean;
   }) => void;
@@ -46,6 +47,9 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
   const modalRef = useRef<HTMLDivElement>(null);
 
   const [cloudCookiesEnabled, setCloudCookiesEnabled] = useState<boolean>(consent.cloudAuthCookies);
+  const [aiProcessingEnabled, setAiProcessingEnabled] = useState<boolean>(
+    Boolean(consent.aiCloudProcessing),
+  );
   const [sharedPcEnabled, setSharedPcEnabled] = useState<boolean>(consent.sharedComputerMode);
   const [showNoLoginBanner, setShowNoLoginBanner] = useState<boolean>(
     !consent.dismissedNoLoginNotice,
@@ -63,6 +67,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setCloudCookiesEnabled(consent.cloudAuthCookies);
+      setAiProcessingEnabled(Boolean(consent.aiCloudProcessing));
       setSharedPcEnabled(consent.sharedComputerMode);
       setShowNoLoginBanner(!consent.dismissedNoLoginNotice);
       setFeedbackMessage(null);
@@ -75,6 +80,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
   const handleSaveCustom = () => {
     onSavePreferences({
       cloudAuthCookies: cloudCookiesEnabled,
+      aiCloudProcessing: aiProcessingEnabled,
       sharedComputerMode: sharedPcEnabled,
       dismissedNoLoginNotice: !showNoLoginBanner,
     });
@@ -262,6 +268,55 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                 <code className="font-mono">firebaseapp.com</code>) caso você clique em{" "}
                 <strong>Nuvem</strong> para sincronizar seus timbrados e modelos. Se desativado, o
                 aplicativo bloqueia conexões com a nuvem e desconecta sessões ativas.
+              </p>
+            </div>
+
+            {/* Categoria 2B: Processamento Assistido por IA (Gemini API — Opt-in Separado) */}
+            <div className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-app)] space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Icon
+                    name="auto_awesome"
+                    size={18}
+                    className="text-[var(--ink-clinical)] shrink-0"
+                  />
+                  <label
+                    htmlFor="switch-ai-cloud-processing"
+                    className="text-xs sm:text-sm font-bold text-[var(--text-main)] cursor-pointer"
+                  >
+                    Assistente IA e Importação Multimodal (Opt-in LGPD)
+                  </label>
+                </div>
+                <button
+                  id="switch-ai-cloud-processing"
+                  type="button"
+                  role="switch"
+                  aria-checked={aiProcessingEnabled}
+                  onClick={() => setAiProcessingEnabled((prev) => !prev)}
+                  className="touch-target relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                >
+                  <span className="sr-only">Permitir processamento assistido por IA</span>
+                  <span
+                    aria-hidden="true"
+                    className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
+                      aiProcessingEnabled
+                        ? "bg-[var(--clinical)]"
+                        : "bg-[var(--border-control)]"
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
+                        aiProcessingEnabled ? "translate-x-5" : "translate-x-0"
+                      }`}
+                    />
+                  </span>
+                </button>
+              </div>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Opcional e exige login Google. Envia apenas o texto/anexo selecionado para o{" "}
+                <code className="font-mono">prescmed-api</code> (Gemini API em modo{" "}
+                <code className="font-mono">store: false</code>, sem gravar prontuários no
+                Firestore).
               </p>
             </div>
 

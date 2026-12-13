@@ -145,11 +145,11 @@ export const HospitalAnalyticsDashboardSection: React.FC<
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
             <div
               role="group"
               aria-label="Fonte de métrica do Dashboard Hospitalar"
-              className="inline-flex items-center gap-1.5"
+              className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full"
             >
               <button
                 type="button"

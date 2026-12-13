@@ -1,5 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
+import { useAiAssistantUi } from "../../contexts/AiAssistantUiContext";
 import type { ProtocolsSubTab } from "../PrescriptionsAndProtocolsView";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import { cloudAuthService, type DoctorUserProfile } from "../../services/cloud/cloudAuthService";
@@ -26,6 +27,7 @@ const PatientModal = React.lazy(() => import("../PatientModal"));
 const PrescriptionConfigModal = React.lazy(() => import("../settings/PrescriptionConfigModal"));
 const BackupModal = React.lazy(() => import("../BackupModal"));
 const LgpdSecurityModal = React.lazy(() => import("../lgpd/LgpdSecurityModal"));
+const ClinicalAiAssistantPanel = React.lazy(() => import("../ai/ClinicalAiAssistantPanel"));
 
 const useIsomorphicLayoutEffect = typeof document !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -173,6 +175,7 @@ export function useAppLgpdAndCloudGovernance({
   const handleSaveLgpdPreferences = useCallback(
     (prefs: {
       cloudAuthCookies: boolean;
+      aiCloudProcessing?: boolean;
       sharedComputerMode: boolean;
       dismissedNoLoginNotice?: boolean;
     }) => {
@@ -288,6 +291,7 @@ export interface AppGlobalModalsAndOverlaysProps {
   cloudUser: DoctorUserProfile | null;
   handleSaveLgpdPreferences: (prefs: {
     cloudAuthCookies: boolean;
+    aiCloudProcessing?: boolean;
     sharedComputerMode: boolean;
     dismissedNoLoginNotice?: boolean;
   }) => void;
@@ -351,6 +355,15 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   installHelpModalRef,
   kitToast,
 }) => {
+  const { isAiOpen, closeAi } = useAiAssistantUi();
+  const [hasOpenedAi, setHasOpenedAi] = useState(isAiOpen);
+
+  useEffect(() => {
+    if (isAiOpen) {
+      setHasOpenedAi(true);
+    }
+  }, [isAiOpen]);
+
   return (
     <>
       {isCommandPaletteOpen && (
@@ -510,11 +523,21 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
         </div>
       )}
 
+      {hasOpenedAi && (
+        <Suspense fallback={null}>
+          <ClinicalAiAssistantPanel
+            isOpen={isAiOpen}
+            onClose={(opts) => closeAi(opts ?? { restoreFocus: true })}
+          />
+        </Suspense>
+      )}
+
       {kitToast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-xs font-semibold shadow-tactile-lg border border-[var(--surface-panel-border)]"
+          data-ai-open={isAiOpen ? "true" : "false"}
+          className="ai-toast no-print flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-xs font-semibold shadow-tactile-lg border border-[var(--surface-panel-border)]"
         >
           <span className="w-2 h-2 rounded-full bg-[var(--status-dot-clinical)] shrink-0" />
           <span>{kitToast}</span>

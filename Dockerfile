@@ -16,6 +16,9 @@ COPY . .
 # é construída — e, portanto, nada é publicado.
 RUN npm run lint && npm run test
 
+ARG VITE_API_BASE_URL=""
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+
 RUN npm run build && npm run verify:dist
 
 # ==============================================================================

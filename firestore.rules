@@ -1,4 +1,44 @@
 rules_version = '2';
+
+// ===========================================================================
+// Assumed Data Model — PresCMed (PCM) Fase 1 (Zero PHI no Firestore)
+// ===========================================================================
+//
+// Collection: users/{userId}
+//   - Root user document: client read allowed for owner only; all client writes
+//     blocked (`allow write: if false`) to prevent schema pollution or privilege
+//     escalation.
+//
+// Subcollection: users/{userId}/profile/{profileId} (profileId == 'doctor')
+//   - Professional metadata only (no patient PII / PHI). Strict 11-key whitelist.
+//   - Required fields: name (string <= 200), crm (string <= 32), crmState (string <= 8).
+//   - Optional fields: specialty (<= 120), rqe (<= 64), phone (<= 40), email (<= 160),
+//     cpf (<= 32), cns (<= 32), cityState (<= 120), updatedAt (int | float).
+//
+// Subcollection: users/{userId}/work_contexts/{contextId}
+//   - Institutional headers and work contexts (no patient PHI). <= 30 keys.
+//   - Fields: id (string <= 128, == contextId), name (string <= 300),
+//     optional _deleted (bool), updatedAt (int | float), and context config.
+//
+// Subcollection: users/{userId}/prescription_models/{modelId}
+//   - Reusable prescription templates (no patient records). <= 30 keys.
+//   - Fields: id (string <= 128, == modelId), title (string <= 300),
+//     isTemplate == true || _deleted == true, optional _deleted (bool),
+//     updatedAt (int | float).
+//
+// Subcollection: users/{userId}/ai_usage/{periodKey} (YYYY-MM)
+//   - Server-managed monthly AI quota telemetry (Admin SDK writes only).
+//   - Client: read-only for authenticated owner when periodKey matches YYYY-MM.
+//
+// Subcollection: users/{userId}/entitlements/{docId} (docId == 'current')
+//   - Server-managed plan entitlement state (e.g. planTier: free|pro|founder;
+//     Admin SDK writes only).
+//   - Client: read-only for authenticated owner when docId == 'current'.
+//
+// Denied Collections (Zero PHI):
+//   - ai_sessions, messages, patients, hospital_beds -> covered by default deny.
+// ===========================================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -23,28 +63,45 @@ service cloud.firestore {
     // =======================================================================
     // PresCMed (PCM) — Isolamento estrito por médico autenticado (LGPD)
     // =======================================================================
-    function isValidWorkContextDoc(data) {
+    function isValidWorkContextDoc(data, contextId) {
       return data.keys().size() <= 30 &&
-             data.id is string && data.id.size() <= 128 &&
-             data.name is string && data.name.size() <= 300;
+             data.id is string && data.id.size() <= 128 && data.id == contextId &&
+             data.name is string && data.name.size() <= 300 &&
+             (!('_deleted' in data) || data._deleted is bool) &&
+             (!('updatedAt' in data) || (data.updatedAt is int || data.updatedAt is float));
     }
 
-    function isValidPrescriptionModelDoc(data) {
+    function isValidPrescriptionModelDoc(data, modelId) {
       return data.keys().size() <= 30 &&
-             data.id is string && data.id.size() <= 128 &&
+             data.id is string && data.id.size() <= 128 && data.id == modelId &&
              data.title is string && data.title.size() <= 300 &&
-             (data.isTemplate == true || data._deleted == true);
+             (data.isTemplate == true || data._deleted == true) &&
+             (!('_deleted' in data) || data._deleted is bool) &&
+             (!('updatedAt' in data) || (data.updatedAt is int || data.updatedAt is float));
     }
 
     function isValidDoctorProfileDoc(data) {
-      return data.keys().size() <= 20 &&
+      return data.keys().hasOnly([
+               'name', 'crm', 'crmState', 'specialty', 'rqe',
+               'phone', 'email', 'cpf', 'cns', 'cityState', 'updatedAt'
+             ]) &&
+             data.keys().hasAll(['name', 'crm', 'crmState']) &&
              data.name is string && data.name.size() <= 200 &&
              data.crm is string && data.crm.size() <= 32 &&
-             data.crmState is string && data.crmState.size() <= 8;
+             data.crmState is string && data.crmState.size() <= 8 &&
+             (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 120)) &&
+             (!('rqe' in data) || (data.rqe is string && data.rqe.size() <= 64)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('cpf' in data) || (data.cpf is string && data.cpf.size() <= 32)) &&
+             (!('cns' in data) || (data.cns is string && data.cns.size() <= 32)) &&
+             (!('cityState' in data) || (data.cityState is string && data.cityState.size() <= 120)) &&
+             (!('updatedAt' in data) || (data.updatedAt is int || data.updatedAt is float));
     }
 
     match /users/{userId} {
-      allow read, write: if isAuthenticatedOwner(userId);
+      allow read: if isAuthenticatedOwner(userId);
+      allow write: if false;
 
       // Perfil profissional do médico (zero dados de pacientes — LGPD)
       match /profile/{profileId} {
@@ -54,14 +111,29 @@ service cloud.firestore {
 
       // Postos de trabalho e timbrados institucionais (sem dados de pacientes)
       match /work_contexts/{contextId} {
-        allow read, delete: if isAuthenticatedOwner(userId) && isValidId(contextId);
-        allow create, update: if isAuthenticatedOwner(userId) && isValidId(contextId) && isValidWorkContextDoc(incoming());
+        allow get, delete: if isAuthenticatedOwner(userId) && isValidId(contextId);
+        allow list: if isAuthenticatedOwner(userId);
+        allow create, update: if isAuthenticatedOwner(userId) && isValidId(contextId) && isValidWorkContextDoc(incoming(), contextId);
       }
 
       // Modelos de prescrição e templates rápidos reutilizáveis (bloqueia prontuários de pacientes via isTemplate == true)
       match /prescription_models/{modelId} {
-        allow read, delete: if isAuthenticatedOwner(userId) && isValidId(modelId);
-        allow create, update: if isAuthenticatedOwner(userId) && isValidId(modelId) && isValidPrescriptionModelDoc(incoming());
+        allow get, delete: if isAuthenticatedOwner(userId) && isValidId(modelId);
+        allow list: if isAuthenticatedOwner(userId);
+        allow create, update: if isAuthenticatedOwner(userId) && isValidId(modelId) && isValidPrescriptionModelDoc(incoming(), modelId);
+      }
+
+      // Cota mensal de IA (escrita exclusiva via Firebase Admin SDK em prescmed-api)
+      match /ai_usage/{periodKey} {
+        allow get: if isAuthenticatedOwner(userId) && periodKey.matches('^[0-9]{4}-[0-9]{2}$');
+        allow list: if isAuthenticatedOwner(userId);
+        allow write: if false;
+      }
+
+      // Entitlements / plano ativo do usuário (escrita exclusiva via Firebase Admin SDK em prescmed-api)
+      match /entitlements/{docId} {
+        allow read: if isAuthenticatedOwner(userId) && docId == 'current';
+        allow write: if false;
       }
     }
   }

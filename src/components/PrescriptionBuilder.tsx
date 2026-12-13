@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { UNIFIED_MEDICATIONS, type UnifiedMedication } from '../data/medicationDatabase';
+import { AiToastSlot } from './ui/AiToastSlot';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
 import { type ConfirmActionState, usePrescriptionModels } from '../hooks/usePrescriptionModels';
 import type { DoctorProfile, Patient, PrescriptionItem, WorkContext } from '../types';
@@ -515,26 +516,30 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
         />
       </div>
 
-      {itemAddedToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 px-4 py-2.5 rounded-[10px] bg-[var(--clinical)] text-white text-xs font-semibold flex items-center gap-2 shadow-tactile-lg animate-tab-fade"
-        >
-          <Icon name="check" size={16} />
-          <span>Medicamento inserido na receita com sucesso!</span>
-        </div>
-      )}
+      {(itemAddedToast || prescriptionModelToast) && (
+        <AiToastSlot className="flex flex-col items-end gap-2">
+          {itemAddedToast && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="px-4 py-2.5 rounded-[10px] bg-[var(--clinical)] text-white text-xs font-semibold flex items-center gap-2 shadow-tactile-lg animate-tab-fade"
+            >
+              <Icon name="check" size={16} />
+              <span>Medicamento inserido na receita com sucesso!</span>
+            </div>
+          )}
 
-      {prescriptionModelToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] px-4 py-2.5 rounded-[10px] shadow-tactile-lg text-xs font-semibold flex items-center gap-2 border border-[var(--surface-panel-border)] animate-tab-fade"
-        >
-          <Icon name="check" size={16} className="text-[var(--status-dot-clinical)]" />
-          <span>{prescriptionModelToast}</span>
-        </div>
+          {prescriptionModelToast && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] px-4 py-2.5 rounded-[10px] shadow-tactile-lg text-xs font-semibold flex items-center gap-2 border border-[var(--surface-panel-border)] animate-tab-fade"
+            >
+              <Icon name="check" size={16} className="text-[var(--status-dot-clinical)]" />
+              <span>{prescriptionModelToast}</span>
+            </div>
+          )}
+        </AiToastSlot>
       )}
 
       <PrescriptionModelsModal

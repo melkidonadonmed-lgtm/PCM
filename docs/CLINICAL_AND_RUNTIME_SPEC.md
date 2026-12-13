@@ -4,28 +4,41 @@
 
 ---
 
-## 1. Árvore Completa de Código (`src/` — 220 Arquivos)
+## 1. Árvore Completa de Código (`src/` — 288 Arquivos + `server/` — 22 Arquivos)
 
 ```text
 index.html                     # Entry HTML com script inline de tema e fontes
-vite.config.ts                 # Plugins React + Tailwind + VitePWA; code-splitting granular e alias '@' → raiz
+vite.config.ts                 # Plugins React + Tailwind + VitePWA; Rolldown codeSplitting (ai-assistant fora do SW precache) e proxy /api -> :8080
+scripts/
+  verify-dist-chunks.mjs       # Portão pós-build (verify:dist) contra vazamento de vendor-firebase/vendor-canvg/ai-assistant no boot/SW
+shared/
+  contracts/
+    ai.ts                      # Contratos Zod/TS compartilhados entre SPA e BFF (SSE, A2UI cards, cotas e limites)
+server/                        # BFF opcional isolado (prescmed-api: Node 24 + Hono + @google/genai + firebase-admin; 22 arquivos)
 src/
   vite-env.d.ts                # Declarações de ambiente Vite/PWA (ambient types)
-  main.tsx                     # Bootstrap React 19 (StrictMode)
-  App.tsx                      # Estado global da aplicação + roteamento por abas (activeTab)
+  main.tsx                     # Bootstrap React 19 (StrictMode + AiAssistantUiProvider)
+  App.tsx                      # Casca principal e roteamento por abas (<= 600L)
   types.ts                     # Interfaces de domínio (DoctorProfile, Patient, PrescriptionItem, etc.)
   types/
     index.ts                   # Contratos de estado finito (UIState) e reexportações de tipos
   assets/
     fonts/
-      material-symbols-outlined.subset.woff2 # Subset determinístico offline dos 135 glifos canônicos (39,5 KB)
+      material-symbols-outlined.subset.woff2 # Subset determinístico offline dos 137 glifos canônicos (39.952 B)
   config/
+    aiBrand.ts                 # Identidade da assistente clínica Nüwa (panelId, titleId, rótulos)
+    navigation.ts              # SSOT de navegação (Alt+1..7 + Alt+N, rótulos, shortLabel mobile e sub-rotas)
     tokens.ts                  # Registro canônico de tokens semânticos, propósito e densidade
+  contexts/
+    AiAssistantUiContext.tsx   # Estado aberto/fechado da Nüwa isolado (zero re-render em FolhaA4)
+    ClinicalSessionContext.tsx # Contexto particionado State + Actions da sessão clínica ativa
   styles/
-    globals.css                # Tokens semânticos CSS (:root), escala tipográfica clamp(), .clinical-unit e .touch-target
+    globals.css                # Tokens semânticos CSS (:root), escala clamp(), .ai-toast, .clinical-unit e .touch-target
     dark-theme.css             # Tokens de contraste Dark Mode AAA e superfícies minerais
     tactile-components.css     # Primitivas táteis (.card-surface, .btn-tactile-*, .chip-neutral, .nav-segmented-*)
+    satin-controls.css         # Controles acetinados e seletores base-select (.pcm-select)
     a4-and-editor.css          # Estilos isolados da folha A4 (#FFFFFF) e @font-face offline de Material Symbols
+    ai-acrylic.css             # Superfície acrílica clínica da Nüwa (chunk lazy fora de index.css e dist/sw.js)
   core/
     domain/
       clinicalEntities.ts      # Registro de macro-módulos (MOD-01..03) e contratos SOAP/PEP e Hospitalar
@@ -33,11 +46,17 @@ src/
       clinicalRepository.ts    # Repositório desacoplado (IClinicalRepository / LocalDexieClinicalRepository)
   index.css                    # Tailwind v4, @theme e orquestração das folhas em src/styles/
   components/
-    Header.tsx                 # Header superior (fundo claro no Light, Command Bar unificada, perfil e nuvem)
+    Header.tsx                 # Header superior 100% matte (3 macro-contextos, busca Ctrl+K, gatilho Nüwa Alt+N, nuvem, LGPD e tema)
     Sidebar.tsx                # Menu lateral de navegação, macro-módulos e kits clínicos de plantão (deep navy contínuo)
     SidebarKitsAndFooterSection.tsx # Gaveta de kits clínicos e rodapé de utilidades da sidebar
-    MobileBottomNav.tsx        # Barra de navegação inferior mobile com 5 destinos (Receitas, Documentos, Hospitalar, Editor, Mais)
+    sidebar/
+      SidebarCloudAuthCard.tsx # Autenticação Google e status de sincronização acessível no Drawer Mobile (< 640px)
+    MobileBottomNav.tsx        # Barra de navegação inferior mobile com 5 destinos (shortLabel SSOT) e gatilho único Mais
+    ai/
+      ClinicalAiAssistantPanel.tsx # Painel acrílico da assistente Nüwa (drawer click-outside + scroll-lock, microfone mic/stop_circle, login inline, retry)
+      AiAssistantCards.tsx     # Renderização interativa dos cartões A2UI validados com decisões HITL
     ui/
+      AiToastSlot.tsx          # Slot de toast posicionado dinamicamente conforme abertura da Nüwa (.ai-toast)
       SurfaceCard.tsx          # Primitiva de superfície com estados FSM (idle, loading, success, empty, error)
       SoftCard.tsx             # Cartão tátil leve com variantes flat, raised e inset
       ActionButton.tsx         # Botão semântico reutilizável com variantes e estado de loading
@@ -149,24 +168,11 @@ src/
     examCatalog.ts             # Catálogo de exames laboratoriais e procedimentos diagnósticos
     cidCatalog.ts              # Base de códigos e descrições CID-10 com termos de busca
     cidSpecialtyAndAdminItems.ts # Itens especializados de CID-10 e cadastros administrativos complementares
-    protocols/                 # Catálogo unificado de 12 patologias A–Z com diretrizes 2024–2026 e 6 tópicos por protocolo
+    protocols/                 # Catálogo unificado de 57 patologias A–Z em 21 slices com diretrizes 2024–2026 e 6 tópicos por protocolo
       index.ts
-      protocolsAtoD.ts
-      protocolsEtoL.ts
-      protocolsMtoZ.ts
-    medicationDatabase.ts      # Ponto único de agregação (barrel) da base de medicamentos SUS/RENAME
-    medications/               # Base modular RENAME (11 submódulos por classe terapêutica <= 600 linhas)
-      analgesicsAndAntiInflammatories.ts
-      antimicrobialsAndAntiparasitics.ts
-      cardioAndMetabolicMeds.ts
-      cardioBetablockersLipidsAndAntithrombotics.ts
-      cnsAntidepressantsMeds.ts
-      cnsAntipsychoticsSedativesAndOphthalmicMeds.ts
-      cnsMoodStabilizersAndAnticonvulsantsMeds.ts
-      diabetesAndIncretinsMeds.ts
-      opioidsSteroidsAndTriptans.ts
-      respiratoryGastroAndCnsMeds.ts
-      thyroidAndVitaminsMeds.ts
+      protocolsAtoD.ts ... protocolsUrology.ts
+    medicationDatabase.ts      # Ponto único de agregação (barrel) da base de 610 medicamentos SUS/RENAME
+    medications/               # Base modular RENAME (16 submódulos por classe terapêutica <= 600 linhas)
     scores/
       manifest.json            # Manifesto indexado das 114 calculadoras clínicas CDSS
       scoreboardBlockLoader.ts # Carregamento sob demanda por bloco (scores-block-01..09)
@@ -181,26 +187,35 @@ src/
     susDocumentsCatalog.ts     # Catálogo dos 9 documentos SUS, laudo copiável e HTML do modelo do app (`TimbreSus`)
     formulariosOficiaisSus.ts  # Campos numerados da APAC (matriz 55 campos) e da LME: coordenadas e grade vetorial
   hooks/
+    useClinicalAiAssistant.ts  # Orquestrador de chat SSE, retry, importação multimodal, ditado clínico e Dexie aiSessions
     useDocumentActiveLoadersAndDraft.ts # Carregamento de consulta ativa e rascunho no Editor A4
     useDocumentLogoManager.ts  # Estado e persistência de logotipos esquerdo/direito e estilos do Editor A4
     useDocumentTemplatesAndStyles.ts # Gerenciamento de modelos personalizados, estilos visuais e sincronização com a receita
     useHospitalWardSession.ts  # Estado e persistência do censo hospitalar (MOD-03)
     useModalAccessibility.ts   # Focus trap, restauração de foco e fechamento por Escape em modais
-    useNavigationSync.ts       # Sincronização de abas com URL hash e atalhos de teclado Alt+1..8 / Ctrl+K
+    useNavigationSync.ts       # Sincronização de rotas/sub-rotas com pushState/popstate e atalhos Alt+1..7 / Alt+N / Ctrl+K
     usePrescriptionModels.ts   # Persistência local de modelos reutilizáveis de prescrição
     usePrescriptionSession.ts  # Gerenciamento de sessão, rascunhos e ciclo de vida da receita
     usePwaInstall.ts           # Detecção de suporte e acionamento de instalação como Progressive Web App
     useWorkContext.ts          # Controle de posto de trabalho ativo e alternância de contexto
   services/
-    db.ts                      # Banco IndexedDB local via Dexie.js (esquema v3: workContexts, savedDocuments e hospitalBeds)
+    db.ts                      # Banco IndexedDB local via Dexie.js (esquema v4: workContexts, savedDocuments, hospitalBeds, aiSessions)
     storageService.ts          # Camada de persistência segura com fallback tipado para localStorage
-    lgpdConsentService.ts      # Governança de consentimento LGPD, seleção de cookies e higienização de plantão
+    lgpdConsentService.ts      # Governança de consentimento LGPD (incl. aiCloudProcessing), seleção de cookies e higienização de plantão
     backupService.ts           # Geração e importação de backups integrais em formato .pcm.json
+    api/
+      apiClient.ts             # Cliente HTTP/SSE do BFF prescmed-api (auth retry 401, validação Content-Type SSE e erros de rede)
     cloud/
       cloudAuthService.ts      # Autenticação Google e controle de estado do médico na nuvem
       cloudSyncManager.ts      # Orquestrador de sincronização Zero-Knowledge lazy
       firebaseClient.ts        # Inicialização dos serviços Firebase/Firestore
   utils/
+    ai/
+      a2uiAllergySafety.ts     # Cruzamento determinístico de alergias diretas e reatividade cruzada (HITL #2)
+      a2uiClinicalValidator.ts # Validador clínico YMYL dos cards A2UI (Sem peso sem dose, CFM CID-10, regimes 344/471)
+      aiSessionStorage.ts      # Persistência local e fatiamento de janela de histórico no IndexedDB (aiSessions)
+      audioRecorder.ts         # Gravador de ditado clínico (<= 2 min) com normalização de MIME Safari/Chrome
+      piiRedactor.ts           # Redação e reidratação best-effort de PII no cliente antes de enviar ao BFF
     hospital/
       hospitalEvolutionFormatter.ts # Formatador do Modelo Padronizado de Evolução, deltas de escores e Conduta x Evolução
       hospitalMultimodalIngestor.ts # Ingestor multimodal determinístico sob Diretriz de Rigor Terapêutico (zero alucinação)
@@ -229,18 +244,18 @@ src/
     formularioOficial.ts       # Encaixe e quebra de linha do texto nas caixas do impresso oficial
     prescricaoRapida.ts        # Prescrição rápida: posologia estruturada e total de comprimidos a dispensar
     parsePrescriptionHtml.ts   # Converte o HTML do Editor A4 de volta em itens tipados da receita
-    sanitizeHtml.ts            # Sanitizador anti-XSS (DOMPurify + escapeHtml preservando operadores < e >)
+    sanitizeHtml.ts            # Sanitizador anti-XSS (DOMParser allowlist W3C + fallback Node preservando operadores < e >)
     compartilhamentoTexto.ts   # Formatadores puros de texto para cópia e WhatsApp por regime sanitário
     susFormSync.ts             # Sincronização 0ms bidirecional entre Paciente, Médico, Posto e Formulários SUS
-  __tests__/                   # 33 suítes Vitest (294 testes determinísticos) cobrindo cálculo pediátrico, Portaria 344/98, RDC 471/2021, CFM CID-10, APAC/LME, Prescrições & Protocolos A–Z, Módulo Hospitalar (MOD-03), Scoreboard CDSS (114 escores) e UI/A11y/PWA
+  __tests__/                   # 43 suítes Vitest client (361 testes determinísticos) + 3 suítes server (17 testes) cobrindo cálculo pediátrico, Portaria 344/98, RDC 471/2021, CFM CID-10, APAC/LME, 57 Protocolos A–Z, Módulo Hospitalar (MOD-03), Scoreboard CDSS (114 escores), Nüwa/A2UI/BFF, verify:dist e UI/A11y/PWA
 ```
 
 ---
 
 ## 2. Estado em Tempo de Execução e Chaves `localStorage`
 
-- **SPA sem roteador (`activeTab: ActiveTab` em `App.tsx`):** Valores `'prescription'`, `'pediatric_calc'`, `'documents'`, `'exams'`, `'certificate'`, `'referral'`, `'sus'`, `'protocols'`, `'scores'`, `'editor'`, `'print_preview'`, `'hospital'` (`12` rotas válidas).
-  - `'documents'`, `'certificate'`, `'referral'` e `'exams'` abrem a Central de Documentos (`ClinicalDocumentsHub.tsx`) na aba correspondente; documentos SUS são a 4ª aba.
+- **SPA com SSOT de Navegação e Histórico Real (`src/config/navigation.ts` + `useNavigationSync.ts`):** 7 módulos principais (`Alt+1..7`: `prescription`, `presc_comum`, `documents`, `editor`, `pediatric_calc`, `scores`, `hospital`) + assistente Nüwa (`Alt+N`), rotas legadas compatíveis (`exams`, `certificate`, `referral`, `sus`, `protocols`, `print_preview`) e sub-rotas em hash (`#documents/{certificate,referral,exams,sus}`, `#presc_comum/{patologias,urgencia}`, `#hospital/{leitos,evolution,labs,conduta,ia}`).
+  - `'documents'`, `'certificate'`, `'referral'`, `'exams'` e `'sus'` abrem a Central de Documentos (`ClinicalDocumentsHub.tsx`) na aba correspondente; documentos SUS são a 4ª aba (`#documents/sus`).
 - **12 Chaves Oficiais de `localStorage` (`storageService`):**
   1. `prescmed_theme`: `'light'` ou `'dark'`.
   2. `prescmed_doctor`: Perfil cadastrado do médico (`DoctorProfile`).
@@ -269,7 +284,7 @@ src/
    - *Antimicrobiano (RDC Anvisa nº 471/2021):* 2 vias lado a lado no modelo limpo da receita simples, validade de 10 dias; farmácia retém a **2ª via** e a 1ª fica com o paciente.
    - *Controle Especial (Portaria SVS/MS nº 344/98):* 2 vias lado a lado; farmácia retém a **1ª via**; quadros de comprador/fornecedor e endereço do paciente.
    - *Notificação de Receita (Listas A1, A3, B1, B2, C2):* O app não emite talonário físico; `notificacaoExigida` exibe `AvisoNotificacaoReceita` sempre com `.no-print`. Codeína/tramadol $\le 100\text{ mg}$/unidade e fenobarbital seguem em Controle Especial.
-3. ** Segredos Clínicos e Posologia Segura:**
+3. **Segredos Clínicos e Posologia Segura:**
    - **Sem Peso, Sem Dose:** Calculadora pediátrica (`PediatricCalculator.tsx` / `doseCalculator.ts`) e protocolos bloqueiam cálculo sem peso cadastrado.
    - **Formatação Numérica:** Vírgula decimal e **sem separador de milhar** em mg (`"7,5 mg"`, `"1000 mg"` — nunca `"1.000 mg"`). Concordância singular/plural (`"1 gota"`, `"X gotas"`).
    - **Sem Horários ou Dados Inventados:** `scheduleTimes` só é preenchido a partir de catálogo/protocolo estruturado; itens livres usam `scheduleInterval: 'Conforme posologia'` e `scheduleTimes: []`. Em documentos SUS (`susDocumentsCatalog.ts`), campos vazios jamais recebem valores clínicos default (`susSemDadosInventados.test.ts`).

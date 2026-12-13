@@ -219,6 +219,9 @@
     gap: 0.375rem;
     font-size: 0.8125rem;
     min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .breadcrumbsList li {
@@ -240,10 +243,14 @@
     white-space: nowrap;
   }
 
-  .breadcrumbsList a:is(:hover, :focus-visible),
+  .breadcrumbsList a:focus-visible,
   .breadcrumbsList a[aria-current="page"] {
     color: var(--ink-accent);
     font-weight: 700;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .breadcrumbsList a:hover { color: var(--ink-accent); font-weight: 700; }
   }
 
   /* Semantic Badge (AAA contrast in Light & Dark) */
@@ -320,10 +327,12 @@
     transition: transform 0.14s var(--ease-spring), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
   }
 
-  .sidebar-nav-item:hover:not([aria-current="page"]) {
-    background-color: oklch(1 0 0 / 0.06);
-    border-color: oklch(1 0 0 / 0.08);
-    color: var(--sidebar-text-primary);
+  @media (hover: hover) and (pointer: fine) {
+    .sidebar-nav-item:hover:not([aria-current="page"]) {
+      background-color: oklch(1 0 0 / 0.06);
+      border-color: oklch(1 0 0 / 0.08);
+      color: var(--sidebar-text-primary);
+    }
   }
 
   .sidebar-nav-item[aria-current="page"],
@@ -418,7 +427,6 @@
       font-weight: 500;
     }
 
-    select.pcm-select option:hover,
     select.pcm-select option:focus-visible {
       background-color: var(--surface-hover);
       outline: none;
@@ -440,11 +448,15 @@
       color: var(--sidebar-text-secondary);
     }
 
-    .panel-navy select.pcm-select option:hover,
     .panel-navy select.pcm-select option:focus-visible {
       background-color: oklch(1 0 0 / 0.09);
       color: var(--sidebar-text-primary);
       outline: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      select.pcm-select option:hover { background-color: var(--surface-hover); }
+      .panel-navy select.pcm-select option:hover { background-color: oklch(1 0 0 / 0.09); color: var(--sidebar-text-primary); }
     }
 
     .panel-navy select.pcm-select option:checked {
@@ -503,6 +515,43 @@
     transform: translate3d(0, 0, 0);
     outline: 2px solid var(--accent-focus);
     outline-offset: 2px;
+  }
+
+  .ai-toast {
+    position: fixed;
+    z-index: 70;
+    right: 1rem;
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 2rem);
+  }
+
+  .ai-toast[data-ai-open="true"] {
+    top: auto;
+    bottom: calc(12.5rem + env(safe-area-inset-bottom));
+    left: 1rem;
+    right: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .ai-toast {
+      left: auto;
+      right: 1.5rem;
+      bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    }
+
+    .ai-toast[data-ai-open="true"] {
+      left: auto;
+      top: auto;
+      bottom: calc(4.75rem + env(safe-area-inset-bottom));
+      right: 444px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .ai-toast,
+    .ai-toast[data-ai-open="true"] {
+      bottom: 1.5rem;
+    }
   }
 }
 
