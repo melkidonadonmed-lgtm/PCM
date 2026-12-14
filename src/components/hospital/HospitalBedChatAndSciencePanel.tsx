@@ -1,19 +1,34 @@
 import type React from "react";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type {
+  A2uiCardPayload,
+  AiGroundingCitation,
+  AiReasoningMode,
+} from "../../../shared/contracts/ai";
+import {
+  useOptionalClinicalSessionActions,
+  useOptionalClinicalSessionState,
+} from "../../contexts/ClinicalSessionContext";
 import type {
   HospitalBedChatMessage,
   HospitalBedPatientRecord,
 } from "../../core/domain/clinicalEntities";
+import { DEFAULT_PATIENT } from "../../hooks/usePrescriptionSession";
+import { DEFAULT_LGPD_CONSENT } from "../../services/lgpdConsentService";
+import { SCIENCE_CLINICAL_GUIDELINES } from "../../utils/hospital/hospitalAiAssistantService";
 import {
-  generateBedCopilotResponse,
-  SCIENCE_CLINICAL_GUIDELINES,
-} from "../../utils/hospital/hospitalAiAssistantService";
+  createHospitalBedAiController,
+  type HospitalBedGroundingWarning,
+  type HospitalBedStreamStatus,
+  type HospitalChatChannel,
+  resolveHospitalAiAvailability,
+} from "../../utils/hospital/hospitalBedAiController";
 import {
   extractStructuredHospitalDataFromRawInput,
   mergeExtractedHospitalDataIntoBed,
 } from "../../utils/hospital/hospitalMultimodalIngestor";
 import { Icon } from "../Icon";
-import { Badge } from "../ui/Badge";
+import { HospitalBedChatFeed } from "./HospitalBedChatFeed";
 
 export interface HospitalBedChatAndSciencePanelProps {
   allBeds: HospitalBedPatientRecord[];
@@ -28,43 +43,131 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
   onSelectBed,
   onUpdateBed,
 }) => {
-  const [channel, setChannel] = useState<"bed_copilot" | "science_protocol" | "live_voice">(
-    "bed_copilot",
-  );
+  const sessionState = useOptionalClinicalSessionState();
+  const sessionActions = useOptionalClinicalSessionActions();
+
+  const [channel, setChannel] = useState<HospitalChatChannel>("bed_copilot");
+  const [reasoningMode, setReasoningMode] = useState<AiReasoningMode>("fast");
   const [promptInput, setPromptInput] = useState("");
   const [attachedFileName, setAttachedFileName] = useState<string | null>(null);
-  const [isLiveListening, setIsLiveListening] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamStatus, setStreamStatus] = useState<HospitalBedStreamStatus | null>(null);
+  const [streamingText, setStreamingText] = useState("");
+  const [streamingCards, setStreamingCards] = useState<A2uiCardPayload[]>([]);
+  const [streamingCitations, setStreamingCitations] = useState<AiGroundingCitation[]>([]);
+  const [groundingWarning, setGroundingWarning] = useState<HospitalBedGroundingWarning | null>(
+    null,
+  );
+  const [recordingState, setRecordingState] = useState({
+    isRecording: false,
+    recordingSec: 0,
+    isTranscribing: false,
+  });
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== "undefined" ? navigator.onLine !== false : true,
+  );
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const feedRef = useRef<HTMLDivElement | null>(null);
+  const activeBedRef = useRef(activeBed);
+  activeBedRef.current = activeBed;
+  const onUpdateBedRef = useRef(onUpdateBed);
+  onUpdateBedRef.current = onUpdateBed;
 
-  const handleSendMessage = (customPrompt?: string) => {
-    const text = (customPrompt !== undefined ? customPrompt : promptInput).trim();
-    if (!text) return;
+  const sessionContextRef = useRef({
+    isOnline,
+    cloudUser: sessionState?.cloudUser ?? null,
+    lgpdConsent: sessionState?.lgpdConsent ?? DEFAULT_LGPD_CONSENT,
+    patient: sessionState?.patient ?? DEFAULT_PATIENT,
+    prescriptionItems: sessionState?.prescriptionItems ?? [],
+    selectedExams: sessionState?.selectedExams ?? [],
+  });
+  sessionContextRef.current = {
+    isOnline,
+    cloudUser: sessionState?.cloudUser ?? null,
+    lgpdConsent: sessionState?.lgpdConsent ?? DEFAULT_LGPD_CONSENT,
+    patient: sessionState?.patient ?? DEFAULT_PATIENT,
+    prescriptionItems: sessionState?.prescriptionItems ?? [],
+    selectedExams: sessionState?.selectedExams ?? [],
+  };
 
-    const userMsg: HospitalBedChatMessage = {
-      id: `usr-${Date.now()}`,
-      role: "user",
-      channel,
-      content: text,
-      attachedFileName: attachedFileName || undefined,
-      createdAtIso: new Date().toISOString(),
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
     };
+  }, []);
 
-    const replyMsg = generateBedCopilotResponse(text, activeBed, channel);
+  const controller = useMemo(
+    () =>
+      createHospitalBedAiController({
+        getActiveBed: () => activeBedRef.current,
+        getSessionContext: () => sessionContextRef.current,
+        onUpdateBed: (updated) => onUpdateBedRef.current(updated),
+        onStreamingChange: setIsStreaming,
+        onStreamStatusChange: setStreamStatus,
+        onStreamingTextChange: setStreamingText,
+        onStreamingCardsChange: setStreamingCards,
+        onStreamingCitationsChange: setStreamingCitations,
+        onGroundingWarning: setGroundingWarning,
+        onRecordingStateChange: setRecordingState,
+        onTranscriptReady: (text) =>
+          setPromptInput((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text)),
+        onError: setErrorMessage,
+      }),
+    [],
+  );
 
-    onUpdateBed({
-      ...activeBed,
-      chatMessages: [...activeBed.chatMessages, userMsg, replyMsg],
-      updatedAt: Date.now(),
-    });
-    setPromptInput("");
+  useEffect(() => () => controller.dispose(), [controller]);
+
+  // Aborta stream/ditado imediatamente ao trocar de leito para impedir vazamento entre pacientes
+  const prevBedIdRef = useRef(activeBed.id);
+  useEffect(() => {
+    if (prevBedIdRef.current !== activeBed.id) {
+      prevBedIdRef.current = activeBed.id;
+      controller.handleBedChanged(activeBed.id);
+    }
+    return () => controller.abortStream();
+  }, [activeBed.id, controller]);
+
+  useEffect(() => {
+    const el = feedRef.current;
+    if (el && (activeBed.chatMessages.length > 0 || streamingText || streamingCards.length > 0)) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [activeBed.chatMessages.length, streamingText, streamingCards.length]);
+
+  const availability = resolveHospitalAiAvailability({
+    isOnline,
+    cloudUser: sessionState?.cloudUser ?? null,
+    lgpdConsent: sessionState?.lgpdConsent ?? DEFAULT_LGPD_CONSENT,
+  });
+
+  const handleSendMessage = (customPrompt?: string, channelOverride?: HospitalChatChannel) => {
+    const text = (customPrompt !== undefined ? customPrompt : promptInput).trim();
+    if (!text || isStreaming) return;
+    if (customPrompt === undefined) setPromptInput("");
+    const fileLabel = attachedFileName;
     setAttachedFileName(null);
+    void controller.sendMessage({
+      prompt: text,
+      channel: channelOverride ?? channel,
+      reasoningMode,
+      attachedFileName: fileLabel,
+    });
   };
 
   const handleAttachFileInChat = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setAttachedFileName(file.name);
-
     try {
       const textContent = await file.text();
       const extracted = extractStructuredHospitalDataFromRawInput(
@@ -80,72 +183,29 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
           content: `Arquivo "${file.name}" processado sob Diretriz de Rigor Terapêutico: ${extracted.extractedFieldsCount} campos verificados e integrados em ordem cronológica ao Leito ${activeBed.wardAndBed}.`,
           attachedFileName: file.name,
           createdAtIso: new Date().toISOString(),
+          isOfflineFallback: true,
         };
-        onUpdateBed({
-          ...merged,
-          chatMessages: [...merged.chatMessages, sysMsg],
-        });
+        onUpdateBed({ ...merged, chatMessages: [...merged.chatMessages, sysMsg] });
       }
     } catch {
       // Caso binário puro, mantém apenas o nome anexado para envio na mensagem
     }
   };
 
-  const handleToggleLiveVoiceSession = () => {
-    if (typeof window === "undefined") return;
-    setChannel("live_voice");
-    const winWithSpeech = window as Window & {
-      SpeechRecognition?: new () => {
-        lang: string;
-        onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-        onend: (() => void) | null;
-        start: () => void;
-      };
-      webkitSpeechRecognition?: new () => {
-        lang: string;
-        onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-        onend: (() => void) | null;
-        start: () => void;
-      };
-    };
-    const SpeechCtor = winWithSpeech.SpeechRecognition || winWithSpeech.webkitSpeechRecognition;
-    if (!SpeechCtor) {
-      handleSendMessage("Resumo executivo em tempo real (Live API) do leito ativo e pendências.");
-      return;
-    }
-
-    if (isLiveListening) {
-      setIsLiveListening(false);
-      return;
-    }
-
-    try {
-      const rec = new SpeechCtor();
-      rec.lang = "pt-BR";
-      setIsLiveListening(true);
-      rec.onresult = (ev) => {
-        const transcript = ev.results?.[0]?.[0]?.transcript || "";
-        if (transcript) {
-          handleSendMessage(transcript);
-        }
-      };
-      rec.onend = () => setIsLiveListening(false);
-      rec.start();
-    } catch {
-      setIsLiveListening(false);
-    }
-  };
-
   return (
-    <div data-state="idle" aria-busy={false} className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      {/* Coluna Principal: Assistente Virtual por Leito + Live API + Science */}
-      <div className="lg:col-span-8 card-surface rounded-2xl border border-[var(--border-subtle)] p-4 sm:p-5 flex flex-col justify-between min-h-96 space-y-4">
-        {/* Topo com Seletor Instantâneo de Leito e Modos do Agente */}
+    <div
+      data-state={isStreaming ? "loading" : "idle"}
+      aria-busy={isStreaming}
+      className="grid grid-cols-1 lg:grid-cols-12 gap-3"
+    >
+      {/* Coluna Principal: Assistente IA do Leito + Agente Science (Gemini) */}
+      <div className="lg:col-span-8 card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 flex flex-col justify-between min-h-96 space-y-3">
+        {/* Topo com Seletor Instantâneo de Leito e Modos do Motor Gemini */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <label
               htmlFor="chat-instant-bed-selector"
-              className="text-xs font-bold text-[var(--text-muted)]"
+              className="text-xs font-bold text-[var(--text-muted)] shrink-0"
             >
               Leito Ativo:
             </label>
@@ -167,6 +227,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
             <button
               type="button"
               onClick={() => setChannel("bed_copilot")}
+              aria-pressed={channel === "bed_copilot"}
               className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
                 channel === "bed_copilot" ? "btn-tactile-primary" : "btn-tactile-secondary"
               }`}
@@ -176,83 +237,125 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
             <button
               type="button"
               onClick={() => setChannel("science_protocol")}
+              aria-pressed={channel === "science_protocol"}
               className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
                 channel === "science_protocol" ? "btn-tactile-primary" : "btn-tactile-secondary"
               }`}
             >
-              Agente Science (Literatura)
+              Agente Science (Evidências Web)
             </button>
             <button
               type="button"
-              onClick={handleToggleLiveVoiceSession}
-              className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                isLiveListening || channel === "live_voice"
-                  ? "btn-tactile-primary"
-                  : "btn-tactile-secondary"
+              data-testid="hospital-deep-mode-toggle"
+              onClick={() => setReasoningMode((m) => (m === "deep" ? "fast" : "deep"))}
+              aria-pressed={reasoningMode === "deep"}
+              data-active={reasoningMode === "deep"}
+              className="chip-neutral touch-target min-h-[44px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+            >
+              <Icon name="neurology" size={14} />
+              <span>Análise Profunda</span>
+            </button>
+            <button
+              type="button"
+              data-testid="hospital-dictate-btn"
+              disabled={recordingState.isTranscribing}
+              onClick={() => void controller.toggleDictation()}
+              aria-pressed={recordingState.isRecording}
+              className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                recordingState.isRecording ? "btn-tactile-primary" : "btn-tactile-secondary"
               }`}
             >
-              {isLiveListening && (
-                <span
-                  aria-hidden="true"
-                  className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0"
-                />
-              )}
-              <Icon name="call" size={13} />
-              <span>{isLiveListening ? "Live Ativo..." : "Live API (Voz)"}</span>
+              <Icon
+                name={
+                  recordingState.isTranscribing
+                    ? "progress_activity"
+                    : recordingState.isRecording
+                      ? "stop_circle"
+                      : "mic"
+                }
+                size={14}
+                spin={recordingState.isTranscribing}
+              />
+              <span className="clinical-tabular-nums">
+                {recordingState.isTranscribing
+                  ? "Transcrevendo..."
+                  : recordingState.isRecording
+                    ? `Parar (${recordingState.recordingSec}s)`
+                    : "Ditar"}
+              </span>
             </button>
+            {recordingState.isRecording && (
+              <button
+                type="button"
+                onClick={controller.cancelDictation}
+                aria-label="Cancelar ditado"
+                className="chip-neutral touch-target min-h-[44px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer"
+              >
+                Cancelar
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Histórico Persistente de Mensagens do Caso */}
-        <div className="flex-1 overflow-y-auto max-h-80 space-y-3 pr-1">
-          {activeBed.chatMessages.length === 0 ? (
-            <div className="p-6 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-subtle)] text-center space-y-2">
-              <p className="text-xs font-bold text-[var(--text-main)]">
-                Memória Clínica Persistente — Leito {activeBed.wardAndBed} (
-                {activeBed.patientNameOrInitials || "Novo Paciente"})
-              </p>
-              <p className="text-xs text-[var(--text-muted)]">
-                Discuta a evolução das 24h, envie exames em anexo, acione a Live API por voz ou
-                consulte diretrizes mundiais no modo <strong>Agente Science</strong>.
-              </p>
-            </div>
-          ) : (
-            activeBed.chatMessages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`p-4 rounded-xl border text-xs leading-relaxed space-y-1.5 ${
-                  msg.role === "user"
-                    ? "bg-[var(--surface-card-lit)] border-[var(--hairline)] border-l-[3px] border-l-[var(--ink-accent)] ml-6"
-                    : msg.role === "science"
-                      ? "bg-[var(--surface-card-lit)] border-[var(--border-medium)] mr-4"
-                      : "bg-[var(--surface-card)] border-[var(--hairline)] mr-4"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold uppercase tracking-wider text-[11px] text-[var(--ink-clinical)]">
-                    {msg.role === "user"
-                      ? "Médico Assistente"
-                      : msg.role === "science"
-                        ? "Agente Science — Diretrizes & Evidências"
-                        : "Assistente Clínico do Leito"}
-                  </span>
-                  {msg.attachedFileName && <Badge tone="info">Anexo: {msg.attachedFileName}</Badge>}
-                </div>
-                <p className="whitespace-pre-line text-[var(--text-main)] clinical-tabular-nums">
-                  {msg.content}
-                </p>
-                {msg.evidenceCitations && msg.evidenceCitations.length > 0 && (
-                  <div className="pt-1.5 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
-                    <strong>Fontes / Diretrizes:</strong> {msg.evidenceCitations.join(" • ")}
-                  </div>
-                )}
+        {/* Banner Transparente de Modo Offline / Local quando sem rede, login ou LGPD IA */}
+        {!availability.canUseCloudAi && (
+          <div
+            role="status"
+            data-testid="hospital-ai-offline-banner"
+            className="rounded-xl border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] p-3 text-xs text-[var(--text-main)] flex flex-wrap items-start justify-between gap-2"
+          >
+            <div className="flex items-start gap-2 min-w-0 flex-1">
+              <Icon
+                name="hard_drive"
+                size={16}
+                className="text-[var(--ink-warning)] shrink-0 mt-0.5"
+              />
+              <div className="space-y-0.5 min-w-0">
+                <p className="font-bold text-[var(--ink-primary)]">{availability.bannerTitle}</p>
+                <p className="text-[var(--ink-secondary)]">{availability.bannerDetail}</p>
               </div>
-            ))
-          )}
-        </div>
+            </div>
+            {availability.offlineReason === "lgpd_consent_required" &&
+              sessionActions?.openLgpdModal && (
+                <button
+                  type="button"
+                  onClick={sessionActions.openLgpdModal}
+                  className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold cursor-pointer shrink-0"
+                >
+                  Configurar Consentimento LGPD
+                </button>
+              )}
+          </div>
+        )}
+
+        <HospitalBedChatFeed
+          feedRef={feedRef}
+          activeBed={activeBed}
+          isStreaming={isStreaming}
+          streamStatus={streamStatus}
+          streamingText={streamingText}
+          streamingCards={streamingCards}
+          streamingCitations={streamingCitations}
+          groundingWarning={groundingWarning}
+          errorMessage={errorMessage}
+          onAbortStream={controller.abortStream}
+          onDismissError={() => setErrorMessage(null)}
+        />
 
         {/* Caixa de Entrada com Upload e Disparo Rápido */}
         <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+          {attachedFileName && (
+            <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] px-1">
+              <span>Anexo pendente: {attachedFileName}</span>
+              <button
+                type="button"
+                onClick={() => setAttachedFileName(null)}
+                className="underline cursor-pointer"
+              >
+                Remover
+              </button>
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <input
               id="hospital-chat-file-upload"
@@ -285,14 +388,19 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
                   handleSendMessage();
                 }
               }}
-              placeholder="Ex.: Avaliar resposta ao antibiótico, checar critérios de switch VO ou consultar diretriz KDIGO..."
+              placeholder={
+                channel === "science_protocol"
+                  ? "Ex.: Critérios SBPT/IDSA de switch oral ou ajuste KDIGO para este leito..."
+                  : "Ex.: Avaliar evolução das 24h, sugerir conduta ou preparar pendências do leito..."
+              }
               aria-label="Mensagem para o assistente do leito ou Agente Science"
               className="flex-1 h-11 min-h-[44px] px-3.5 rounded-xl border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs text-[var(--text-main)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus:outline-none"
             />
             <button
               type="button"
+              disabled={isStreaming}
               onClick={() => handleSendMessage()}
-              className="touch-target btn-tactile-primary h-11 min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="touch-target btn-tactile-primary h-11 min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
             >
               <Icon name="send" size={15} />
               <span>Enviar</span>
@@ -302,15 +410,17 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
       </div>
 
       {/* Coluna Lateral: Biblioteca Rápida do Agente Science (Diretrizes e Protocolos Mundiais) */}
-      <div className="lg:col-span-4 card-surface rounded-2xl border border-[var(--border-subtle)] p-4 sm:p-5 space-y-3">
+      <div className="lg:col-span-4 card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
         <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
           <Icon name="science" size={18} className="text-[var(--ink-clinical)]" />
           <div>
-            <h3 className="text-sm font-bold text-[var(--text-main)]">
+            <h3 className="text-sm font-semibold text-[var(--text-main)]">
               Agente Science — Diretrizes
             </h3>
             <p className="text-[11px] text-[var(--text-muted)]">
-              Toque para discutir a conduta do leito sob evidência
+              {availability.canUseCloudAi
+                ? "Busca evidências Tier 1/2 (allowlist científica)"
+                : "Biblioteca local offline (conecte para busca web)"}
             </p>
           </div>
         </div>
@@ -320,15 +430,17 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
             <button
               key={g.id}
               type="button"
+              disabled={isStreaming}
               onClick={() => {
                 setChannel("science_protocol");
-                handleSendMessage(`Discutir conduta segundo: ${g.title} (${g.societyAndYear})`);
+                handleSendMessage(
+                  `Discutir conduta segundo: ${g.title} (${g.societyAndYear})`,
+                  "science_protocol",
+                );
               }}
-              className="tactile-card-interactive w-full text-left p-3 rounded-xl space-y-1 cursor-pointer"
+              className="tactile-card-interactive w-full text-left p-3 rounded-xl space-y-1 cursor-pointer disabled:opacity-50"
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-bold text-[var(--text-main)]">{g.title}</span>
-              </div>
+              <span className="block text-xs font-bold text-[var(--text-main)]">{g.title}</span>
               <p className="text-[11px] font-semibold text-[var(--ink-clinical)]">
                 {g.societyAndYear}
               </p>

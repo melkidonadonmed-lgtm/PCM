@@ -108,6 +108,14 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
 
   const activeBed = beds.find((b) => b.id === activeBedId) || beds[0];
 
+  // Garante sincronização limpa de `activeBed` com `ClinicalSessionContext` (App.tsx)
+  // em qualquer sub-aba hospitalar para que a Nüwa global (Alt+N) atue sobre o mesmo leito.
+  useEffect(() => {
+    if (onSelectBedId && activeBed && externalActiveBedId !== activeBed.id) {
+      onSelectBedId(activeBed.id);
+    }
+  }, [onSelectBedId, activeBed, externalActiveBedId]);
+
   const handleSelectBed = (id: string) => {
     if (onSelectBedId) {
       onSelectBedId(id);
@@ -411,7 +419,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
         />
       )}
 
-      {/* Visão 5: Assistente Live e Agente Science */}
+      {/* Visão 5: Assistente IA do Leito e Agente Science (Motor Gemini + Fallback Offline) */}
       {activeSubView === "science_and_chat" && (
         <HospitalBedChatAndSciencePanel
           allBeds={beds}
