@@ -151,15 +151,21 @@ function parseInline(text: string, keyPrefix: string, depth = 0): React.ReactNod
   return nodes;
 }
 
+const HEADING_RE = /^(#{1,4})\s+(\S.*)$/;
+const HORIZONTAL_RULE_RE = /^(?:---+|\*\*\*+|___+)\s*$/;
+const UNORDERED_LIST_RE = /^\s*[-*•]\s+(\S.*)$/;
+const ORDERED_LIST_RE = /^\s*\d+\.\s+(\S.*)$/;
+const BLOCKQUOTE_RE = /^\s*>\s?/;
+
 function isBlockStarter(lines: string[], index: number): boolean {
   const line = lines[index] ?? "";
   if (!line.trim()) return true;
   if (/^```/.test(line.trim())) return true;
-  if (/^#{1,4}\s+/.test(line)) return true;
-  if (/^(?:---+|\*\*\*+|___+)\s*$/.test(line.trim())) return true;
-  if (/^\s*[-*•]\s+/.test(line)) return true;
-  if (/^\s*\d+\.\s+/.test(line)) return true;
-  if (/^\s*>\s?/.test(line)) return true;
+  if (HEADING_RE.test(line)) return true;
+  if (HORIZONTAL_RULE_RE.test(line.trim())) return true;
+  if (UNORDERED_LIST_RE.test(line)) return true;
+  if (ORDERED_LIST_RE.test(line)) return true;
+  if (BLOCKQUOTE_RE.test(line)) return true;
   if (line.includes("|") && index + 1 < lines.length && isTableSeparatorLine(lines[index + 1])) {
     return true;
   }
@@ -216,7 +222,7 @@ export const SafeClinicalMarkdown: React.FC<SafeClinicalMarkdownProps> = ({
     }
 
     // Heading (# a ####)
-    const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    const headingMatch = line.match(HEADING_RE);
     if (headingMatch) {
       const level = headingMatch[1].length;
       const headingText = headingMatch[2].trim();
@@ -242,7 +248,7 @@ export const SafeClinicalMarkdown: React.FC<SafeClinicalMarkdownProps> = ({
     }
 
     // Linha horizontal
-    if (/^(?:---+|\*\*\*+|___+)\s*$/.test(trimmed)) {
+    if (HORIZONTAL_RULE_RE.test(trimmed)) {
       blocks.push(<hr key={`hr-${i}`} className="border-[var(--border-subtle)] my-1" />);
       i += 1;
       continue;
@@ -301,15 +307,16 @@ export const SafeClinicalMarkdown: React.FC<SafeClinicalMarkdownProps> = ({
     }
 
     // Lista não-ordenada (- item / * item)
-    if (/^\s*[-*•]\s+/.test(line)) {
+    if (UNORDERED_LIST_RE.test(line)) {
       const startLine = i;
       const items: { lineNo: number; text: string }[] = [];
       while (i < lines.length) {
-        const m = lines[i].match(/^\s*[-*•]\s+(.+)$/);
+        const m = lines[i].match(UNORDERED_LIST_RE);
         if (!m) break;
         items.push({ lineNo: i, text: m[1].trim() });
         i += 1;
       }
+      if (i === startLine) i += 1;
       blocks.push(
         <ul
           key={`ul-${startLine}`}
@@ -324,15 +331,16 @@ export const SafeClinicalMarkdown: React.FC<SafeClinicalMarkdownProps> = ({
     }
 
     // Lista ordenada (1. item)
-    if (/^\s*\d+\.\s+/.test(line)) {
+    if (ORDERED_LIST_RE.test(line)) {
       const startLine = i;
       const items: { lineNo: number; text: string }[] = [];
       while (i < lines.length) {
-        const m = lines[i].match(/^\s*\d+\.\s+(.+)$/);
+        const m = lines[i].match(ORDERED_LIST_RE);
         if (!m) break;
         items.push({ lineNo: i, text: m[1].trim() });
         i += 1;
       }
+      if (i === startLine) i += 1;
       blocks.push(
         <ol
           key={`ol-${startLine}`}
@@ -347,13 +355,14 @@ export const SafeClinicalMarkdown: React.FC<SafeClinicalMarkdownProps> = ({
     }
 
     // Citação (> texto)
-    if (/^\s*>\s?/.test(line)) {
+    if (BLOCKQUOTE_RE.test(line)) {
       const startLine = i;
       const quoteLines: { lineNo: number; text: string }[] = [];
-      while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
-        quoteLines.push({ lineNo: i, text: lines[i].replace(/^\s*>\s?/, "") });
+      while (i < lines.length && BLOCKQUOTE_RE.test(lines[i])) {
+        quoteLines.push({ lineNo: i, text: lines[i].replace(BLOCKQUOTE_RE, "") });
         i += 1;
       }
+      if (i === startLine) i += 1;
       blocks.push(
         <blockquote
           key={`bq-${startLine}`}

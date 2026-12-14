@@ -237,6 +237,32 @@ describe("Task 8 — UX do Chat Nüwa: SafeClinicalMarkdown, AiSessionPicker, An
       const src = fs.readFileSync(path.resolve(__dirname, "../utils/ai/safeMarkdown.tsx"), "utf8");
       expect(src).not.toContain("dangerouslySetInnerHTML");
     });
+
+    it("termina sem loop infinito em marcadores parciais de streaming SSE ('- ', '1. ', '### ', '> ', '| ')", () => {
+      const partialChunks = [
+        "- ",
+        "1. ",
+        "-   \n1.   ",
+        "### ",
+        "###   ",
+        "> ",
+        "| ",
+        "- Item válido\n- ",
+        "1. Passo inicial\n2.   ",
+        "```\nconst x = 1;",
+      ];
+
+      for (const chunk of partialChunks) {
+        const html = renderToStaticMarkup(<SafeClinicalMarkdown content={chunk} />);
+        expect(html).toContain("<div");
+      }
+
+      const mixedHtml = renderToStaticMarkup(
+        <SafeClinicalMarkdown content={"- Item válido\n- \n1. Passo inicial\n2.   "} />,
+      );
+      expect(mixedHtml).toContain("Item válido</li>");
+      expect(mixedHtml).toContain("Passo inicial</li>");
+    });
   });
 
   describe("2. AiSessionPicker — Lista de sessões Dexie, seleção e exclusão individual", () => {
