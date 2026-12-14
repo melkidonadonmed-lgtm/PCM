@@ -115,6 +115,24 @@ function renderWithSession(
   );
 }
 
+const renderPanel = (
+  opts: {
+    cloudUser?: DoctorUserProfile | null;
+    lgpdConsent?: LgpdConsentPreferences;
+    activeHospitalBed?: HospitalBedPatientRecord | null;
+  },
+  bed = BED_A,
+) =>
+  renderWithSession(
+    opts,
+    <HospitalBedChatAndSciencePanel
+      allBeds={[BED_A, BED_B]}
+      activeBed={bed}
+      onSelectBed={vi.fn()}
+      onUpdateBed={vi.fn()}
+    />,
+  );
+
 describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor Gemini + Ditado Real + Fallback Offline)", () => {
   it("1. Online + autenticado + LGPD IA: Assistente do Leito chama apiClient.streamChat com surface='hospital_bed', Zero-PII e persiste cards + citations", async () => {
     const capturedPayloads: AiChatStreamRequest[] = [];
@@ -135,7 +153,6 @@ describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor 
         sourceLabel: "SBPT",
       },
     ];
-
     const streamChat = vi.fn(
       async (payload: AiChatStreamRequest, onEvent: (ev: AiSseEvent) => void) => {
         capturedPayloads.push(payload);
@@ -175,7 +192,6 @@ describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor 
     expect(payload.reasoningMode).toBe("deep");
     expect(payload.clinicalContext?.activeHospitalBedContext?.wardAndBed).toBe("110-15");
 
-    // Invariante estrita Zero-PII no payload inteiro enviado à nuvem
     const serialized = JSON.stringify(payload);
     expect(serialized).not.toContain("Marcos Antonio Silva");
     expect(serialized).not.toContain(BED_A.cns);
@@ -209,7 +225,6 @@ describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor 
       },
     ];
     const warnings: Array<{ message: string; filteredOutCount: number }> = [];
-
     const streamChat = vi.fn(
       async (payload: AiChatStreamRequest, onEvent: (ev: AiSseEvent) => void) => {
         capturedPayloads.push(payload);
@@ -269,7 +284,6 @@ describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor 
     let capturedSignal: AbortSignal | undefined;
     let releaseStream!: () => void;
     let capturedOnEvent!: (ev: AiSseEvent) => void;
-
     const streamChat = vi.fn(
       async (
         _payload: AiChatStreamRequest,
@@ -311,7 +325,6 @@ describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor 
     await vi.waitFor(() => expect(capturedSignal).toBeDefined());
     expect(capturedSignal?.aborted).toBe(false);
 
-    // Simula troca de leito (onSelectBed(BED_B.id)) antes do término do stream
     activeBed = BED_B;
     controller.handleBedChanged(BED_B.id);
     expect(capturedSignal?.aborted).toBe(true);
@@ -374,7 +387,6 @@ describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor 
         channel: "bed_copilot",
         reasoningMode: "fast",
       });
-
       expect(streamChat, s.label).not.toHaveBeenCalled();
       expect(currentBed.chatMessages, s.label).toHaveLength(2);
       expect(currentBed.chatMessages[1].isOfflineFallback).toBe(true);
@@ -382,33 +394,17 @@ describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor 
       controller.dispose();
     }
 
-    const noLoginHtml = renderWithSession(
-      { cloudUser: null, lgpdConsent: CONSENT_ON },
-      <HospitalBedChatAndSciencePanel
-        allBeds={[BED_A, BED_B]}
-        activeBed={BED_A}
-        onSelectBed={vi.fn()}
-        onUpdateBed={vi.fn()}
-      />,
-    );
+    const noLoginHtml = renderPanel({ cloudUser: null, lgpdConsent: CONSENT_ON });
     expect(noLoginHtml).toContain("Modo Offline / Local");
     expect(noLoginHtml).toContain("resumo estruturado do prontuário");
 
-    const noConsentHtml = renderWithSession(
-      { cloudUser: MOCK_USER, lgpdConsent: CONSENT_OFF },
-      <HospitalBedChatAndSciencePanel
-        allBeds={[BED_A, BED_B]}
-        activeBed={BED_A}
-        onSelectBed={vi.fn()}
-        onUpdateBed={vi.fn()}
-      />,
-    );
+    const noConsentHtml = renderPanel({ cloudUser: MOCK_USER, lgpdConsent: CONSENT_OFF });
     expect(noConsentHtml).toContain("Modo Offline / Local");
     expect(noConsentHtml).toContain("Configurar Consentimento LGPD");
   });
 
-  it("5. Ditado por voz real: usa createClinicalAudioRecorder + /api/v1/ai/transcribe quando online/autenticado e bloqueia honestamente offline", async () => {
-    const startSpy = vi.fn(async () => {});
+  const makeFakeRecorder = (opts?: { startImpl?: () => Promise<void> }) => {
+    const startSpy = vi.fn(opts?.startImpl ?? (async () => {}));
     const stopSpy = vi.fn(
       async (): Promise<RecordedClinicalAudio> => ({
         blob: new Blob(["audio-bytes"], { type: "audio/webm" }),
@@ -418,6 +414,8 @@ describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor 
         durationSec: 4.2,
       }),
     );
+    const cancelSpy = vi.fn();
+    const disposeSpy = vi.fn();
     let recording = false;
     const createRecorder = vi.fn(() => ({
       isRecording: () => recording,
@@ -431,11 +429,18 @@ describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor 
       },
       cancel: () => {
         recording = false;
+        cancelSpy();
       },
       dispose: () => {
         recording = false;
+        disposeSpy();
       },
     }));
+    return { createRecorder, startSpy, stopSpy, cancelSpy, disposeSpy };
+  };
+
+  it("5. Ditado por voz real: usa createClinicalAudioRecorder + /api/v1/ai/transcribe quando online/autenticado e bloqueia honestamente offline", async () => {
+    const { createRecorder, startSpy, stopSpy } = makeFakeRecorder();
     const postMultipart = vi.fn(async () => ({
       text: "Paciente eupneico em ar ambiente, manter conduta e programar alta.",
       durationSec: 4.2,
@@ -501,10 +506,10 @@ describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor 
     expect(feedSource.split("\n").length).toBeLessThanOrEqual(600);
     expect(controllerSource.split("\n").length).toBeLessThanOrEqual(600);
     expect(wardSource.split("\n").length).toBeLessThanOrEqual(600);
-
     expect(panelSource).not.toContain("SpeechRecognition");
     expect(panelSource).not.toContain("webkitSpeechRecognition");
     expect(panelSource).not.toContain("Live API (Voz)");
+    expect(panelSource).toContain("controller.mount()");
 
     const staticAiImportRe =
       /^\s*import\s+(?!type\b)[^;]*?\sfrom\s+["'](?:\.\.\/ai\/|\.\.\/\.\.\/services\/api\/|\.\.\/\.\.\/utils\/ai\/)/m;

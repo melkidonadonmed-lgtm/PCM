@@ -183,9 +183,11 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
   let piiSession: PiiRedactionSession | null = null;
   let recordingTimer: ReturnType<typeof setInterval> | null = null;
   let isRecording = false;
+  let isStartingRecording = false;
   let recordingSec = 0;
   let isTranscribing = false;
   let disposed = false;
+  let listenerAttached = false;
 
   const emitRecordingState = () =>
     options.onRecordingStateChange?.({ isRecording, recordingSec, isTranscribing });
@@ -223,6 +225,7 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
     }
     stopRecordingTimer();
     isRecording = false;
+    isStartingRecording = false;
     isTranscribing = false;
     emitRecordingState();
   };
@@ -234,10 +237,6 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
     options.onGroundingWarning?.(null);
     options.onError?.(null);
   };
-
-  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-    window.addEventListener(AI_ABORT_STREAMS_EVENT, resetOnContextSwitch);
-  }
 
   const transcribeCapturedAudio = async (
     audio: RecordedClinicalAudio,
@@ -446,30 +445,38 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
     }
   };
 
+  const DICTATION_OFFLINE_ERROR =
+    "Ditado clínico por voz requer conexão ativa, login Google e consentimento LGPD para IA (Modo Offline / Local ativo).";
+
   const toggleDictation = async (): Promise<void> => {
     if (disposed) return;
-    if (!resolveHospitalAiAvailability(options.getSessionContext()).canUseCloudAi) {
-      options.onError?.(
-        "Ditado clínico por voz requer conexão ativa, login Google e consentimento LGPD para IA (Modo Offline / Local ativo).",
-      );
-      return;
-    }
 
     const expectedBedId = options.getActiveBed().id;
     const expectedSeq = requestSeq;
+    const isStale = () =>
+      disposed || requestSeq !== expectedSeq || options.getActiveBed().id !== expectedBedId;
+
+    // 1. Parar gravação ativa sempre libera o microfone/timer, mesmo se a rede/auth/LGPD cair no meio
     if (isRecording && activeRecorder) {
       const recorder = activeRecorder;
       activeRecorder = null;
       stopRecordingTimer();
       isRecording = false;
       emitRecordingState();
+      const canTranscribe = resolveHospitalAiAvailability(
+        options.getSessionContext(),
+      ).canUseCloudAi;
       try {
         const audio = await recorder.stop();
         recorder.dispose();
+        if (!canTranscribe) {
+          if (!isStale()) options.onError?.(DICTATION_OFFLINE_ERROR);
+          return;
+        }
         await transcribeCapturedAudio(audio, expectedBedId, expectedSeq);
       } catch (err) {
         recorder.dispose();
-        if (!disposed && options.getActiveBed().id === expectedBedId) {
+        if (!isStale()) {
           options.onError?.(
             err instanceof Error && err.message ? err.message : "Erro ao finalizar ditado clínico.",
           );
@@ -478,12 +485,21 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
       return;
     }
 
+    // 2. Evita corrida de duplo clique enquanto aguarda import dinâmico / getUserMedia / start()
+    if (isStartingRecording) return;
+
+    if (!resolveHospitalAiAvailability(options.getSessionContext()).canUseCloudAi) {
+      options.onError?.(DICTATION_OFFLINE_ERROR);
+      return;
+    }
+
+    isStartingRecording = true;
     options.onError?.(null);
     try {
       const createRecorderFn =
         options.runtimeDeps?.createAudioRecorder ??
         (await import("../ai/audioRecorder")).createClinicalAudioRecorder;
-      if (disposed || options.getActiveBed().id !== expectedBedId) return;
+      if (isStale()) return;
 
       const recorder = createRecorderFn({
         onAutoStop: (audio) => {
@@ -491,6 +507,10 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
           stopRecordingTimer();
           isRecording = false;
           emitRecordingState();
+          if (!resolveHospitalAiAvailability(options.getSessionContext()).canUseCloudAi) {
+            if (!isStale()) options.onError?.(DICTATION_OFFLINE_ERROR);
+            return;
+          }
           void transcribeCapturedAudio(audio, expectedBedId, expectedSeq);
         },
         onError: (err) => {
@@ -498,19 +518,20 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
           stopRecordingTimer();
           isRecording = false;
           emitRecordingState();
-          options.onError?.(err.message);
+          if (!isStale()) options.onError?.(err.message);
         },
       });
       activeRecorder = recorder;
       await recorder.start();
-      if (disposed || options.getActiveBed().id !== expectedBedId) {
+      if (isStale()) {
+        recorder.cancel();
         recorder.dispose();
-        activeRecorder = null;
+        if (activeRecorder === recorder) activeRecorder = null;
         return;
       }
 
       isRecording = true;
-      recordingSec = 0;
+      stopRecordingTimer();
       emitRecordingState();
       recordingTimer = setInterval(() => {
         recordingSec = Math.min(AI_LIMITS.MAX_AUDIO_SECONDS, recordingSec + 1);
@@ -522,27 +543,52 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
       stopRecordingTimer();
       isRecording = false;
       emitRecordingState();
-      options.onError?.(
-        err instanceof Error && err.message ? err.message : "Permissão de microfone negada.",
-      );
+      if (!isStale()) {
+        options.onError?.(
+          err instanceof Error && err.message ? err.message : "Permissão de microfone negada.",
+        );
+      }
+    } finally {
+      isStartingRecording = false;
     }
   };
 
+  const dispose = () => {
+    disposed = true;
+    abortStream();
+    cancelDictation();
+    piiSession?.dispose();
+    piiSession = null;
+    if (
+      listenerAttached &&
+      typeof window !== "undefined" &&
+      typeof window.removeEventListener === "function"
+    ) {
+      window.removeEventListener(AI_ABORT_STREAMS_EVENT, resetOnContextSwitch);
+      listenerAttached = false;
+    }
+  };
+
+  const mount = () => {
+    disposed = false;
+    if (
+      !listenerAttached &&
+      typeof window !== "undefined" &&
+      typeof window.addEventListener === "function"
+    ) {
+      window.addEventListener(AI_ABORT_STREAMS_EVENT, resetOnContextSwitch);
+      listenerAttached = true;
+    }
+    return dispose;
+  };
+
   return {
+    mount,
     sendMessage,
     toggleDictation,
     cancelDictation,
     abortStream,
     handleBedChanged: (_nextBedId: string) => resetOnContextSwitch(),
-    dispose: () => {
-      disposed = true;
-      abortStream();
-      cancelDictation();
-      piiSession?.dispose();
-      piiSession = null;
-      if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
-        window.removeEventListener(AI_ABORT_STREAMS_EVENT, resetOnContextSwitch);
-      }
-    },
+    dispose,
   };
 }

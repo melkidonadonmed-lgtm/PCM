@@ -124,7 +124,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
     [],
   );
 
-  useEffect(() => () => controller.dispose(), [controller]);
+  useEffect(() => controller.mount(), [controller]);
 
   // Aborta stream/ditado imediatamente ao trocar de leito para impedir vazamento entre pacientes
   const prevBedIdRef = useRef(activeBed.id);
