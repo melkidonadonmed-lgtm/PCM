@@ -3,6 +3,7 @@ import type { AiTokenUsage } from "../../../shared/contracts/ai.js";
 import { ApiError } from "../middleware/errors.js";
 
 export const GEMINI_CLINICAL_MODEL = "gemini-4-hydrogen";
+export const GEMINI_DEEP_MODEL = "gemini-4-neon";
 export const GEMINI_TRANSCRIBE_MODEL = "gemini-3.5-transcribe";
 const GEMINI_TIMEOUT_MS = 90_000;
 const CLINICAL_ASR_VOCABULARY = [

@@ -50,6 +50,7 @@ export interface QuotaReservation {
   periodKey: string;
   dayKey: string;
   useGrounding: boolean;
+  costUnits: number;
 }
 
 export interface QuotaCommitUsage {
@@ -63,7 +64,7 @@ export interface QuotaService {
   getEntitlements(uid: string, now?: Date): Promise<AiEntitlementsResponse>;
   reserveQuota(
     uid: string,
-    opts?: { useGrounding?: boolean; now?: Date },
+    opts?: { useGrounding?: boolean; costUnits?: number; now?: Date },
   ): Promise<QuotaReservation>;
   commitQuota(reservation: QuotaReservation, usage: QuotaCommitUsage): Promise<void>;
   refundQuota(reservation: QuotaReservation, now?: Date): Promise<void>;
@@ -191,11 +192,18 @@ function resolvePlanTier(
   return "free";
 }
 
+function normalizeCostUnits(raw?: number): number {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) return 1;
+  return Math.max(1, Math.trunc(raw));
+}
+
 function computeReservedState(
   current: UsageDocState,
   limits: PlanQuotaLimits,
-  opts: { useGrounding: boolean; retryAfterSec: number; now: Date },
+  opts: { useGrounding: boolean; costUnits?: number; retryAfterSec: number; now: Date },
 ): UsageDocState {
+  const costUnits = normalizeCostUnits(opts.costUnits);
+
   if (current.rpmCount + 1 > limits.rpmLimit) {
     throw new ApiError(
       429,
@@ -204,7 +212,7 @@ function computeReservedState(
       opts.retryAfterSec,
     );
   }
-  if (current.monthlyRequestsUsed + 1 > limits.monthlyRequestLimit) {
+  if (current.monthlyRequestsUsed + costUnits > limits.monthlyRequestLimit) {
     throw new ApiError(
       429,
       "QUOTA_EXCEEDED",
@@ -221,7 +229,7 @@ function computeReservedState(
 
   return {
     ...current,
-    monthlyRequestsUsed: current.monthlyRequestsUsed + 1,
+    monthlyRequestsUsed: current.monthlyRequestsUsed + costUnits,
     dailyGroundingUsed: current.dailyGroundingUsed + (opts.useGrounding ? 1 : 0),
     rpmCount: current.rpmCount + 1,
     updatedAtIso: opts.now.toISOString(),
@@ -248,12 +256,13 @@ function computeRefundedState(
   reservation: QuotaReservation,
   now: Date,
 ): UsageDocState {
+  const costUnits = normalizeCostUnits(reservation.costUnits);
   const shouldRefundGrounding =
     reservation.useGrounding && current.dailyGroundingDate === reservation.dayKey;
 
   return {
     ...current,
-    monthlyRequestsUsed: Math.max(0, current.monthlyRequestsUsed - 1),
+    monthlyRequestsUsed: Math.max(0, current.monthlyRequestsUsed - costUnits),
     dailyGroundingUsed: shouldRefundGrounding
       ? Math.max(0, current.dailyGroundingUsed - 1)
       : current.dailyGroundingUsed,
@@ -313,10 +322,11 @@ export class FirestoreQuotaService implements QuotaService {
 
   async reserveQuota(
     uid: string,
-    opts: { useGrounding?: boolean; now?: Date } = {},
+    opts: { useGrounding?: boolean; costUnits?: number; now?: Date } = {},
   ): Promise<QuotaReservation> {
     const now = opts.now ?? new Date();
     const useGrounding = Boolean(opts.useGrounding);
+    const costUnits = normalizeCostUnits(opts.costUnits);
     const { periodKey, dayKey, minuteWindow, retryAfterSec } = getPeriodAndDayKeys(now);
     const entitlementRef = this.firestore.doc(`users/${uid}/entitlements/current`);
     const usageRef = this.firestore.doc(`users/${uid}/ai_usage/${periodKey}`);
@@ -336,6 +346,7 @@ export class FirestoreQuotaService implements QuotaService {
       );
       const next = computeReservedState(current, PLAN_QUOTA_LIMITS[tier], {
         useGrounding,
+        costUnits,
         retryAfterSec,
         now,
       });
@@ -350,6 +361,7 @@ export class FirestoreQuotaService implements QuotaService {
       periodKey,
       dayKey,
       useGrounding,
+      costUnits,
     };
   }
 
@@ -437,10 +449,11 @@ export class InMemoryQuotaService implements QuotaService {
 
   async reserveQuota(
     uid: string,
-    opts: { useGrounding?: boolean; now?: Date } = {},
+    opts: { useGrounding?: boolean; costUnits?: number; now?: Date } = {},
   ): Promise<QuotaReservation> {
     const now = opts.now ?? new Date();
     const useGrounding = Boolean(opts.useGrounding);
+    const costUnits = normalizeCostUnits(opts.costUnits);
     return this.runSerialized(uid, () => {
       const { periodKey, dayKey, minuteWindow, retryAfterSec } = getPeriodAndDayKeys(now);
       const key = `${uid}:${periodKey}`;
@@ -448,6 +461,7 @@ export class InMemoryQuotaService implements QuotaService {
       const current = normalizeUsageStateForDay(this.usageDocs.get(key), dayKey, minuteWindow, now);
       const next = computeReservedState(current, PLAN_QUOTA_LIMITS[tier], {
         useGrounding,
+        costUnits,
         retryAfterSec,
         now,
       });
@@ -459,6 +473,7 @@ export class InMemoryQuotaService implements QuotaService {
         periodKey,
         dayKey,
         useGrounding,
+        costUnits,
       };
     });
   }

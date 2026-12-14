@@ -330,7 +330,16 @@ describe("Etapa 4 — Orquestrador SSE & 5 Tools A2UI", () => {
     expect(emitted).toContainEqual({ event: "text_delta", data: { text: "Olá doutor." } });
     expect(emitted).toContainEqual({
       event: "citations",
-      data: { citations: [{ title: "Anvisa", url: "https://www.gov.br/anvisa" }] },
+      data: {
+        citations: [
+          {
+            title: "Anvisa",
+            url: "https://www.gov.br/anvisa",
+            tier: "tier1_guideline",
+            sourceLabel: "ANVISA",
+          },
+        ],
+      },
     });
     expect(emitted.some((e) => e.event === "tool_card")).toBe(true);
   });

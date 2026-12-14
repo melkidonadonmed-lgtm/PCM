@@ -6,8 +6,7 @@ import { authMiddleware } from "../middleware/auth.js";
 import { ApiError, toAiErrorResponse } from "../middleware/errors.js";
 import { parseChatStreamRequest } from "../services/chatToolSchemas.js";
 import type { AppCheckVerifier, AuthVerifier } from "../services/firebaseAdmin.js";
-import type { ChatAiService } from "../services/geminiChatService.js";
-import { GEMINI_CLINICAL_MODEL } from "../services/geminiMultimodalService.js";
+import { type ChatAiService, resolveChatModel } from "../services/geminiChatService.js";
 import { hashUidForLog, type StructuredLogger } from "../services/logger.js";
 import type { QuotaService } from "../services/quotaService.js";
 
@@ -62,8 +61,11 @@ export function registerChatRoutes(app: Hono<AppEnv>, deps: ChatRoutesDeps): voi
     }
 
     const chatRequest = parseChatStreamRequest(parsedJson);
+    const costUnits = chatRequest.reasoningMode === "deep" ? 2 : 1;
+    const effectiveModel = resolveChatModel(chatRequest);
     const reservation = await quotaService.reserveQuota(uid, {
       useGrounding: Boolean(chatRequest.enableGrounding),
+      costUnits,
     });
 
     const encoder = new TextEncoder();
@@ -142,7 +144,7 @@ export function registerChatRoutes(app: Hono<AppEnv>, deps: ChatRoutesDeps): voi
             method: "POST",
             route: c.req.path,
             statusCode: 200,
-            model: GEMINI_CLINICAL_MODEL,
+            model: effectiveModel,
             planTier: reservation.planTier,
             inputTokens: result.usage.inputTokens,
             outputTokens: result.usage.outputTokens,
@@ -160,6 +162,7 @@ export function registerChatRoutes(app: Hono<AppEnv>, deps: ChatRoutesDeps): voi
             method: "POST",
             route: c.req.path,
             statusCode: mapped.status,
+            model: effectiveModel,
             code: mapped.body.error.code,
           });
           safeEnqueue(
