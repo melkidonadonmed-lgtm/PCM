@@ -28,7 +28,10 @@ import {
   sliceHistoryForApi,
 } from "../utils/ai/aiSessionStorage";
 import { createClinicalAudioRecorder } from "../utils/ai/audioRecorder";
-import { buildAnonymousClinicalContext } from "../utils/ai/clinicalContextBuilder";
+import {
+  buildAnonymousClinicalContext,
+  redactTextWithClinicalContext,
+} from "../utils/ai/clinicalContextBuilder";
 import { createPiiRedactionSession } from "../utils/ai/piiRedactor";
 
 export interface UiChatTurn extends AiChatTurnStep {
@@ -239,20 +242,25 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
       historySourceTurns: AiChatTurnStep[],
     ) => {
       const pii = piiSessionRef.current;
-      const redactionOpts = { enabled: piiRedactionEnabled, patient: state.patient };
-      const redactedPrompt = pii ? pii.redact(rawPrompt, redactionOpts).redactedText : rawPrompt;
-      const slicedHistory = sliceHistoryForApi(historySourceTurns).map((turn) => ({
-        ...turn,
-        text: pii ? pii.redact(turn.text, redactionOpts).redactedText : turn.text,
-      }));
       const effectiveBed =
         activeBedOverride !== undefined
           ? activeBedOverride
           : state.activeTab === "hospital"
             ? state.activeHospitalBed
             : null;
+      const redactionCtx = {
+        enabled: piiRedactionEnabled,
+        patient: state.patient,
+        bed: effectiveBed,
+      };
+      const redactedPrompt = redactTextWithClinicalContext(rawPrompt, pii, redactionCtx);
+      const slicedHistory = sliceHistoryForApi(historySourceTurns).map((turn) => ({
+        ...turn,
+        text: redactTextWithClinicalContext(turn.text, pii, redactionCtx),
+      }));
       const clinicalContext = buildAnonymousClinicalContext({
         activeTab: state.activeTab,
+        documentsSubTab: state.documentsSubTab,
         patient: state.patient,
         prescriptionItems: state.prescriptionItems,
         selectedExams: state.selectedExams,
@@ -369,6 +377,7 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
       state.activeHospitalBed,
       state.activeTab,
       state.certificate,
+      state.documentsSubTab,
       state.examIndication,
       state.patient,
       state.prescriptionItems,

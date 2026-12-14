@@ -100,8 +100,16 @@ export default function App() {
   const [editorCustomDoc, setEditorCustomDoc] = useState<{ html: string; title: string; type?: 'prescription' | 'referral' | 'certificate' | 'sus' | 'custom' } | null>(null);
   const [selectedScoreboardId, setSelectedScoreboardId] = useState<string | null>(null);
 
-  // Toast de notificação de kit aplicado
-  const [kitToast, setKitToast] = useState<string | null>(null);
+  // Toast de notificação e limpeza coordenada de estado transiente da ponte IA
+  const [kitToastState, setKitToastState] = useState<{ message: string; undoable: boolean } | null>(null);
+  const clearBridgeStateRef = useRef<() => void>(() => {});
+  const showAppToast = useCallback((message: string, opts?: { undoable?: boolean }) => {
+    setKitToastState({ message, undoable: Boolean(opts?.undoable) });
+  }, []);
+  const handleStartNewConsultation = useCallback(() => {
+    clearBridgeStateRef.current();
+    startNewConsultation();
+  }, [startNewConsultation]);
 
   const {
     hospitalBeds,
@@ -121,7 +129,7 @@ export default function App() {
   } = useHospitalWardSession({
     setActiveTab,
     setSelectedScoreboardId,
-    onShowToast: setKitToast,
+    onShowToast: showAppToast,
     initialSubView: initialRoute?.hospitalSubView,
   });
 
@@ -129,7 +137,7 @@ export default function App() {
     lgpdConsent, cloudUser, handleAcceptEssentialCookies, handleAcceptAllCookies,
     handleSaveLgpdPreferences, handleSanitizeShiftData, handleEraseAllLocalData, handleDismissNoLoginNotice,
   } = useAppLgpdAndCloudGovernance({
-    startNewConsultation, setDoctor, loadContexts, reloadHospitalBedsFromStorage, onShowToast: setKitToast,
+    startNewConsultation: handleStartNewConsultation, setDoctor, loadContexts, reloadHospitalBedsFromStorage, onShowToast: showAppToast,
   });
 
   const handleBackupRestored = React.useCallback(async () => {
@@ -158,11 +166,11 @@ export default function App() {
   };
 
   const handleClearPatient = () => {
-    startNewConsultation();
+    handleStartNewConsultation();
   };
 
   const handleResetAll = () => {
-    startNewConsultation();
+    handleStartNewConsultation();
     setActiveTab('prescription');
   };
 
@@ -178,8 +186,8 @@ export default function App() {
       if (prev.some(ex => ex.id === nextExam.id)) return prev;
       return [...prev, nextExam];
     });
-    setKitToast('Exame de rastreio adicionado à Solicitação de Exames.');
-  }, [setSelectedExams]);
+    showAppToast('Exame de rastreio adicionado à Solicitação de Exames.');
+  }, [setSelectedExams, showAppToast]);
 
   const handleDocumentsSubTabChange = React.useCallback((subTab: DocumentsSubTab) => {
     setDocumentsSubTab(subTab);
@@ -334,7 +342,7 @@ export default function App() {
   const handleAddPrescriptionItems = (items: PrescriptionItem[], sourceLabel: string) => {
     if (items.length === 0) return;
     setPrescriptionItems(prev => [...prev, ...items]);
-    setKitToast(
+    showAppToast(
       `${items.length} ${items.length === 1 ? 'item' : 'itens'} de ${sourceLabel} ${
         items.length === 1 ? 'adicionado' : 'adicionados'
       } à receita.`,
@@ -350,22 +358,20 @@ export default function App() {
   };
 
   const clinicalBridge = useClinicalSessionBridge({
-    activeTab, doctor, patient, activeContext, prescriptionItems, selectedExams, examIndication, certificate, referral, lgpdConsent, cloudUser,
+    activeTab, documentsSubTab, doctor, patient, activeContext, prescriptionItems, selectedExams, examIndication, certificate, referral, lgpdConsent, cloudUser,
     hospitalBeds, activeHospitalBedId, updateHospitalBed: handleUpdateHospitalBed,
     selectSusDoc: handleSelectSusDocFromPalette, openScoreCalculator: handleSelectScoreFromPalette,
     setPatient, setPrescriptionItems, addPrescriptionItems: handleAddPrescriptionItems, setSelectedExams, setExamIndication, setCertificate, setReferral,
     selectTab: handleSelectTab, navigateToPrint: handleNavigateToPrint, navigateToEditor: handleNavigateToEditor,
-    navigateToEditorWithHtml: handleNavigateToEditorWithHtml, openLgpdModal: handleOpenLgpdModal, showToast: setKitToast, startNewConsultation,
+    navigateToEditorWithHtml: handleNavigateToEditorWithHtml, openLgpdModal: handleOpenLgpdModal, showToast: showAppToast, startNewConsultation,
   });
+  clearBridgeStateRef.current = clinicalBridge.clearTransientState;
 
   useEffect(() => {
-    if (!kitToast) return;
-    const timeoutMs = clinicalBridge.state.canUndoAiAction ? 10_000 : 2500;
-    const timer = setTimeout(() => {
-      setKitToast(null);
-    }, timeoutMs);
+    if (!kitToastState) return;
+    const timer = setTimeout(() => setKitToastState(null), kitToastState.undoable ? 10_000 : 2500);
     return () => clearTimeout(timer);
-  }, [kitToast, clinicalBridge.state.canUndoAiAction]);
+  }, [kitToastState]);
 
   return (
     <ClinicalSessionProvider state={clinicalBridge.state} actions={clinicalBridge.actions}>
@@ -519,7 +525,7 @@ export default function App() {
           handleRecordScoreToHospitalBed={handleRecordScoreToHospitalBed}
           handleNavigateToHospitalDashboardFromScore={handleNavigateToHospitalDashboardFromScore}
           handleOpenScoreboardForBed={handleOpenScoreboardForBed}
-          onShowToast={setKitToast}
+          onShowToast={showAppToast}
         />
       </NuwaDockedWorkspaceContainer>
 
@@ -581,7 +587,8 @@ export default function App() {
         showInstallHelp={showInstallHelp}
         closeInstallHelp={closeInstallHelp}
         installHelpModalRef={installHelpModalRef}
-        kitToast={kitToast}
+        kitToast={kitToastState?.message ?? null}
+        isKitToastUndoable={kitToastState?.undoable ?? false}
       />
     </div>
     </ClinicalSessionProvider>

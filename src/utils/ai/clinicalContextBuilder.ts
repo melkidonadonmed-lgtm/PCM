@@ -5,6 +5,7 @@ import type {
   AiClinicalContextSummary,
   AiSelectedExamSummary,
 } from "../../../shared/contracts/ai";
+import type { DocumentsSubTab } from "../../components/ClinicalDocumentsHub";
 import type { ActiveEditorSnapshot } from "../../contexts/ClinicalSessionContext";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import type {
@@ -19,6 +20,7 @@ import { createPiiRedactionSession, type PiiRedactionSession } from "./piiRedact
 
 export interface BuildAnonymousClinicalContextInput {
   activeTab: ActiveTab;
+  documentsSubTab?: DocumentsSubTab;
   patient: Patient;
   prescriptionItems: readonly PrescriptionItem[];
   selectedExams: readonly ExamItem[];
@@ -28,6 +30,12 @@ export interface BuildAnonymousClinicalContextInput {
   activeHospitalBed?: HospitalBedPatientRecord | null;
   editorSnapshot?: ActiveEditorSnapshot | null;
   piiSession?: PiiRedactionSession | null;
+}
+
+export interface ClinicalRedactionContext {
+  enabled?: boolean;
+  patient?: Partial<Patient> | null;
+  bed?: HospitalBedPatientRecord | null;
 }
 
 const MAX_RX_ITEMS = 25;
@@ -56,31 +64,69 @@ function scrubLiteralSecret(text: string, value: string | undefined, placeholder
   return next;
 }
 
-function createTextRedactor(
-  session: PiiRedactionSession,
-  patient?: Partial<Patient> | null,
-  bed?: HospitalBedPatientRecord | null,
-): (raw: string | undefined, maxLen: number) => string {
-  const bedAsPatient: Partial<Patient> | null = bed
-    ? {
-        name: bed.patientNameOrInitials,
-        documentNumber: bed.medicalRecordNumber,
-      }
-    : null;
-
-  return (raw: string | undefined, maxLen: number): string => {
-    if (!raw?.trim()) return "";
-    let clean = session.redact(raw, { enabled: true, patient }).redactedText;
-    if (bedAsPatient) {
-      clean = session.redact(clean, { enabled: true, patient: bedAsPatient }).redactedText;
+/**
+ * Redige PII/PHI de texto livre (prompt, histórico ou campos clínicos) considerando
+ * simultaneamente o paciente ambulatorial e o leito hospitalar ativo (quando presente).
+ */
+export function redactTextWithClinicalContext(
+  raw: string,
+  session: PiiRedactionSession | null | undefined,
+  options: ClinicalRedactionContext,
+): string {
+  if (!raw || options.enabled === false) {
+    return raw || "";
+  }
+  const ownsSession = !session;
+  const activeSession = session ?? createPiiRedactionSession();
+  try {
+    const { patient, bed } = options;
+    let clean = activeSession.redact(raw, { enabled: true, patient }).redactedText;
+    if (bed) {
+      clean = activeSession.redact(clean, {
+        enabled: true,
+        patient: {
+          name: bed.patientNameOrInitials,
+          documentNumber: bed.medicalRecordNumber,
+        },
+      }).redactedText;
     }
     clean = scrubLiteralSecret(clean, patient?.cns, "[CNS]");
     clean = scrubLiteralSecret(clean, patient?.phone, "[TELEFONE]");
     clean = scrubLiteralSecret(clean, patient?.documentNumber, "[DOC]");
     clean = scrubLiteralSecret(clean, bed?.cns, "[CNS]");
     clean = scrubLiteralSecret(clean, bed?.medicalRecordNumber, "[PRONTUARIO]");
+    return clean;
+  } finally {
+    if (ownsSession) {
+      activeSession.dispose();
+    }
+  }
+}
+
+function createTextRedactor(
+  session: PiiRedactionSession,
+  patient?: Partial<Patient> | null,
+  bed?: HospitalBedPatientRecord | null,
+): (raw: string | undefined, maxLen: number) => string {
+  return (raw: string | undefined, maxLen: number): string => {
+    if (!raw?.trim()) return "";
+    const clean = redactTextWithClinicalContext(raw, session, {
+      enabled: true,
+      patient,
+      bed,
+    });
     return truncate(clean, maxLen);
   };
+}
+
+function resolveEffectiveActiveTab(
+  activeTab: ActiveTab,
+  documentsSubTab?: DocumentsSubTab,
+): ActiveTab {
+  if (activeTab === "documents" && documentsSubTab) {
+    return documentsSubTab;
+  }
+  return activeTab;
 }
 
 function computeStayDaysFromBrDate(
@@ -118,7 +164,7 @@ export function buildAnonymousHospitalBedContext(
   try {
     const redact = createTextRedactor(session, patient, bed);
 
-    const wardAndBed = truncate(bed.wardAndBed || "Leito", 120);
+    const wardAndBed = redact(bed.wardAndBed, 120) || "Leito";
     const stayDays = computeStayDaysFromBrDate(bed.dihDateBr);
     const allergiesText = redact(bed.allergiesText, 300) || undefined;
 
@@ -201,24 +247,28 @@ export function buildAnonymousHospitalBedContext(
 
 function buildActiveDocumentSummary(
   input: BuildAnonymousClinicalContextInput,
+  effectiveTab: ActiveTab,
   redact: (raw: string | undefined, maxLen: number) => string,
 ): AiActiveDocumentSummary | undefined {
-  const { activeTab, editorSnapshot, certificate, referral, activeHospitalBed } = input;
+  const { editorSnapshot, certificate, referral, activeHospitalBed } = input;
 
   if (
-    activeTab === "editor" &&
+    effectiveTab === "editor" &&
     editorSnapshot &&
-    (editorSnapshot.title || editorSnapshot.plainText)
+    (editorSnapshot.title?.trim() || editorSnapshot.plainText?.trim())
   ) {
+    const cleanId = editorSnapshot.documentId ? truncate(editorSnapshot.documentId, 100) : "";
+    const cleanTitle = redact(editorSnapshot.title, 200);
+    const cleanExcerpt = redact(editorSnapshot.plainText, 3000);
     return {
       kind: "editor_a4",
-      ...(editorSnapshot.documentId ? { id: truncate(editorSnapshot.documentId, 100) } : {}),
-      ...(editorSnapshot.title ? { title: redact(editorSnapshot.title, 200) } : {}),
-      ...(editorSnapshot.plainText ? { excerpt: redact(editorSnapshot.plainText, 3000) } : {}),
+      ...(cleanId ? { id: cleanId } : {}),
+      ...(cleanTitle ? { title: cleanTitle } : {}),
+      ...(cleanExcerpt ? { excerpt: cleanExcerpt } : {}),
     };
   }
 
-  if (activeTab === "certificate" && certificate) {
+  if (effectiveTab === "certificate" && certificate) {
     const parts = [
       `Dias de afastamento: ${certificate.daysOff}`,
       certificate.periodText ? `Finalidade: ${certificate.periodText}` : "",
@@ -234,7 +284,7 @@ function buildActiveDocumentSummary(
     };
   }
 
-  if (activeTab === "referral" && referral) {
+  if (effectiveTab === "referral" && referral) {
     const parts = [
       referral.destinationSpecialty ? `Especialidade: ${referral.destinationSpecialty}` : "",
       referral.priority ? `Prioridade: ${referral.priority}` : "",
@@ -243,38 +293,43 @@ function buildActiveDocumentSummary(
       referral.relevantExams ? `Exames: ${referral.relevantExams}` : "",
       referral.hypothesisCID ? `Hipótese CID-10: ${referral.hypothesisCID}` : "",
     ].filter(Boolean);
+    const safeSpecialty = redact(referral.destinationSpecialty, 160) || "Especialidade";
     return {
       kind: "referral",
-      title: truncate(`Encaminhamento — ${referral.destinationSpecialty || "Especialidade"}`, 200),
+      title: truncate(`Encaminhamento — ${safeSpecialty}`, 200),
       excerpt: redact(parts.join(" | "), 3000),
     };
   }
 
-  if (activeTab === "sus") {
+  if (effectiveTab === "sus") {
     return { kind: "sus", title: "Guias Oficiais SUS" };
   }
 
-  if (activeTab === "hospital" && activeHospitalBed) {
+  if (effectiveTab === "hospital" && activeHospitalBed) {
+    const cleanBedId = truncate(activeHospitalBed.id ?? "", 100);
+    const safeWard = redact(activeHospitalBed.wardAndBed, 120) || "Leito";
+    const cleanExcerpt = redact(activeHospitalBed.evolution24h, 3000);
     return {
       kind: "hospital_bed",
-      id: truncate(activeHospitalBed.id, 100),
-      title: truncate(`Leito ${activeHospitalBed.wardAndBed}`, 200),
-      ...(activeHospitalBed.evolution24h?.trim()
-        ? { excerpt: redact(activeHospitalBed.evolution24h, 3000) }
-        : {}),
+      ...(cleanBedId ? { id: cleanBedId } : {}),
+      title: truncate(`Leito ${safeWard}`, 200),
+      ...(cleanExcerpt ? { excerpt: cleanExcerpt } : {}),
     };
   }
 
-  if (activeTab === "scores") {
+  if (effectiveTab === "scores") {
     return { kind: "score", title: "Escores Clínicos CDSS" };
   }
 
-  if (editorSnapshot && (editorSnapshot.title || editorSnapshot.plainText)) {
+  if (editorSnapshot && (editorSnapshot.title?.trim() || editorSnapshot.plainText?.trim())) {
+    const cleanId = editorSnapshot.documentId ? truncate(editorSnapshot.documentId, 100) : "";
+    const cleanTitle = redact(editorSnapshot.title, 200);
+    const cleanExcerpt = redact(editorSnapshot.plainText, 3000);
     return {
       kind: "editor_a4",
-      ...(editorSnapshot.documentId ? { id: truncate(editorSnapshot.documentId, 100) } : {}),
-      ...(editorSnapshot.title ? { title: redact(editorSnapshot.title, 200) } : {}),
-      ...(editorSnapshot.plainText ? { excerpt: redact(editorSnapshot.plainText, 3000) } : {}),
+      ...(cleanId ? { id: cleanId } : {}),
+      ...(cleanTitle ? { title: cleanTitle } : {}),
+      ...(cleanExcerpt ? { excerpt: cleanExcerpt } : {}),
     };
   }
 
@@ -293,6 +348,7 @@ export function buildAnonymousClinicalContext(
   const session = input.piiSession ?? createPiiRedactionSession();
   try {
     const redact = createTextRedactor(session, input.patient, input.activeHospitalBed);
+    const effectiveTab = resolveEffectiveActiveTab(input.activeTab, input.documentsSubTab);
 
     const patientAgeText = input.patient.ageText?.trim()
       ? truncate(input.patient.ageText, 40)
@@ -309,34 +365,41 @@ export function buildAnonymousClinicalContext(
       .filter(Boolean)
       .slice(0, MAX_ALLERGIES);
 
-    const activePrescriptionItems: AiActivePrescriptionItemSummary[] = input.prescriptionItems
-      .slice(0, MAX_RX_ITEMS)
-      .map((item) => {
-        const cleanInstructions = redact(item.instructions, 600);
-        return {
-          id: truncate(item.id, 80),
-          name: redact(item.name, 200) || truncate(item.name, 200),
-          ...(item.presentation ? { presentation: truncate(item.presentation, 200) } : {}),
-          ...(item.route ? { route: truncate(item.route, 80) } : {}),
-          ...(item.quantity ? { quantity: truncate(item.quantity, 100) } : {}),
-          ...(item.doseCalculatedText
-            ? { doseCalculatedText: truncate(item.doseCalculatedText, 200) }
-            : {}),
-          ...(cleanInstructions ? { instructions: cleanInstructions } : {}),
-          ...(item.regimeReceita ? { regimeReceita: truncate(item.regimeReceita, 60) } : {}),
-        };
+    const activePrescriptionItems: AiActivePrescriptionItemSummary[] = [];
+    for (const item of input.prescriptionItems) {
+      if (activePrescriptionItems.length >= MAX_RX_ITEMS) break;
+      const cleanId = truncate(item.id ?? "", 80);
+      const cleanName = redact(item.name, 200);
+      if (!cleanId || !cleanName) continue;
+      const cleanInstructions = redact(item.instructions, 600);
+      activePrescriptionItems.push({
+        id: cleanId,
+        name: cleanName,
+        ...(item.presentation?.trim() ? { presentation: truncate(item.presentation, 200) } : {}),
+        ...(item.route?.trim() ? { route: truncate(item.route, 80) } : {}),
+        ...(item.quantity?.trim() ? { quantity: truncate(item.quantity, 100) } : {}),
+        ...(item.doseCalculatedText?.trim()
+          ? { doseCalculatedText: truncate(item.doseCalculatedText, 200) }
+          : {}),
+        ...(cleanInstructions ? { instructions: cleanInstructions } : {}),
+        ...(item.regimeReceita?.trim() ? { regimeReceita: truncate(item.regimeReceita, 60) } : {}),
       });
+    }
 
-    const selectedExams: AiSelectedExamSummary[] = input.selectedExams
-      .filter((exam) => exam.selected !== false)
-      .slice(0, MAX_EXAMS)
-      .map((exam) => ({
-        name: redact(exam.name, 200) || truncate(exam.name, 200),
-        ...(exam.category ? { category: truncate(exam.category, 100) } : {}),
-        ...(exam.urgency ? { urgency: truncate(exam.urgency, 40) } : {}),
-      }));
+    const selectedExams: AiSelectedExamSummary[] = [];
+    for (const exam of input.selectedExams) {
+      if (selectedExams.length >= MAX_EXAMS) break;
+      if (exam.selected === false) continue;
+      const cleanName = redact(exam.name, 200);
+      if (!cleanName) continue;
+      selectedExams.push({
+        name: cleanName,
+        ...(exam.category?.trim() ? { category: truncate(exam.category, 100) } : {}),
+        ...(exam.urgency?.trim() ? { urgency: truncate(exam.urgency, 40) } : {}),
+      });
+    }
 
-    const activeDocumentSummary = buildActiveDocumentSummary(input, redact);
+    const activeDocumentSummary = buildActiveDocumentSummary(input, effectiveTab, redact);
     const activeHospitalBedContext = input.activeHospitalBed
       ? buildAnonymousHospitalBedContext(input.activeHospitalBed, session, input.patient)
       : undefined;
@@ -347,7 +410,7 @@ export function buildAnonymousClinicalContext(
       ...(patientSex !== undefined ? { patientSex } : {}),
       patientAllergies,
       activePrescriptionCount: Math.min(50, input.prescriptionItems.length),
-      activeTab: truncate(input.activeTab, 40),
+      activeTab: truncate(effectiveTab, 40),
       ...(activePrescriptionItems.length > 0 ? { activePrescriptionItems } : {}),
       ...(selectedExams.length > 0 ? { selectedExams } : {}),
       ...(activeDocumentSummary ? { activeDocumentSummary } : {}),

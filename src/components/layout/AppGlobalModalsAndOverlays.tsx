@@ -307,6 +307,7 @@ export interface AppGlobalModalsAndOverlaysProps {
   closeInstallHelp: () => void;
   installHelpModalRef: React.RefObject<HTMLDivElement | null>;
   kitToast: string | null;
+  isKitToastUndoable?: boolean;
 }
 
 export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProps> = ({
@@ -358,6 +359,7 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   closeInstallHelp,
   installHelpModalRef,
   kitToast,
+  isKitToastUndoable,
 }) => {
   const { isAiOpen, closeAi } = useAiAssistantUi();
   const { canUndoAiAction } = useClinicalSessionState();
@@ -551,7 +553,7 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
         >
           <span className="w-2 h-2 rounded-full bg-[var(--status-dot-clinical)] shrink-0" />
           <span>{kitToast}</span>
-          {canUndoAiAction && (
+          {canUndoAiAction && (isKitToastUndoable ?? true) && (
             <button
               type="button"
               onClick={clinicalActions.undoLastAiAction}

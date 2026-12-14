@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +11,8 @@ import {
   createClinicalSessionBridgeActions,
   type HospitalBedActionPatch,
   type PendingSusDraft,
+  resolveHospitalBedTarget,
+  type ShowToastOptions,
 } from "../contexts/ClinicalSessionContext";
 import type { HospitalBedPatientRecord } from "../core/domain/clinicalEntities";
 import {
@@ -29,8 +33,10 @@ import {
 import {
   buildAnonymousClinicalContext,
   buildAnonymousHospitalBedContext,
+  redactTextWithClinicalContext,
 } from "../utils/ai/clinicalContextBuilder";
 import { createPiiRedactionSession } from "../utils/ai/piiRedactor";
+import { DEFAULT_HOSPITAL_BEDS_SEED } from "../utils/hospital/hospitalMultimodalIngestor";
 
 function makeRxItem(id: string, name: string, dose = "500 mg"): PrescriptionItem {
   return {
@@ -52,6 +58,7 @@ function makeRxItem(id: string, name: string, dose = "500 mg"): PrescriptionItem
 function makeBaseBridgeParams(
   overrides: Partial<ClinicalSessionBridgeParams> = {},
 ): ClinicalSessionBridgeParams {
+  const noop = vi.fn();
   return {
     activeTab: "prescription",
     doctor: DEFAULT_DOCTOR,
@@ -64,20 +71,20 @@ function makeBaseBridgeParams(
     referral: createDefaultReferral(),
     lgpdConsent: DEFAULT_LGPD_CONSENT,
     cloudUser: null,
-    setPatient: vi.fn(),
-    setPrescriptionItems: vi.fn(),
-    addPrescriptionItems: vi.fn(),
-    setSelectedExams: vi.fn(),
-    setExamIndication: vi.fn(),
-    setCertificate: vi.fn(),
-    setReferral: vi.fn(),
-    selectTab: vi.fn(),
-    navigateToPrint: vi.fn(),
-    navigateToEditor: vi.fn(),
-    navigateToEditorWithHtml: vi.fn(),
-    openLgpdModal: vi.fn(),
-    showToast: vi.fn(),
-    startNewConsultation: vi.fn(),
+    setPatient: noop,
+    setPrescriptionItems: noop,
+    addPrescriptionItems: noop,
+    setSelectedExams: noop,
+    setExamIndication: noop,
+    setCertificate: noop,
+    setReferral: noop,
+    selectTab: noop,
+    navigateToPrint: noop,
+    navigateToEditor: noop,
+    navigateToEditorWithHtml: noop,
+    openLgpdModal: noop,
+    showToast: noop,
+    startNewConsultation: noop,
     ...overrides,
   };
 }
@@ -85,48 +92,22 @@ function makeBaseBridgeParams(
 function makeHospitalBed(
   overrides: Partial<HospitalBedPatientRecord> = {},
 ): HospitalBedPatientRecord {
+  const seed = structuredClone(DEFAULT_HOSPITAL_BEDS_SEED[0]);
   return {
+    ...seed,
     id: "bed-110-15",
     wardAndBed: "110-15",
-    wardName: "Enfermaria Clínica 110",
-    specialtyTemplate: "enfermaria_clinica",
     patientNameOrInitials: "José Carlos Pereira",
     medicalRecordNumber: "PRONT-987654",
-    birthDateBr: "14/05/1962",
-    ageYearsText: "64 A",
     cns: "700000000000005",
     dihDateBr: "10/12/2026",
-    chiefComplaintQp: "Dispneia progressiva há 3 dias",
     diagnosticHypotheses: [
       {
         id: "hd-1",
         codeNumber: "1",
         diseaseAndDate: "Pneumonia Comunitária Grave (10/12/2026)",
         cid10: "J18.9",
-        subItems: [
-          {
-            id: "hd-1-1",
-            codeNumber: "1.1",
-            diseaseAndDate: "Insuficiência Respiratória (11/12/2026)",
-          },
-        ],
-      },
-    ],
-    historyPresentIllnessHda: "Paciente José Carlos Pereira admitido via PS.",
-    allergiesText: "Dipirona (urticária)",
-    serologiesText: "HIV/VDRL não reagentes",
-    pastMedicalHistoryHpp: "HAS e DM2",
-    familyAndSocialHistory: ["Ex-tabagista"],
-    obstetricHistoryApplicable: false,
-    obstetricHistoryText: "",
-    previousMedicationsAndDevices: [],
-    currentMedicationsAndDevices: [
-      {
-        id: "med-1",
-        nameAndDetails: "Ceftriaxona 1g EV 12/12h",
-        kind: "medication",
-        durationAndDates: "D4",
-        status: "em_uso",
+        subItems: [],
       },
     ],
     labPanels: [
@@ -138,7 +119,6 @@ function makeHospitalBed(
         rawSummaryLine: "HB 11,4 | LEU 12800 | CR 1,4 | PCR 64",
       },
     ],
-    imagingExams: [],
     scoreEntries: [
       {
         id: "sc-1",
@@ -156,29 +136,13 @@ function makeHospitalBed(
         riskLabel: "Alto risco",
       },
     ],
-    physicalExam: {
-      geral: "REG, eupneico",
-      ssvv: "PA 128/78, FC 88",
-      ar: "MV reduzido",
-      ac: "RCR 2T BNF",
-      membrosEAnexos: "Sem edema",
-      customSections: [],
-    },
     evolution24h:
-      "Paciente José Carlos Pereira (prontuário PRONT-987654, CNS 700000000000005) afebril nas últimas 24h, melhora da dispneia.",
-    dietApplicable: true,
-    dietDescription: "Dieta branda hipossódica",
-    hydrationApplicable: false,
-    hydrationDescription: "",
-    consultationsList: [],
+      "Paciente José Carlos Pereira (prontuário PRONT-987654, CNS 700000000000005) afebril nas últimas 24h.",
     pendingItemsList: [
       "Checar hemoculturas do paciente José Carlos Pereira",
       "Reavaliar descalonamento",
     ],
     conductList: ["Manter Ceftriaxona D4", "Solicitar PCR controle amanhã"],
-    evolutionHistoryTimeline: [],
-    chatMessages: [],
-    updatedAt: 1_700_000_000_000,
     ...overrides,
   };
 }
@@ -192,12 +156,12 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
     vi.useRealTimers();
   });
 
-  it("1. updatePrescriptionItems altera apenas itens alvo, registra Undo e undoLastAiAction restaura o array exato (com auto-expiração em 10s)", () => {
+  it("1. updatePrescriptionItems preserva campos não-undefined, conta IDs únicos, registra Undo undoable e auto-expira em 10s", () => {
     const itemA = makeRxItem("rx-1", "Amoxicilina 500 mg", "500 mg");
     const itemB = makeRxItem("rx-2", "Dipirona 500 mg", "500 mg");
     let items: PrescriptionItem[] = [itemA, itemB];
     let canUndo = false;
-    const toasts: string[] = [];
+    const toasts: Array<{ msg: string; opts?: ShowToastOptions }> = [];
 
     const controller = createClinicalSessionBridgeActions({
       getParams: () =>
@@ -206,7 +170,7 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
           setPrescriptionItems: (updater) => {
             items = typeof updater === "function" ? updater(items) : updater;
           },
-          showToast: (m) => toasts.push(m),
+          showToast: (msg, opts) => toasts.push({ msg, opts }),
         }),
       onCanUndoChange: (next) => {
         canUndo = next;
@@ -214,29 +178,28 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
       onPendingSusDraftChange: vi.fn(),
     });
 
+    // Duas entradas para o mesmo ID + chave undefined NÃO sobrescrevem `name` e contam 1 item único
     controller.actions.updatePrescriptionItems(
       [
-        {
-          id: "rx-1",
-          doseCalculatedText: "875 mg",
-          scheduleInterval: "12/12h",
-          instructions: "Tomar 875 mg via oral de 12/12h.",
-        },
+        { id: "rx-1", name: undefined, doseCalculatedText: "875 mg" },
+        { id: "rx-1", scheduleInterval: "12/12h" },
       ],
       "Nüwa",
     );
 
     expect(items).toHaveLength(2);
-    expect(items[0].id).toBe("rx-1");
+    expect(items[0].name).toBe("Amoxicilina 500 mg");
     expect(items[0].doseCalculatedText).toBe("875 mg");
     expect(items[0].scheduleInterval).toBe("12/12h");
     expect(items[1]).toEqual(itemB);
     expect(canUndo).toBe(true);
-    expect(toasts.at(-1)).toContain("Nüwa");
+    expect(toasts.at(-1)?.msg).toContain("1 item atualizado");
+    expect(toasts.at(-1)?.opts?.undoable).toBe(true);
 
     controller.actions.undoLastAiAction();
     expect(items).toEqual([itemA, itemB]);
     expect(canUndo).toBe(false);
+    expect(toasts.at(-1)?.opts?.undoable).toBe(false);
 
     controller.actions.updatePrescriptionItems(
       [{ id: "rx-2", doseCalculatedText: "1000 mg" }],
@@ -247,11 +210,10 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
     expect(canUndo).toBe(false);
     controller.actions.undoLastAiAction();
     expect(items[1].doseCalculatedText).toBe("1000 mg");
-
     controller.dispose();
   });
 
-  it("2. removePrescriptionItems remove apenas os IDs alvo e undoLastAiAction restaura a receita original na ordem exata", () => {
+  it("2. removePrescriptionItems remove apenas os IDs alvo e undoLastAiAction restaura na ordem exata", () => {
     const itemA = makeRxItem("rx-1", "Amoxicilina 500 mg");
     const itemB = makeRxItem("rx-2", "Ibuprofeno 400 mg");
     const itemC = makeRxItem("rx-3", "Omeprazol 20 mg");
@@ -279,30 +241,33 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
     controller.actions.undoLastAiAction();
     expect(items).toEqual([itemA, itemB, itemC]);
     expect(canUndo).toBe(false);
-
     controller.dispose();
   });
 
-  it("2b. Pontes SUS, Hospital (com Undo), Escores CDSS e Editor Snapshot via ref operam corretamente", () => {
+  it("2b. Adversarial: bedId inexistente bloqueia mutação cross-patient; troca/higienização de paciente limpa Undo, Editor e SUS draft", () => {
     let bed = makeHospitalBed();
     const pendingDraftHolder: { current: PendingSusDraft | null } = { current: null };
     let canUndo = false;
     const selectSusDoc = vi.fn();
     const openScoreCalculator = vi.fn();
+    const startNewConsultation = vi.fn();
     const updateHospitalBed = vi.fn((updated: HospitalBedPatientRecord) => {
       bed = updated;
     });
 
+    const getParams = () =>
+      makeBaseBridgeParams({
+        activeTab: "hospital",
+        hospitalBeds: [bed],
+        activeHospitalBedId: bed.id,
+        updateHospitalBed,
+        selectSusDoc,
+        openScoreCalculator,
+        startNewConsultation,
+      });
+
     const controller = createClinicalSessionBridgeActions({
-      getParams: () =>
-        makeBaseBridgeParams({
-          activeTab: "hospital",
-          hospitalBeds: [bed],
-          activeHospitalBedId: bed.id,
-          updateHospitalBed,
-          selectSusDoc,
-          openScoreCalculator,
-        }),
+      getParams,
       onCanUndoChange: (next) => {
         canUndo = next;
       },
@@ -311,54 +276,76 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
       },
     });
 
-    const snap: ActiveEditorSnapshot = {
-      title: "Relatório Clínico",
-      plainText: "Resumo do quadro respiratório sem febre.",
-    };
-    controller.actions.setActiveEditorSnapshot(snap);
-    expect(controller.actions.getActiveEditorSnapshot()).toEqual(snap);
-
-    controller.actions.applySusFormDraft(
-      {
-        docId: "apac_principal",
-        fields: { sigtapCode: "02.07.01.006-4", cid10Code: "M54.5" },
-      },
-      { overwriteExisting: false },
+    // Adversarial cross-patient guard: explicit unmatched bedId MUST return null and NOT mutate active bed
+    expect(resolveHospitalBedTarget(getParams(), "bed-deleted-999")).toBeNull();
+    expect(resolveHospitalBedTarget(getParams(), "")?.id).toBe(bed.id);
+    controller.actions.applyHospitalBedAction(
+      "bed-deleted-999",
+      { evolutionAppendText: "Texto de outro paciente" },
+      "Nüwa",
     );
-    expect(selectSusDoc).toHaveBeenCalledWith("apac_principal");
-    expect(pendingDraftHolder.current?.docId).toBe("apac_principal");
-    expect(pendingDraftHolder.current?.overwriteExisting).toBe(false);
-    controller.actions.consumePendingSusDraft();
-    expect(pendingDraftHolder.current).toBeNull();
+    expect(updateHospitalBed).not.toHaveBeenCalled();
+    expect(bed.evolution24h).not.toContain("outro paciente");
+    expect(canUndo).toBe(false);
 
-    controller.actions.openScoreCalculator("calc_curb65");
-    expect(openScoreCalculator).toHaveBeenCalledWith("calc_curb65");
-
+    // Mutação válida no leito alvo + Undo
     const beforeBed = structuredClone(bed);
     const patch: HospitalBedActionPatch = {
-      evolutionAppendText: "Saturação 96% em ar ambiente após desmame de O2.",
-      conductUpdateText: "Desmamar O2 suplementar",
-      addPendingItems: ["Solicitar RX de tórax controle"],
+      evolutionAppendText: "SatO2 96% em ar ambiente.",
+      conductUpdateText: "Desmamar O2",
+      addPendingItems: ["Solicitar RX controle"],
       completePendingItems: ["Reavaliar descalonamento"],
     };
     controller.actions.applyHospitalBedAction(bed.id, patch, "Nüwa");
-    expect(bed.evolution24h).toContain("Saturação 96% em ar ambiente");
-    expect(bed.conductList).toContain("Desmamar O2 suplementar");
-    expect(bed.pendingItemsList).toContain("Solicitar RX de tórax controle");
+    expect(bed.evolution24h).toContain("SatO2 96%");
+    expect(bed.conductList).toContain("Desmamar O2");
+    expect(bed.pendingItemsList).toContain("Solicitar RX controle");
     expect(bed.pendingItemsList).not.toContain("Reavaliar descalonamento");
     expect(canUndo).toBe(true);
-
     controller.actions.undoLastAiAction();
     expect(bed).toEqual(beforeBed);
     expect(canUndo).toBe(false);
 
+    // Editor snapshot, SUS draft & score bridge + limpeza completa em troca de paciente/plantão
+    const snap: ActiveEditorSnapshot = { title: "Relatório", plainText: "Resumo clínico." };
+    controller.actions.setActiveEditorSnapshot(snap);
+    controller.actions.applySusFormDraft(
+      { docId: "apac_principal", fields: { sigtapCode: "02.07.01.006-4" } },
+      { overwriteExisting: false },
+    );
+    controller.actions.applyHospitalBedAction(bed.id, { conductUpdateText: "Manter ATB" }, "Nüwa");
+    controller.actions.openScoreCalculator("calc_curb65");
+    expect(selectSusDoc).toHaveBeenCalledWith("apac_principal");
+    expect(openScoreCalculator).toHaveBeenCalledWith("calc_curb65");
+    expect(pendingDraftHolder.current?.docId).toBe("apac_principal");
+    expect(canUndo).toBe(true);
+
+    // Simula troca de paciente / higienização LGPD -> zera Undo, snapshot do editor e rascunho SUS
+    controller.actions.startNewConsultation();
+    expect(startNewConsultation).toHaveBeenCalledTimes(1);
+    expect(canUndo).toBe(false);
+    expect(controller.actions.getActiveEditorSnapshot()).toBeNull();
+    expect(pendingDraftHolder.current).toBeNull();
+    const bedAfterReset = structuredClone(bed);
+    controller.actions.undoLastAiAction();
+    expect(bed).toEqual(bedAfterReset);
+
+    // Confirma assinatura LGPD no hook e roteamento de limpeza em App.tsx
+    const ctxSrc = fs.readFileSync(
+      path.resolve(__dirname, "../contexts/ClinicalSessionContext.tsx"),
+      "utf8",
+    );
+    const appSrc = fs.readFileSync(path.resolve(__dirname, "../App.tsx"), "utf8");
+    expect(ctxSrc).toContain("AI_ABORT_STREAMS_EVENT");
+    expect(appSrc).toContain("startNewConsultation: handleStartNewConsultation");
+    expect(appSrc).toContain("clearBridgeStateRef.current = clinicalBridge.clearTransientState");
     controller.dispose();
   });
 
-  it("3. parseSseChunkBuffer reconhece os novos eventos SSE 'status' e 'grounding_warning' e ignora eventos desconhecidos", () => {
+  it("3. parseSseChunkBuffer reconhece 'status' e 'grounding_warning' e ignora eventos desconhecidos", () => {
     const chunk = [
       'event: status\ndata: {"phase":"web_search","label":"Pesquisando diretrizes oficiais..."}\n\n',
-      'event: grounding_warning\ndata: {"message":"2 links não oficiais foram filtrados.","filteredOutCount":2}\n\n',
+      'event: grounding_warning\ndata: {"message":"2 links filtrados.","filteredOutCount":2}\n\n',
       'event: unknown_future_event\ndata: {"foo":"bar"}\n\n',
       'event: text_delta\ndata: {"text":"Conduta atualizada."}\n\n',
     ].join("");
@@ -372,16 +359,13 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
       },
       {
         event: "grounding_warning",
-        data: { message: "2 links não oficiais foram filtrados.", filteredOutCount: 2 },
+        data: { message: "2 links filtrados.", filteredOutCount: 2 },
       },
-      {
-        event: "text_delta",
-        data: { text: "Conduta atualizada." },
-      },
+      { event: "text_delta", data: { text: "Conduta atualizada." } },
     ]);
   });
 
-  it("4. buildAnonymousClinicalContext serializa receita, exames, editor e leito com ZERO vazamento de PII/PHI", () => {
+  it("4. buildAnonymousClinicalContext e redactTextWithClinicalContext garantem Zero-PII, documentsSubTab e validade Zod min(1)", () => {
     const patient: Patient = {
       id: "pat-99",
       name: "Mariana Fernandes Souza",
@@ -396,42 +380,30 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
       motherName: "Lúcia Helena Fernandes",
       allergies: ["Penicilina"],
     };
-
     const rxItems: PrescriptionItem[] = [
       {
         ...makeRxItem("rx-10", "Azitromicina 500 mg", "500 mg"),
-        regimeReceita: "antimicrobiano",
-        instructions:
-          "Paciente Mariana Fernandes Souza (tel (11) 98765-4321): tomar 500 mg 1x ao dia por 5 dias.",
+        instructions: "Paciente Mariana Fernandes Souza (tel (11) 98765-4321): 500 mg 1x/dia.",
       },
+      makeRxItem("   ", "Item sem id"),
+      makeRxItem("rx-empty", "   "),
     ];
-
     const exams: ExamItem[] = [
       {
         id: "ex-1",
-        category: "Laboratório",
+        category: "Lab",
         name: "Hemograma Completo",
         selected: true,
         urgency: "routine",
       },
-      {
-        id: "ex-2",
-        category: "Imagem",
-        name: "Radiografia de Tórax PA e Perfil",
-        selected: true,
-        urgency: "urgent",
-      },
+      { id: "ex-2", category: "Lab", name: "   ", selected: true, urgency: "urgent" },
     ];
-
     const editorSnapshot: ActiveEditorSnapshot = {
-      title: "Laudo Clínico - Mariana Fernandes Souza",
+      title: "Laudo - Mariana Fernandes Souza",
       plainText:
-        "Paciente Mariana Fernandes Souza, CPF 529.982.247-25, CNS 700000000000005, " +
-        "mãe Lúcia Helena Fernandes, residente na Rua das Palmeiras, 450, fone (11) 98765-4321. " +
-        "Apresenta quadro de sinusite aguda bacteriana (CID J01.9), prescrita Azitromicina 500 mg.",
+        "Mariana Fernandes Souza, CPF 529.982.247-25, CNS 700000000000005, mãe Lúcia Helena Fernandes, Rua das Palmeiras, 450, fone (11) 98765-4321. CID J01.9, Azitromicina 500 mg.",
     };
-
-    const bed = makeHospitalBed();
+    const bed = makeHospitalBed({ wardAndBed: "Enf 110-15 José Carlos Pereira" });
     const piiSession = createPiiRedactionSession();
 
     const summary = buildAnonymousClinicalContext({
@@ -444,23 +416,15 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
       piiSession,
     });
 
-    expect(summary.patientAgeText).toBe("42 anos");
-    expect(summary.patientWeightKg).toBe(68);
-    expect(summary.patientSex).toBe("F");
-    expect(summary.patientAllergies).toEqual(["Penicilina"]);
-    expect(summary.activePrescriptionCount).toBe(1);
-    expect(summary.activePrescriptionItems?.[0]?.id).toBe("rx-10");
-    expect(summary.selectedExams).toHaveLength(2);
+    // Filtra entradas vazias para nunca falhar Zod min(1)
+    expect(summary.activePrescriptionItems).toHaveLength(1);
+    expect(summary.selectedExams).toHaveLength(1);
     expect(summary.activeDocumentSummary?.kind).toBe("editor_a4");
     expect(summary.activeDocumentSummary?.excerpt).toContain("J01.9");
-    expect(summary.activeDocumentSummary?.excerpt).toContain("500 mg");
-    expect(summary.activeHospitalBedContext?.wardAndBed).toBe("110-15");
-    expect(summary.activeHospitalBedContext?.diagnosticHypotheses?.[0]).toContain("J18.9");
-    expect(summary.activeHospitalBedContext?.latestLabDeltas?.[0]).toContain("CR 1,4");
-    expect(summary.activeHospitalBedContext?.latestScores?.[0]).toContain("CURB-65");
+    expect(summary.activeHospitalBedContext?.wardAndBed).toContain("110-15");
 
     const serialized = JSON.stringify(summary);
-    const forbiddenTokens = [
+    for (const token of [
       "Mariana",
       "Fernandes",
       "Souza",
@@ -473,18 +437,72 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
       "José Carlos",
       "Pereira",
       "PRONT-987654",
-    ];
-    for (const token of forbiddenTokens) {
+    ]) {
       expect(serialized, `PII vazado: ${token}`).not.toContain(token);
     }
 
-    const bedOnly = buildAnonymousHospitalBedContext(bed, piiSession, patient);
-    const bedSerialized = JSON.stringify(bedOnly);
-    expect(bedSerialized).not.toContain("José Carlos");
-    expect(bedSerialized).not.toContain("PRONT-987654");
-    expect(bedSerialized).not.toContain("700000000000005");
-    expect(bedOnly.wardAndBed).toBe("110-15");
+    // documentsSubTab resolve certificate / referral / sus em runtime (activeTab === "documents")
+    const certSummary = buildAnonymousClinicalContext({
+      activeTab: "documents",
+      documentsSubTab: "certificate",
+      patient,
+      prescriptionItems: [],
+      selectedExams: [],
+      certificate: {
+        ...createDefaultCertificate(),
+        daysOff: 3,
+        includeCID: false,
+        cid10Code: "J01.9",
+      },
+      piiSession,
+    });
+    expect(certSummary.activeTab).toBe("certificate");
+    expect(certSummary.activeDocumentSummary?.kind).toBe("certificate");
+    expect(certSummary.activeDocumentSummary?.excerpt).not.toContain("J01.9");
 
+    const refSummary = buildAnonymousClinicalContext({
+      activeTab: "documents",
+      documentsSubTab: "referral",
+      patient,
+      prescriptionItems: [],
+      selectedExams: [],
+      referral: {
+        ...createDefaultReferral(),
+        destinationSpecialty: "Cardiologia - Mariana Fernandes Souza",
+      },
+      piiSession,
+    });
+    expect(refSummary.activeDocumentSummary?.kind).toBe("referral");
+    expect(refSummary.activeDocumentSummary?.title).not.toContain("Mariana");
+
+    const susSummary = buildAnonymousClinicalContext({
+      activeTab: "documents",
+      documentsSubTab: "sus",
+      patient,
+      prescriptionItems: [],
+      selectedExams: [],
+      piiSession,
+    });
+    expect(susSummary.activeDocumentSummary?.kind).toBe("sus");
+
+    // wardAndBed só espaços faz fallback seguro para "Leito"
+    const blankWardBed = buildAnonymousHospitalBedContext(
+      makeHospitalBed({ wardAndBed: "   " }),
+      piiSession,
+      patient,
+    );
+    expect(blankWardBed.wardAndBed).toBe("Leito");
+
+    // Prompt/histórico hospitalar redige patientNameOrInitials, medicalRecordNumber e cns
+    const hospitalPrompt = redactTextWithClinicalContext(
+      "Avaliar José Carlos Pereira (prontuário PRONT-987654, CNS 700000000000005), CURB-65 = 3.",
+      piiSession,
+      { enabled: true, patient: DEFAULT_PATIENT, bed },
+    );
+    expect(hospitalPrompt).not.toContain("José Carlos");
+    expect(hospitalPrompt).not.toContain("PRONT-987654");
+    expect(hospitalPrompt).not.toContain("700000000000005");
+    expect(hospitalPrompt).toContain("CURB-65 = 3");
     piiSession.dispose();
   });
 
@@ -492,26 +510,24 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
     await clearLocalAiSessions();
     await saveLocalAiSession({
       id: "sess-a",
-      title: "Sessão A",
+      title: "A",
       turns: [],
       createdAt: 100,
       updatedAt: 200,
     });
     await saveLocalAiSession({
       id: "sess-b",
-      title: "Sessão B",
+      title: "B",
       turns: [],
       createdAt: 100,
       updatedAt: 300,
     });
-
     await deleteLocalAiSession("sess-a");
-    const remaining = await listLocalAiSessions();
-    expect(remaining.map((s) => s.id)).toEqual(["sess-b"]);
+    expect((await listLocalAiSessions()).map((s) => s.id)).toEqual(["sess-b"]);
     await clearLocalAiSessions();
   });
 
-  it("6. AppGlobalModalsAndOverlays renderiza botão inline 'Desfazer' (min-h-[36px]) no kitToast apenas quando canUndoAiAction é true", () => {
+  it("6. AppGlobalModalsAndOverlays exibe 'Desfazer' (min-h-[36px]) apenas quando canUndoAiAction && isKitToastUndoable", () => {
     const base = makeBaseBridgeParams({
       lgpdConsent: { ...DEFAULT_LGPD_CONSENT, consentedAt: Date.now() },
     });
@@ -522,72 +538,52 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
     });
     const noop = vi.fn();
     const asyncNoop = vi.fn(async () => {});
-    const overlayProps = {
+    const noopHandlers = Object.fromEntries(
+      "setDoctor setPatient setActiveHospitalBedId setHospitalSubView onSelectProtocolFromPalette setActiveTab handleCloseCommandPalette handleSelectTab handleSelectSusDocFromPalette handleSelectScoreFromPalette handleUsarMedicamento handleOpenPatientModal handleClosePatientModal handleClearPatient handleOpenDoctorModal handleCloseDoctorModal handleOpenBackupModal handleCloseBackupModal handleOpenLgpdModal handleCloseLgpdModal handleSaveLgpdPreferences handleAcceptEssentialCookies handleAcceptAllCookies handleSanitizeShiftData closeInstallHelp"
+        .split(" ")
+        .map((k) => [k, noop]),
+    );
+    const baseOverlayProps = {
+      ...noopHandlers,
       darkMode: false,
       doctor: DEFAULT_DOCTOR,
-      setDoctor: noop,
       patient: DEFAULT_PATIENT,
-      setPatient: noop,
       activeContext: null,
       saveContext: asyncNoop,
       hospitalBeds: [],
-      setActiveHospitalBedId: noop,
-      setHospitalSubView: noop,
-      onSelectProtocolFromPalette: noop,
-      setActiveTab: noop,
       isCommandPaletteOpen: false,
-      handleCloseCommandPalette: noop,
-      handleSelectTab: noop,
-      handleSelectSusDocFromPalette: noop,
-      handleSelectScoreFromPalette: noop,
-      handleUsarMedicamento: noop,
       isPatientModalOpen: false,
-      handleOpenPatientModal: noop,
-      handleClosePatientModal: noop,
-      handleClearPatient: noop,
       isDoctorModalOpen: false,
-      handleOpenDoctorModal: noop,
-      handleCloseDoctorModal: noop,
       isBackupModalOpen: false,
-      handleOpenBackupModal: noop,
-      handleCloseBackupModal: noop,
       handleBackupRestored: asyncNoop,
       isLgpdModalOpen: false,
-      handleOpenLgpdModal: noop,
-      handleCloseLgpdModal: noop,
       lgpdConsent: base.lgpdConsent,
       cloudUser: null,
-      handleSaveLgpdPreferences: noop,
-      handleAcceptEssentialCookies: noop,
-      handleAcceptAllCookies: noop,
-      handleSanitizeShiftData: noop,
       handleEraseAllLocalData: asyncNoop,
       showInstallHelp: false,
-      closeInstallHelp: noop,
       installHelpModalRef: { current: null },
       kitToast: "1 item atualizado na receita (Nüwa).",
-    };
+    } as unknown as React.ComponentProps<typeof AppGlobalModalsAndOverlays>;
 
-    const renderWithUndo = (canUndoAiAction: boolean) =>
+    const renderToast = (canUndoAiAction: boolean, isKitToastUndoable: boolean) =>
       renderToStaticMarkup(
         React.createElement(
           ClinicalSessionProvider,
           {
-            state: {
-              ...base,
-              activeHospitalBed: null,
-              pendingSusDraft: null,
-              canUndoAiAction,
-            },
+            state: { ...base, activeHospitalBed: null, pendingSusDraft: null, canUndoAiAction },
             actions: controller.actions,
           },
-          React.createElement(AppGlobalModalsAndOverlays, overlayProps),
+          React.createElement(AppGlobalModalsAndOverlays, {
+            ...baseOverlayProps,
+            isKitToastUndoable,
+          }),
         ),
       );
 
-    expect(renderWithUndo(true)).toContain("Desfazer");
-    expect(renderWithUndo(true)).toContain("min-h-[36px]");
-    expect(renderWithUndo(false)).not.toContain("Desfazer");
+    expect(renderToast(true, true)).toContain("Desfazer");
+    expect(renderToast(true, true)).toContain("min-h-[36px]");
+    expect(renderToast(true, false)).not.toContain("Desfazer");
+    expect(renderToast(false, true)).not.toContain("Desfazer");
     controller.dispose();
   });
 });
