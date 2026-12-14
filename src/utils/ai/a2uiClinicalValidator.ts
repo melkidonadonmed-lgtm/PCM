@@ -1,23 +1,15 @@
 import {
   AI_LIMITS,
+  type AiGroundingSource,
   type AiPrescriptionDraftItem,
-  CERTIFICATE_PERIOD_OPTIONS,
-  type CertificateReferralCardPayload,
+  type AiPrescriptionEditMode,
   type DocumentImportCardPayload,
   type ExamOrderCardPayload,
-  type FreeDocumentA4CardPayload,
   type PrescriptionDraftCardPayload,
 } from "../../../shared/contracts/ai";
 import { PEDIATRIC_MEDICATIONS } from "../../data/pediatricMeds";
 import { UNIFIED_CLINICAL_PROTOCOLS } from "../../data/protocols";
-import type {
-  ExamItem,
-  MedicalCertificate,
-  MedicalReferral,
-  Patient,
-  PediatricMedication,
-  PrescriptionItem,
-} from "../../types";
+import type { Patient, PediatricMedication, PrescriptionItem } from "../../types";
 import { dataLocalISO } from "../documentoClinico";
 import { calculatePediatricDose } from "../doseCalculator";
 import { classificarReceita, escalarRegimeItem } from "../isSpecialControlOrAntibiotic";
@@ -27,9 +19,48 @@ import {
   detectAllergyConflicts,
   mergePatientAllergiesAppendOnly,
 } from "./a2uiAllergySafety";
+import {
+  buildReportedResultsHtml,
+  type ClassifiedImportedExams,
+  classifyImportedExams,
+  createUniqueAiItemId,
+  formatReportedResultsText,
+  mergeImportedPatient,
+  type ValidatedFreeDocumentResult,
+  validateCertificateOrReferralCard,
+  validateExamOrderCard,
+  validateFreeDocumentA4Card,
+} from "./a2uiDocumentHelpers";
 
-export type { AllergyConflictAlert, AllergyMergeResult };
-export { detectAllergyConflicts, mergePatientAllergiesAppendOnly };
+export type {
+  AllergyConflictAlert,
+  AllergyMergeResult,
+  ClassifiedImportedExams,
+  DocumentImportCardPayload,
+  ValidatedFreeDocumentResult,
+};
+export {
+  AI_LIMITS,
+  buildReportedResultsHtml,
+  classifyImportedExams,
+  detectAllergyConflicts,
+  formatReportedResultsText,
+  mergeImportedPatient,
+  mergePatientAllergiesAppendOnly,
+  validateCertificateOrReferralCard,
+  validateExamOrderCard,
+  validateFreeDocumentA4Card,
+};
+
+export interface PrescriptionInlineEdit {
+  quantity?: string;
+  durationDays?: number;
+  doseCalculatedText?: string;
+  instructions?: string;
+  frequencyText?: string;
+  route?: string;
+  isContinuous?: boolean;
+}
 
 export interface ValidatedPrescriptionItemEntry {
   draft: AiPrescriptionDraftItem;
@@ -40,6 +71,8 @@ export interface ValidatedPrescriptionItemEntry {
 }
 
 export interface ValidatedPrescriptionDraftResult {
+  mode: AiPrescriptionEditMode;
+  removeItemIds: string[];
   isPediatric: boolean;
   hasValidWeight: boolean;
   missingWeightBlock: boolean;
@@ -54,31 +87,10 @@ export interface ValidatedPrescriptionDraftResult {
   canApply: boolean;
 }
 
-export interface ValidatedFreeDocumentResult {
-  blockedAsPrescription: boolean;
-  blockReason?: string;
-  safeHtml: string;
-  title: string;
-}
-
-const CID10_UPPER_RE = /\b[A-Z]\d{2}(?:\.\d{1,2})?\b/g;
-const CID10_EXPLICIT_RE = /\bcid(?:-?10)?\s*[:=]?\s*[a-z]\d{2}(?:\.\d{1,2})?\b/gi;
 const NOTIFICATION_MENTION_RE =
   /(?:[^.!?\n]*?(?:notifica[cç][aã]o\s+de\s+receita|talon[aá]rio\s+(?:amarelo|azul|branco)|receita\s+(?:amarela|azul)(?:\s+(?:tipo\s+)?[ab])?)[^.!?\n]*[.!?]?)/gi;
 const PEDIATRIC_HINT_RE =
   /(?:\/kg|mg\/kg|gotas|xarope|suspens[aã]o|solu[cç][aã]o\s+oral|pedi[aá]tric|lactente|rec[eé]m-?nascido|\brn\b|\bmeses\b)/i;
-const PRESCRIPTION_BLOCK_RE =
-  /\b(?:receitu[aá]rio|receita\s+(?:m[eé]dica|simples|especial|de\s+controle|antimicrobiana|branca|azul|amarela)|prescri[cç][aã]o\s+(?:m[eé]dica|de|pedi[aá]trica|ambulatorial|hospitalar|domiciliar)|notifica[cç][aã]o\s+de\s+receita)\b/i;
-
-let aiItemSeq = 0;
-function createUniqueAiItemId(prefix: string, idx: number): string {
-  aiItemSeq += 1;
-  const rand =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID().slice(0, 8)
-      : Date.now().toString(36);
-  return `${prefix}-${rand}-${aiItemSeq}-${idx + 1}`;
-}
 
 function norm(value: string): string {
   return value
@@ -89,13 +101,14 @@ function norm(value: string): string {
     .trim();
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+function resolveDurationDays(
+  edited: number | undefined,
+  fallback: number | undefined,
+): number | undefined {
+  if (edited !== undefined && Number.isFinite(edited) && edited > 0) {
+    return Math.round(edited);
+  }
+  return fallback;
 }
 
 /**
@@ -207,17 +220,26 @@ function findCuratedPediatricMedication(
 }
 
 /**
- * Valida rascunho de prescrição A2UI com todas as travas YMYL e decisões HITL #1 e #2.
+ * Valida rascunho de prescrição A2UI com todas as travas YMYL, modos de edição
+ * (`append` | `replace` | `update_items` | `remove_items`), `inlineEdits` travados
+ * para pediatria mapeada e decisões HITL #1 e #2.
  */
 export function validatePrescriptionDraftCard(
   card: PrescriptionDraftCardPayload,
   patient: Patient,
   manualDoseOverrides: Record<number, string> = {},
+  inlineEdits: Record<number, PrescriptionInlineEdit> = {},
 ): ValidatedPrescriptionDraftResult {
+  const mode: AiPrescriptionEditMode = card.mode ?? "append";
+  const removeItemIds = Array.from(
+    new Set((card.removeItemIds ?? []).map((id) => id.trim()).filter(Boolean)),
+  );
+  const isRemoveMode = mode === "remove_items";
+
   const isPediatric = deriveIsPediatric(patient, card.items);
   const hasValidWeight =
     Number.isFinite(patient.weightKg) && patient.weightKg > 0 && patient.weightKg <= 400;
-  const missingWeightBlock = isPediatric && !hasValidWeight;
+  const missingWeightBlock = isRemoveMode ? false : isPediatric && !hasValidWeight;
 
   const entries: ValidatedPrescriptionItemEntry[] = [];
   let hasUnmappedPediatricItems = false;
@@ -225,8 +247,8 @@ export function validatePrescriptionDraftCard(
   let hasAntimicrobiano = false;
 
   card.items.forEach((draft, idx) => {
+    const edit = inlineEdits[idx];
     const activeIngredient = draft.activeIngredient.trim() || draft.name.trim();
-    const cleanedInstructions = sanitizeInstructions(draft.instructions);
     const curatedPed = isPediatric ? findCuratedPediatricMedication(draft) : undefined;
     const isUnmappedPed = isPediatric && !curatedPed;
 
@@ -244,6 +266,8 @@ export function validatePrescriptionDraftCard(
 
     let baseItem: PrescriptionItem;
     if (curatedPed && hasValidWeight) {
+      // Trava YMYL: em pediatria mapeada, doseCalculatedText e instructions vêm exclusivamente
+      // de calculatePediatricDose — inlineEdits só pode alterar quantity e durationDays.
       const calc = calculatePediatricDose(curatedPed, patient.weightKg);
       const calculatedText =
         curatedPed.unitType === "drops" && calc.calculatedDrops !== undefined
@@ -257,12 +281,15 @@ export function validatePrescriptionDraftCard(
         name: curatedPed.name,
         presentation: curatedPed.presentation,
         route: curatedPed.route,
-        quantity: draft.quantity.trim() || "1 frasco",
+        quantity: edit?.quantity?.trim() || draft.quantity.trim() || "1 frasco",
         doseCalculatedText: normalizeMgText(calculatedText),
         frequencyText: curatedPed.frequency,
         scheduleInterval: curatedPed.frequency,
         scheduleTimes: [],
-        durationDays: curatedPed.defaultDays ?? draft.durationDays,
+        durationDays: resolveDurationDays(
+          edit?.durationDays,
+          curatedPed.defaultDays ?? draft.durationDays,
+        ),
         instructions: calc.formattedPrescriptionText,
         isContinuous: Boolean(draft.isContinuous),
         isSpecialControl: curatedPed.isSpecialControl,
@@ -271,39 +298,54 @@ export function validatePrescriptionDraftCard(
     } else if (isUnmappedPed) {
       // Decisão HITL #1: fármaco fora do catálogo pediátrico curado -> zera cálculo da LLM
       hasUnmappedPediatricItems = true;
-      const manualDose = normalizeMgText(manualDoseOverrides[idx] ?? "");
+      const manualDose = missingWeightBlock ? "" : normalizeMgText(manualDoseOverrides[idx] ?? "");
       baseItem = {
         id: createUniqueAiItemId("ai-rx", idx),
         name: ensureNameIncludesDcb(draft.name),
         presentation: normalizeMgText(draft.presentation),
         route: draft.route || "Oral",
-        quantity: draft.quantity || "1 unidade",
+        quantity: edit?.quantity?.trim() || draft.quantity || "1 unidade",
         doseCalculatedText: manualDose,
         frequencyText: draft.frequencyText,
         scheduleInterval: "Conforme posologia",
         scheduleTimes: [],
-        durationDays: draft.durationDays,
-        instructions: manualDose
-          ? `Dose conferida manualmente: ${manualDose}.`
-          : "Dose pediátrica fora do catálogo curado — definir manualmente pelo prescritor.",
+        durationDays: resolveDurationDays(edit?.durationDays, draft.durationDays),
+        instructions: missingWeightBlock
+          ? "Peso ausente — informe o peso real (kg) antes de calcular ou aplicar a dose pediátrica."
+          : manualDose
+            ? edit?.instructions?.trim()
+              ? sanitizeInstructions(edit.instructions)
+              : `Dose conferida manualmente: ${manualDose}.`
+            : "Dose pediátrica fora do catálogo curado — definir manualmente pelo prescritor.",
         isContinuous: Boolean(draft.isContinuous),
       };
     } else {
+      const rawDose =
+        edit?.doseCalculatedText !== undefined ? edit.doseCalculatedText : draft.doseCalculatedText;
+      const rawInstructions =
+        edit?.instructions !== undefined ? edit.instructions : draft.instructions;
       baseItem = {
         id: createUniqueAiItemId("ai-rx", idx),
         name: ensureNameIncludesDcb(draft.name),
         presentation: normalizeMgText(draft.presentation),
-        route: draft.route || "Oral",
-        quantity: draft.quantity || "1 caixa",
-        doseCalculatedText: missingWeightBlock ? "" : normalizeMgText(draft.doseCalculatedText),
-        frequencyText: draft.frequencyText,
+        route: missingWeightBlock
+          ? draft.route || "Oral"
+          : edit?.route?.trim() || draft.route || "Oral",
+        quantity: edit?.quantity?.trim() || draft.quantity || "1 caixa",
+        doseCalculatedText: missingWeightBlock ? "" : normalizeMgText(rawDose),
+        frequencyText: missingWeightBlock
+          ? draft.frequencyText
+          : edit?.frequencyText?.trim() || draft.frequencyText,
         scheduleInterval: draft.scheduleInterval?.trim() || "Conforme posologia",
         scheduleTimes: [],
-        durationDays: draft.durationDays,
+        durationDays: resolveDurationDays(edit?.durationDays, draft.durationDays),
         instructions: missingWeightBlock
           ? "Peso ausente — informe o peso real (kg) antes de calcular ou aplicar a dose pediátrica."
-          : cleanedInstructions,
-        isContinuous: Boolean(draft.isContinuous),
+          : sanitizeInstructions(rawInstructions),
+        isContinuous:
+          edit?.isContinuous !== undefined
+            ? Boolean(edit.isContinuous)
+            : Boolean(draft.isContinuous),
       };
     }
 
@@ -327,8 +369,13 @@ export function validatePrescriptionDraftCard(
   );
 
   const missingManualDose = entries.some((e) => e.requiresManualDoseEntry);
+  const canApply = isRemoveMode
+    ? removeItemIds.length > 0
+    : !missingWeightBlock && !missingManualDose && entries.length > 0;
 
   return {
+    mode,
+    removeItemIds,
     isPediatric,
     hasValidWeight,
     missingWeightBlock,
@@ -345,145 +392,26 @@ export function validatePrescriptionDraftCard(
     hasAntimicrobiano,
     entries,
     items: entries.map((e) => e.item),
-    canApply: !missingWeightBlock && !missingManualDose && entries.length > 0,
-  };
-}
-
-export function validateExamOrderCard(card: ExamOrderCardPayload): ExamItem[] {
-  return card.exams.map((ex, idx) => ({
-    id: createUniqueAiItemId("ai-ex", idx),
-    category: ex.category || "Laboratorial",
-    name: ex.name.trim(),
-    selected: true,
-    urgency: ex.urgency === "urgent" ? "urgent" : "routine",
-    clinicalIndication: card.clinicalIndication.trim(),
-  }));
-}
-
-export function validateCertificateOrReferralCard(
-  card: CertificateReferralCardPayload,
-  patient: Patient,
-):
-  | { kind: "certificate"; certificate: MedicalCertificate }
-  | { kind: "referral"; referral: MedicalReferral } {
-  const todayIso = dataLocalISO();
-
-  if (card.kind === "certificate") {
-    const daysOff = Math.max(1, Math.min(180, Math.round(card.daysOff)));
-    const startIso =
-      card.startDateIso && /^\d{4}-\d{2}-\d{2}$/.test(card.startDateIso)
-        ? card.startDateIso
-        : todayIso;
-    const [y, m, d] = startIso.split("-").map(Number);
-    const endDateObj = new Date(y, m - 1, d + (daysOff - 1));
-    const endIso = dataLocalISO(endDateObj);
-    const periodText = CERTIFICATE_PERIOD_OPTIONS.includes(card.periodText)
-      ? card.periodText
-      : CERTIFICATE_PERIOD_OPTIONS[0];
-    const safeObservations = card.observations
-      .replace(CID10_EXPLICIT_RE, "[CID OMITIDO — CFM 1.658/2002]")
-      .replace(CID10_UPPER_RE, "[CID OMITIDO — CFM 1.658/2002]")
-      .trim();
-
-    return {
-      kind: "certificate",
-      certificate: {
-        patientName: patient.name,
-        documentNumber: patient.documentNumber || "",
-        birthDate: patient.birthDate,
-        daysOff,
-        startDate: startIso,
-        endDate: endIso,
-        periodText,
-        includeCID: false,
-        cid10Code: card.suggestedCid10Code?.trim() ?? "",
-        cid10Description: card.suggestedCid10Description?.trim() ?? "",
-        observations: safeObservations,
-      },
-    };
-  }
-
-  return {
-    kind: "referral",
-    referral: {
-      patientName: patient.name,
-      documentNumber: patient.documentNumber || "",
-      destinationSpecialty: card.destinationSpecialty.trim(),
-      destinationInstitution: card.destinationInstitution?.trim() ?? "",
-      priority: card.priority,
-      reason: card.reason.trim(),
-      clinicalSummary: card.clinicalSummary.trim(),
-      relevantExams: card.relevantExams?.trim() ?? "",
-      hypothesisCID: card.hypothesisCID?.trim() ?? "",
-    },
-  };
-}
-
-export function validateFreeDocumentA4Card(
-  card: FreeDocumentA4CardPayload,
-): ValidatedFreeDocumentResult {
-  const allText = [
-    card.title,
-    ...card.sections.flatMap((s) => [s.heading ?? "", ...s.paragraphs, ...(s.bullets ?? [])]),
-  ].join(" ");
-
-  if (PRESCRIPTION_BLOCK_RE.test(allText)) {
-    return {
-      blockedAsPrescription: true,
-      blockReason:
-        "Receituários médicos não podem ser gerados como documento livre (exigem validação sanitária RDC 471/2021 e Portaria 344/98).",
-      safeHtml: "",
-      title: card.title,
-    };
-  }
-
-  const isCertificateLike =
-    card.documentKind === "declaration" || /\b(?:atestado|atesto|comparecimento)\b/i.test(allText);
-  const sanitizeBlock = (value: string) =>
-    escapeHtml(
-      isCertificateLike
-        ? value
-            .replace(CID10_EXPLICIT_RE, "[CID OMITIDO — CFM 1.658/2002]")
-            .replace(CID10_UPPER_RE, "[CID OMITIDO — CFM 1.658/2002]")
-        : value,
-    );
-
-  const parts: string[] = [`<h2>${sanitizeBlock(card.title)}</h2>`];
-  for (const section of card.sections) {
-    if (section.heading?.trim()) {
-      parts.push(`<h3>${sanitizeBlock(section.heading.trim())}</h3>`);
-    }
-    for (const paragraph of section.paragraphs) {
-      if (paragraph.trim()) {
-        parts.push(`<p>${sanitizeBlock(paragraph.trim())}</p>`);
-      }
-    }
-    if (section.bullets && section.bullets.length > 0) {
-      const itemsHtml = section.bullets
-        .filter((b) => b.trim())
-        .map((b) => `<li>${sanitizeBlock(b.trim())}</li>`)
-        .join("");
-      if (itemsHtml) parts.push(`<ul>${itemsHtml}</ul>`);
-    }
-  }
-
-  return {
-    blockedAsPrescription: false,
-    safeHtml: parts.join("\n"),
-    title: card.title,
+    canApply,
   };
 }
 
 export function resolveCardGroundingLabel(
   card: PrescriptionDraftCardPayload | ExamOrderCardPayload,
 ): {
-  kind: "curated_protocol" | "ai_suggestion";
+  kind: AiGroundingSource["kind"];
   label: string;
 } {
   if (card.groundingSource?.kind === "curated_protocol") {
     return {
       kind: "curated_protocol",
       label: card.groundingSource.label || "Protocolo Curado PresCMed",
+    };
+  }
+  if (card.groundingSource?.kind === "web_evidence") {
+    return {
+      kind: "web_evidence",
+      label: "Baseado em busca web — conferir bula/protocolo",
     };
   }
   const searchSpace =
@@ -499,6 +427,3 @@ export function resolveCardGroundingLabel(
     label: card.groundingSource?.label || "Sugestão IA (Revisão Médica)",
   };
 }
-
-export type { DocumentImportCardPayload };
-export { AI_LIMITS };
