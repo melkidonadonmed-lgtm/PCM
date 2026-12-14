@@ -317,13 +317,6 @@ export default function App() {
   });
 
   const documentsBadgeCount = selectedExams.length;
-  useEffect(() => {
-    if (!kitToast) return;
-    const timer = setTimeout(() => {
-      setKitToast(null);
-    }, 2500);
-    return () => clearTimeout(timer);
-  }, [kitToast]);
 
   const handleGoHome = () => {
     setActiveTab('prescription');
@@ -358,10 +351,21 @@ export default function App() {
 
   const clinicalBridge = useClinicalSessionBridge({
     activeTab, doctor, patient, activeContext, prescriptionItems, selectedExams, examIndication, certificate, referral, lgpdConsent, cloudUser,
+    hospitalBeds, activeHospitalBedId, updateHospitalBed: handleUpdateHospitalBed,
+    selectSusDoc: handleSelectSusDocFromPalette, openScoreCalculator: handleSelectScoreFromPalette,
     setPatient, setPrescriptionItems, addPrescriptionItems: handleAddPrescriptionItems, setSelectedExams, setExamIndication, setCertificate, setReferral,
     selectTab: handleSelectTab, navigateToPrint: handleNavigateToPrint, navigateToEditor: handleNavigateToEditor,
     navigateToEditorWithHtml: handleNavigateToEditorWithHtml, openLgpdModal: handleOpenLgpdModal, showToast: setKitToast, startNewConsultation,
   });
+
+  useEffect(() => {
+    if (!kitToast) return;
+    const timeoutMs = clinicalBridge.state.canUndoAiAction ? 10_000 : 2500;
+    const timer = setTimeout(() => {
+      setKitToast(null);
+    }, timeoutMs);
+    return () => clearTimeout(timer);
+  }, [kitToast, clinicalBridge.state.canUndoAiAction]);
 
   return (
     <ClinicalSessionProvider state={clinicalBridge.state} actions={clinicalBridge.actions}>

@@ -2,31 +2,52 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type A2uiCardPayload,
   AI_LIMITS,
+  type AiChatSurface,
   type AiChatTurnStep,
   type AiEntitlementsResponse,
   type AiGroundingCitation,
   type AiImportDocumentResponse,
+  type AiReasoningMode,
+  type AiStreamStatusPhase,
   type AiTranscribeResponse,
 } from "../../shared/contracts/ai";
 import {
   useClinicalSessionActions,
   useClinicalSessionState,
 } from "../contexts/ClinicalSessionContext";
+import type { HospitalBedPatientRecord } from "../core/domain/clinicalEntities";
 import { ApiClientError, apiClient } from "../services/api/apiClient";
 import type { LocalAiSessionRecord } from "../services/db";
 import { AI_ABORT_STREAMS_EVENT } from "../services/lgpdConsentService";
 import {
   clearLocalAiSessions,
+  deleteLocalAiSession,
   getLocalAiSession,
   listLocalAiSessions,
   saveLocalAiSession,
   sliceHistoryForApi,
 } from "../utils/ai/aiSessionStorage";
 import { createClinicalAudioRecorder } from "../utils/ai/audioRecorder";
+import { buildAnonymousClinicalContext } from "../utils/ai/clinicalContextBuilder";
 import { createPiiRedactionSession } from "../utils/ai/piiRedactor";
 
 export interface UiChatTurn extends AiChatTurnStep {
   citations?: AiGroundingCitation[];
+}
+
+export interface UseClinicalAiAssistantOptions {
+  surface?: AiChatSurface;
+  activeBedOverride?: HospitalBedPatientRecord | null;
+}
+
+export interface AiStreamStatusState {
+  phase: AiStreamStatusPhase;
+  label: string;
+}
+
+export interface AiGroundingWarningState {
+  message: string;
+  filteredOutCount: number;
 }
 
 function createSessionId(): string {
@@ -47,9 +68,11 @@ function createEmptySession(): LocalAiSessionRecord {
   };
 }
 
-export function useClinicalAiAssistant(isOpen: boolean) {
+export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiAssistantOptions) {
   const state = useClinicalSessionState();
   const actions = useClinicalSessionActions();
+  const surface: AiChatSurface = options?.surface ?? "nuwa_global";
+  const activeBedOverride = options?.activeBedOverride;
 
   const [sessions, setSessions] = useState<LocalAiSessionRecord[]>([]);
   const [activeSession, setActiveSession] = useState<LocalAiSessionRecord>(() =>
@@ -57,8 +80,11 @@ export function useClinicalAiAssistant(isOpen: boolean) {
   );
   const [composerText, setComposerText] = useState("");
   const [enableGrounding, setEnableGrounding] = useState(false);
+  const [reasoningMode, setReasoningMode] = useState<AiReasoningMode>("fast");
   const [piiRedactionEnabled, setPiiRedactionEnabled] = useState(true);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [streamStatus, setStreamStatus] = useState<AiStreamStatusState | null>(null);
+  const [groundingWarning, setGroundingWarning] = useState<AiGroundingWarningState | null>(null);
   const [streamingText, setStreamingText] = useState("");
   const [streamingCards, setStreamingCards] = useState<A2uiCardPayload[]>([]);
   const [streamingCitations, setStreamingCitations] = useState<AiGroundingCitation[]>([]);
@@ -90,6 +116,17 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     setRecordingSec(0);
   }, []);
 
+  const resetStreamFeedback = useCallback(() => {
+    setIsStreaming(false);
+    setStreamStatus(null);
+    setGroundingWarning(null);
+    setStreamingText("");
+    setStreamingCards([]);
+    setStreamingCitations([]);
+    setErrorMessage(null);
+    setLastFailedPrompt(null);
+  }, []);
+
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
@@ -97,16 +134,11 @@ export function useClinicalAiAssistant(isOpen: boolean) {
       streamAbortRef.current?.abort();
       recorderRef.current?.cancel();
       stopRecordingTimer();
-      setIsStreaming(false);
       setIsRecording(false);
-      setStreamingText("");
-      setStreamingCards([]);
-      setStreamingCitations([]);
+      resetStreamFeedback();
       setSessions([]);
       setActiveSession(createEmptySession());
       setComposerText("");
-      setErrorMessage(null);
-      setLastFailedPrompt(null);
     };
 
     window.addEventListener("online", onOnline);
@@ -121,7 +153,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
       piiSessionRef.current?.dispose();
       stopRecordingTimer();
     };
-  }, [stopRecordingTimer]);
+  }, [resetStreamFeedback, stopRecordingTimer]);
 
   const refreshSessions = useCallback(async () => {
     const all = await listLocalAiSessions();
@@ -156,35 +188,48 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     const loaded = await getLocalAiSession(sessionId);
     if (loaded) {
       setActiveSession(loaded);
+      setStreamStatus(null);
+      setGroundingWarning(null);
       setLastFailedPrompt(null);
       setErrorMessage(null);
     }
   }, []);
 
+  const deleteSession = useCallback(
+    async (sessionId: string) => {
+      if (!sessionId) return;
+      if (activeSession.id === sessionId) {
+        streamAbortRef.current?.abort();
+        resetStreamFeedback();
+      }
+      await deleteLocalAiSession(sessionId);
+      const remaining = await listLocalAiSessions();
+      setSessions(remaining);
+      if (activeSession.id === sessionId) {
+        setActiveSession(remaining[0] ?? createEmptySession());
+      }
+    },
+    [activeSession.id, resetStreamFeedback],
+  );
+
   const startNewSession = useCallback(() => {
     streamAbortRef.current?.abort();
-    setIsStreaming(false);
-    setStreamingText("");
-    setStreamingCards([]);
-    setErrorMessage(null);
-    setLastFailedPrompt(null);
+    resetStreamFeedback();
     setActiveSession(createEmptySession());
-  }, []);
+  }, [resetStreamFeedback]);
 
   const handleClearAllSessions = useCallback(async () => {
     streamAbortRef.current?.abort();
     await clearLocalAiSessions();
     setSessions([]);
     setActiveSession(createEmptySession());
-    setStreamingText("");
-    setStreamingCards([]);
-    setErrorMessage(null);
-    setLastFailedPrompt(null);
-  }, []);
+    resetStreamFeedback();
+  }, [resetStreamFeedback]);
 
   const abortActiveStream = useCallback(() => {
     streamAbortRef.current?.abort();
     setIsStreaming(false);
+    setStreamStatus(null);
   }, []);
 
   const executeChatStream = useCallback(
@@ -200,10 +245,30 @@ export function useClinicalAiAssistant(isOpen: boolean) {
         ...turn,
         text: pii ? pii.redact(turn.text, redactionOpts).redactedText : turn.text,
       }));
+      const effectiveBed =
+        activeBedOverride !== undefined
+          ? activeBedOverride
+          : state.activeTab === "hospital"
+            ? state.activeHospitalBed
+            : null;
+      const clinicalContext = buildAnonymousClinicalContext({
+        activeTab: state.activeTab,
+        patient: state.patient,
+        prescriptionItems: state.prescriptionItems,
+        selectedExams: state.selectedExams,
+        examIndication: state.examIndication,
+        certificate: state.certificate,
+        referral: state.referral,
+        activeHospitalBed: effectiveBed,
+        editorSnapshot: actions.getActiveEditorSnapshot(),
+        piiSession: pii,
+      });
 
       const abortController = new AbortController();
       streamAbortRef.current = abortController;
       setIsStreaming(true);
+      setStreamStatus(null);
+      setGroundingWarning(null);
       setStreamingText("");
       setStreamingCards([]);
       setStreamingCitations([]);
@@ -220,19 +285,16 @@ export function useClinicalAiAssistant(isOpen: boolean) {
             message: redactedPrompt,
             history: slicedHistory,
             enableGrounding,
-            clinicalContext: {
-              patientAgeText: state.patient.ageText,
-              patientWeightKg: state.patient.weightKg > 0 ? state.patient.weightKg : undefined,
-              patientSex: state.patient.sex,
-              patientAllergies: (state.patient.allergies ?? [])
-                .map((a) => a.trim())
-                .filter(Boolean),
-              activePrescriptionCount: state.prescriptionItems.length,
-              activeTab: state.activeTab,
-            },
+            reasoningMode,
+            surface,
+            clinicalContext,
           },
           (ev) => {
-            if (ev.event === "text_delta") {
+            if (ev.event === "status") {
+              setStreamStatus(ev.data);
+            } else if (ev.event === "grounding_warning") {
+              setGroundingWarning(ev.data);
+            } else if (ev.event === "text_delta") {
               accumulatedRawText += ev.data.text;
               const hydrated = pii ? pii.rehydrate(accumulatedRawText) : accumulatedRawText;
               setStreamingText(hydrated);
@@ -290,19 +352,29 @@ export function useClinicalAiAssistant(isOpen: boolean) {
         }
       } finally {
         setIsStreaming(false);
+        setStreamStatus(null);
         setStreamingText("");
         setStreamingCards([]);
         streamAbortRef.current = null;
       }
     },
     [
+      actions,
+      activeBedOverride,
       enableGrounding,
       piiRedactionEnabled,
+      reasoningMode,
       refreshEntitlements,
       refreshSessions,
+      state.activeHospitalBed,
       state.activeTab,
+      state.certificate,
+      state.examIndication,
       state.patient,
-      state.prescriptionItems.length,
+      state.prescriptionItems,
+      state.referral,
+      state.selectedExams,
+      surface,
     ],
   );
 
@@ -482,9 +554,13 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     setComposerText,
     enableGrounding,
     setEnableGrounding,
+    reasoningMode,
+    setReasoningMode,
     piiRedactionEnabled,
     setPiiRedactionEnabled,
     isStreaming,
+    streamStatus,
+    groundingWarning,
     streamingText,
     streamingCards,
     streamingCitations,
@@ -498,6 +574,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     canRetryLastMessage: lastFailedPrompt !== null,
     isOnline,
     selectSession,
+    deleteSession,
     startNewSession,
     handleClearAllSessions,
     abortActiveStream,

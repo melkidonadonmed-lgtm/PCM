@@ -42,9 +42,11 @@ export interface ApiClientDependencies {
 
 const VALID_SSE_EVENT_NAMES = new Set<AiSseEvent["event"]>([
   "session",
+  "status",
   "text_delta",
   "tool_card",
   "citations",
+  "grounding_warning",
   "usage",
   "done",
   "error",

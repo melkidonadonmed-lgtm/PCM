@@ -1,5 +1,9 @@
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useAiAssistantUi } from "../../contexts/AiAssistantUiContext";
+import {
+  useClinicalSessionActions,
+  useClinicalSessionState,
+} from "../../contexts/ClinicalSessionContext";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import { cloudAuthService, type DoctorUserProfile } from "../../services/cloud/cloudAuthService";
@@ -356,6 +360,8 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   kitToast,
 }) => {
   const { isAiOpen, closeAi } = useAiAssistantUi();
+  const { canUndoAiAction } = useClinicalSessionState();
+  const clinicalActions = useClinicalSessionActions();
   const [hasOpenedAi, setHasOpenedAi] = useState(isAiOpen);
 
   useEffect(() => {
@@ -541,10 +547,21 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
           role="status"
           aria-live="polite"
           data-ai-open={isAiOpen ? "true" : "false"}
-          className="ai-toast no-print flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-xs font-semibold shadow-tactile-lg border border-[var(--surface-panel-border)]"
+          className="ai-toast no-print flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-xs font-semibold shadow-tactile-lg border border-[var(--surface-panel-border)]"
         >
           <span className="w-2 h-2 rounded-full bg-[var(--status-dot-clinical)] shrink-0" />
           <span>{kitToast}</span>
+          {canUndoAiAction && (
+            <button
+              type="button"
+              onClick={clinicalActions.undoLastAiAction}
+              aria-label="Desfazer última alteração do assistente"
+              className="ml-1 inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] text-xs font-semibold cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+            >
+              <Icon name="undo" size={15} />
+              <span>Desfazer</span>
+            </button>
+          )}
         </div>
       )}
     </>

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AiSseEvent } from "../../shared/contracts/ai";
 import {
   ClinicalSessionProvider,
+  createClinicalSessionBridgeActions,
   mergeExamItemsDedup,
   useClinicalSessionActions,
   useClinicalSessionState,
@@ -445,45 +446,50 @@ describe("Etapa 2 — ClinicalSessionContext, apiClient, piiRedactor & Dexie v4 
       /ClinicalSessionProvider/,
     );
 
+    const noop = () => {};
+    const bridgeParams = {
+      activeTab: "prescription" as const,
+      doctor: DEFAULT_DOCTOR,
+      patient: DEFAULT_PATIENT,
+      activeContext: null,
+      prescriptionItems: [],
+      selectedExams: [],
+      examIndication: "",
+      certificate: createDefaultCertificate(),
+      referral: createDefaultReferral(),
+      lgpdConsent: DEFAULT_LGPD_CONSENT,
+      cloudUser: null,
+      setPatient: noop,
+      setPrescriptionItems: noop,
+      addPrescriptionItems: noop,
+      setSelectedExams: noop,
+      setExamIndication: noop,
+      setCertificate: noop,
+      setReferral: noop,
+      selectTab: noop,
+      navigateToPrint: noop,
+      navigateToEditor: noop,
+      navigateToEditorWithHtml: noop,
+      openLgpdModal: noop,
+      showToast: noop,
+      startNewConsultation: noop,
+    };
+    const bridge = createClinicalSessionBridgeActions({
+      getParams: () => bridgeParams,
+      onCanUndoChange: noop,
+      onPendingSusDraftChange: noop,
+    });
     const html = renderToStaticMarkup(
       React.createElement(
         ClinicalSessionProvider,
         {
-          state: {
-            activeTab: "prescription",
-            doctor: DEFAULT_DOCTOR,
-            patient: DEFAULT_PATIENT,
-            activeContext: null,
-            prescriptionItems: [],
-            selectedExams: [],
-            examIndication: "",
-            certificate: createDefaultCertificate(),
-            referral: createDefaultReferral(),
-            lgpdConsent: DEFAULT_LGPD_CONSENT,
-            cloudUser: null,
-          },
-          actions: {
-            setPatient: () => {},
-            setPrescriptionItems: () => {},
-            addPrescriptionItems: () => {},
-            replacePrescriptionItems: () => {},
-            setSelectedExams: () => {},
-            mergeExams: () => {},
-            setExamIndication: () => {},
-            setCertificate: () => {},
-            setReferral: () => {},
-            selectTab: () => {},
-            navigateToPrint: () => {},
-            navigateToEditor: () => {},
-            navigateToEditorWithHtml: () => {},
-            openLgpdModal: () => {},
-            showToast: () => {},
-            startNewConsultation: () => {},
-          },
+          state: { ...bridgeParams, activeHospitalBed: null, pendingSusDraft: null, canUndoAiAction: false },
+          actions: bridge.actions,
         },
         React.createElement(ClinicalContextProbe),
       ),
     );
+    bridge.dispose();
     expect(html).toContain("prescription:function");
   });
 
