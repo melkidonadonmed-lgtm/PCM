@@ -34,6 +34,13 @@ const ALLOWED_RENDER_TAGS = new Set([
   "img",
 ]);
 
+function safeFromCodePoint(cp: number, fallback: string): string {
+  if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff) {
+    return fallback;
+  }
+  return String.fromCodePoint(cp);
+}
+
 function decodeEntities(text: string): string {
   return text.replace(
     /&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,
@@ -47,15 +54,30 @@ function decodeEntities(text: string): string {
       if (lower === "nbsp") return "\u00a0";
       if (lower.startsWith("#x")) {
         const cp = Number.parseInt(lower.slice(2), 16);
-        return Number.isFinite(cp) ? String.fromCodePoint(cp) : match;
+        return safeFromCodePoint(cp, match);
       }
       if (lower.startsWith("#")) {
         const cp = Number.parseInt(lower.slice(1), 10);
-        return Number.isFinite(cp) ? String.fromCodePoint(cp) : match;
+        return safeFromCodePoint(cp, match);
       }
       return match;
     },
   );
+}
+
+function findTagCloseIndex(html: string, startAfterOpen: number): number {
+  let quote: '"' | "'" | null = null;
+  for (let i = startAfterOpen; i < html.length; i += 1) {
+    const ch = html[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i;
+    }
+  }
+  return -1;
 }
 
 function parseStyleAttribute(rawStyle: string): React.CSSProperties {
@@ -74,8 +96,9 @@ function parseStyleAttribute(rawStyle: string): React.CSSProperties {
 
 function parseTagProps(rawAttrs: string, key: string): Record<string, unknown> {
   const props: Record<string, unknown> = { key };
+  const cleanedAttrs = rawAttrs.replace(/\/\s*$/, "");
   const attrRegex = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
-  for (const match of rawAttrs.matchAll(attrRegex)) {
+  for (const match of cleanedAttrs.matchAll(attrRegex)) {
     const name = match[1].toLowerCase();
     const value = decodeEntities(match[2] ?? match[3] ?? match[4] ?? "");
     if (name === "class") {
@@ -109,31 +132,48 @@ interface ElementFrame {
   children: React.ReactNode[];
 }
 
-function parseSanitizedHtmlToNodes(sanitizedHtml: string): React.ReactNode[] {
+export function parseSanitizedHtmlToNodes(sanitizedHtml: string): React.ReactNode[] {
   const root: ElementFrame = { tag: "root", props: {}, children: [] };
   const stack: ElementFrame[] = [root];
-  const tokenRegex = /<\/?([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>|([^<]+)/g;
   let nodeSeq = 0;
+  let pos = 0;
 
-  for (const match of sanitizedHtml.matchAll(tokenRegex)) {
-    const full = match[0];
-    const tagRaw = match[1];
-    const attrsRaw = match[2] ?? "";
-    const textChunk = match[3];
-
-    if (textChunk !== undefined) {
-      const decoded = decodeEntities(textChunk);
+  while (pos < sanitizedHtml.length) {
+    if (sanitizedHtml[pos] !== "<") {
+      const nextLt = sanitizedHtml.indexOf("<", pos);
+      const end = nextLt === -1 ? sanitizedHtml.length : nextLt;
+      const decoded = decodeEntities(sanitizedHtml.slice(pos, end));
       if (decoded.length > 0) {
         stack[stack.length - 1].children.push(decoded);
       }
+      pos = end;
       continue;
     }
 
-    if (!tagRaw) continue;
-    const tag = tagRaw.toLowerCase();
+    const closeIdx = findTagCloseIndex(sanitizedHtml, pos + 1);
+    if (closeIdx === -1) {
+      const decoded = decodeEntities(sanitizedHtml.slice(pos));
+      if (decoded.length > 0) {
+        stack[stack.length - 1].children.push(decoded);
+      }
+      break;
+    }
+
+    const inner = sanitizedHtml.slice(pos + 1, closeIdx);
+    const tagMatch = /^(\/?)([a-zA-Z][a-zA-Z0-9]*)(?:\s([\s\S]*)|(\s*\/?))$/.exec(inner);
+    if (!tagMatch) {
+      stack[stack.length - 1].children.push("<");
+      pos += 1;
+      continue;
+    }
+
+    pos = closeIdx + 1;
+    const isClosing = tagMatch[1] === "/";
+    const tag = tagMatch[2].toLowerCase();
+    const attrsRaw = tagMatch[3] ?? tagMatch[4] ?? "";
     if (!ALLOWED_RENDER_TAGS.has(tag)) continue;
 
-    if (full.startsWith("</")) {
+    if (isClosing) {
       for (let i = stack.length - 1; i >= 1; i -= 1) {
         if (stack[i].tag === tag) {
           while (stack.length - 1 >= i) {
@@ -154,7 +194,7 @@ function parseSanitizedHtmlToNodes(sanitizedHtml: string): React.ReactNode[] {
 
     nodeSeq += 1;
     const props = parseTagProps(attrsRaw, `sh-${tag}-${nodeSeq}`);
-    const selfClosing = VOID_TAGS.has(tag) || attrsRaw.trimEnd().endsWith("/");
+    const selfClosing = VOID_TAGS.has(tag) || /\/\s*$/.test(attrsRaw);
     if (selfClosing) {
       stack[stack.length - 1].children.push(React.createElement(tag, props));
     } else {

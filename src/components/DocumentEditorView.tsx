@@ -59,6 +59,21 @@ interface DocumentEditorViewProps {
   onNavigateBack?: () => void;
 }
 
+export function shouldDeselectFreeLogoOnClick(target: EventTarget | null): boolean {
+  const element =
+    typeof Element !== 'undefined' && target instanceof Element
+      ? target
+      : ((target as { parentElement?: Element | null } | null)?.parentElement ?? null);
+  if (
+    element &&
+    typeof element.closest === 'function' &&
+    element.closest('[data-free-logo-container]')
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   darkMode, doctor, patient, prescriptionItems = [], onUpdatePrescriptionItems,
   referral, certificate, initialDocumentToLoad, activeContext, onOpenConfigModal,
@@ -282,7 +297,10 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
 
   useEffect(() => {
     if (!logoSelected || typeof document === 'undefined') return;
-    const handleOutsideClick = () => setLogoSelected(false);
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (!shouldDeselectFreeLogoOnClick(event.target)) return;
+      setLogoSelected(false);
+    };
     document.addEventListener('click', handleOutsideClick);
     return () => document.removeEventListener('click', handleOutsideClick);
   }, [logoSelected, setLogoSelected]);

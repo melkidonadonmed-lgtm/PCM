@@ -272,6 +272,7 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
         logoConfig.visible &&
         logoConfig.position === "free" && (
           <fieldset
+            data-free-logo-container
             aria-label="Logotipo institucional posicionável"
             onPointerDown={handleLogoPointerDown}
             onPointerMove={handleLogoPointerMove}
