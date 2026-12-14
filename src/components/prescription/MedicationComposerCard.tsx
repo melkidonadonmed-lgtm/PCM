@@ -202,6 +202,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
                         key={med.id}
                         id={`med-suggestion-${idx}`}
                         role="option"
+                        tabIndex={-1}
                         aria-selected={isHighlighted}
                         onMouseDown={(e) => {
                           e.preventDefault();

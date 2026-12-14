@@ -211,7 +211,10 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
         {(bedRecord.physicalExam.customSections || []).map((sec, idx) => (
           <div key={sec.id} className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-bold text-[var(--ink-clinical)]">
+              <label
+                htmlFor={`custom-exam-section-${sec.id}`}
+                className="text-[11px] font-bold text-[var(--ink-clinical)]"
+              >
                 {sec.title}
               </label>
               <button
@@ -224,6 +227,7 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
               </button>
             </div>
             <input
+              id={`custom-exam-section-${sec.id}`}
               name={`customExamSection_${idx}`}
               type="text"
               value={sec.content}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
-  "root": false,
+  "root": true,
   "vcs": {
     "enabled": false
   },
@@ -96,9 +96,13 @@
         "src/components/DocumentEditorView.tsx",
         "src/components/PediatricCalculator.tsx",
         "src/components/PrescriptionBuilder.tsx",
+        "src/components/PrescriptionsAndProtocolsView.tsx",
         "src/data/formulariosOficiaisSus.ts",
         "src/utils/fuzzySearchTaxonomy.ts",
         "src/utils/hospital/hospitalMultimodalIngestor.ts",
+        "src/utils/sanitizeHtml.ts",
+        "src/__tests__/editorRoutingAndActions.test.ts",
+        "src/__tests__/etapa2FrontendFoundation.test.ts",
         "src/__tests__/formulariosOficiaisSus.test.tsx",
         "src/__tests__/uiErgonomicsAndA11y.test.tsx"
       ],

@@ -51,14 +51,16 @@ describe("Etapa 3 — audioRecorder clínico (MIME Safari, limite 10 MB, 120s & 
   });
 
   it("seleciona MIME em ordem Opus/WebM/OGG/Safari e normaliza audio/mp4 para audio/m4a", () => {
-    expect(selectSupportedAudioMimeType((m) => m === "audio/webm;codecs=opus" || m === "audio/mp4")).toBe(
-      "audio/webm;codecs=opus",
-    );
+    expect(
+      selectSupportedAudioMimeType((m) => m === "audio/webm;codecs=opus" || m === "audio/mp4"),
+    ).toBe("audio/webm;codecs=opus");
     expect(selectSupportedAudioMimeType((m) => m === "audio/mp4")).toBe("audio/mp4");
     expect(normalizeAudioMimeType("audio/mp4;codecs=mp4a.40.2")).toBe("audio/m4a");
     expect(normalizeAudioMimeType("audio/x-m4a")).toBe("audio/m4a");
 
-    const normalized = normalizeRecordedAudioBlob(new Blob([new Uint8Array(64)], { type: "audio/mp4" }));
+    const normalized = normalizeRecordedAudioBlob(
+      new Blob([new Uint8Array(64)], { type: "audio/mp4" }),
+    );
     expect(normalized.mimeType).toBe("audio/m4a");
     expect(normalized.filename).toBe("dictation.m4a");
 
@@ -100,7 +102,9 @@ describe("Etapa 3 — audioRecorder clínico (MIME Safari, limite 10 MB, 120s & 
           onerror: null,
           start() {
             this.state = "recording";
-            this.ondataavailable?.({ data: new Blob([new Uint8Array(128)], { type: this.mimeType }) });
+            this.ondataavailable?.({
+              data: new Blob([new Uint8Array(128)], { type: this.mimeType }),
+            });
           },
           stop() {
             this.state = "inactive";
@@ -176,7 +180,8 @@ describe("Etapa 3 — audioRecorder clínico (MIME Safari, limite 10 MB, 120s & 
     // Falha em rec.start() deve fechar track imediatamente
     const failTrackStop = vi.fn();
     const failingRecorder = createClinicalAudioRecorder({
-      getUserMedia: async () => ({ getTracks: () => [{ stop: failTrackStop }] }) as unknown as MediaStream,
+      getUserMedia: async () =>
+        ({ getTracks: () => [{ stop: failTrackStop }] }) as unknown as MediaStream,
       createMediaRecorder: () => ({
         state: "inactive",
         ondataavailable: null,

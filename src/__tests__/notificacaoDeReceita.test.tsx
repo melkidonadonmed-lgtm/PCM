@@ -189,7 +189,9 @@ describe("Notificação de Receita (Portaria SVS/MS nº 344/98)", () => {
       "Amoxicilina 500mg",
       "Dipirona 500mg",
       "",
-    ].forEach((nome) => expect(notificacaoExigida(nome), nome).toBeNull());
+    ].forEach((nome) => {
+      expect(notificacaoExigida(nome), nome).toBeNull();
+    });
     expect(notificacaoExigida(null)).toBeNull();
     expect(notificacaoExigida("Tramadol 150mg")).toMatchObject({
       lista: "A2",
@@ -234,7 +236,9 @@ describe("Notificação de Receita (Portaria SVS/MS nº 344/98)", () => {
         "cloridrato-metilfenidato-10mg",
       ]),
     );
-    comNotificacao.forEach((m) => expect(classificarReceita(m), m.name).toBe("controle_especial"));
+    comNotificacao.forEach((m) => {
+      expect(classificarReceita(m), m.name).toBe("controle_especial");
+    });
     // medicamento de receita simples ou antimicrobiano nunca recebe o aviso
     UNIFIED_MEDICATIONS.filter((m) => classificarReceita(m) !== "controle_especial").forEach(
       (m) => {

@@ -2,7 +2,7 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { AI_BRAND } from "../../config/aiBrand";
 import { useAiAssistantUi } from "../../contexts/AiAssistantUiContext";
-import { useClinicalAiAssistant, type UiChatTurn } from "../../hooks/useClinicalAiAssistant";
+import { type UiChatTurn, useClinicalAiAssistant } from "../../hooks/useClinicalAiAssistant";
 import { cloudAuthService, isBenignPopupAuthError } from "../../services/cloud/cloudAuthService";
 import "../../styles/ai-acrylic.css";
 import { Icon } from "../Icon";
@@ -39,7 +39,10 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (typeof document !== "undefined" && document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        if (
+          typeof document !== "undefined" &&
+          document.querySelector('[role="dialog"][aria-modal="true"]')
+        ) {
           return;
         }
         onClose({ restoreFocus: true });
@@ -190,7 +193,10 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
         <header className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border-subtle)] surface-ai-acrylic-header">
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="auto_awesome" size={18} className="text-[var(--ink-clinical)] shrink-0" />
-            <h2 id={AI_BRAND.titleId} className="text-sm font-semibold truncate text-[var(--ink-primary)]">
+            <h2
+              id={AI_BRAND.titleId}
+              className="text-sm font-semibold truncate text-[var(--ink-primary)]"
+            >
               {AI_BRAND.fullTitle}
             </h2>
           </div>
@@ -208,7 +214,9 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
             <button
               type="button"
               onClick={() => setLayoutMode((m) => (m === "drawer" ? "docked" : "drawer"))}
-              aria-label={layoutMode === "drawer" ? "Acoplar painel lateral" : "Modo janela flutuante"}
+              aria-label={
+                layoutMode === "drawer" ? "Acoplar painel lateral" : "Modo janela flutuante"
+              }
               className="hidden sm:inline-flex touch-target btn-tactile-icon min-h-[44px] min-w-[44px] text-[var(--ink-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
             >
               {layoutMode === "drawer" ? (
@@ -277,7 +285,8 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
           <div className="m-3 rounded-xl border border-[var(--border-medium)] surface-ai-acrylic-card p-3 text-xs space-y-2">
             {!ai.isOnline ? (
               <p className="text-[var(--ink-secondary)]">
-                <strong>Modo Offline:</strong> prescrição e calculadoras locais seguem ativas; a {AI_BRAND.name} requer internet.
+                <strong>Modo Offline:</strong> prescrição e calculadoras locais seguem ativas; a{" "}
+                {AI_BRAND.name} requer internet.
               </p>
             ) : !ai.state.cloudUser ? (
               <div className="space-y-2">
@@ -297,7 +306,8 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
             ) : (
               <div className="space-y-2">
                 <p className="text-[var(--ink-secondary)]">
-                  O processamento assistido por IA exige aceite específico na central LGPD (Art. 11).
+                  O processamento assistido por IA exige aceite específico na central LGPD (Art.
+                  11).
                 </p>
                 <button
                   type="button"
@@ -324,7 +334,8 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                 Histórico salvo apenas neste navegador (Dexie v4)
               </p>
               <p>
-                Solicite rascunhos de prescrição, exames, atestados (sem CID-10 por padrão), encaminhamentos ou importe PDF, foto ou DOCX clínico de até 15 MB.
+                Solicite rascunhos de prescrição, exames, atestados (sem CID-10 por padrão),
+                encaminhamentos ou importe PDF, foto ou DOCX clínico de até 15 MB.
               </p>
             </div>
           )}
@@ -333,7 +344,10 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
             const uiTurn = turn as UiChatTurn;
             const isUser = turn.role === "user";
             return (
-              <div key={`${turn.createdAtIso}:${turn.role}:${turn.text.slice(0, 24)}`} className="space-y-2">
+              <div
+                key={`${turn.createdAtIso}:${turn.role}:${turn.text.slice(0, 24)}`}
+                className="space-y-2"
+              >
                 <div
                   className={`rounded-xl px-3 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
                     isUser
@@ -349,21 +363,24 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                     card={card}
                   />
                 ))}
-                {uiTurn.citations && uiTurn.citations.filter((c) => isSafeCitationUrl(c.url)).length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {uiTurn.citations.filter((c) => isSafeCitationUrl(c.url)).map((cit) => (
-                      <a
-                        key={cit.url}
-                        href={cit.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-md border border-[var(--border-subtle)] surface-ai-acrylic-card px-2 py-1 text-[11px] text-[var(--ink-clinical)] underline"
-                      >
-                        {cit.title}
-                      </a>
-                    ))}
-                  </div>
-                )}
+                {uiTurn.citations &&
+                  uiTurn.citations.filter((c) => isSafeCitationUrl(c.url)).length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {uiTurn.citations
+                        .filter((c) => isSafeCitationUrl(c.url))
+                        .map((cit) => (
+                          <a
+                            key={cit.url}
+                            href={cit.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-md border border-[var(--border-subtle)] surface-ai-acrylic-card px-2 py-1 text-[11px] text-[var(--ink-clinical)] underline"
+                          >
+                            {cit.title}
+                          </a>
+                        ))}
+                    </div>
+                  )}
               </div>
             );
           })}
@@ -381,17 +398,19 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
               ))}
               {ai.streamingCitations.filter((c) => isSafeCitationUrl(c.url)).length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {ai.streamingCitations.filter((c) => isSafeCitationUrl(c.url)).map((cit) => (
-                    <a
-                      key={cit.url}
-                      href={cit.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-md border border-[var(--border-subtle)] surface-ai-acrylic-card px-2 py-1 text-[11px] text-[var(--ink-clinical)] underline"
-                    >
-                      {cit.title}
-                    </a>
-                  ))}
+                  {ai.streamingCitations
+                    .filter((c) => isSafeCitationUrl(c.url))
+                    .map((cit) => (
+                      <a
+                        key={cit.url}
+                        href={cit.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-md border border-[var(--border-subtle)] surface-ai-acrylic-card px-2 py-1 text-[11px] text-[var(--ink-clinical)] underline"
+                      >
+                        {cit.title}
+                      </a>
+                    ))}
                 </div>
               )}
             </div>
@@ -456,7 +475,9 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                 type="button"
                 disabled={!canSendCloudAi || ai.isImportingDoc || ai.isStreaming}
                 onClick={() => fileInputRef.current?.click()}
-                title={missingPreconditionMessage ?? "Importar documento clínico (PDF, DOCX ou foto)"}
+                title={
+                  missingPreconditionMessage ?? "Importar documento clínico (PDF, DOCX ou foto)"
+                }
                 aria-label="Importar documento clínico"
                 className="btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
               >
@@ -471,9 +492,13 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                 aria-pressed={ai.isRecording}
                 title={
                   missingPreconditionMessage ??
-                  (ai.isRecording ? "Finalizar gravação e transcrever" : "Ditar por voz (até 2 min)")
+                  (ai.isRecording
+                    ? "Finalizar gravação e transcrever"
+                    : "Ditar por voz (até 2 min)")
                 }
-                aria-label={ai.isRecording ? "Parar ditado clínico" : "Iniciar ditado clínico por voz"}
+                aria-label={
+                  ai.isRecording ? "Parar ditado clínico" : "Iniciar ditado clínico por voz"
+                }
                 className={`btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
                   ai.isRecording
                     ? "border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] text-[var(--status-danger)]"
@@ -488,7 +513,12 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                       aria-hidden="true"
                       className="w-2 h-2 rounded-full bg-[var(--status-danger)] animate-pulse shrink-0"
                     />
-                    <Icon name="stop_circle" size={18} filled className="text-[var(--status-danger)]" />
+                    <Icon
+                      name="stop_circle"
+                      size={18}
+                      filled
+                      className="text-[var(--status-danger)]"
+                    />
                   </>
                 ) : (
                   <Icon name="mic" size={18} />

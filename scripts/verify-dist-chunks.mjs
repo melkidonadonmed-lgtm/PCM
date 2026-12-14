@@ -2,8 +2,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const FORBIDDEN_PRELOAD_CHUNKS = ["vendor-pdf-canvas-", "vendor-canvg-", "vendor-firebase-", "ai-assistant-"];
-const FORBIDDEN_ENTRY_IMPORTS = ["vendor-pdf-canvas-", "vendor-canvg-", "vendor-firebase-", "ai-assistant-"];
+const FORBIDDEN_PRELOAD_CHUNKS = [
+  "vendor-pdf-canvas-",
+  "vendor-canvg-",
+  "vendor-firebase-",
+  "ai-assistant-",
+];
+const FORBIDDEN_ENTRY_IMPORTS = [
+  "vendor-pdf-canvas-",
+  "vendor-canvg-",
+  "vendor-firebase-",
+  "ai-assistant-",
+];
 const FORBIDDEN_PRECACHE_IMPORTS = ["vendor-canvg-", "vendor-firebase-", "ai-assistant-"];
 
 /**

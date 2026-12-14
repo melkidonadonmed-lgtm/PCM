@@ -9,13 +9,13 @@ import { ClinicalAiAssistantPanel } from "../components/ai/ClinicalAiAssistantPa
 import { CANONICAL_MATERIAL_SYMBOLS_SUBSET } from "../components/Icon";
 import { AI_BRAND } from "../config/aiBrand";
 import { ClinicalSessionProvider } from "../contexts/ClinicalSessionContext";
-import { DEFAULT_LGPD_CONSENT } from "../services/lgpdConsentService";
 import {
-  DEFAULT_DOCTOR,
-  DEFAULT_PATIENT,
   createDefaultCertificate,
   createDefaultReferral,
+  DEFAULT_DOCTOR,
+  DEFAULT_PATIENT,
 } from "../hooks/usePrescriptionSession";
+import { DEFAULT_LGPD_CONSENT } from "../services/lgpdConsentService";
 import type { Patient } from "../types";
 import {
   mergePatientAllergiesAppendOnly,

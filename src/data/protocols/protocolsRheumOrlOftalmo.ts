@@ -184,8 +184,7 @@ export const PROTOCOLS_RHEUM_ORL_OFTALMO: UnifiedClinicalProtocol[] = [
     pediatricRelevant: true,
     clinicalWarning:
       "Diagnóstico de OMA EXIGE ABAULAMENTO TIMPÂNICO (ou otorreia aguda não atribuível a otite externa) — hiperemia timpânica isolada NÃO indica antibiótico! Reavaliar em 48–72h. Alarme de emergência hospitalar: mastoidite (edema/eritema retroauricular, deslocamento do pavilhão), meningismo ou paralisia facial.",
-    reference:
-      "SBP / ABORL-CCF / AAP — Diretrizes de Diagnóstico e Manejo da Otite Média Aguda.",
+    reference: "SBP / ABORL-CCF / AAP — Diretrizes de Diagnóstico e Manejo da Otite Média Aguda.",
     guidelineYear: "2024",
     medications: [
       {
@@ -197,7 +196,8 @@ export const PROTOCOLS_RHEUM_ORL_OFTALMO: UnifiedClinicalProtocol[] = [
         presentation: "500 mg cápsula",
         route: "Oral",
         quantity: "21 cápsulas",
-        posology: "500 mg VO de 8/8h por 7 dias (adulto sem uso recente de ATB nos últimos 30 dias)",
+        posology:
+          "500 mg VO de 8/8h por 7 dias (adulto sem uso recente de ATB nos últimos 30 dias)",
         frequencyText: "de 8 em 8 horas por 7 dias",
         scheduleInterval: "8/8h",
         durationDays: 7,
@@ -294,8 +294,7 @@ export const PROTOCOLS_RHEUM_ORL_OFTALMO: UnifiedClinicalProtocol[] = [
         presentation: "100 mg/mL (1 gota = 5 mg)",
         route: "Oral",
         quantity: "1 frasco (20 mL)",
-        posology:
-          "10 mg/kg/dose de 8/8h se dor ou febre (uso aprovado > 6 meses; máx 400 mg/dose)",
+        posology: "10 mg/kg/dose de 8/8h se dor ou febre (uso aprovado > 6 meses; máx 400 mg/dose)",
         frequencyText: "de 8 em 8 horas se dor ou febre",
         scheduleInterval: "8/8h",
         durationDays: 5,

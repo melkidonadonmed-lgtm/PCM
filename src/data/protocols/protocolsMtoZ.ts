@@ -4,7 +4,15 @@ export const PROTOCOLS_M_TO_Z: UnifiedClinicalProtocol[] = [
   {
     id: "ivas-sindrome-gripal",
     name: "IVAS — Resfriado Comum e Síndrome Gripal",
-    searchAliases: ["ivas", "gripe", "resfriado", "sindrome gripal", "srag", "oseltamivir", "lavagem nasal"],
+    searchAliases: [
+      "ivas",
+      "gripe",
+      "resfriado",
+      "sindrome gripal",
+      "srag",
+      "oseltamivir",
+      "lavagem nasal",
+    ],
     cid10: "J06.9",
     category: "Respiratória",
     firstLineSummary:
@@ -25,7 +33,8 @@ export const PROTOCOLS_M_TO_Z: UnifiedClinicalProtocol[] = [
         presentation: "Frasco 100 mL",
         route: "Uso Nasal",
         quantity: "1 frasco (100 mL)",
-        posology: "Aplicar 5 a 10 mL em cada narina com seringa ou spray de 4/4h ou conforme congestão",
+        posology:
+          "Aplicar 5 a 10 mL em cada narina com seringa ou spray de 4/4h ou conforme congestão",
         frequencyText: "de 4 em 4 horas conforme obstrução nasal",
         scheduleInterval: "S.O.S",
         durationDays: 7,
@@ -153,7 +162,8 @@ export const PROTOCOLS_M_TO_Z: UnifiedClinicalProtocol[] = [
     pediatricRelevant: false,
     clinicalWarning:
       "Sem Bandeiras Vermelhas, NÃO solicitar RX/RM na fase aguda. Desencorajar opioides e repouso prolongado no leito.",
-    reference: "ACP (American College of Physicians) e OMS — Diretriz de Manejo da Lombalgia (2023).",
+    reference:
+      "ACP (American College of Physicians) e OMS — Diretriz de Manejo da Lombalgia (2023).",
     guidelineYear: "2023",
     medications: [
       {
@@ -273,7 +283,15 @@ export const PROTOCOLS_M_TO_Z: UnifiedClinicalProtocol[] = [
   {
     id: "malaria",
     name: "Malária Não Complicada",
-    searchAliases: ["malaria", "plasmodium", "vivax", "falciparum", "tafenoquina", "cloroquina", "artemeter"],
+    searchAliases: [
+      "malaria",
+      "plasmodium",
+      "vivax",
+      "falciparum",
+      "tafenoquina",
+      "cloroquina",
+      "artemeter",
+    ],
     cid10: "B54",
     category: "Infectológica",
     firstLineSummary:

@@ -66,9 +66,9 @@ describe("Etapa 1 — Higiene Local, LGPD IA, Hardening XSS & Headers", () => {
 
   it("neutraliza vetores XSS avançados (details, video/source, barra sem espaço, data: em href, srcset, img exfiltração externa e style url) mantendo operadores clínicos e logos locais", () => {
     const dirty =
-      '<p>eTFG &lt; 45 mL/min e K+ &gt; 5,5 mEq/L</p>' +
+      "<p>eTFG &lt; 45 mL/min e K+ &gt; 5,5 mEq/L</p>" +
       '<details open ontoggle="alert(1)"><summary>S</summary></details>' +
-      '<dialog open>Alerta</dialog>' +
+      "<dialog open>Alerta</dialog>" +
       '<video><source onerror="alert(2)" src="x"></video>' +
       '<a/href="javascript:alert(3)">Link1</a>' +
       '<a href="data:image/svg+xml,<svg onload=alert(4)>">Link2</a>' +

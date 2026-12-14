@@ -437,14 +437,12 @@ export function extractStructuredHospitalDataFromRawInput(
   // Extrai linhas laboratoriais com data (DD/MM/AAAA: HB ... | HT ... | LEU ...)
   const labPanels: HospitalLabPanelEntry[] = [];
   const labLineRegex = /(\d{2}\/\d{2}\/\d{4})\s*:\s*([^\n]*(?:\b(?:HB|HT|LEU|PLQ|CR|UR|NA\+?|K\+?|CL-?|PCR)\b)[^\n]*)/gi;
-  let labMatch: RegExpExecArray | null;
-  while ((labMatch = labLineRegex.exec(text)) !== null) {
+  for (const labMatch of text.matchAll(labLineRegex)) {
     const dateBr = labMatch[1];
     const rawLine = labMatch[2].trim();
     const markers: Record<string, number | string> = {};
     const tokenRegex = /\b(HB|HT|LEU|SEG|PLQ|CR|UR|NA|K|CL|PCR)\s*[+:-]?\s*([0-9]+(?:[.,][0-9]+)?)/gi;
-    let tok: RegExpExecArray | null;
-    while ((tok = tokenRegex.exec(rawLine)) !== null) {
+    for (const tok of rawLine.matchAll(tokenRegex)) {
       const key = tok[1].toUpperCase();
       const num = Number(tok[2].replace(',', '.'));
       if (!Number.isNaN(num)) {

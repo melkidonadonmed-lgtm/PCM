@@ -262,7 +262,9 @@ export function validateToolCallToCard(name: string, rawArgs: unknown): A2uiCard
           ? { requiresWeightVerification: item.requiresWeightVerification }
           : {}),
       })),
-      ...(parsed.data.clinicalRationale ? { clinicalRationale: parsed.data.clinicalRationale } : {}),
+      ...(parsed.data.clinicalRationale
+        ? { clinicalRationale: parsed.data.clinicalRationale }
+        : {}),
       ...(parsed.data.groundingSource ? { groundingSource: parsed.data.groundingSource } : {}),
     };
     return card;
@@ -323,7 +325,11 @@ export function validateToolCallToCard(name: string, rawArgs: unknown): A2uiCard
     if (!parsed.success) return null;
     const allContent = [
       parsed.data.title,
-      ...parsed.data.sections.flatMap((s) => [s.heading ?? "", ...s.paragraphs, ...(s.bullets ?? [])]),
+      ...parsed.data.sections.flatMap((s) => [
+        s.heading ?? "",
+        ...s.paragraphs,
+        ...(s.bullets ?? []),
+      ]),
     ].join(" ");
     if (PRESCRIPTION_REDIRECT_RE.test(allContent)) {
       return null;
@@ -343,9 +349,7 @@ export function validateToolCallToCard(name: string, rawArgs: unknown): A2uiCard
       sections: parsed.data.sections.map((sec) => ({
         ...(sec.heading ? { heading: cleanText(sec.heading) } : {}),
         paragraphs: sec.paragraphs.map(cleanText).filter(Boolean),
-        ...(sec.bullets
-          ? { bullets: sec.bullets.map(cleanText).filter(Boolean) }
-          : {}),
+        ...(sec.bullets ? { bullets: sec.bullets.map(cleanText).filter(Boolean) } : {}),
       })),
     };
     return card;
@@ -413,7 +417,8 @@ export const GEMINI_A2UI_TOOLS = [
   {
     type: "function" as const,
     name: "propose_exam_order",
-    description: "Propõe solicitação estruturada de exames laboratoriais ou de imagem com justificativa clínica.",
+    description:
+      "Propõe solicitação estruturada de exames laboratoriais ou de imagem com justificativa clínica.",
     parameters: {
       type: "object",
       properties: {
@@ -475,7 +480,10 @@ export const GEMINI_A2UI_TOOLS = [
       type: "object",
       properties: {
         title: { type: "string" },
-        documentKind: { type: "string", enum: ["report", "declaration", "medical_opinion", "other"] },
+        documentKind: {
+          type: "string",
+          enum: ["report", "declaration", "medical_opinion", "other"],
+        },
         sections: {
           type: "array",
           items: {

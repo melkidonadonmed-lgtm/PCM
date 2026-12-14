@@ -4,11 +4,7 @@ import {
   buildSusDocumentMarkdown,
   SUS_DOCUMENTS_CATALOG,
 } from "../data/susDocumentsCatalog";
-import type {
-  PrescriptionItem,
-  SavedDocument,
-  SusFilledFormData,
-} from "../types";
+import type { PrescriptionItem, SavedDocument, SusFilledFormData } from "../types";
 
 describe("Catálogo e Gerador de Documentos Regulatórios Oficiais do SUS", () => {
   const dummyFormData: SusFilledFormData = {

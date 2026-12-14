@@ -265,10 +265,14 @@ export async function importBackupData(
 
     existingContexts
       .filter((c) => !incomingContextIds.has(c.id))
-      .forEach((c) => cloudSyncManager.recordPendingDelete("work_contexts", c.id));
+      .forEach((c) => {
+        cloudSyncManager.recordPendingDelete("work_contexts", c.id);
+      });
     existingDocs
       .filter((d) => d.isTemplate && !incomingDocIds.has(d.id))
-      .forEach((d) => cloudSyncManager.recordPendingDelete("prescription_models", d.id));
+      .forEach((d) => {
+        cloudSyncManager.recordPendingDelete("prescription_models", d.id);
+      });
 
     await db.workContexts.clear();
     await db.savedDocuments.clear();
@@ -296,8 +300,12 @@ export async function importBackupData(
       } else if (customStyles.length > 0) {
         const existing = loadLocalCustomStyles();
         const mergedMap = new Map<string, PrescriptionStyle>();
-        existing.forEach((s) => mergedMap.set(s.id, s));
-        customStyles.forEach((s) => mergedMap.set(s.id, s));
+        existing.forEach((s) => {
+          mergedMap.set(s.id, s);
+        });
+        customStyles.forEach((s) => {
+          mergedMap.set(s.id, s);
+        });
         localStorage.setItem(
           "prescmed_custom_styles",
           JSON.stringify(Array.from(mergedMap.values())),

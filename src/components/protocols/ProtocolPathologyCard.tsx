@@ -15,7 +15,14 @@ export interface ProtocolSanitaryBadge {
 }
 
 const NOTIF_PRIORITY: Record<string, number> = {
-  C3: 1, C2: 2, A1: 3, A2: 4, A3: 5, B1: 6, B2: 7, C4: 8,
+  C3: 1,
+  C2: 2,
+  A1: 3,
+  A2: 4,
+  A3: 5,
+  B1: 6,
+  B2: 7,
+  C4: 8,
 };
 
 /**
@@ -123,7 +130,9 @@ export const ProtocolPathologyCard: React.FC<ProtocolPathologyCardProps> = ({
               </span>
             )}
             {sanitaryBadge && (
-              <Badge tone={sanitaryBadge.tone} tabular={false}>{sanitaryBadge.label}</Badge>
+              <Badge tone={sanitaryBadge.tone} tabular={false}>
+                {sanitaryBadge.label}
+              </Badge>
             )}
           </div>
           {protocol.cid10 && (
@@ -134,7 +143,9 @@ export const ProtocolPathologyCard: React.FC<ProtocolPathologyCardProps> = ({
         </div>
 
         <div>
-          <h2 className="text-sm font-semibold text-[var(--ink-primary)] leading-snug">{protocol.name}</h2>
+          <h2 className="text-sm font-semibold text-[var(--ink-primary)] leading-snug">
+            {protocol.name}
+          </h2>
           <p className="text-xs text-[var(--ink-muted)] leading-relaxed mt-1 line-clamp-2">
             <span className="font-semibold text-[var(--ink-secondary)]">1ª linha: </span>
             {protocol.firstLineSummary}

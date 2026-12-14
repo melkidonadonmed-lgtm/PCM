@@ -42,7 +42,9 @@ export function useHospitalWardSession({
   const debounceTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const flushPendingBedSaves = useCallback(() => {
-    debounceTimersRef.current.forEach((timer) => clearTimeout(timer));
+    debounceTimersRef.current.forEach((timer) => {
+      clearTimeout(timer);
+    });
     debounceTimersRef.current.clear();
 
     if (clinicalRepository.saveHospitalBed) {

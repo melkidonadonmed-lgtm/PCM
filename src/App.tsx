@@ -12,11 +12,11 @@ import {
   useAppThemeAndSidebarViewport,
 } from './components/layout/AppWorkspaceAndModals';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import type { ProtocolNavigationRequest, ProtocolsSubTab } from './components/PrescriptionsAndProtocolsView';
 import { PuxarParaAtualizar } from './components/PuxarParaAtualizar';
 import { Sidebar } from './components/Sidebar';
 import { NuwaDockedWorkspaceContainer } from './contexts/AiAssistantUiContext';
 import { ClinicalSessionProvider, useClinicalSessionBridge } from './contexts/ClinicalSessionContext';
-import type { ProtocolNavigationRequest, ProtocolsSubTab } from './components/PrescriptionsAndProtocolsView';
 import type { UnifiedMedication } from './data/medicationDatabase';
 import { useHospitalWardSession } from './hooks/useHospitalWardSession';
 import { useModalAccessibility } from './hooks/useModalAccessibility';
@@ -169,7 +169,7 @@ export default function App() {
   const handleSelectScoreFromPalette = React.useCallback((calculatorId: string) => {
     setSelectedScoreboardId(calculatorId);
     setActiveTab('scores');
-  }, [setActiveTab]);
+  }, []);
 
   const handleAddExamFromScoreboard = React.useCallback((examId: string) => {
     const nextExam = buildOncologyScreeningExamItem(examId);
@@ -258,7 +258,7 @@ export default function App() {
 
   // Rolagem para o topo ao trocar de módulo respeitando preferência vestibular
   useEffect(() => {
-    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    if (activeTab && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
       const reducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
     }

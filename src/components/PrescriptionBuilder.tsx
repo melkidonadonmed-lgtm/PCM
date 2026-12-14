@@ -1,7 +1,6 @@
 import type React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { UNIFIED_MEDICATIONS, type UnifiedMedication } from '../data/medicationDatabase';
-import { AiToastSlot } from './ui/AiToastSlot';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
 import { type ConfirmActionState, usePrescriptionModels } from '../hooks/usePrescriptionModels';
 import type { DoctorProfile, Patient, PrescriptionItem, WorkContext } from '../types';
@@ -29,6 +28,7 @@ import {
   construirOuAtualizarItemPrescrito, inferirUnidadeDoseDoMedicamento,REGIME_INFO, 
   REGIMES, resolveMedicationKeyAction, usePrescriptionSearchHotkeys,
 } from './prescription/prescriptionComposerHelpers';
+import { AiToastSlot } from './ui/AiToastSlot';
 
 export { acionarImpressaoDiretaDaBancada, resolveMedicationKeyAction };
 
@@ -209,7 +209,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
     setSelectedQuantity(res.quantidadeTotalTexto);
   };
 
-  const handleSelectMedication = (med: UnifiedMedication) => {
+  const handleSelectMedication = useCallback((med: UnifiedMedication) => {
     setSelectedMedName(med.name);
     setSelectedCatalogMed(med);
     setSelectedRoute(med.route);
@@ -218,7 +218,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
     setDoseUnit(inferirUnidadeDoseDoMedicamento(med.name));
     setShowSuggestions(false);
     setHighlightedSuggestionIndex(-1);
-  };
+  }, []);
 
   const handleMedInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const action = resolveMedicationKeyAction(
@@ -242,7 +242,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
       handleSelectMedication(medicamentoPendente);
       onConsumirMedicamentoPendente?.();
     }
-  }, [medicamentoPendente, onConsumirMedicamentoPendente]);
+  }, [medicamentoPendente, onConsumirMedicamentoPendente, handleSelectMedication]);
 
   const resetComposerFields = () => {
     setEditingItemId(null);

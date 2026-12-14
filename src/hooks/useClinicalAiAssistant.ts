@@ -8,7 +8,10 @@ import {
   type AiImportDocumentResponse,
   type AiTranscribeResponse,
 } from "../../shared/contracts/ai";
-import { useClinicalSessionActions, useClinicalSessionState } from "../contexts/ClinicalSessionContext";
+import {
+  useClinicalSessionActions,
+  useClinicalSessionState,
+} from "../contexts/ClinicalSessionContext";
 import { ApiClientError, apiClient } from "../services/api/apiClient";
 import type { LocalAiSessionRecord } from "../services/db";
 import { AI_ABORT_STREAMS_EVENT } from "../services/lgpdConsentService";
@@ -49,7 +52,9 @@ export function useClinicalAiAssistant(isOpen: boolean) {
   const actions = useClinicalSessionActions();
 
   const [sessions, setSessions] = useState<LocalAiSessionRecord[]>([]);
-  const [activeSession, setActiveSession] = useState<LocalAiSessionRecord>(() => createEmptySession());
+  const [activeSession, setActiveSession] = useState<LocalAiSessionRecord>(() =>
+    createEmptySession(),
+  );
   const [composerText, setComposerText] = useState("");
   const [enableGrounding, setEnableGrounding] = useState(false);
   const [piiRedactionEnabled, setPiiRedactionEnabled] = useState(true);
@@ -190,9 +195,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     ) => {
       const pii = piiSessionRef.current;
       const redactionOpts = { enabled: piiRedactionEnabled, patient: state.patient };
-      const redactedPrompt = pii
-        ? pii.redact(rawPrompt, redactionOpts).redactedText
-        : rawPrompt;
+      const redactedPrompt = pii ? pii.redact(rawPrompt, redactionOpts).redactedText : rawPrompt;
       const slicedHistory = sliceHistoryForApi(historySourceTurns).map((turn) => ({
         ...turn,
         text: pii ? pii.redact(turn.text, redactionOpts).redactedText : turn.text,
@@ -219,8 +222,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
             enableGrounding,
             clinicalContext: {
               patientAgeText: state.patient.ageText,
-              patientWeightKg:
-                state.patient.weightKg > 0 ? state.patient.weightKg : undefined,
+              patientWeightKg: state.patient.weightKg > 0 ? state.patient.weightKg : undefined,
               patientSex: state.patient.sex,
               patientAllergies: (state.patient.allergies ?? [])
                 .map((a) => a.trim())
@@ -248,14 +250,14 @@ export function useClinicalAiAssistant(isOpen: boolean) {
           abortController.signal,
         );
 
-        const finalText = pii ? pii.rehydrate(accumulatedRawText).trim() : accumulatedRawText.trim();
+        const finalText = pii
+          ? pii.rehydrate(accumulatedRawText).trim()
+          : accumulatedRawText.trim();
         if (finalText || collectedCards.length > 0) {
           setLastFailedPrompt(null);
           const modelTurn: UiChatTurn = {
             role: "model",
-            text:
-              finalText ||
-              "Proposta clínica estruturada pronta para conferência abaixo.",
+            text: finalText || "Proposta clínica estruturada pronta para conferência abaixo.",
             createdAtIso: new Date().toISOString(),
             ...(collectedCards.length > 0 ? { cards: collectedCards } : {}),
             ...(collectedCitations.length > 0 ? { citations: collectedCitations } : {}),
@@ -389,9 +391,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
         void refreshEntitlements();
       } catch (err) {
         setErrorMessage(
-          err instanceof ApiClientError
-            ? err.message
-            : "Falha ao importar o documento clínico.",
+          err instanceof ApiClientError ? err.message : "Falha ao importar o documento clínico.",
         );
       } finally {
         setIsImportingDoc(false);
@@ -416,9 +416,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
         void refreshEntitlements();
       } catch (err) {
         setErrorMessage(
-          err instanceof ApiClientError
-            ? err.message
-            : "Falha ao transcrever o áudio clínico.",
+          err instanceof ApiClientError ? err.message : "Falha ao transcrever o áudio clínico.",
         );
       } finally {
         setIsTranscribing(false);

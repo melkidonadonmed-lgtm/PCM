@@ -175,7 +175,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                   </button>
                 </div>
 
-                <ul
+                <div
                   className="max-h-64 overflow-y-auto divide-y divide-slate-500/10"
                   role="listbox"
                   aria-label="Lista de diagnósticos mais frequentes"
@@ -183,51 +183,50 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                   {quickPicks.map((pick) => {
                     const isSelected = selectedCode.toUpperCase() === pick.code.toUpperCase();
                     return (
-                      <li key={pick.code}>
-                        <button
-                          type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          onClick={() => {
-                            onSelectCid({
-                              code: pick.code,
-                              description: pick.description,
-                              category: pick.category,
-                            });
-                            setIsQuickListOpen(false);
-                          }}
-                          className={`w-full min-h-[44px] px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-focus)] outline-none ${
-                            isSelected
-                              ? "bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-inset ring-[var(--accent-focus)]/30"
-                              : "hover:bg-[var(--surface-hover)]"
-                          }`}
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span
-                              className={`px-1.5 py-0.5 rounded font-mono font-bold text-xs shrink-0 clinical-tabular-nums border ${
-                                isSelected
-                                  ? "bg-[var(--primary)] text-white border-transparent"
-                                  : "bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border-[var(--hairline)]"
-                              }`}
-                            >
-                              {pick.code}
-                            </span>
-                            <span className="text-xs font-medium text-[var(--ink-primary)] truncate">
-                              {pick.description}
-                            </span>
-                          </div>
-                          {isSelected && (
-                            <Icon
-                              name="check"
-                              size={15}
-                              className="text-[var(--ink-clinical)] shrink-0"
-                            />
-                          )}
-                        </button>
-                      </li>
+                      <button
+                        key={pick.code}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          onSelectCid({
+                            code: pick.code,
+                            description: pick.description,
+                            category: pick.category,
+                          });
+                          setIsQuickListOpen(false);
+                        }}
+                        className={`w-full min-h-[44px] px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-focus)] outline-none ${
+                          isSelected
+                            ? "bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-inset ring-[var(--accent-focus)]/30"
+                            : "hover:bg-[var(--surface-hover)]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-mono font-bold text-xs shrink-0 clinical-tabular-nums border ${
+                              isSelected
+                                ? "bg-[var(--primary)] text-white border-transparent"
+                                : "bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border-[var(--hairline)]"
+                            }`}
+                          >
+                            {pick.code}
+                          </span>
+                          <span className="text-xs font-medium text-[var(--ink-primary)] truncate">
+                            {pick.description}
+                          </span>
+                        </div>
+                        {isSelected && (
+                          <Icon
+                            name="check"
+                            size={15}
+                            className="text-[var(--ink-clinical)] shrink-0"
+                          />
+                        )}
+                      </button>
                     );
                   })}
-                </ul>
+                </div>
               </div>
             )}
           </div>
@@ -375,22 +374,17 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                   return (
                     <div
                       key={item.code}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handleSelect(item)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          handleSelect(item);
-                        }
-                      }}
-                      className={`p-2.5 sm:p-3 flex items-center justify-between gap-3 cursor-pointer transition-colors group ${
+                      className={`p-2.5 sm:p-3 flex items-center justify-between gap-3 transition-colors group ${
                         isCurrent
                           ? "bg-[var(--surface-card-lit)] ring-1 ring-inset ring-[var(--accent-focus)]/30"
                           : "hover:bg-[var(--surface-hover)]"
                       }`}
                     >
-                      <div className="flex items-start gap-2.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => handleSelect(item)}
+                        className="flex items-start gap-2.5 min-w-0 flex-1 text-left cursor-pointer rounded focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                      >
                         <span
                           className={`px-2 py-0.5 rounded-md font-mono font-bold text-xs flex-shrink-0 clinical-tabular-nums border ${
                             isCurrent
@@ -411,7 +405,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
                             </p>
                           )}
                         </div>
-                      </div>
+                      </button>
 
                       <div className="flex items-center gap-2 flex-shrink-0">
                         <span className="text-xs font-medium px-2 py-0.5 rounded bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-muted)] hidden sm:inline-block">

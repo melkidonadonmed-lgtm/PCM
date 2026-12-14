@@ -260,7 +260,8 @@ export function createPiiRedactionSession(): PiiRedactionSession {
 
     const nextCount = (counters[prefix] ?? 0) + 1;
     counters[prefix] = nextCount;
-    const token = nextCount === 1 && prefix.endsWith("_NOME") ? `[${prefix}]` : `[${prefix}_${nextCount}]`;
+    const token =
+      nextCount === 1 && prefix.endsWith("_NOME") ? `[${prefix}]` : `[${prefix}_${nextCount}]`;
     originalToPlaceholder.set(original, token);
     placeholderToOriginal.set(token, original);
     return token;
@@ -333,7 +334,9 @@ export function createPiiRedactionSession(): PiiRedactionSession {
 
   const rehydrate = (text: string): string => {
     if (!text || placeholderToOriginal.size === 0) return text;
-    const orderedKeys = Array.from(placeholderToOriginal.keys()).sort((a, b) => b.length - a.length);
+    const orderedKeys = Array.from(placeholderToOriginal.keys()).sort(
+      (a, b) => b.length - a.length,
+    );
     const pattern = new RegExp(orderedKeys.map(escapeRegExp).join("|"), "g");
     return text.replace(pattern, (matched) => placeholderToOriginal.get(matched) ?? matched);
   };

@@ -267,7 +267,7 @@ describe('LME — laudo de 23 campos (CEAF)', () => {
     expect(camposDe(campos, '13').map((c) => c.tipo)).toEqual(['marca']);
     expect(camposDe(campos, '19').map((c) => c.tipo)).toEqual(['marca']);
     const vazios = lme.montar(soIdentificacao, EMISSAO);
-    ['12', '13', '19', '21', '5', '6', '7', '8', '9', '11'].forEach((n) => expect(camposDe(vazios, n), `campo ${n}`).toHaveLength(0));
+    ['12', '13', '19', '21', '5', '6', '7', '8', '9', '11'].forEach((n) => { expect(camposDe(vazios, n), `campo ${n}`).toHaveLength(0); });
     // relato sem "Sim" marcado não é impresso
     expect(camposDe(lme.montar({ ...soIdentificacao, lmePreviousTreatment: 'nao', lmePreviousTreatmentReport: 'x' }, EMISSAO), '12')).toHaveLength(1);
   });

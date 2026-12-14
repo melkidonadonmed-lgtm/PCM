@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { ConsultationReadinessBar } from '../components/bento/ConsultationReadinessBar';
 import { CidSearchBar } from '../components/CidSearchBar';
 import { ClinicalDocumentsHub } from '../components/ClinicalDocumentsHub';
-import { PrescriptionsAndProtocolsView } from '../components/PrescriptionsAndProtocolsView';
 import { ContextSwitcher } from '../components/ContextSwitcher';
 import { DocumentoClinico } from '../components/documento/DocumentoClinico';
 import { EditorModelsAndStylesDrawer } from '../components/editor/EditorModelsAndStylesDrawer';
@@ -14,6 +13,7 @@ import { LogoGeneratorModal } from '../components/LogoGeneratorModal';
 import { CommandPaletteModal } from '../components/layout/CommandPaletteModal';
 import { PediatricCalculator } from '../components/PediatricCalculator';
 import { PrescriptionBuilder } from '../components/PrescriptionBuilder';
+import { PrescriptionsAndProtocolsView } from '../components/PrescriptionsAndProtocolsView';
 import { PatientQuickCard } from '../components/prescription/PatientQuickCard';
 import { PrescribedItemsList } from '../components/prescription/PrescribedItemsList';
 import { PrescriptionModelsModal } from '../components/prescription/PrescriptionModelsModal';
@@ -272,7 +272,7 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
       preventDefault: vi.fn(),
       stopPropagation: vi.fn(),
     } as unknown as KeyboardEvent;
-    keydownListeners.forEach((fn) => fn(tabForwardEvent));
+    keydownListeners.forEach((fn) => { fn(tabForwardEvent); });
     expect(tabForwardEvent.preventDefault).toHaveBeenCalledTimes(1);
     expect(currentActive).toBe(childFirstBtn);
 
@@ -282,7 +282,7 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
       preventDefault: vi.fn(),
       stopPropagation: vi.fn(),
     } as unknown as KeyboardEvent;
-    keydownListeners.forEach((fn) => fn(tabBackwardEvent));
+    keydownListeners.forEach((fn) => { fn(tabBackwardEvent); });
     expect(tabBackwardEvent.preventDefault).toHaveBeenCalledTimes(1);
     expect(currentActive).toBe(childLastBtn);
 
@@ -292,7 +292,7 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
       stopPropagation: vi.fn(),
       stopImmediatePropagation: vi.fn(),
     } as unknown as KeyboardEvent;
-    keydownListeners.forEach((fn) => fn(escape1));
+    keydownListeners.forEach((fn) => { fn(escape1); });
     expect(onCloseChild).toHaveBeenCalledTimes(1);
     expect(onCloseParent).not.toHaveBeenCalled();
 
@@ -306,7 +306,7 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
       stopPropagation: vi.fn(),
       stopImmediatePropagation: vi.fn(),
     } as unknown as KeyboardEvent;
-    keydownListeners.forEach((fn) => fn(escape2));
+    keydownListeners.forEach((fn) => { fn(escape2); });
     expect(onCloseParent).toHaveBeenCalledTimes(1);
     cleanupParent();
     expect(getActiveModalStackSize()).toBe(0);
@@ -521,7 +521,7 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
         prescriptionItems={[]}
       />
     );
-    expect(receitaEmBrancoHtml).toContain('role="region"');
+    expect(receitaEmBrancoHtml).toContain('<section');
     expect(receitaEmBrancoHtml).toContain('aria-label="Espaço em branco para prescrição e anotações à mão"');
 
     const docEmBrancoHtml = renderToStaticMarkup(

@@ -29,76 +29,80 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
     <div className="panel-recessed space-y-3 p-2.5 rounded-xl">
       <div className="space-y-2">
         <span className={ROTULO_SUS}>7 e 8 — Medicamento(s) e quantidade solicitada por mês</span>
-        {linhasDaLme.map((linha, indice) => (
-          <div key={indice} className="space-y-1.5">
-            <div className="flex items-center gap-1.5">
-              <span className="w-4 text-xs font-bold text-[var(--text-muted)]">{indice + 1}</span>
-              <input
-                id={`sus-lme-med-${indice}`}
-                name={`lmeMedName_${indice}`}
-                type="text"
-                aria-label={`Medicamento ${indice + 1}`}
-                value={linha.name}
-                onChange={(e) =>
-                  onAlterarLinhaDaLme(indice, (l) => ({ ...l, name: e.target.value }))
-                }
-                placeholder="Ex.: Atorvastatina 40 mg comprimido"
-                className={`${CAMPO_SUS} font-semibold`}
-              />
-              {linhasDaLme.length > 1 && (
+        {Array.from({ length: linhasDaLme.length }, (_, n) => n + 1).map((slotNum) => {
+          const indice = slotNum - 1;
+          const linha = linhasDaLme[indice];
+          return (
+            <div key={`lme-slot-${slotNum}`} className="space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="w-4 text-xs font-bold text-[var(--text-muted)]">{slotNum}</span>
+                <input
+                  id={`sus-lme-med-${indice}`}
+                  name={`lmeMedName_${indice}`}
+                  type="text"
+                  aria-label={`Medicamento ${slotNum}`}
+                  value={linha.name}
+                  onChange={(e) =>
+                    onAlterarLinhaDaLme(indice, (l) => ({ ...l, name: e.target.value }))
+                  }
+                  placeholder="Ex.: Atorvastatina 40 mg comprimido"
+                  className={`${CAMPO_SUS} font-semibold`}
+                />
+                {linhasDaLme.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onFieldChange(
+                        "lmeMedications",
+                        linhasDaLme.filter((_, i) => i !== indice),
+                      )
+                    }
+                    className="touch-target min-h-[44px] px-2 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--status-danger)] cursor-pointer"
+                    aria-label={`Remover medicamento ${indice + 1}`}
+                  >
+                    Remover
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-6 gap-1 pl-5">
+                {MESES_DA_LME.map((mes, m) => (
+                  <input
+                    key={mes}
+                    name={`lmeMedQty_${indice}_${m}`}
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={`Quantidade do ${mes} mês, medicamento ${indice + 1}`}
+                    value={linha.quantities[m] || ""}
+                    onChange={(e) =>
+                      onAlterarLinhaDaLme(indice, (l) => ({
+                        ...l,
+                        quantities: MESES_DA_LME.map((_, i) =>
+                          i === m ? e.target.value : l.quantities[i] || "",
+                        ),
+                      }))
+                    }
+                    placeholder={`Ex.: ${mes}`}
+                    className="w-full px-1.5 py-1 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] text-[var(--text-main)] text-center outline-none focus:border-info clinical-tabular-nums"
+                  />
+                ))}
+              </div>
+              {linha.quantities[0]?.trim() && (
                 <button
                   type="button"
                   onClick={() =>
-                    onFieldChange(
-                      "lmeMedications",
-                      linhasDaLme.filter((_, i) => i !== indice),
-                    )
+                    onAlterarLinhaDaLme(indice, (l) => ({
+                      ...l,
+                      quantities: MESES_DA_LME.map(() => l.quantities[0]),
+                    }))
                   }
-                  className="touch-target min-h-[44px] px-2 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--status-danger)] cursor-pointer"
-                  aria-label={`Remover medicamento ${indice + 1}`}
+                  className="touch-target min-h-[44px] inline-flex items-center ml-5 text-xs font-bold text-[var(--ink-clinical)] hover:underline cursor-pointer"
                 >
-                  Remover
+                  Repetir a quantidade do 1º mês nos 6 meses
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-6 gap-1 pl-5">
-              {MESES_DA_LME.map((mes, m) => (
-                <input
-                  key={mes}
-                  name={`lmeMedQty_${indice}_${m}`}
-                  type="text"
-                  inputMode="numeric"
-                  aria-label={`Quantidade do ${mes} mês, medicamento ${indice + 1}`}
-                  value={linha.quantities[m] || ""}
-                  onChange={(e) =>
-                    onAlterarLinhaDaLme(indice, (l) => ({
-                      ...l,
-                      quantities: MESES_DA_LME.map((_, i) =>
-                        i === m ? e.target.value : l.quantities[i] || "",
-                      ),
-                    }))
-                  }
-                  placeholder={`Ex.: ${mes}`}
-                  className="w-full px-1.5 py-1 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] text-[var(--text-main)] text-center outline-none focus:border-info clinical-tabular-nums"
-                />
-              ))}
-            </div>
-            {linha.quantities[0]?.trim() && (
-              <button
-                type="button"
-                onClick={() =>
-                  onAlterarLinhaDaLme(indice, (l) => ({
-                    ...l,
-                    quantities: MESES_DA_LME.map(() => l.quantities[0]),
-                  }))
-                }
-                className="touch-target min-h-[44px] inline-flex items-center ml-5 text-xs font-bold text-[var(--ink-clinical)] hover:underline cursor-pointer"
-              >
-                Repetir a quantidade do 1º mês nos 6 meses
-              </button>
-            )}
-          </div>
-        ))}
+          );
+        })}
         {linhasDaLme.length < 6 && (
           <button
             type="button"

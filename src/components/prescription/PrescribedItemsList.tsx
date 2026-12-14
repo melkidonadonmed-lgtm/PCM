@@ -73,11 +73,12 @@ export const PrescribedItemsList: React.FC<PrescribedItemsListProps> = ({
           <h3 className="text-sm font-semibold text-[var(--ink-primary)] whitespace-nowrap">
             Medicamentos prescritos
           </h3>
-          <span
-            className="inline-flex items-center justify-center min-w-[1.5rem] px-1.5 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] text-xs font-semibold tabular-nums clinical-tabular-nums shrink-0"
-            aria-label={`${items.length} ${items.length === 1 ? "medicamento prescrito" : "medicamentos prescritos"}`}
-          >
+          <span className="inline-flex items-center justify-center min-w-[1.5rem] px-1.5 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] text-xs font-semibold tabular-nums clinical-tabular-nums shrink-0">
             {items.length}
+            <span className="sr-only">
+              {" "}
+              {items.length === 1 ? "medicamento prescrito" : "medicamentos prescritos"}
+            </span>
           </span>
           {itensEmDuasVias > 0 && regimesComItens.length === 1 && (
             <Badge tone="warning" tabular>

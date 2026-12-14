@@ -324,7 +324,8 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
         <p className="w-full text-xs text-[var(--ink-secondary)] flex items-center gap-1.5 pt-1.5 mt-0.5 border-t border-[var(--hairline)]">
           <Icon name="verified_user" size={14} className="text-[var(--ink-clinical)] shrink-0" />
           <span>
-            Regime sanitário ativo: 2 vias em paisagem obrigatórias (RDC 471/2021 ou Portaria 344/98).
+            Regime sanitário ativo: 2 vias em paisagem obrigatórias (RDC 471/2021 ou Portaria
+            344/98).
           </span>
         </p>
       )}

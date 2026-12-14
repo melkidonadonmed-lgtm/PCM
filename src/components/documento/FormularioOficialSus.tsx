@@ -87,14 +87,15 @@ export const FormularioOficialSus: React.FC<FormularioOficialSusProps> = ({
       return (
         <React.Fragment key={indice}>
           {caracteres.map((caractere, i) => {
-            const largura = campo.celulas[i + 1] - campo.celulas[i];
+            const xLeft = campo.celulas[i];
+            const largura = campo.celulas[i + 1] - xLeft;
             return (
               <span
-                key={i}
+                key={`${campo.campo}-cell-${xLeft}-${caractere}`}
                 data-campo={campo.campo}
                 style={{
                   position: "absolute",
-                  left: px(campo.celulas[i]),
+                  left: px(xLeft),
                   top: px(campo.y0),
                   width: px(largura),
                   height: px(altura),
@@ -121,6 +122,14 @@ export const FormularioOficialSus: React.FC<FormularioOficialSusProps> = ({
       : altura > ALTURA_DE_TEXTO_LONGO_PT
         ? "flex-start"
         : "center";
+    const linhasComChave = ajuste.linhas.reduce<Array<{ key: string; texto: string }>>(
+      (acc, texto) => {
+        const ocorrencia = acc.filter((item) => item.texto === texto).length;
+        acc.push({ key: `${campo.campo}-${texto}-${ocorrencia}`, texto });
+        return acc;
+      },
+      [],
+    );
     return (
       <div
         key={indice}
@@ -140,9 +149,9 @@ export const FormularioOficialSus: React.FC<FormularioOficialSusProps> = ({
           textAlign: campo.centralizado ? "center" : "left",
         }}
       >
-        {ajuste.linhas.map((linha, i) => (
-          <div key={i} style={{ whiteSpace: "nowrap" }}>
-            {linha}
+        {linhasComChave.map((linha) => (
+          <div key={linha.key} style={{ whiteSpace: "nowrap" }}>
+            {linha.texto}
           </div>
         ))}
       </div>

@@ -159,7 +159,7 @@ describe("Fase 1 — SSOT de Navegação, Histórico Real e Login Mobile", () =>
     expect(navHookSrc).toContain("pendingHistoryRef");
     expect(navHookSrc).toContain("runTabViewTransition");
     expect(navHookSrc).toContain(
-      "document.querySelector('[role=\"dialog\"][aria-modal=\"true\"], [aria-modal=\"true\"]')",
+      'document.querySelector(\'[role="dialog"][aria-modal="true"], [aria-modal="true"]\')',
     );
   });
 

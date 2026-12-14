@@ -146,7 +146,8 @@ export const PROTOCOLS_EXTRAS_PART_4: UnifiedClinicalProtocol[] = [
     pediatricRelevant: true,
     clinicalWarning:
       "Evitar Albendazol e Metronidazol no 1º trimestre de gestação (Albendazol é contraindicado na gestação por risco teratogênico). Na oxiuríase (Enterobius vermicularis), tratar todos os familiares e repetir dose em 14 dias.",
-    reference: "Sociedade Brasileira de Pediatria (SBP) / Ministério da Saúde — Parasitoses Intestinais (2024).",
+    reference:
+      "Sociedade Brasileira de Pediatria (SBP) / Ministério da Saúde — Parasitoses Intestinais (2024).",
     guidelineYear: "2024",
     medications: [
       {

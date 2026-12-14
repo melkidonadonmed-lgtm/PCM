@@ -32,9 +32,8 @@ function findUnguardedHoverLines(cssText: string): number[] {
     if (line.startsWith("@media") && line.includes("{")) {
       mediaStack.push({
         depth: braceDepth,
-        isHoverMedia: /@media\s*\(\s*hover\s*:\s*hover\s*\)\s*and\s*\(\s*pointer\s*:\s*fine\s*\)/.test(
-          line,
-        ),
+        isHoverMedia:
+          /@media\s*\(\s*hover\s*:\s*hover\s*\)\s*and\s*\(\s*pointer\s*:\s*fine\s*\)/.test(line),
       });
     }
 

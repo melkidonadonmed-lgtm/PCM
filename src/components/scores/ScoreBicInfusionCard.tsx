@@ -274,9 +274,9 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
 
       {calculation.safetyAlerts.length > 0 ? (
         <div className="mt-3 space-y-1.5">
-          {calculation.safetyAlerts.map((alertText, i) => (
+          {calculation.safetyAlerts.map((alertText) => (
             <div
-              key={i}
+              key={alertText}
               className="flex items-start gap-2 rounded-xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] bg-[var(--surface-card-lit)] px-3 py-2 text-xs text-[var(--ink-secondary)]"
             >
               <Icon

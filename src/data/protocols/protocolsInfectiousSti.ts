@@ -49,7 +49,8 @@ export const PROTOCOLS_INFECTIOUS_STI: UnifiedClinicalProtocol[] = [
         defaultSelected: false,
         lineTag: "Cancro Mole • Alternativa IM",
         name: "Ceftriaxona sódica (uso IM)",
-        presentation: "250 mg (ou frasco-ampola 500 mg disponível na UBS) pó para solução injetável IM + diluente",
+        presentation:
+          "250 mg (ou frasco-ampola 500 mg disponível na UBS) pó para solução injetável IM + diluente",
         route: "Intramuscular",
         quantity: "1 frasco-ampola",
         posology:

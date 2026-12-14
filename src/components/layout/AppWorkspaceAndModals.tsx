@@ -4,10 +4,6 @@ import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
 } from "../../core/domain/clinicalEntities";
-import type {
-  ProtocolNavigationRequest,
-  ProtocolsSubTab,
-} from "../PrescriptionsAndProtocolsView";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import type { DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import type {
@@ -30,6 +26,7 @@ import type { DashboardMetricSource } from "../hospital/HospitalLabsAndAnalytics
 import type { HospitalSubViewId } from "../hospital/HospitalWardModuleView";
 import { LgpdLocalModeNotice } from "../lgpd/LgpdLocalModeNotice";
 import { PrescriptionBuilder } from "../PrescriptionBuilder";
+import type { ProtocolNavigationRequest, ProtocolsSubTab } from "../PrescriptionsAndProtocolsView";
 import {
   AppGlobalModalsAndOverlays,
   type AppGlobalModalsAndOverlaysProps,

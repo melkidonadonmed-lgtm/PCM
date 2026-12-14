@@ -8,6 +8,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "moduleDetection": "force",
+    "resolveJsonModule": true,
     "noFallthroughCasesInSwitch": true,
     "outDir": "dist-server",
     "rootDir": ".",

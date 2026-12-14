@@ -485,7 +485,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }
           >
             {/* Group 1: Primary Clinical Care (4 items <= 6 per <nav>) */}
-            <div role="group" aria-label="Atendimento" className="w-full">
+            <fieldset aria-label="Atendimento" className="border-0 p-0 m-0 w-full">
               {isOpen && (
                 <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--sidebar-text-muted)] px-3 mb-0.5 leading-tight">
                   Atendimento
@@ -498,11 +498,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 {coreHubNavItems.map(renderNavButton)}
               </div>
-            </div>
+            </fieldset>
           </nav>
 
           {/* Group 2: Clinical Decision Support Tools (outside <nav> to keep <= 6 items per nav landmark) */}
-          <div role="region" aria-label="Módulo de Apoio Clínico" className="w-full">
+          <section aria-label="Módulo de Apoio Clínico" className="w-full">
             {isOpen && (
               <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--sidebar-text-muted)] px-3 mb-0.5 leading-tight">
                 Módulo de Apoio Clínico
@@ -515,7 +515,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               {clinicalToolsNavItems.map(renderNavButton)}
             </div>
-          </div>
+          </section>
         </div>
 
         {/* Pinned Footer: Ações da Consulta, Download do App, Backup e Recolher Menu */}

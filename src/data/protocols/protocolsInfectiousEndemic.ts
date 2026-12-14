@@ -218,7 +218,8 @@ export const PROTOCOLS_INFECTIOUS_ENDEMIC: UnifiedClinicalProtocol[] = [
         quantity: "Conforme esquema (intralesional 1–3 aplicações ou sistêmico 20 dias)",
         posology:
           "Intralesional (lesão única <= 3 cm fora de face/articulações): 1 a 3 infiltrações com intervalo de 14 dias; ou Sistêmico: 10–20 mg Sb+5/kg/dia (máx 3 ampolas/dia) por 20 dias (30 dias na forma mucosa)",
-        frequencyText: "conforme via (intralesional a cada 14 dias ou sistêmico 1x/dia por 20 dias)",
+        frequencyText:
+          "conforme via (intralesional a cada 14 dias ou sistêmico 1x/dia por 20 dias)",
         scheduleInterval: "24/24h",
         durationDays: 20,
         instructions:
@@ -337,7 +338,8 @@ export const PROTOCOLS_INFECTIOUS_ENDEMIC: UnifiedClinicalProtocol[] = [
         presentation: "500 mg comprimido",
         route: "Oral",
         quantity: "20 comprimidos",
-        posology: "500 a 750 mg VO de 6/6h se febre, cefaleia ou artralgia (máx 4 g/dia em adultos)",
+        posology:
+          "500 a 750 mg VO de 6/6h se febre, cefaleia ou artralgia (máx 4 g/dia em adultos)",
         frequencyText: "de 6 em 6 horas se febre ou dor",
         scheduleInterval: "S.O.S",
         durationDays: 5,

@@ -92,13 +92,15 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
           aria-busy={false}
           data-state="idle"
           aria-label="Salvar como modelo de receita"
-          onClick={onCloseSaveModelModal}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onCloseSaveModelModal();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") onCloseSaveModelModal();
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-scrim-bg)] animate-backdrop-fade"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="tactile-modal modal-content rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 modal-surface-spring"
-          >
+          <div className="tactile-modal modal-content rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 modal-surface-spring">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--hairline)]">
               <div className="flex items-center gap-2">
                 <Icon name="bookmark_add" className="text-[20px] text-[var(--ink-clinical)]" />
@@ -134,7 +136,6 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
               <input
                 id="model-name-input"
                 type="text"
-                autoFocus
                 value={newModelName}
                 onChange={(e) => onChangeNewModelName(e.target.value)}
                 onKeyDown={(e) => {
@@ -189,13 +190,15 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
           aria-busy={false}
           data-state="idle"
           aria-label="Modelos de receitas salvos"
-          onClick={onCloseLoadModelModal}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onCloseLoadModelModal();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") onCloseLoadModelModal();
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-scrim-bg)] animate-backdrop-fade"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="tactile-modal modal-content rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col modal-surface-spring"
-          >
+          <div className="tactile-modal modal-content rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col modal-surface-spring">
             <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--hairline)]">
               {isCreatingCustomModel ? (
                 <div className="flex items-center gap-2">
@@ -246,7 +249,10 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
             {isCreatingCustomModel ? (
               <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 custom-scrollbar">
                 <div>
-                  <label className="text-xs font-bold text-[var(--ink-secondary)] block mb-1">
+                  <label
+                    htmlFor="custom-model-title-input"
+                    className="text-xs font-bold text-[var(--ink-secondary)] block mb-1"
+                  >
                     Nome do modelo
                   </label>
                   <input
@@ -257,12 +263,14 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                     onChange={(e) => onChangeCustomModelDraftTitle(e.target.value)}
                     placeholder="Ex.: Hipertensão leve, ITU ambulatorial, Pós-operatório..."
                     className="tactile-input w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold outline-none focus:border-[var(--accent-focus)]"
-                    autoFocus
                   />
                 </div>
 
                 <div className="relative">
-                  <label className="text-xs font-bold text-[var(--ink-secondary)] block mb-1">
+                  <label
+                    htmlFor="custom-model-med-search"
+                    className="text-xs font-bold text-[var(--ink-secondary)] block mb-1"
+                  >
                     Adicionar medicamento ao modelo
                   </label>
                   <div className="relative">
@@ -340,10 +348,14 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
 
                         <div className="grid grid-cols-12 gap-2">
                           <div className="col-span-4">
-                            <label className="text-xs font-semibold text-[var(--ink-muted)] block mb-0.5 truncate">
+                            <label
+                              htmlFor={`custom-model-qty-${item.id}`}
+                              className="text-xs font-semibold text-[var(--ink-muted)] block mb-0.5 truncate"
+                            >
                               Quantidade
                             </label>
                             <input
+                              id={`custom-model-qty-${item.id}`}
                               name={`customModelItemQty_${idx}`}
                               type="text"
                               value={item.quantity}
@@ -355,10 +367,14 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                             />
                           </div>
                           <div className="col-span-8">
-                            <label className="text-xs font-semibold text-[var(--ink-muted)] block mb-0.5 truncate">
+                            <label
+                              htmlFor={`custom-model-inst-${item.id}`}
+                              className="text-xs font-semibold text-[var(--ink-muted)] block mb-0.5 truncate"
+                            >
                               Posologia / Instruções
                             </label>
                             <input
+                              id={`custom-model-inst-${item.id}`}
                               name={`customModelItemInstructions_${idx}`}
                               type="text"
                               value={item.instructions}

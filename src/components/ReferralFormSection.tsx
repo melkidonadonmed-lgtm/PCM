@@ -343,9 +343,9 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
           </div>
 
           <div className="min-w-0">
-            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1 truncate">
+            <p className="block text-xs font-medium text-[var(--text-muted)] mb-1 truncate">
               Grau de prioridade
-            </label>
+            </p>
             <div className="flex items-center gap-1.5">
               {(["eletivo", "prioritario", "urgente"] as const).map((p) => {
                 const isSelected = referral.priority === p;

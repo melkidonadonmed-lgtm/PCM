@@ -74,7 +74,9 @@ function buildStatelessSteps(req: AiChatStreamRequest) {
 function mapChatUpstreamError(err: unknown): ApiError {
   if (err instanceof ApiError) return err;
   const status =
-    err && typeof err === "object" && "status" in err ? Number((err as { status?: unknown }).status) : 0;
+    err && typeof err === "object" && "status" in err
+      ? Number((err as { status?: unknown }).status)
+      : 0;
   if (status === 429) {
     return new ApiError(
       429,
@@ -165,11 +167,7 @@ export function createGeminiChatService(apiKey?: string): ChatAiService {
               }
             } else if (ev.delta.type === "text_annotation_delta" && ev.delta.annotations) {
               for (const ann of ev.delta.annotations) {
-                if (
-                  ann.type === "url_citation" &&
-                  ann.url &&
-                  ann.url.startsWith("https://")
-                ) {
+                if (ann.type === "url_citation" && ann.url && ann.url.startsWith("https://")) {
                   citationsMap.set(ann.url, {
                     title: ann.title?.trim() || ann.url,
                     url: ann.url,
@@ -204,7 +202,10 @@ export function createGeminiChatService(apiKey?: string): ChatAiService {
             if (ev.interaction.usage) {
               usage = {
                 inputTokens: Math.max(0, Number(ev.interaction.usage.total_input_tokens ?? 0) || 0),
-                outputTokens: Math.max(0, Number(ev.interaction.usage.total_output_tokens ?? 0) || 0),
+                outputTokens: Math.max(
+                  0,
+                  Number(ev.interaction.usage.total_output_tokens ?? 0) || 0,
+                ),
               };
             }
             if (ev.interaction.status) {

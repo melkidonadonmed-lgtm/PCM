@@ -273,9 +273,10 @@ describe("Prescrições e Protocolos Unificados (A–Z, Drawer Clínico e Diretr
       for (const med of protocol.medications) {
         const regimeSemFlag = classificarReceita({ name: med.name });
         if (regimeSemFlag === "antimicrobiano") {
-          expect(med.isSpecialControl, `${protocol.id}:${med.id} antimicrobiano com isSpecialControl`).not.toBe(
-            true,
-          );
+          expect(
+            med.isSpecialControl,
+            `${protocol.id}:${med.id} antimicrobiano com isSpecialControl`,
+          ).not.toBe(true);
         }
       }
     }
@@ -285,10 +286,14 @@ describe("Prescrições e Protocolos Unificados (A–Z, Drawer Clínico e Diretr
     const oma = byId.get("otite-media-aguda")!;
     expect(anemia).toBeDefined();
     expect(oma).toBeDefined();
-    const anemiaPedMed = anemia.medications.find((m) => m.pediatricMedId === "sulfato-ferroso-tratamento")!;
+    const anemiaPedMed = anemia.medications.find(
+      (m) => m.pediatricMedId === "sulfato-ferroso-tratamento",
+    )!;
     expect(resolveProtocolMedicationPreview(anemiaPedMed, 0).hasCalculatedDose).toBe(false);
     expect(resolveProtocolMedicationPreview(anemiaPedMed, 15).hasCalculatedDose).toBe(true);
-    const omaPedAmox = oma.medications.find((m) => m.pediatricMedId === "amoxicilina-250-altas-doses")!;
+    const omaPedAmox = oma.medications.find(
+      (m) => m.pediatricMedId === "amoxicilina-250-altas-doses",
+    )!;
     const omaCap80 = buildProtocolPrescriptionItem(omaPedAmox, oma, 80, () => "oma-80");
     expect(omaCap80.doseCalculatedText).toContain("1000 mg");
     expect(omaCap80.instructions).not.toContain("1.000");
@@ -386,7 +391,12 @@ describe("Prescrições e Protocolos Unificados (A–Z, Drawer Clínico e Diretr
     const metroGiardiaPed = parasitoses.medications.find((m) => m.id === "metronidazol-susp-ped")!;
     expect(metroGiardiaPed).toBeDefined();
     expect(metroGiardiaPed.pediatricMedId).toBe("metronidazol-susp-giardiase");
-    const metro20kg = buildProtocolPrescriptionItem(metroGiardiaPed, parasitoses, 20, () => "metro-20");
+    const metro20kg = buildProtocolPrescriptionItem(
+      metroGiardiaPed,
+      parasitoses,
+      20,
+      () => "metro-20",
+    );
     expect(metro20kg.doseCalculatedText).toBe("2,5 mL (100 mg)");
     expect(metro20kg.doseCalculatedText).not.toContain("200 mg");
   });
@@ -448,9 +458,7 @@ describe("Prescrições e Protocolos Unificados (A–Z, Drawer Clínico e Diretr
       drawerHtml.match(/aria-controls="protocol-topic-panel-has-[^"]+"/g) ?? [];
     expect(collapsedTopics).toHaveLength(6);
     const expandedTrueInTopics =
-      drawerHtml.match(
-        /aria-expanded="true"[^>]*aria-controls="protocol-topic-panel-has-/g,
-      ) ?? [];
+      drawerHtml.match(/aria-expanded="true"[^>]*aria-controls="protocol-topic-panel-has-/g) ?? [];
     expect(expandedTrueInTopics).toHaveLength(0);
 
     // Compatibilidade de hash legado

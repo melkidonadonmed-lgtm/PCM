@@ -107,9 +107,7 @@ export function normalizeMgText(text: string): string {
     /\b([1-9]\d{0,2}(?:\.\d{3})+)(?!\d)\s*(mg|mcg|g|ui|ml)\b/gi,
     (_m, num: string, unit: string) => `${num.replace(/\./g, "")} ${unit}`,
   );
-  return noThousands
-    .replace(/\b(\d+)\.(\d+)\s*(mg|mcg|g|ui|ml)\b/gi, "$1,$2 $3")
-    .trim();
+  return noThousands.replace(/\b(\d+)\.(\d+)\s*(mg|mcg|g|ui|ml)\b/gi, "$1,$2 $3").trim();
 }
 
 function sanitizeInstructions(text: string): string {
@@ -163,7 +161,9 @@ export function deriveIsPediatric(
     if (item.pediatricMedId || item.unmappedPediatricItem || item.requiresWeightVerification) {
       return true;
     }
-    const text = norm(`${item.name} ${item.presentation} ${item.doseCalculatedText} ${item.instructions}`);
+    const text = norm(
+      `${item.name} ${item.presentation} ${item.doseCalculatedText} ${item.instructions}`,
+    );
     return PEDIATRIC_HINT_RE.test(text);
   });
 }
@@ -184,10 +184,14 @@ function hasConcentrationConflict(
   if (med.concentrationMgPerMl <= 0) return false;
   const itemConc = extractConcentrationMgPerMl(`${item.name} ${item.presentation}`);
   if (itemConc === null) return false;
-  return Math.abs(itemConc - med.concentrationMgPerMl) > Math.max(0.05, med.concentrationMgPerMl * 0.02);
+  return (
+    Math.abs(itemConc - med.concentrationMgPerMl) > Math.max(0.05, med.concentrationMgPerMl * 0.02)
+  );
 }
 
-function findCuratedPediatricMedication(item: AiPrescriptionDraftItem): PediatricMedication | undefined {
+function findCuratedPediatricMedication(
+  item: AiPrescriptionDraftItem,
+): PediatricMedication | undefined {
   if (item.pediatricMedId) {
     const byId = PEDIATRIC_MEDICATIONS.find((m) => m.id === item.pediatricMedId);
     if (byId && !hasConcentrationConflict(item, byId)) return byId;
@@ -211,7 +215,8 @@ export function validatePrescriptionDraftCard(
   manualDoseOverrides: Record<number, string> = {},
 ): ValidatedPrescriptionDraftResult {
   const isPediatric = deriveIsPediatric(patient, card.items);
-  const hasValidWeight = Number.isFinite(patient.weightKg) && patient.weightKg > 0 && patient.weightKg <= 400;
+  const hasValidWeight =
+    Number.isFinite(patient.weightKg) && patient.weightKg > 0 && patient.weightKg <= 400;
   const missingWeightBlock = isPediatric && !hasValidWeight;
 
   const entries: ValidatedPrescriptionItemEntry[] = [];
@@ -358,12 +363,17 @@ export function validateExamOrderCard(card: ExamOrderCardPayload): ExamItem[] {
 export function validateCertificateOrReferralCard(
   card: CertificateReferralCardPayload,
   patient: Patient,
-): { kind: "certificate"; certificate: MedicalCertificate } | { kind: "referral"; referral: MedicalReferral } {
+):
+  | { kind: "certificate"; certificate: MedicalCertificate }
+  | { kind: "referral"; referral: MedicalReferral } {
   const todayIso = dataLocalISO();
 
   if (card.kind === "certificate") {
     const daysOff = Math.max(1, Math.min(180, Math.round(card.daysOff)));
-    const startIso = card.startDateIso && /^\d{4}-\d{2}-\d{2}$/.test(card.startDateIso) ? card.startDateIso : todayIso;
+    const startIso =
+      card.startDateIso && /^\d{4}-\d{2}-\d{2}$/.test(card.startDateIso)
+        ? card.startDateIso
+        : todayIso;
     const [y, m, d] = startIso.split("-").map(Number);
     const endDateObj = new Date(y, m - 1, d + (daysOff - 1));
     const endIso = dataLocalISO(endDateObj);
@@ -409,7 +419,9 @@ export function validateCertificateOrReferralCard(
   };
 }
 
-export function validateFreeDocumentA4Card(card: FreeDocumentA4CardPayload): ValidatedFreeDocumentResult {
+export function validateFreeDocumentA4Card(
+  card: FreeDocumentA4CardPayload,
+): ValidatedFreeDocumentResult {
   const allText = [
     card.title,
     ...card.sections.flatMap((s) => [s.heading ?? "", ...s.paragraphs, ...(s.bullets ?? [])]),
@@ -462,7 +474,9 @@ export function validateFreeDocumentA4Card(card: FreeDocumentA4CardPayload): Val
   };
 }
 
-export function resolveCardGroundingLabel(card: PrescriptionDraftCardPayload | ExamOrderCardPayload): {
+export function resolveCardGroundingLabel(
+  card: PrescriptionDraftCardPayload | ExamOrderCardPayload,
+): {
   kind: "curated_protocol" | "ai_suggestion";
   label: string;
 } {
@@ -486,5 +500,5 @@ export function resolveCardGroundingLabel(card: PrescriptionDraftCardPayload | E
   };
 }
 
-export { AI_LIMITS };
 export type { DocumentImportCardPayload };
+export { AI_LIMITS };

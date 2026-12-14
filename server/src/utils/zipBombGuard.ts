@@ -32,7 +32,11 @@ function findEocdOffset(buffer: Buffer): number {
 
 function validateSafeEntryName(rawName: string): string {
   if (!rawName || rawName.includes("\0")) {
-    throw new ApiError(422, "ZIP_BOMB_REJECTED", "Nome de entrada inválido dentro do arquivo DOCX.");
+    throw new ApiError(
+      422,
+      "ZIP_BOMB_REJECTED",
+      "Nome de entrada inválido dentro do arquivo DOCX.",
+    );
   }
   const normalized = rawName.replace(/\\/g, "/");
   if (normalized.startsWith("/")) {
@@ -123,7 +127,11 @@ function parseCentralDirectory(buffer: Buffer, maxUncompressedBytes: number): Zi
     cdOffset === 0xffffffff ||
     cdOffset + cdSize > eocdOffset
   ) {
-    throw new ApiError(422, "ZIP_BOMB_REJECTED", "Estrutura de diretório DOCX inválida ou Zip64 não suportado.");
+    throw new ApiError(
+      422,
+      "ZIP_BOMB_REJECTED",
+      "Estrutura de diretório DOCX inválida ou Zip64 não suportado.",
+    );
   }
 
   if (totalEntries > MAX_ZIP_ENTRIES) {
@@ -154,7 +162,11 @@ function parseCentralDirectory(buffer: Buffer, maxUncompressedBytes: number): Zi
 
     const nextCursor = cursor + 46 + fileNameLen + extraLen + commentLen;
     if (nextCursor > cdEnd) {
-      throw new ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Entrada truncada no diretório central DOCX.");
+      throw new ApiError(
+        415,
+        "UNSUPPORTED_MEDIA_TYPE",
+        "Entrada truncada no diretório central DOCX.",
+      );
     }
 
     const fileName = validateSafeEntryName(
@@ -216,7 +228,11 @@ export async function validateDocxArchive(
 
     const localSig = buffer.readUInt32LE(entry.localHeaderOffset);
     if (localSig !== ZIP_LOCAL_FILE_HEADER_SIG) {
-      throw new ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Cabeçalho local inválido no arquivo DOCX.");
+      throw new ApiError(
+        415,
+        "UNSUPPORTED_MEDIA_TYPE",
+        "Cabeçalho local inválido no arquivo DOCX.",
+      );
     }
 
     const localNameLen = buffer.readUInt16LE(entry.localHeaderOffset + 26);
@@ -225,7 +241,11 @@ export async function validateDocxArchive(
     const dataEnd = dataStart + entry.compressedSize;
 
     if (dataStart > eocdOffset || dataEnd > eocdOffset) {
-      throw new ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Offsets inválidos dentro do arquivo DOCX.");
+      throw new ApiError(
+        415,
+        "UNSUPPORTED_MEDIA_TYPE",
+        "Offsets inválidos dentro do arquivo DOCX.",
+      );
     }
 
     const slice = buffer.subarray(dataStart, dataEnd);

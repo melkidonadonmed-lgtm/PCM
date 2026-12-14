@@ -71,7 +71,8 @@ export const ProtocolDetailDrawer: React.FC<ProtocolDetailDrawerProps> = ({
   const selectedCount = protocol.medications.filter((m) => selectedMedIds.has(m.id)).length;
   const totalCount = protocol.medications.length;
   const allTopicsExpanded =
-    protocol.topics.length > 0 && protocol.topics.every((topic) => Boolean(expandedTopics[topic.id]));
+    protocol.topics.length > 0 &&
+    protocol.topics.every((topic) => Boolean(expandedTopics[topic.id]));
 
   const handleToggleTopic = (topicId: string) => {
     setExpandedTopics((prev) => ({
@@ -185,7 +186,11 @@ export const ProtocolDetailDrawer: React.FC<ProtocolDetailDrawerProps> = ({
         <div className="flex-1 overflow-y-auto custom-scrollbar p-3.5 sm:p-4 space-y-2.5 bg-[var(--surface-canvas)]">
           {protocol.clinicalWarning && (
             <div className="p-3 rounded-xl bg-[var(--surface-card)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-xs text-[var(--ink-secondary)] flex items-start gap-2">
-              <Icon name="warning" size={16} className="text-[var(--icon-warning)] shrink-0 mt-0.5" />
+              <Icon
+                name="warning"
+                size={16}
+                className="text-[var(--icon-warning)] shrink-0 mt-0.5"
+              />
               <span className="leading-relaxed">{protocol.clinicalWarning}</span>
             </div>
           )}
@@ -269,7 +274,11 @@ export const ProtocolDetailDrawer: React.FC<ProtocolDetailDrawerProps> = ({
               className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[var(--surface-hover)] transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-focus)] outline-none"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <Icon name="prescriptions" size={17} className="text-[var(--ink-clinical)] shrink-0" />
+                <Icon
+                  name="prescriptions"
+                  size={17}
+                  className="text-[var(--ink-clinical)] shrink-0"
+                />
                 <span className="text-xs sm:text-[13px] font-semibold text-[var(--ink-primary)] truncate">
                   Itens da prescrição rápida ({selectedCount}/{totalCount})
                 </span>
@@ -353,11 +362,7 @@ export const ProtocolDetailDrawer: React.FC<ProtocolDetailDrawerProps> = ({
               }`}
             >
               <Icon name={justAdded ? "check" : "add_circle"} size={16} />
-              <span>
-                {justAdded
-                  ? "Adicionado!"
-                  : `Aplicar na Receita (${selectedCount})`}
-              </span>
+              <span>{justAdded ? "Adicionado!" : `Aplicar na Receita (${selectedCount})`}</span>
             </button>
           </div>
         </footer>

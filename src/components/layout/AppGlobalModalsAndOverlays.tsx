@@ -1,7 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
-import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import { useAiAssistantUi } from "../../contexts/AiAssistantUiContext";
-import type { ProtocolsSubTab } from "../PrescriptionsAndProtocolsView";
+import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import { cloudAuthService, type DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import { lgpdConsentService } from "../../services/lgpdConsentService";
@@ -17,6 +16,7 @@ import type {
 import type { HospitalSubViewId } from "../hospital/HospitalWardModuleView";
 import { Icon } from "../Icon";
 import { LgpdConsentBanner } from "../lgpd/LgpdConsentBanner";
+import type { ProtocolsSubTab } from "../PrescriptionsAndProtocolsView";
 
 import type { PrescriptionConfigTab } from "../settings/PrescriptionConfigModal";
 
@@ -465,12 +465,16 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
           aria-busy={false}
           aria-labelledby="install-help-modal-title"
           className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[var(--modal-scrim-bg)] animate-backdrop-fade"
-          onClick={closeInstallHelp}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeInstallHelp();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") closeInstallHelp();
+          }}
         >
           <div
             ref={installHelpModalRef}
             className="w-full max-w-md rounded-2xl tactile-modal modal-content p-5 space-y-4 text-[var(--text-main)] modal-surface-spring"
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <h3 id="install-help-modal-title" className="text-sm font-bold">

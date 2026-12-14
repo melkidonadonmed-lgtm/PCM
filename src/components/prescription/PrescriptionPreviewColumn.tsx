@@ -164,12 +164,14 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
           aria-modal="true"
           aria-label="Calculadora pediátrica por peso"
           className="fixed inset-0 z-50 flex justify-end bg-[var(--modal-scrim-bg)] animate-backdrop-fade"
-          onClick={onClosePediatricDrawer}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClosePediatricDrawer();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") onClosePediatricDrawer();
+          }}
         >
-          <div
-            className="w-full max-w-3xl h-full bg-[var(--surface-card)] shadow-[var(--elevation-high)] border-l border-[var(--border-subtle)] flex flex-col animate-drawer-right overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="w-full max-w-3xl h-full bg-[var(--surface-card)] shadow-[var(--elevation-high)] border-l border-[var(--border-subtle)] flex flex-col animate-drawer-right overflow-hidden">
             {/* Header do Drawer */}
             <div className="p-4 border-b border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-elevated)] shrink-0">
               <div className="flex items-center gap-2.5">

@@ -189,6 +189,9 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
       className="fixed inset-0 z-[1100] flex items-center justify-center p-3 sm:p-4 bg-[var(--modal-scrim-bg)] animate-backdrop-fade no-print"
     >
       <div
@@ -381,9 +384,9 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
                   )}
 
                   <div className="space-y-1.5">
-                    {extractionPreview.verifiedExcerpts.map((item, idx) => (
+                    {extractionPreview.verifiedExcerpts.map((item) => (
                       <div
-                        key={`${item.field}-${idx}`}
+                        key={`${item.field}-${item.value}-${item.sourceQuote}`}
                         className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] text-xs space-y-0.5"
                       >
                         <div className="flex items-center justify-between gap-1">

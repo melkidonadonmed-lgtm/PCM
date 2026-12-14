@@ -193,66 +193,70 @@ export const SusVectorLmeBlock: React.FC<SusVectorLmeBlockProps> = ({
         </div>
       ))}
 
-      {rows.map((row, idx) => (
-        <React.Fragment key={idx}>
-          <div className="col-span-6 border-r border-b border-[#0F172A] p-1.5 bg-white focus-within:bg-teal-50/70">
-            {staticPrintMode ? (
-              <div className="text-[11px] font-semibold text-slate-950 min-h-[16px]">
-                {row.name ? `${idx + 1}. ${row.name}` : `${idx + 1}.`}
-              </div>
-            ) : (
-              <input
-                id={`sus-vec-lme-med-${idx}`}
-                name={`susVecLmeMed_${idx}`}
-                type="text"
-                value={row.name || ""}
-                onChange={(e) =>
-                  onUpdateLmeRow?.(idx, {
-                    ...row,
-                    name: e.target.value,
-                  })
-                }
-                placeholder={`${idx + 1}. Nome, concentração e apresentação...`}
-                aria-label={`Medicamento LME ${idx + 1}`}
-                className="w-full border-0 bg-transparent p-0 text-[11px] font-semibold text-slate-950 leading-tight focus:outline-none"
-              />
-            )}
-          </div>
-          {[0, 1, 2, 3, 4, 5].map((mIdx) => {
-            const qVal = row.quantities?.[mIdx] || "";
-            return (
-              <div
-                key={mIdx}
-                className="col-span-1 border-r border-b border-[#0F172A] p-1 bg-white flex items-center justify-center focus-within:bg-teal-50/70"
-              >
-                {staticPrintMode ? (
-                  <div className="text-[11px] font-mono font-bold text-slate-950 text-center clinical-tabular-nums min-h-[16px]">
-                    {qVal}
-                  </div>
-                ) : (
-                  <input
-                    name={`susVecLmeQty_${idx}_${mIdx}`}
-                    type="text"
-                    inputMode="numeric"
-                    value={qVal}
-                    onChange={(e) => {
-                      const nextQuantities = Array.from({ length: 6 }, (_, i) =>
-                        i === mIdx ? e.target.value : row.quantities?.[i] || "",
-                      );
-                      onUpdateLmeRow?.(idx, {
-                        ...row,
-                        quantities: nextQuantities,
-                      });
-                    }}
-                    aria-label={`Quantidade mês ${mIdx + 1} do medicamento ${idx + 1}`}
-                    className="w-full border-0 bg-transparent p-0 text-[11px] font-mono font-bold text-center text-slate-950 leading-tight focus:outline-none clinical-tabular-nums"
-                  />
-                )}
-              </div>
-            );
-          })}
-        </React.Fragment>
-      ))}
+      {Array.from({ length: rows.length }, (_, n) => n + 1).map((slotNum) => {
+        const idx = slotNum - 1;
+        const row = rows[idx];
+        return (
+          <React.Fragment key={`lme-vec-slot-${slotNum}`}>
+            <div className="col-span-6 border-r border-b border-[#0F172A] p-1.5 bg-white focus-within:bg-teal-50/70">
+              {staticPrintMode ? (
+                <div className="text-[11px] font-semibold text-slate-950 min-h-[16px]">
+                  {row.name ? `${idx + 1}. ${row.name}` : `${idx + 1}.`}
+                </div>
+              ) : (
+                <input
+                  id={`sus-vec-lme-med-${idx}`}
+                  name={`susVecLmeMed_${idx}`}
+                  type="text"
+                  value={row.name || ""}
+                  onChange={(e) =>
+                    onUpdateLmeRow?.(idx, {
+                      ...row,
+                      name: e.target.value,
+                    })
+                  }
+                  placeholder={`${idx + 1}. Nome, concentração e apresentação...`}
+                  aria-label={`Medicamento LME ${idx + 1}`}
+                  className="w-full border-0 bg-transparent p-0 text-[11px] font-semibold text-slate-950 leading-tight focus:outline-none"
+                />
+              )}
+            </div>
+            {[0, 1, 2, 3, 4, 5].map((mIdx) => {
+              const qVal = row.quantities?.[mIdx] || "";
+              return (
+                <div
+                  key={mIdx}
+                  className="col-span-1 border-r border-b border-[#0F172A] p-1 bg-white flex items-center justify-center focus-within:bg-teal-50/70"
+                >
+                  {staticPrintMode ? (
+                    <div className="text-[11px] font-mono font-bold text-slate-950 text-center clinical-tabular-nums min-h-[16px]">
+                      {qVal}
+                    </div>
+                  ) : (
+                    <input
+                      name={`susVecLmeQty_${idx}_${mIdx}`}
+                      type="text"
+                      inputMode="numeric"
+                      value={qVal}
+                      onChange={(e) => {
+                        const nextQuantities = Array.from({ length: 6 }, (_, i) =>
+                          i === mIdx ? e.target.value : row.quantities?.[i] || "",
+                        );
+                        onUpdateLmeRow?.(idx, {
+                          ...row,
+                          quantities: nextQuantities,
+                        });
+                      }}
+                      aria-label={`Quantidade mês ${mIdx + 1} do medicamento ${idx + 1}`}
+                      className="w-full border-0 bg-transparent p-0 text-[11px] font-mono font-bold text-center text-slate-950 leading-tight focus:outline-none clinical-tabular-nums"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </React.Fragment>
+        );
+      })}
 
       <VectorCell
         colSpan={8}

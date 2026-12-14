@@ -254,9 +254,7 @@ export function buildProtocolPrescriptionItem(
   patientWeight: number,
   gerarId?: () => string,
 ): PrescriptionItem {
-  const id = gerarId
-    ? gerarId()
-    : `prot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const id = gerarId ? gerarId() : `prot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const safeWeight = Number.isFinite(patientWeight) && patientWeight > 0 ? patientWeight : 0;
   const pedMed = med.pediatricMedId
     ? PEDIATRIC_MEDICATIONS.find((item) => item.id === med.pediatricMedId)
@@ -316,8 +314,7 @@ export function buildProtocolPrescriptionItem(
     scheduleInterval: med.scheduleInterval,
     scheduleTimes: [],
     durationDays: med.durationDays,
-    instructions:
-      med.instructions || `Tomar ${med.posology} por via ${med.route.toLowerCase()}.`,
+    instructions: med.instructions || `Tomar ${med.posology} por via ${med.route.toLowerCase()}.`,
     isContinuous: Boolean(med.isContinuous),
     isSpecialControl: med.isSpecialControl ? true : undefined,
   };

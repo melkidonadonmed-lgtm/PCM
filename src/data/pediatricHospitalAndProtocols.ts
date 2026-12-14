@@ -326,7 +326,8 @@ export const CLINICAL_PROTOCOLS: ClinicalProtocol[] = [
   {
     id: "dengue-grupo-d",
     title: "Dengue Grupo D (Choque / Dengue Grave)",
-    condition: "Choque, pulso filiforme, TEC > 2–3s, PA convergente < 20 mmHg, sangramento grave ou disfunção orgânica",
+    condition:
+      "Choque, pulso filiforme, TEC > 2–3s, PA convergente < 20 mmHg, sangramento grave ou disfunção orgânica",
     ruleFormula: "20 mL/kg em bolus rápido em 20 minutos",
     routeDilution: "Intravenoso / Intraósseo em bolus rápido com SF 0,9% ou Ringer Lactato",
     frequencyTime: "Infundir em 20 minutos (repetir até 3x se choque persistir)",
@@ -347,7 +348,8 @@ export const CLINICAL_PROTOCOLS: ClinicalProtocol[] = [
     condition:
       "Phoenix 2024: sepse (>= 2 pts) + disfunção cardiovascular (hipotensão grave p/ idade, lactato > 5 mmol/L ou vasopressor)",
     ruleFormula: "10 a 20 mL/kg de cristalóide balanceado (Ringer Lactato) ou SF 0,9% em 10–20 min",
-    routeDilution: "EV ou IO com cristalóide balanceado (preferencial para evitar acidose hiperclorêmica)",
+    routeDilution:
+      "EV ou IO com cristalóide balanceado (preferencial para evitar acidose hiperclorêmica)",
     frequencyTime: "Bolus de 10–20 mL/kg (até 40–60 mL/kg na 1ª hora se acesso à UTIP)",
     clinicalNotes:
       "SSC Pediátrico + Phoenix 2024: reavaliar sobrecarga hídrica a cada alíquota (estertores, hepatomegalia, piora respiratória). Sem suporte de UTIP e sem hipotensão, evitar bolus liberais. Transição precoce para Epinefrina ou Norepinefrina se refratário.",

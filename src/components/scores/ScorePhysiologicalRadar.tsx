@@ -109,7 +109,7 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
       >
         {gridRings.map((ringPts, idx) => (
           <polygon
-            key={`ring-${idx}`}
+            key={`ring-${ringPts}`}
             points={ringPts}
             fill="none"
             stroke="currentColor"

@@ -113,7 +113,10 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
       const handleKeyDown = (event: KeyboardEvent) => {
         if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
         const activeEl = document.activeElement as HTMLElement | null;
-        if (activeEl?.tagName === "SELECT" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        if (
+          activeEl?.tagName === "SELECT" &&
+          (event.key === "ArrowLeft" || event.key === "ArrowRight")
+        ) {
           // Allow left/right arrow navigation across toolbar items when not inside native select popup
         }
         const currentItems = getItems();
@@ -197,10 +200,9 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
               />
             </button>
             {!compactPreviewOnly && (
-              <span
-                role="separator"
+              <hr
                 aria-orientation="vertical"
-                className="h-5 w-px bg-[var(--hairline)] shrink-0"
+                className="border-0 m-0 h-5 w-px bg-[var(--hairline)] shrink-0"
               />
             )}
           </>
@@ -225,7 +227,10 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
             />
 
             {/* Desfazer / Refazer logo no início */}
-            <div role="group" aria-label="Histórico" className="flex items-center gap-1 shrink-0">
+            <fieldset
+              aria-label="Histórico"
+              className="border-0 p-0 m-0 flex items-center gap-1 shrink-0"
+            >
               <button
                 type="button"
                 aria-disabled={!canUndo}
@@ -253,16 +258,18 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
               >
                 <Redo className="w-4 h-4" />
               </button>
-            </div>
+            </fieldset>
 
-            <span
-              role="separator"
+            <hr
               aria-orientation="vertical"
-              className="h-5 w-px bg-[var(--hairline)] mx-0.5 shrink-0"
+              className="border-0 m-0 h-5 w-px bg-[var(--hairline)] mx-0.5 shrink-0"
             />
 
             {/* Formatação básica logo em seguida (Negrito, Itálico, Sublinhado acessíveis no mobile) */}
-            <div role="group" aria-label="Ênfase" className="flex items-center gap-1 shrink-0">
+            <fieldset
+              aria-label="Ênfase"
+              className="border-0 p-0 m-0 flex items-center gap-1 shrink-0"
+            >
               <button
                 type="button"
                 aria-pressed={Boolean(editor?.isActive("bold"))}
@@ -298,19 +305,17 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
               >
                 <UnderlineIcon className="w-4 h-4" />
               </button>
-            </div>
+            </fieldset>
 
-            <span
-              role="separator"
+            <hr
               aria-orientation="vertical"
-              className="h-5 w-px bg-[var(--hairline)] mx-0.5 shrink-0"
+              className="border-0 m-0 h-5 w-px bg-[var(--hairline)] mx-0.5 shrink-0"
             />
 
             {/* Estilo do Parágrafo / Título + Tamanho da Fonte */}
-            <div
-              role="group"
+            <fieldset
               aria-label="Estilo e tamanho"
-              className="flex items-center gap-1 shrink-0"
+              className="border-0 p-0 m-0 flex items-center gap-1 shrink-0"
             >
               <div className="relative inline-flex items-center shrink-0">
                 <select
@@ -326,9 +331,12 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
                   onChange={(e) => {
                     const val = e.target.value;
                     if (val === "p") editor?.chain().focus().setParagraph().run();
-                    else if (val === "h1") editor?.chain().focus().toggleHeading({ level: 1 }).run();
-                    else if (val === "h2") editor?.chain().focus().toggleHeading({ level: 2 }).run();
-                    else if (val === "h3") editor?.chain().focus().toggleHeading({ level: 3 }).run();
+                    else if (val === "h1")
+                      editor?.chain().focus().toggleHeading({ level: 1 }).run();
+                    else if (val === "h2")
+                      editor?.chain().focus().toggleHeading({ level: 2 }).run();
+                    else if (val === "h3")
+                      editor?.chain().focus().toggleHeading({ level: 3 }).run();
                   }}
                   className="tactile-input pcm-select appearance-none h-11 min-h-[44px] min-w-[44px] pl-3 pr-7 rounded-[10px] border border-[var(--border-control)] text-xs font-semibold text-[var(--ink-primary)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] leading-none"
                   title="Estilo de texto (Parágrafo ou Título)"
@@ -395,16 +403,18 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
                   <Icon name="add" size={14} />
                 </button>
               </div>
-            </div>
+            </fieldset>
 
-            <span
-              role="separator"
+            <hr
               aria-orientation="vertical"
-              className="h-5 w-px bg-[var(--hairline)] mx-0.5 shrink-0"
+              className="border-0 m-0 h-5 w-px bg-[var(--hairline)] mx-0.5 shrink-0"
             />
 
             {/* Alinhamento de Texto */}
-            <div role="group" aria-label="Alinhamento" className="flex items-center gap-1 shrink-0">
+            <fieldset
+              aria-label="Alinhamento"
+              className="border-0 p-0 m-0 flex items-center gap-1 shrink-0"
+            >
               <button
                 type="button"
                 aria-pressed={Boolean(editor?.isActive({ textAlign: "left" }))}
@@ -448,16 +458,18 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
               >
                 <AlignJustify className="w-4 h-4" />
               </button>
-            </div>
+            </fieldset>
 
-            <span
-              role="separator"
+            <hr
               aria-orientation="vertical"
-              className="h-5 w-px bg-[var(--hairline)] mx-0.5 shrink-0"
+              className="border-0 m-0 h-5 w-px bg-[var(--hairline)] mx-0.5 shrink-0"
             />
 
             {/* Listas */}
-            <div role="group" aria-label="Listas" className="flex items-center gap-1 shrink-0">
+            <fieldset
+              aria-label="Listas"
+              className="border-0 p-0 m-0 flex items-center gap-1 shrink-0"
+            >
               <button
                 type="button"
                 aria-pressed={Boolean(editor?.isActive("bulletList"))}
@@ -479,7 +491,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
               >
                 <ListOrdered className="w-4 h-4" />
               </button>
-            </div>
+            </fieldset>
 
             <span
               ref={endSentinelRef}

@@ -240,7 +240,6 @@ export function mergePatientAllergiesAppendOnly(
   return {
     mergedAllergies: merged,
     addedCount,
-    allergyConflictWithExisting:
-      base.length > 0 && imported?.allergyStatement === "none_reported",
+    allergyConflictWithExisting: base.length > 0 && imported?.allergyStatement === "none_reported",
   };
 }

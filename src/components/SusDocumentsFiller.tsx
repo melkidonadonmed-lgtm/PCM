@@ -1,6 +1,5 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AiToastSlot } from "./ui/AiToastSlot";
 import {
   buildSusDocumentHtml,
   buildSusDocumentMarkdown,
@@ -32,6 +31,7 @@ import {
   SusFormHeaderBar,
   SusSheetPreviewAndActionsColumn,
 } from "./sus/SusSheetPreviewAndActionsColumn";
+import { AiToastSlot } from "./ui/AiToastSlot";
 
 const makeIcon =
   (name: IconName) =>
@@ -102,15 +102,11 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
   catalogResetTrigger = 0,
   onNavigateToEditorWithHtml,
 }) => {
-  const restoredDraft = useMemo(
-    () =>
-      loadSusSessionDraft(
-        patient?.id || "",
-        Boolean(patient?.name?.trim() || patient?.documentNumber?.trim()),
-      ),
-    // Executa apenas na montagem do preenchedor SUS para reidratar a sessão após alternância de abas
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+  const [restoredDraft] = useState(() =>
+    loadSusSessionDraft(
+      patient?.id || "",
+      Boolean(patient?.name?.trim() || patient?.documentNumber?.trim()),
+    ),
   );
 
   const [viewMode, setViewMode] = useState<"list" | "form">(() =>
@@ -162,15 +158,18 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     () => restoredDraft?.clinicOverride || {},
   );
 
+  const clinicSyncKey = [
+    activeContext?.id ?? "",
+    activeContext?.clinicName ?? "",
+    activeContext?.cnes ?? "",
+    doctor?.clinicName ?? "",
+    doctor?.cnes ?? "",
+  ].join("|");
+
   useEffect(() => {
+    void clinicSyncKey;
     setClinicOverride({});
-  }, [
-    activeContext?.id,
-    activeContext?.clinicName,
-    activeContext?.cnes,
-    doctor?.clinicName,
-    doctor?.cnes,
-  ]);
+  }, [clinicSyncKey]);
 
   const lastResetTriggerRef = useRef(catalogResetTrigger);
   useEffect(() => {

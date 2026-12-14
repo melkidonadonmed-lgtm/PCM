@@ -93,7 +93,8 @@ const NOTIFICACAO_C4: NotificacaoDeReceita = {
   lista: "C4",
   tipo: "formulario_c4",
   exigeTalonarioProprio: false,
-  documento: "Formulário de Solicitação de Medicamentos ARV (SICLOM) / Receita de Controle Especial C4",
+  documento:
+    "Formulário de Solicitação de Medicamentos ARV (SICLOM) / Receita de Controle Especial C4",
   rotuloCurto: "Formulário ARV (C4)",
   ressalva:
     "no SUS, dispensação mediante Formulário ARV (SICLOM/UDM — até 5 substâncias da Lista C4 por formulário); na rede privada, aceita Receita de Controle Especial em 2 vias",

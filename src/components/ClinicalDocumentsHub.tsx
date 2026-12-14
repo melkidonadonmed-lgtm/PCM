@@ -273,7 +273,6 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
         id={`clinical-doc-panel-${activeSubTab}`}
         role="tabpanel"
         aria-labelledby={`clinical-doc-tab-${activeSubTab}`}
-        tabIndex={0}
         className="w-full focus:outline-none animate-tab-fade"
       >
         {(activeSubTab === "certificate" || activeSubTab === "referral") && (

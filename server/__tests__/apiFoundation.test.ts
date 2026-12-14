@@ -10,7 +10,10 @@ import { FirestoreQuotaService, InMemoryQuotaService } from "../src/services/quo
 
 function createTestDeps(overrides?: {
   appCheckEnforce?: boolean;
-  verifyIdToken?: (token: string, checkRevoked: boolean) => Promise<{ uid: string; email_verified?: boolean }>;
+  verifyIdToken?: (
+    token: string,
+    checkRevoked: boolean,
+  ) => Promise<{ uid: string; email_verified?: boolean }>;
   verifyAppCheck?: (token: string) => Promise<{ appId: string }>;
   founderUids?: string;
 }) {
@@ -128,9 +131,7 @@ describe("Etapa 1 — BFF prescmed-api (Auth, App Check, CORS, Cotas Atômicas &
       headers: { Authorization: "Bearer valid-token" },
     });
     expect(missingAppCheck.status).toBe(401);
-    expect(((await missingAppCheck.json()) as AiErrorResponse).error.code).toBe(
-      "APP_CHECK_FAILED",
-    );
+    expect(((await missingAppCheck.json()) as AiErrorResponse).error.code).toBe("APP_CHECK_FAILED");
 
     const invalidAppCheck = await app.request("/api/v1/ai/entitlements", {
       headers: {
@@ -139,9 +140,7 @@ describe("Etapa 1 — BFF prescmed-api (Auth, App Check, CORS, Cotas Atômicas &
       },
     });
     expect(invalidAppCheck.status).toBe(401);
-    expect(((await invalidAppCheck.json()) as AiErrorResponse).error.code).toBe(
-      "APP_CHECK_FAILED",
-    );
+    expect(((await invalidAppCheck.json()) as AiErrorResponse).error.code).toBe("APP_CHECK_FAILED");
 
     // 5. Consentimento IA ausente
     const missingConsent = await app.request("/api/v1/ai/consent-probe", {
@@ -151,9 +150,7 @@ describe("Etapa 1 — BFF prescmed-api (Auth, App Check, CORS, Cotas Atômicas &
       },
     });
     expect(missingConsent.status).toBe(403);
-    expect(((await missingConsent.json()) as AiErrorResponse).error.code).toBe(
-      "CONSENT_REQUIRED",
-    );
+    expect(((await missingConsent.json()) as AiErrorResponse).error.code).toBe("CONSENT_REQUIRED");
 
     // 6. Acesso autorizado completo
     const okRes = await app.request("/api/v1/ai/entitlements", {
@@ -204,7 +201,9 @@ describe("Etapa 1 — BFF prescmed-api (Auth, App Check, CORS, Cotas Atômicas &
       expect((r.reason as ApiError).retryAfterSec).toBe(45);
     }
 
-    const firstReservation = (fulfilled[0] as PromiseFulfilledResult<Awaited<ReturnType<typeof quotaService.reserveQuota>>>).value;
+    const firstReservation = (
+      fulfilled[0] as PromiseFulfilledResult<Awaited<ReturnType<typeof quotaService.reserveQuota>>>
+    ).value;
     await quotaService.commitQuota(firstReservation, {
       inputTokens: 320,
       outputTokens: 180,

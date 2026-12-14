@@ -1,11 +1,10 @@
-import { Placeholder } from '@tiptap/extensions';
 import TextAlign from '@tiptap/extension-text-align';
+import { Placeholder } from '@tiptap/extensions';
 import { useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type EditorConfirmDialogState, useDocumentLogoManager } from '../hooks/useDocumentLogoManager';
-import { AiToastSlot } from './ui/AiToastSlot';
 import { resolveDraftRecipeType, useDocumentTemplatesAndStyles } from '../hooks/useDocumentTemplatesAndStyles';
 import { db } from '../services/db';
 import { LGPD_CANCEL_AUTOSAVE_EVENT } from '../services/lgpdConsentService';
@@ -36,6 +35,7 @@ import {buildDefaultHeaderConfig,CustomUnderline,DEFAULT_PRESCRIPTION_STYLES, FO
   type PresetQuickTemplateType, REGIMES_RECEITA, 
 } from './editor/editorConfigAndFormatters';
 import { Icon } from './Icon';
+import { AiToastSlot } from './ui/AiToastSlot';
 
 export type { FontOption, PresetQuickTemplateType };
 export { DEFAULT_PRESCRIPTION_STYLES, FONT_OPTIONS };
@@ -275,9 +275,17 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   };
 
   useEffect(() => {
+    void editorHtml;
     const html = htmlDoEditorMontado(editor);
     if (html !== null) setEditorDomHtml(html);
   }, [editorHtml, editor]);
+
+  useEffect(() => {
+    if (!logoSelected || typeof document === 'undefined') return;
+    const handleOutsideClick = () => setLogoSelected(false);
+    document.addEventListener('click', handleOutsideClick);
+    return () => document.removeEventListener('click', handleOutsideClick);
+  }, [logoSelected, setLogoSelected]);
 
   const itensPorRegime = useMemo(() => separarPorRegime(prescriptionItems || []), [prescriptionItems]);
   const regimesNaConsulta = REGIMES_RECEITA.filter((regime) => itensPorRegime[regime].length > 0);
@@ -361,7 +369,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   };
 
   return (
-    <div role="presentation" className="w-full min-w-0 max-w-7xl mx-auto flex flex-col gap-3 sm:gap-4 pb-16 transition-colors duration-150" onClick={() => setLogoSelected(false)}>
+    <div className="w-full min-w-0 max-w-7xl mx-auto flex flex-col gap-3 sm:gap-4 pb-16 transition-colors duration-150">
       {toastMessage && (
         <AiToastSlot
           role="status"

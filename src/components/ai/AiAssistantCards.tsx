@@ -9,7 +9,10 @@ import type {
   PrescriptionDraftCardPayload,
 } from "../../../shared/contracts/ai";
 import { AI_BRAND } from "../../config/aiBrand";
-import { useClinicalSessionActions, useClinicalSessionState } from "../../contexts/ClinicalSessionContext";
+import {
+  useClinicalSessionActions,
+  useClinicalSessionState,
+} from "../../contexts/ClinicalSessionContext";
 import {
   mergePatientAllergiesAppendOnly,
   resolveCardGroundingLabel,
@@ -120,7 +123,9 @@ const PrescriptionCardView: React.FC<{ card: PrescriptionDraftCardPayload }> = (
               onChange={(e) => setAllergyAck(e.target.checked)}
               className="h-4 w-4 accent-[var(--status-danger)]"
             />
-            <span>Confirmo ciência do risco alergênico e desejo aplicar sob responsabilidade clínica.</span>
+            <span>
+              Confirmo ciência do risco alergênico e desejo aplicar sob responsabilidade clínica.
+            </span>
           </label>
         </div>
       )}
@@ -142,14 +147,13 @@ const PrescriptionCardView: React.FC<{ card: PrescriptionDraftCardPayload }> = (
               <div className="mt-1.5 rounded border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] p-2 space-y-1.5">
                 <p className="font-semibold text-[var(--ink-primary)] flex items-center gap-1">
                   <Icon name="warning" size={14} />
-                  Fármaco fora do catálogo pediátrico curado — dose não calculada pelo motor PresCMed
+                  Fármaco fora do catálogo pediátrico curado — dose não calculada pelo motor
+                  PresCMed
                 </p>
                 <input
                   type="text"
                   value={manualDoses[idx] ?? ""}
-                  onChange={(e) =>
-                    setManualDoses((prev) => ({ ...prev, [idx]: e.target.value }))
-                  }
+                  onChange={(e) => setManualDoses((prev) => ({ ...prev, [idx]: e.target.value }))}
                   placeholder="Ex.: 5 mL VO 12/12h — dose manual conferida"
                   aria-label={`Dose manual conferida para ${entry.item.name}`}
                   className="w-full min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-card)] px-2.5 text-xs text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
@@ -234,7 +238,9 @@ const ExamOrderCardView: React.FC<{ card: ExamOrderCardPayload }> = ({ card }) =
   );
 };
 
-const CertificateReferralCardView: React.FC<{ card: CertificateReferralCardPayload }> = ({ card }) => {
+const CertificateReferralCardView: React.FC<{ card: CertificateReferralCardPayload }> = ({
+  card,
+}) => {
   const { patient } = useClinicalSessionState();
   const actions = useClinicalSessionActions();
 
@@ -256,7 +262,9 @@ const CertificateReferralCardView: React.FC<{ card: CertificateReferralCardPaylo
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
           <Icon name="workspace_premium" size={18} className="text-[var(--ink-clinical)]" />
-          <span>{card.kind === "certificate" ? "Rascunho de Atestado" : "Guia de Encaminhamento"}</span>
+          <span>
+            {card.kind === "certificate" ? "Rascunho de Atestado" : "Guia de Encaminhamento"}
+          </span>
         </div>
         {card.kind === "certificate" && (
           <span className="rounded-md border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--ink-clinical)]">
@@ -291,7 +299,9 @@ const CertificateReferralCardView: React.FC<{ card: CertificateReferralCardPaylo
         className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
       >
         <Icon name="fact_check" size={16} />
-        <span>{card.kind === "certificate" ? "Aplicar no Atestado" : "Aplicar Encaminhamento"}</span>
+        <span>
+          {card.kind === "certificate" ? "Aplicar no Atestado" : "Aplicar Encaminhamento"}
+        </span>
       </button>
     </div>
   );
@@ -319,7 +329,10 @@ const FreeDocumentCardView: React.FC<{ card: FreeDocumentA4CardPayload }> = ({ c
         <>
           <div className="text-xs text-[var(--ink-secondary)] space-y-1">
             {card.sections.slice(0, 2).map((sec) => (
-              <p key={`${sec.heading ?? "sec"}:${sec.paragraphs[0]?.slice(0, 32) ?? ""}`} className="line-clamp-2">
+              <p
+                key={`${sec.heading ?? "sec"}:${sec.paragraphs[0]?.slice(0, 32) ?? ""}`}
+                className="line-clamp-2"
+              >
                 {sec.heading ? <strong>{sec.heading}: </strong> : null}
                 {sec.paragraphs[0]}
               </p>
@@ -390,7 +403,8 @@ const DocumentImportCardView: React.FC<{ card: DocumentImportCardPayload }> = ({
           role="alert"
           className="rounded-lg border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] p-2 text-xs text-[var(--ink-primary)]"
         >
-          <strong>Conflito de Alergias (Append-Only):</strong> o documento cita &ldquo;Nega alergias&rdquo;, mas alergias prévias no prontuário foram preservadas.
+          <strong>Conflito de Alergias (Append-Only):</strong> o documento cita &ldquo;Nega
+          alergias&rdquo;, mas alergias prévias no prontuário foram preservadas.
         </div>
       )}
 
@@ -431,7 +445,9 @@ const DocumentImportCardView: React.FC<{ card: DocumentImportCardPayload }> = ({
             onChange={(e) => setNumericAck(e.target.checked)}
             className="h-4 w-4 accent-[var(--accent-amber)]"
           />
-          <span>Conferi os valores numéricos e decimais críticos acima com o documento original.</span>
+          <span>
+            Conferi os valores numéricos e decimais críticos acima com o documento original.
+          </span>
         </label>
       )}
 

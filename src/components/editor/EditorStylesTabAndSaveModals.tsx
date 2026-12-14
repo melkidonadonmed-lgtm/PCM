@@ -208,12 +208,16 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
       aria-modal="true"
       aria-labelledby="editor-save-model-modal-title"
       className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-[var(--modal-scrim-bg)] no-print animate-backdrop-fade"
-      onClick={() => setIsSaveModelModalOpen(false)}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setIsSaveModelModalOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setIsSaveModelModalOpen(false);
+      }}
     >
       <div
         ref={saveModelModalRef}
         className="tactile-modal modal-content text-[var(--ink-primary)] rounded-2xl max-w-md w-full p-4 relative modal-surface-spring"
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-2.5 border-b border-[var(--hairline)]">
           <div className="flex items-center gap-2">
@@ -248,7 +252,6 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
               onChange={(e) => setNewModelTitle(e.target.value)}
               placeholder="Ex.: Laudo Cardiológico Padrão"
               className="w-full min-h-[44px] px-3 py-2 text-xs rounded-xl border border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] font-medium transition"
-              autoFocus
             />
           </div>
 

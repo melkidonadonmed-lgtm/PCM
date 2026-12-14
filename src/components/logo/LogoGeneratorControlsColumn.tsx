@@ -59,9 +59,9 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
     <div className="lg:col-span-7 space-y-5">
       {/* 1. Símbolo Central */}
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2">
+        <p className="block text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2">
           1. Símbolo Clínico Central
-        </label>
+        </p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <button
             type="button"
@@ -150,9 +150,9 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
 
       {/* 2. Estilo de Moldura */}
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2">
+        <p className="block text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2">
           2. Moldura &amp; Estrutura
-        </label>
+        </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button
             type="button"
@@ -210,12 +210,12 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
 
       {/* 3. Paleta de Cores Institucional */}
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2 flex items-center justify-between">
+        <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2 flex items-center justify-between">
           <span>3. Paleta de Cores</span>
           <span className="text-xs font-semibold text-[var(--ink-clinical)] normal-case">
             {currentPalette.name}
           </span>
-        </label>
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {(Object.keys(PALETTES) as ColorPalette[]).map((key) => {
             const pal = PALETTES[key];
@@ -252,9 +252,9 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
 
       {/* 4. Tipografia Integrada */}
       <div className="space-y-3">
-        <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+        <p className="block text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
           4. Textos do Timbre Institucional
-        </label>
+        </p>
 
         <div>
           <span className="block text-xs font-medium text-[var(--ink-muted)] mb-1">

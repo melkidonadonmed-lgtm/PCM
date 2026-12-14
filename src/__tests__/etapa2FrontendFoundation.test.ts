@@ -8,19 +8,20 @@ import {
   useClinicalSessionActions,
   useClinicalSessionState,
 } from "../contexts/ClinicalSessionContext";
+import {
+  createDefaultCertificate,
+  createDefaultReferral,
+  DEFAULT_DOCTOR,
+  DEFAULT_PATIENT,
+} from "../hooks/usePrescriptionSession";
 import { ApiClientError, createApiClient, parseSseChunkBuffer } from "../services/api/apiClient";
+import { getOptionalAppCheckToken } from "../services/cloud/firebaseClient";
 import { db } from "../services/db";
 import {
   AI_ABORT_STREAMS_EVENT,
   DEFAULT_LGPD_CONSENT,
   lgpdConsentService,
 } from "../services/lgpdConsentService";
-import {
-  DEFAULT_DOCTOR,
-  DEFAULT_PATIENT,
-  createDefaultCertificate,
-  createDefaultReferral,
-} from "../hooks/usePrescriptionSession";
 import type { ExamItem } from "../types";
 import {
   clearLocalAiSessions,
@@ -569,5 +570,21 @@ describe("Etapa 2 — ClinicalSessionContext, apiClient, piiRedactor & Dexie v4 
     await expect(
       networkErrorClient.streamChat({ sessionId: "s-net", message: "oi", history: [] }, () => {}),
     ).rejects.toMatchObject({ status: 0, code: "UPSTREAM_AI_ERROR" });
+  });
+
+  it("App Check opcional retorna null sem site key e envia X-Firebase-AppCheck apenas com token válido", async () => {
+    expect(await getOptionalAppCheckToken()).toBeNull();
+    const captured: Headers[] = [];
+    const okFetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      captured.push(new Headers(init?.headers));
+      return new Response(JSON.stringify({ planTier: "free" }), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const baseOpts = { fetchFn: okFetch, isOnline: () => true, getIdToken: async () => "ok" };
+    await createApiClient(baseOpts).getEntitlements();
+    expect(captured[0]?.get("X-Firebase-AppCheck")).toBeNull();
+
+    await createApiClient({ ...baseOpts, getAppCheckToken: async () => "async-appcheck-jwt" }).getEntitlements();
+    expect(captured[1]?.get("X-Firebase-AppCheck")).toBe("async-appcheck-jwt");
   });
 });

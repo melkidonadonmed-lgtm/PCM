@@ -62,14 +62,16 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
       aria-labelledby="confirm-modal-title"
       aria-describedby="confirm-modal-desc"
       onClick={(e) => {
-        e.stopPropagation();
-        onCancel();
+        if (e.target === e.currentTarget) {
+          e.stopPropagation();
+          onCancel();
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onCancel();
       }}
     >
-      <div
-        className="w-full max-w-md rounded-2xl p-6 relative tactile-modal modal-content isolate transition modal-surface-spring"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="w-full max-w-md rounded-2xl p-6 relative tactile-modal modal-content isolate transition modal-surface-spring">
         <div className="flex items-start gap-4">
           <div
             className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border bg-[var(--surface-chip-muted)] border-[var(--hairline)] ${

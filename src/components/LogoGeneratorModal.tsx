@@ -163,14 +163,18 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
       aria-modal="true"
       aria-labelledby="logo-modal-title"
       onClick={(e) => {
-        e.stopPropagation();
-        onClose();
+        if (e.target === e.currentTarget) {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
       }}
     >
       <div
         ref={modalContainerRef}
         className="w-full max-w-4xl tactile-modal modal-content text-[var(--ink-primary)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring"
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         <div className="p-3.5 sm:p-4 border-b border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-card)]">
@@ -263,23 +267,18 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
                 return (
                   <div
                     key={logo.id}
-                    onClick={() => setSelectedPresetId(logo.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedPresetId(logo.id);
-                      }
-                    }}
-                    tabIndex={0}
-                    role="button"
-                    aria-pressed={isSelected}
-                    className={`p-4 rounded-2xl border transition-colors cursor-pointer flex flex-col justify-between gap-3 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
+                    className={`p-4 rounded-2xl border transition-colors flex flex-col justify-between gap-3 ${
                       isSelected
                         ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] shadow-[var(--elevation-low)] ring-1 ring-[var(--accent-focus)]/30"
                         : "border-[var(--hairline)] bg-[var(--surface-card)] hover:bg-[var(--surface-hover)]"
                     }`}
                   >
-                    <div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPresetId(logo.id)}
+                      aria-pressed={isSelected}
+                      className="text-left w-full cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+                    >
                       <div className="h-28 w-full bg-white rounded-xl border border-subtle flex items-center justify-center p-3 shadow-inner overflow-hidden mb-3">
                         <img
                           src={logo.publicUrl}
@@ -304,7 +303,7 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
                               : "Federal"}
                         </span>
                       </div>
-                    </div>
+                    </button>
 
                     <div className="flex items-center gap-2 pt-2 border-t border-[var(--hairline)]">
                       <button

@@ -341,16 +341,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         },
       }));
     return [...matchedNonMeds, ...matchedScores, ...matchedMeds].slice(0, 20);
-  }, [
-    allOptions,
-    onClose,
-    onSelectScore,
-    onSelectTab,
-    onUsarMedicamento,
-    query,
-  ]);
+  }, [allOptions, onClose, onSelectScore, onSelectTab, onUsarMedicamento, query]);
 
   useEffect(() => {
+    void query;
     setSelectedIndex(0);
   }, [query]);
 
@@ -383,6 +377,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       data-state="idle"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
       }}
       className="fixed inset-0 z-[1200] flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4 bg-[var(--modal-scrim-bg)] animate-backdrop-fade no-print"
     >

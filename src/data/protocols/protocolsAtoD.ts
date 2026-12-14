@@ -4,7 +4,14 @@ export const PROTOCOLS_A_TO_D: UnifiedClinicalProtocol[] = [
   {
     id: "amigdalite-bacteriana",
     name: "Amigdalite Bacteriana (Faringoamigdalite Estreptocócica)",
-    searchAliases: ["faringite", "faringoamigdalite", "amigdalite", "streptococcus", "centor", "mcisaac"],
+    searchAliases: [
+      "faringite",
+      "faringoamigdalite",
+      "amigdalite",
+      "streptococcus",
+      "centor",
+      "mcisaac",
+    ],
     cid10: "J03.9",
     category: "Infectológica",
     firstLineSummary:
@@ -119,7 +126,8 @@ export const PROTOCOLS_A_TO_D: UnifiedClinicalProtocol[] = [
       {
         id: "quadro_clinico",
         title: "Sinais e Sintomas Clínicos",
-        summary: "Usar o Escore de Centor Modificado por McIsaac para estratificar risco bacteriano:",
+        summary:
+          "Usar o Escore de Centor Modificado por McIsaac para estratificar risco bacteriano:",
         bullets: [
           "Critérios (1 ponto cada): febre >= 38 °C, ausência de tosse, linfadenopatia cervical anterior dolorosa e exsudato ou hipertrofia amigdaliana.",
           "Ajuste por idade (McIsaac): 3–14 anos (+1 ponto), 15–44 anos (0), >= 45 anos (-1 ponto).",
@@ -533,7 +541,8 @@ export const PROTOCOLS_A_TO_D: UnifiedClinicalProtocol[] = [
       {
         id: "sinais_alarme",
         title: "Sinais de Alarme e Critérios de Internação",
-        summary: "Os 8 sinais de alarme (MS 6ª ed., 2024) que indicam evolução para Grupo C e internação imediata:",
+        summary:
+          "Os 8 sinais de alarme (MS 6ª ed., 2024) que indicam evolução para Grupo C e internação imediata:",
         bullets: [
           "1) Dor abdominal intensa e contínua (ou à palpação); 2) Vômitos persistentes; 3) Acúmulo de líquidos (ascite, derrame pleural/pericárdico); 4) Hipotensão postural e/ou lipotimia.",
           "5) Hepatomegalia dolorosa > 2 cm abaixo do rebordo costal; 6) Sangramento de mucosa; 7) Letargia e/ou irritabilidade; 8) Aumento progressivo do hematócrito.",

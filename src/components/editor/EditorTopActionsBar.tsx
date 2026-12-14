@@ -109,9 +109,7 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
     const menuWidth = menuRect.width || 248;
     const menuHeight = menuRect.height || 320;
     const fitsBelow = triggerRect.bottom + 6 + menuHeight <= window.innerHeight - 12;
-    const top = fitsBelow
-      ? triggerRect.bottom + 6
-      : Math.max(12, triggerRect.top - menuHeight - 6);
+    const top = fitsBelow ? triggerRect.bottom + 6 : Math.max(12, triggerRect.top - menuHeight - 6);
     const preferredLeft =
       window.innerWidth < 640 ? triggerRect.left : triggerRect.right - menuWidth;
     const left = Math.max(12, Math.min(preferredLeft, window.innerWidth - menuWidth - 12));
@@ -198,6 +196,7 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
   }, [getMenuButtons, positionPopoverFallback, supportsNativePopover]);
 
   useEffect(() => {
+    void isActionsMenuOpen;
     const group = menuGroupRef.current;
     if (!group) return;
     const hasNativeFocusGroup =
@@ -299,7 +298,7 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
         <div className="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-[var(--surface-canvas)]/70 min-w-0 flex-1 sm:flex-initial sm:max-w-md">
           <LayoutTemplate className="w-3.5 h-3.5 text-[var(--ink-clinical)] shrink-0 hidden sm:inline" />
           {isEditingModelTitle ? (
-            <div className="flex items-center gap-1 min-w-0 flex-1" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-1 min-w-0 flex-1">
               <input
                 id="editor-model-title-input"
                 name="editorModelTitle"
@@ -311,7 +310,6 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
                   if (e.key === "Escape") setIsEditingModelTitle(false);
                 }}
                 placeholder="Ex.: Receituário Clínico..."
-                autoFocus
                 className="px-2 min-h-[44px] text-[13px] font-semibold rounded border border-[var(--border-control)] bg-[var(--surface-card)] text-[var(--ink-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] flex-1 min-w-0 sm:w-48"
               />
               <button
@@ -412,11 +410,14 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
         <div
           id={actionsMenuId}
           ref={popoverRef}
-          {...(supportsNativePopover ? ({ popover: "auto" } as React.HTMLAttributes<HTMLDivElement>) : {})}
+          {...(supportsNativePopover
+            ? ({ popover: "auto" } as React.HTMLAttributes<HTMLDivElement>)
+            : {})}
           className={`editor-actions-popover z-50 ${!supportsNativePopover && !isActionsMenuOpen ? "hidden" : ""}`}
         >
           <div
             ref={menuGroupRef}
+            role="menu"
             {...({ focusgroup: "menu nomemory" } as React.HTMLAttributes<HTMLDivElement>)}
             aria-labelledby="btn-editor-actions-menu"
             onKeyDown={handleMenuGroupKeyDown}

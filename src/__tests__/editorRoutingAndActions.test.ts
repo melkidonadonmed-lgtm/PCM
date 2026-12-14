@@ -17,8 +17,8 @@ import {
   extractDoctorInitials,
   LogoGeneratorControlsColumn,
 } from "../components/logo/LogoGeneratorControlsColumn";
-import { PrescriptionsAndProtocolsView } from "../components/PrescriptionsAndProtocolsView";
 import { acionarImpressaoDiretaDaBancada } from "../components/PrescriptionBuilder";
+import { PrescriptionsAndProtocolsView } from "../components/PrescriptionsAndProtocolsView";
 import { PrintPreview } from "../components/PrintPreview";
 import { buildSidebarNavGroups } from "../components/SidebarKitsAndFooterSection";
 import {

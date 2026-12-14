@@ -240,7 +240,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                       </button>
                     </div>
 
-                    <ul
+                    <div
                       role="listbox"
                       aria-label="Lista de kits e painéis de exames"
                       className="max-h-72 overflow-y-auto divide-y divide-slate-500/10"
@@ -249,55 +249,54 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                         const selectedInPkg = pkg.examIds.filter((id) => isExamSelected(id)).length;
                         const allSelected = selectedInPkg === pkg.examIds.length;
                         return (
-                          <li key={pkg.id}>
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={allSelected}
-                              onClick={() => applyPackage(pkg)}
-                              className={`w-full min-h-[44px] px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-focus)] outline-none ${
+                          <button
+                            key={pkg.id}
+                            type="button"
+                            role="option"
+                            aria-selected={allSelected}
+                            onClick={() => applyPackage(pkg)}
+                            className={`w-full min-h-[44px] px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-focus)] outline-none ${
+                              allSelected
+                                ? "bg-[var(--surface-card-lit)] ring-1 ring-inset ring-[var(--border-control)] text-[var(--ink-primary)]"
+                                : "hover:bg-[var(--surface-hover)]"
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-[var(--ink-primary)] truncate">
+                                  {pkg.name}
+                                </span>
+                                <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] shrink-0">
+                                  {pkg.badge}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-[var(--ink-muted)] truncate mt-0.5">
+                                {pkg.description}
+                              </p>
+                            </div>
+                            <span
+                              className={`text-[11px] font-semibold px-2 py-0.5 rounded-[6px] shrink-0 clinical-tabular-nums inline-flex items-center gap-1.5 border ${
                                 allSelected
-                                  ? "bg-[var(--surface-card-lit)] ring-1 ring-inset ring-[var(--border-control)] text-[var(--ink-primary)]"
-                                  : "hover:bg-[var(--surface-hover)]"
+                                  ? "bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border-[var(--hairline)]"
+                                  : "bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border-[var(--hairline)]"
                               }`}
                             >
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-xs font-bold text-[var(--ink-primary)] truncate">
-                                    {pkg.name}
-                                  </span>
-                                  <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] shrink-0">
-                                    {pkg.badge}
-                                  </span>
-                                </div>
-                                <p className="text-[11px] text-[var(--ink-muted)] truncate mt-0.5">
-                                  {pkg.description}
-                                </p>
-                              </div>
-                              <span
-                                className={`text-[11px] font-semibold px-2 py-0.5 rounded-[6px] shrink-0 clinical-tabular-nums inline-flex items-center gap-1.5 border ${
-                                  allSelected
-                                    ? "bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border-[var(--hairline)]"
-                                    : "bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border-[var(--hairline)]"
-                                }`}
-                              >
-                                {allSelected ? (
-                                  <>
-                                    <span
-                                      className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
-                                      aria-hidden="true"
-                                    />
-                                    <span>Incluído</span>
-                                  </>
-                                ) : (
-                                  <span>+{pkg.examIds.length} exames</span>
-                                )}
-                              </span>
-                            </button>
-                          </li>
+                              {allSelected ? (
+                                <>
+                                  <span
+                                    className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Incluído</span>
+                                </>
+                              ) : (
+                                <span>+{pkg.examIds.length} exames</span>
+                              )}
+                            </span>
+                          </button>
                         );
                       })}
-                    </ul>
+                    </div>
                   </div>
                 )}
               </div>
@@ -367,9 +366,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
           </div>
 
           {/* Lista Compacta de Exames Individuais */}
-          <div
-            tabIndex={0}
-            role="region"
+          <section
             aria-label="Lista de exames"
             className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl max-h-96 sm:max-h-120 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           >
@@ -377,24 +374,20 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
               const selected = isExamSelected(exam.id);
 
               return (
-                <div
+                <label
                   key={exam.id}
-                  role="checkbox"
-                  aria-checked={selected}
-                  tabIndex={0}
-                  onClick={() => toggleExam(exam)}
-                  onKeyDown={(e) => {
-                    if (e.key === " " || e.key === "Enter") {
-                      e.preventDefault();
-                      toggleExam(exam);
-                    }
-                  }}
-                  className={`flex items-center justify-between gap-2 px-2.5 py-2 min-h-[44px] rounded-xl cursor-pointer transition focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none border ${
+                  className={`flex items-center justify-between gap-2 px-2.5 py-2 min-h-[44px] rounded-xl cursor-pointer transition focus-within:ring-2 focus-within:ring-[var(--accent-focus)] border ${
                     selected
                       ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30"
                       : "border-[var(--hairline)] hover:bg-[var(--surface-chip-muted)]"
                   }`}
                 >
+                  <input
+                    type="checkbox"
+                    checked={selected}
+                    onChange={() => toggleExam(exam)}
+                    className="sr-only"
+                  />
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span
                       className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition ${
@@ -426,10 +419,10 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                       {exam.category.split(" ")[0]}
                     </span>
                   )}
-                </div>
+                </label>
               );
             })}
-          </div>
+          </section>
         </div>
 
         {/* Right Col: Indicação Clínica + Exames Selecionados no Pedido */}

@@ -86,7 +86,8 @@ export const PROTOCOLS_EXTRAS_PART_1: UnifiedClinicalProtocol[] = [
         presentation: "20 mg/g (2%) bisnaga 15 g",
         route: "Tópica",
         quantity: "1 bisnaga (15 g)",
-        posology: "Aplicar fina camada sobre as lesões de 8/8h por 5 a 7 dias (impetigo localizado)",
+        posology:
+          "Aplicar fina camada sobre as lesões de 8/8h por 5 a 7 dias (impetigo localizado)",
         frequencyText: "de 8 em 8 horas sobre as lesões por 5 a 7 dias",
         scheduleInterval: "8/8h",
         durationDays: 7,
@@ -208,7 +209,8 @@ export const PROTOCOLS_EXTRAS_PART_1: UnifiedClinicalProtocol[] = [
     pediatricRelevant: true,
     clinicalWarning:
       "NUNCA prescrever colírio com corticoide na atenção primária sem exame em lâmpada de fenda (risco de agravar ceratite herpética, perfuração corneana e glaucoma). Baixa visual, fotofobia intensa, dor ocular forte ou usuário de lente de contato exigem avaliação oftalmológica urgente.",
-    reference: "Conselho Brasileiro de Oftalmologia (CBO) / AAO — Conjunctivitis Preferred Practice Pattern.",
+    reference:
+      "Conselho Brasileiro de Oftalmologia (CBO) / AAO — Conjunctivitis Preferred Practice Pattern.",
     guidelineYear: "2024",
     medications: [
       {
@@ -236,7 +238,8 @@ export const PROTOCOLS_EXTRAS_PART_1: UnifiedClinicalProtocol[] = [
         presentation: "2 mg/mL (0,2%) colírio frasco 2,5 mL",
         route: "Oftálmica",
         quantity: "1 frasco",
-        posology: "1 gota em cada olho 1x ao dia por 14 dias (conjuntivite alérgica; uso >= 3 anos)",
+        posology:
+          "1 gota em cada olho 1x ao dia por 14 dias (conjuntivite alérgica; uso >= 3 anos)",
         frequencyText: "1x ao dia",
         scheduleInterval: "24/24h",
         durationDays: 14,
@@ -390,7 +393,8 @@ export const PROTOCOLS_EXTRAS_PART_1: UnifiedClinicalProtocol[] = [
         presentation: "500 mg comprimido revestido",
         route: "Oral",
         quantity: "2 comprimidos",
-        posology: "1000 mg (2 comprimidos de 500 mg) por via oral em dose única (cobertura C. trachomatis)",
+        posology:
+          "1000 mg (2 comprimidos de 500 mg) por via oral em dose única (cobertura C. trachomatis)",
         frequencyText: "dose única oral",
         scheduleInterval: "Dose Única",
         durationDays: 1,

@@ -54,8 +54,7 @@ const CorpoPrescricao: React.FC<CorpoPrescricaoProps> = ({
     <>
       <p style={{ ...rotulo, fontSize: compacto ? 8 : 9.5, color: TINTA_SUAVE }}>Prescrição</p>
       {items.length === 0 ? (
-        <div
-          role="region"
+        <section
           style={{ minHeight: compacto ? 200 : 340 }}
           aria-label="Espaço em branco para prescrição e anotações à mão"
         />

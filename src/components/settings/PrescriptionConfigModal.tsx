@@ -86,12 +86,16 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
       role="dialog"
       aria-modal="true"
       aria-labelledby="prescription-config-modal-title"
-      onClick={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
     >
       <div
         ref={modalRef}
         className="w-full max-w-4xl tactile-modal modal-content text-[var(--ink-primary)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring"
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Cabeçalho compacto Mineral Matte */}
         <div className="p-3.5 sm:p-4 border-b border-[var(--hairline)] flex items-center justify-between gap-3 bg-[var(--surface-card)]">
