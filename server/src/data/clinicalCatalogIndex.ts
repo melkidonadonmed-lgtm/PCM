@@ -176,19 +176,27 @@ function rankSearchDocuments<T>(
 
   for (const doc of documents) {
     let score = 0;
+    let hasCompactMatch = false;
 
     if (doc.primary === normalizedQuery || doc.compactPrimary === compactQuery) {
       score += 120;
+      if (doc.compactPrimary === compactQuery) hasCompactMatch = true;
     } else if (
       doc.primary.startsWith(normalizedQuery) ||
       (compactQuery.length >= 3 && doc.compactPrimary.startsWith(compactQuery))
     ) {
       score += 85;
+      if (compactQuery.length >= 3 && doc.compactPrimary.startsWith(compactQuery)) {
+        hasCompactMatch = true;
+      }
     } else if (
       doc.primary.includes(normalizedQuery) ||
       (compactQuery.length >= 3 && doc.compactPrimary.includes(compactQuery))
     ) {
       score += 65;
+      if (compactQuery.length >= 3 && doc.compactPrimary.includes(compactQuery)) {
+        hasCompactMatch = true;
+      }
     } else if (doc.secondary.includes(normalizedQuery)) {
       score += 45;
     } else if (doc.tertiary.includes(normalizedQuery)) {
@@ -217,6 +225,9 @@ function rankSearchDocuments<T>(
       } else if (doc.primary.includes(token)) {
         score += 14;
         matchedTokenCount += 1;
+      } else if (token.length >= 3 && doc.compactPrimary.includes(token)) {
+        score += 14;
+        matchedTokenCount += 1;
       } else if (secondaryWords.includes(token)) {
         score += 20;
         matchedTokenCount += 1;
@@ -232,11 +243,15 @@ function rankSearchDocuments<T>(
       }
     }
 
-    if (matchedTokenCount === 0) continue;
+    if (!hasCompactMatch && matchedTokenCount === 0) continue;
 
     if (matchedTokenCount === tokens.length) {
       score += 35;
-    } else if (tokens.length >= 2 && matchedTokenCount < Math.ceil(tokens.length / 2)) {
+    } else if (
+      !hasCompactMatch &&
+      tokens.length >= 2 &&
+      matchedTokenCount < Math.ceil(tokens.length / 2)
+    ) {
       continue;
     }
 

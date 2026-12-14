@@ -243,8 +243,6 @@ export interface AiSusFormFields {
   lmeIncapable?: "" | "nao" | "sim";
   lmeResponsibleName?: string;
   apacSecondaryProcedures?: AiApacSecondaryProcedureRow[];
-  lmeMedications?: AiLmeMedicationRow[];
-  [key: string]: unknown;
 }
 
 export interface SusFormDraftCardPayload {

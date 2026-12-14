@@ -77,4 +77,11 @@ describe("clinicalCatalogIndex — busca determinística server-side", () => {
     expect(lookupSusForms("")).toEqual([]);
     expect(lookupClinicalScores("")).toEqual([]);
   });
+
+  it("encontra escores clínicos por acrônimos colapsados sem espaços ou hifens", () => {
+    expect(lookupClinicalScores("childpugh")[0]?.id).toBe("calc_child_pugh");
+    expect(lookupClinicalScores("camicu")[0]?.id).toBe("calc_cam_icu");
+    expect(lookupClinicalScores("cockcroftgault")[0]?.id).toBe("calc_cockcroft_gault");
+    expect(lookupClinicalScores("apacheii")[0]?.id).toBe("calc_apache_ii");
+  });
 });
