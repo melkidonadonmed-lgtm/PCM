@@ -477,5 +477,8 @@ export const AiAssistantCardRenderer: React.FC<{ card: A2uiCardPayload }> = ({ c
   if (card.cardType === "free_document_a4") {
     return <FreeDocumentCardView card={card} />;
   }
-  return <DocumentImportCardView card={card} />;
+  if (card.cardType === "document_import") {
+    return <DocumentImportCardView card={card} />;
+  }
+  return null;
 };
