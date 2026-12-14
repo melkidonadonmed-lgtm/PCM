@@ -5,8 +5,11 @@ import { useAiAssistantUi } from "../../contexts/AiAssistantUiContext";
 import { type UiChatTurn, useClinicalAiAssistant } from "../../hooks/useClinicalAiAssistant";
 import { cloudAuthService, isBenignPopupAuthError } from "../../services/cloud/cloudAuthService";
 import "../../styles/ai-acrylic.css";
+import { SafeClinicalMarkdown } from "../../utils/ai/safeMarkdown";
 import { Icon } from "../Icon";
 import { AiAssistantCardRenderer } from "./AiAssistantCards";
+import { AiCitationsBar, AiGroundingWarningBanner } from "./AiCitationsBar";
+import { AiSessionPicker } from "./AiSessionPicker";
 
 export interface ClinicalAiAssistantPanelProps {
   isOpen: boolean;
@@ -113,8 +116,6 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
   ]);
 
   if (!isOpen) return null;
-
-  const isSafeCitationUrl = (rawUrl: string): boolean => /^https?:\/\//i.test(rawUrl.trim());
 
   const canSendCloudAi =
     ai.isOnline && Boolean(ai.state.cloudUser) && Boolean(ai.state.lgpdConsent.aiCloudProcessing);
@@ -236,9 +237,9 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
           </div>
         </header>
 
-        {/* Controles de privacidade, sessão local e grounding */}
+        {/* Controles de privacidade, sessão local, raciocínio e grounding */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-[var(--border-subtle)] surface-ai-acrylic-subbar text-xs">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => ai.setPiiRedactionEnabled((v) => !v)}
@@ -259,24 +260,38 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
               <Icon name="search" size={14} />
               <span>Fontes Web</span>
             </button>
+            <button
+              type="button"
+              data-testid="nuwa-deep-mode-toggle"
+              onClick={() => ai.setReasoningMode((m) => (m === "deep" ? "fast" : "deep"))}
+              aria-pressed={ai.reasoningMode === "deep"}
+              data-active={ai.reasoningMode === "deep"}
+              title={
+                ai.reasoningMode === "deep"
+                  ? "Análise Profunda ativa (raciocínio clínico estendido)"
+                  : "Ativar Análise Profunda (raciocínio clínico estendido)"
+              }
+              className="chip-neutral min-h-[44px] px-2.5 font-medium flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+            >
+              <Icon name="neurology" size={14} />
+              <span>Análise Profunda</span>
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5">
             {ai.entitlements && (
-              <span className="text-[var(--ink-muted)] font-medium">
+              <span className="text-[var(--ink-muted)] font-medium tabular-nums">
                 {ai.entitlements.monthlyRequestsUsed}/{ai.entitlements.monthlyRequestLimit}
               </span>
             )}
-            {ai.sessions.length > 0 && (
-              <button
-                type="button"
-                onClick={() => void ai.handleClearAllSessions()}
-                aria-label="Apagar histórico local de conversas IA"
-                className="touch-target chip-neutral min-h-[44px] min-w-[44px] px-2 text-[var(--ink-muted)] hover:text-[var(--status-danger)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
-              >
-                <Icon name="delete" size={16} />
-              </button>
-            )}
+            <AiSessionPicker
+              sessions={ai.sessions}
+              activeSessionId={ai.activeSession.id}
+              onSelectSession={(id) => void ai.selectSession(id)}
+              onDeleteSession={(id) => void ai.deleteSession(id)}
+              onNewSession={ai.startNewSession}
+              onClearAll={() => void ai.handleClearAllSessions()}
+            />
           </div>
         </div>
 
@@ -349,13 +364,13 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                 className="space-y-2"
               >
                 <div
-                  className={`rounded-xl px-3 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
+                  className={`rounded-xl px-3 py-2.5 text-xs leading-relaxed ${
                     isUser
-                      ? "ml-6 surface-ai-acrylic-card text-[var(--ink-primary)] border border-[var(--border-subtle)]"
+                      ? "ml-6 whitespace-pre-wrap surface-ai-acrylic-card text-[var(--ink-primary)] border border-[var(--border-subtle)]"
                       : "mr-2 surface-ai-acrylic-card text-[var(--ink-primary)] border border-[var(--border-medium)]"
                   }`}
                 >
-                  {turn.text}
+                  {isUser ? turn.text : <SafeClinicalMarkdown content={turn.text} />}
                 </div>
                 {uiTurn.cards?.map((card) => (
                   <AiAssistantCardRenderer
@@ -363,32 +378,30 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                     card={card}
                   />
                 ))}
-                {uiTurn.citations &&
-                  uiTurn.citations.filter((c) => isSafeCitationUrl(c.url)).length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {uiTurn.citations
-                        .filter((c) => isSafeCitationUrl(c.url))
-                        .map((cit) => (
-                          <a
-                            key={cit.url}
-                            href={cit.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="rounded-md border border-[var(--border-subtle)] surface-ai-acrylic-card px-2 py-1 text-[11px] text-[var(--ink-clinical)] underline"
-                          >
-                            {cit.title}
-                          </a>
-                        ))}
-                    </div>
-                  )}
+                <AiCitationsBar citations={uiTurn.citations} />
               </div>
             );
           })}
 
           {ai.isStreaming && (
             <div className="space-y-2">
-              <div className="mr-2 rounded-xl border border-[var(--accent-emerald-border)] bg-[var(--surface-clinical-subtle)] px-3 py-2.5 text-xs text-[var(--ink-primary)] whitespace-pre-wrap">
-                {ai.streamingText || "Elaborando conduta clínica..."}
+              {ai.streamStatus && (
+                <div
+                  role="status"
+                  data-testid="nuwa-stream-status-pill"
+                  data-phase={ai.streamStatus.phase}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-emerald-border)] bg-[var(--surface-clinical-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-clinical)]"
+                >
+                  <Icon name="progress_activity" size={14} spin />
+                  <span>{ai.streamStatus.label}</span>
+                </div>
+              )}
+              <div className="mr-2 rounded-xl border border-[var(--accent-emerald-border)] bg-[var(--surface-clinical-subtle)] px-3 py-2.5 text-xs text-[var(--ink-primary)]">
+                {ai.streamingText ? (
+                  <SafeClinicalMarkdown content={ai.streamingText} />
+                ) : (
+                  <span>Elaborando conduta clínica...</span>
+                )}
               </div>
               {ai.streamingCards.map((card) => (
                 <AiAssistantCardRenderer
@@ -396,25 +409,11 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                   card={card}
                 />
               ))}
-              {ai.streamingCitations.filter((c) => isSafeCitationUrl(c.url)).length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {ai.streamingCitations
-                    .filter((c) => isSafeCitationUrl(c.url))
-                    .map((cit) => (
-                      <a
-                        key={cit.url}
-                        href={cit.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-md border border-[var(--border-subtle)] surface-ai-acrylic-card px-2 py-1 text-[11px] text-[var(--ink-clinical)] underline"
-                      >
-                        {cit.title}
-                      </a>
-                    ))}
-                </div>
-              )}
+              <AiCitationsBar citations={ai.streamingCitations} />
             </div>
           )}
+
+          <AiGroundingWarningBanner warning={ai.groundingWarning} />
 
           {ai.errorMessage && (
             <div
