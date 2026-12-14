@@ -126,33 +126,21 @@ export const SusCatalogListView: React.FC<SusCatalogListViewProps> = ({
         {filteredCatalog.map((doc) => {
           const isSelected = selectedDocIds.includes(doc.id);
           return (
-            <div
+            <article
               key={doc.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => onStartFillingSingle(doc.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onStartFillingSingle(doc.id);
-                }
-              }}
-              className={`cq-card tactile-card-interactive rounded-2xl p-3.5 sm:p-4 flex items-start gap-3 border relative group cursor-pointer transition focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+              className={`cq-card tactile-card-interactive rounded-2xl p-3.5 sm:p-4 flex items-start gap-3 border relative group transition ${
                 isSelected
                   ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30 shadow-elevation-medium"
                   : "border-[var(--hairline)] hover:border-[var(--border-control)]"
               }`}
             >
-              {/* Checkbox de Seleção Múltipla */}
+              {/* Checkbox de Seleção Múltipla (controle irmão independente) */}
               <button
                 type="button"
                 aria-label={`Selecionar ${doc.shortTitle}`}
                 aria-pressed={isSelected}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleDocSelection(doc.id);
-                }}
-                className="touch-target w-11 h-11 min-w-[44px] min-h-[44px] -ml-2 -mt-2 mr-0 flex items-center justify-center shrink-0 cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                onClick={() => onToggleDocSelection(doc.id)}
+                className="relative z-10 touch-target w-11 h-11 min-w-[44px] min-h-[44px] -ml-2 -mt-2 mr-0 flex items-center justify-center shrink-0 cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 <span
                   className={`w-5 h-5 rounded-md flex items-center justify-center transition border ${
@@ -201,13 +189,18 @@ export const SusCatalogListView: React.FC<SusCatalogListViewProps> = ({
                   <span className="font-mono text-[11px] text-[var(--ink-muted)] clinical-tabular-nums truncate">
                     SIGTAP {doc.defaultSigtap || "Diversos"}
                   </span>
-                  <span className="text-[11px] font-bold text-[var(--ink-clinical)] group-hover:underline inline-flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    aria-label={`Preencher ${doc.shortTitle}`}
+                    onClick={() => onStartFillingSingle(doc.id)}
+                    className="touch-target min-h-[44px] -my-2 -mr-2 px-2.5 rounded-xl text-[11px] font-bold text-[var(--ink-clinical)] group-hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none before:content-[''] before:absolute before:inset-0 before:rounded-2xl"
+                  >
                     <span>Preencher</span>
                     <Icon name="chevron_right" size={13} />
-                  </span>
+                  </button>
                 </div>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>

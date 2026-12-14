@@ -222,7 +222,7 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
         <div
           role="tablist"
           aria-label="Documentos clínicos disponíveis"
-          className="grid grid-cols-2 sm:flex sm:items-center gap-1 p-1 rounded-2xl nav-segmented-tray w-full @[74rem]:w-auto overflow-x-auto scrollbar-none"
+          className="flex items-center gap-1 p-1 rounded-2xl nav-segmented-tray w-full @[74rem]:w-auto overflow-x-auto scrollbar-none"
         >
           {tabsList.map((tab) => {
             const isActive = activeSubTab === tab.id;
@@ -237,7 +237,7 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => handleChangeSubTab(tab.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, tab.id)}
-                className={`touch-target min-h-[44px] w-full sm:w-auto min-w-0 px-2.5 sm:px-4 rounded-[10px] border text-xs flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 transition cursor-pointer sm:shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                className={`touch-target min-h-[44px] w-auto shrink-0 px-3 sm:px-4 rounded-[10px] border text-xs flex items-center justify-start gap-1.5 sm:gap-2 transition cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                   isActive
                     ? "nav-segmented-pill-active font-bold"
                     : "bg-transparent border-transparent text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[var(--surface-hover)] font-semibold"
@@ -249,7 +249,7 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
                   filled={isActive}
                   className={`shrink-0 ${isActive ? "text-[var(--icon-clinical)]" : "text-[var(--icon-muted)]"}`}
                 />
-                <span className="truncate">{tab.label}</span>
+                <span className="shrink-0 whitespace-nowrap">{tab.label}</span>
                 {tab.badge && (
                   <span
                     className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full max-w-[96px] truncate shrink-0 clinical-unit clinical-tabular-nums ${

@@ -127,7 +127,7 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
               });
             }}
             onBlur={() => setWeightDraft(null)}
-            placeholder="Ex.: Peso"
+            placeholder="Peso"
             className="tactile-input w-full h-11 min-h-[44px] pl-3 pr-8 rounded-[10px] border border-[var(--border-control)] text-[13px] font-medium text-[var(--ink-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tabular-nums clinical-tabular-nums"
           />
           <span className="absolute right-2.5 text-xs font-semibold text-[var(--ink-muted)] pointer-events-none clinical-unit">

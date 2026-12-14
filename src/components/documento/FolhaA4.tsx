@@ -19,6 +19,10 @@ interface FolhaA4Props {
   ajustarALargura?: boolean;
   /** Liga a impressão fiel (Ctrl+P / window.print) desta folha. Use em uma única folha por tela. */
   imprimivel?: boolean;
+  /** Escala inicial opcional (usado em testes determinísticos SSR). */
+  initialZoom?: number;
+  /** Estado inicial opcional do modo de inspeção 100%. */
+  initialInspecaoReal?: boolean;
   id?: string;
   className?: string;
   children: React.ReactNode;
@@ -37,6 +41,8 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
   orientacao = "portrait",
   ajustarALargura = true,
   imprimivel = false,
+  initialZoom = 1,
+  initialInspecaoReal = false,
   id,
   className = "",
   children,
@@ -44,9 +50,9 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
 }) => {
   const molduraRef = useRef<HTMLDivElement>(null);
   const folhaRef = useRef<HTMLDivElement | null>(null);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(initialZoom);
   const [alturaNatural, setAlturaNatural] = useState<number>(0);
-  const [inspecaoReal, setInspecaoReal] = useState(false);
+  const [inspecaoReal, setInspecaoReal] = useState(initialInspecaoReal);
 
   const largura = larguraFolhaPx(orientacao);
   const altura = alturaFolhaPx(orientacao);
@@ -127,6 +133,7 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
             </span>
             <button
               type="button"
+              aria-pressed={inspecaoReal}
               onClick={() => setInspecaoReal((v) => !v)}
               className="touch-target btn-tactile-secondary min-w-[44px] min-h-[44px] px-2.5 text-xs text-[var(--ink-clinical)] font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               title={
@@ -142,7 +149,13 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
       )}
       <div
         ref={molduraRef}
-        className={`w-full ${ajustarALargura && !inspecaoReal ? "overflow-hidden" : "overflow-x-auto custom-scrollbar"}`}
+        className={`w-full ${
+          inspecaoReal
+            ? "max-h-[72dvh] overflow-auto custom-scrollbar"
+            : ajustarALargura
+              ? "overflow-hidden"
+              : "overflow-x-auto custom-scrollbar"
+        }`}
         style={alturaMoldura ? { height: `${alturaMoldura}px` } : undefined}
       >
         <div

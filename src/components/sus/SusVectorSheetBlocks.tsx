@@ -52,22 +52,26 @@ export const VectorCell: React.FC<VectorCellProps> = ({
       className={`${colClass} relative group/suscell border-r border-b border-[#0F172A] p-1.5 flex flex-col justify-between bg-white focus-within:bg-teal-50/70 transition-colors`}
     >
       <div className="flex items-center justify-between gap-1 mb-0.5">
-        <span className="text-[0.5rem] font-bold uppercase tracking-tight text-slate-800 leading-none select-none">
+        <span
+          className={`text-[0.5rem] font-bold uppercase tracking-tight text-slate-800 leading-none select-none${
+            colSpan === 1 ? " whitespace-nowrap" : ""
+          }`}
+        >
           {label}
         </span>
-        {!staticPrintMode && value && (
-          <button
-            type="button"
-            tabIndex={-1}
-            onClick={() => onFieldChange(fieldKey, "")}
-            title={`Limpar ${label}`}
-            aria-label={`Limpar ${label}`}
-            className="no-print opacity-0 group-hover/suscell:opacity-100 focus:opacity-100 w-3.5 h-3.5 rounded flex items-center justify-center text-[0.625rem] font-bold text-slate-500 hover:text-[var(--status-danger)] hover:bg-slate-200/80 transition-opacity cursor-pointer leading-none"
-          >
-            ×
-          </button>
-        )}
       </div>
+      {!staticPrintMode && value && (
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={() => onFieldChange(fieldKey, "")}
+          title={`Limpar ${label}`}
+          aria-label={`Limpar ${label}`}
+          className="no-print absolute top-1 right-1 opacity-0 group-hover/suscell:opacity-100 focus:opacity-100 w-3.5 h-3.5 rounded flex items-center justify-center text-[0.625rem] font-bold text-slate-500 hover:text-[var(--status-danger)] hover:bg-slate-200/80 transition-opacity cursor-pointer leading-none"
+        >
+          ×
+        </button>
+      )}
 
       {staticPrintMode ? (
         <div

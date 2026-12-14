@@ -18,8 +18,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
   onClose,
 }) => {
   const ai = useClinicalAiAssistant(isOpen);
-  const { focusPanelOnOpenRef, triggerRef } = useAiAssistantUi();
-  const [layoutMode, setLayoutMode] = useState<"drawer" | "docked">("drawer");
+  const { focusPanelOnOpenRef, triggerRef, layoutMode, setLayoutMode } = useAiAssistantUi();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
@@ -165,7 +164,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
 
   const panelPositionClass =
     layoutMode === "docked"
-      ? "fixed inset-x-2 top-16 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-0 sm:w-[min(420px,100vw)] lg:bottom-0 lg:h-[calc(100dvh-4rem)] z-[60] rounded-2xl lg:rounded-none"
+      ? "fixed inset-x-2 top-16 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-0 sm:w-[min(420px,100vw)] lg:top-[65px] lg:bottom-0 lg:h-[calc(100dvh-65px)] z-[60] rounded-2xl lg:rounded-none"
       : "fixed inset-x-2 top-16 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:top-[4.5rem] sm:right-4 lg:bottom-4 sm:w-[min(420px,calc(100vw-2rem))] z-[60] rounded-2xl";
 
   return (

@@ -14,6 +14,7 @@ import {
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { PuxarParaAtualizar } from './components/PuxarParaAtualizar';
 import { Sidebar } from './components/Sidebar';
+import { NuwaDockedWorkspaceContainer } from './contexts/AiAssistantUiContext';
 import { ClinicalSessionProvider, useClinicalSessionBridge } from './contexts/ClinicalSessionContext';
 import type { ProtocolNavigationRequest, ProtocolsSubTab } from './components/PrescriptionsAndProtocolsView';
 import type { UnifiedMedication } from './data/medicationDatabase';
@@ -407,7 +408,10 @@ export default function App() {
         onOpenLgpdModal={handleOpenLgpdModal}
       />
 
-      <div className="flex-1 w-full max-w-screen-2xl container mx-auto px-2.5 sm:px-4 lg:px-4 xl:px-6 py-2.5 sm:py-3 flex gap-3 lg:gap-4 xl:gap-5 relative min-h-0">
+      <NuwaDockedWorkspaceContainer
+        className="flex-1 w-full max-w-screen-2xl container mx-auto px-2.5 sm:px-4 lg:px-4 xl:px-6 py-2.5 sm:py-3 flex gap-3 lg:gap-4 xl:gap-5 relative min-h-0"
+        dockedClassName="lg:pr-[436px]"
+      >
         <Sidebar
           darkMode={darkMode}
           onToggleDarkMode={() => setDarkMode(!darkMode)}
@@ -513,7 +517,7 @@ export default function App() {
           handleOpenScoreboardForBed={handleOpenScoreboardForBed}
           onShowToast={setKitToast}
         />
-      </div>
+      </NuwaDockedWorkspaceContainer>
 
       <MobileBottomNav
         activeTab={activeTab}

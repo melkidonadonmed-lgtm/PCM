@@ -224,11 +224,7 @@
     scrollbar-width: none;
   }
 
-  .breadcrumbsList li {
-    display: inline-flex;
-    align-items: center;
-    min-width: 0;
-  }
+  .breadcrumbsList li { display: inline-flex; align-items: center; flex: 0 0 auto; white-space: nowrap; }
 
   .breadcrumbsList li + li::before {
     content: "/";

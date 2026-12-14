@@ -1,8 +1,12 @@
 import type React from "react";
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 
+export type AiAssistantLayoutMode = "drawer" | "docked";
+
 export interface AiAssistantUiContextValue {
   isAiOpen: boolean;
+  layoutMode: AiAssistantLayoutMode;
+  setLayoutMode: React.Dispatch<React.SetStateAction<AiAssistantLayoutMode>>;
   openAi: (opts?: { focusPanel?: boolean }) => void;
   closeAi: (opts?: { restoreFocus?: boolean }) => void;
   toggleAi: () => void;
@@ -12,6 +16,8 @@ export interface AiAssistantUiContextValue {
 
 const NOOP_UI_VALUE: AiAssistantUiContextValue = {
   isAiOpen: false,
+  layoutMode: "drawer",
+  setLayoutMode: () => {},
   openAi: () => {},
   closeAi: () => {},
   toggleAi: () => {},
@@ -21,12 +27,23 @@ const NOOP_UI_VALUE: AiAssistantUiContextValue = {
 
 const AiAssistantUiContext = createContext<AiAssistantUiContextValue>(NOOP_UI_VALUE);
 
+export interface AiAssistantUiProviderProps {
+  children: React.ReactNode;
+  initialIsOpen?: boolean;
+  initialLayoutMode?: AiAssistantLayoutMode;
+}
+
 /**
- * Isola o estado UI aberto/fechado da assistente Nüwa fora de App.tsx e ClinicalSessionContext,
- * impedindo re-renderizações na FolhaA4 ao alternar o painel.
+ * Isola o estado UI aberto/fechado e modo drawer/docked da assistente Nüwa fora de App.tsx
+ * e ClinicalSessionContext, impedindo re-renderizações na FolhaA4 ao alternar o painel.
  */
-export const AiAssistantUiProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isAiOpen, setIsAiOpen] = useState(false);
+export const AiAssistantUiProvider: React.FC<AiAssistantUiProviderProps> = ({
+  children,
+  initialIsOpen = false,
+  initialLayoutMode = "drawer",
+}) => {
+  const [isAiOpen, setIsAiOpen] = useState(initialIsOpen);
+  const [layoutMode, setLayoutMode] = useState<AiAssistantLayoutMode>(initialLayoutMode);
   const isAiOpenRef = useRef(isAiOpen);
   isAiOpenRef.current = isAiOpen;
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -62,13 +79,15 @@ export const AiAssistantUiProvider: React.FC<{ children: React.ReactNode }> = ({
   const value = useMemo<AiAssistantUiContextValue>(
     () => ({
       isAiOpen,
+      layoutMode,
+      setLayoutMode,
       openAi,
       closeAi,
       toggleAi,
       triggerRef,
       focusPanelOnOpenRef,
     }),
-    [isAiOpen, openAi, closeAi, toggleAi],
+    [isAiOpen, layoutMode, openAi, closeAi, toggleAi],
   );
 
   return <AiAssistantUiContext.Provider value={value}>{children}</AiAssistantUiContext.Provider>;
@@ -77,3 +96,31 @@ export const AiAssistantUiProvider: React.FC<{ children: React.ReactNode }> = ({
 export function useAiAssistantUi(): AiAssistantUiContextValue {
   return useContext(AiAssistantUiContext);
 }
+
+export interface NuwaDockedWorkspaceContainerProps {
+  className?: string;
+  dockedClassName?: string;
+  children: React.ReactNode;
+}
+
+/**
+ * Wrapper isolado do workspace principal para aplicar reflow lateral apenas quando
+ * a assistente Nüwa está aberta no modo acoplado (`docked`), evitando re-renders em App/FolhaA4.
+ */
+export const NuwaDockedWorkspaceContainer: React.FC<NuwaDockedWorkspaceContainerProps> = ({
+  className = "",
+  dockedClassName = "lg:pr-[436px]",
+  children,
+}) => {
+  const { isAiOpen, layoutMode } = useAiAssistantUi();
+  const isDockedOpen = isAiOpen && layoutMode === "docked";
+
+  return (
+    <div
+      data-nuwa-docked={isDockedOpen ? "true" : "false"}
+      className={`${className}${isDockedOpen ? ` ${dockedClassName}` : ""}`.trim()}
+    >
+      {children}
+    </div>
+  );
+};
