@@ -925,4 +925,405 @@ describe("Task 5 — Motor Gemini Híbrido, Loop Multi-Step Stateless, Auto-Repa
       expect(revisedDoc.card.mode).toBe("revise_current");
     }
   });
+
+  it("7. Adversarial SUS (susSemDadosInventados): rejeita sourceQuote sem números e ex.field de 1 caractere", () => {
+    // 7a. sourceQuote genérica sem números com ex.value auto-atestado -> deve descartar ambos
+    const numberlessQuote = validateToolCallToCardDetailed("propose_sus_form", {
+      docId: "apac_principal",
+      fields: {
+        cid10Code: "N18.3",
+        clinicalJustification: "Acompanhamento de doença renal crônica em ambulatório.",
+        renalCreatinine: "2,4 mg/dL",
+        sinanNumber: "2026-4455",
+      },
+      verifiedExcerpts: [
+        {
+          field: "renalCreatinine",
+          value: "2,4 mg/dL",
+          sourceQuote: "Paciente com doença renal crônica",
+          isCriticalNumeric: true,
+        },
+        {
+          field: "sinanNumber",
+          value: "2026-4455",
+          sourceQuote: "Paciente notificado no SINAN",
+        },
+      ],
+    });
+    expect(numberlessQuote.ok).toBe(true);
+    if (numberlessQuote.ok && numberlessQuote.card.cardType === "sus_form_draft") {
+      expect(numberlessQuote.card.fields.renalCreatinine).toBeUndefined();
+      expect(numberlessQuote.card.fields.sinanNumber).toBeUndefined();
+      expect(numberlessQuote.strippedFields).toEqual(
+        expect.arrayContaining(["renalCreatinine", "sinanNumber"]),
+      );
+    }
+
+    // 7b. ex.field de 1 caractere ("s", "a") mesmo com número na quote -> deve descartar
+    const oneCharField = validateToolCallToCardDetailed("propose_sus_form", {
+      docId: "apac_principal",
+      fields: {
+        cid10Code: "N18.3",
+        renalCreatinine: "1,9 mg/dL",
+        sinanNumber: "2026-7788",
+      },
+      verifiedExcerpts: [
+        {
+          field: "a",
+          value: "1,9 mg/dL",
+          sourceQuote: "Creatinina 1,9 mg/dL",
+        },
+        {
+          field: "s",
+          value: "2026-7788",
+          sourceQuote: "SINAN 2026-7788",
+        },
+      ],
+    });
+    expect(oneCharField.ok).toBe(true);
+    if (oneCharField.ok && oneCharField.card.cardType === "sus_form_draft") {
+      expect(oneCharField.card.fields.renalCreatinine).toBeUndefined();
+      expect(oneCharField.card.fields.sinanNumber).toBeUndefined();
+      expect(oneCharField.strippedFields).toEqual(
+        expect.arrayContaining(["renalCreatinine", "sinanNumber"]),
+      );
+    }
+
+    // 7c. Controle positivo: alias exato de 2 chars ("cr") + número literal na quote -> aceito
+    const exactShortAlias = validateToolCallToCardDetailed("propose_sus_form", {
+      docId: "apac_principal",
+      fields: {
+        cid10Code: "N18.3",
+        renalCreatinine: "1,4 mg/dL",
+      },
+      verifiedExcerpts: [
+        {
+          field: "cr",
+          value: "1,4 mg/dL",
+          sourceQuote: "Cr sérica 1,4 mg/dL em 12/12/2026",
+        },
+      ],
+    });
+    expect(exactShortAlias.ok).toBe(true);
+    if (exactShortAlias.ok && exactShortAlias.card.cardType === "sus_form_draft") {
+      expect(exactShortAlias.card.fields.renalCreatinine).toBe("1,4 mg/dL");
+    }
+  });
+
+  it("8. enableGrounding sobrescreve curated_protocol não respaldado por lookup para web_evidence, mas preserva quando há match real de catálogo", async () => {
+    // Caso A: modelo alega curated_protocol sem nenhum lookup -> sobrescrito para web_evidence
+    async function* unbackedCuratedStream() {
+      yield { event_type: "step.start", index: 0, step: { type: "model_output" } };
+      yield {
+        event_type: "step.delta",
+        index: 0,
+        delta: { type: "text", text: "Sugestão terapêutica." },
+      };
+      yield {
+        event_type: "step.start",
+        index: 1,
+        step: {
+          type: "function_call",
+          id: "fc-unbacked-curated",
+          name: "propose_prescription_draft",
+          arguments: {
+            items: [
+              {
+                name: "Amoxicilina 500 mg",
+                activeIngredient: "amoxicilina",
+                instructions: "Tomar 1 cápsula VO 8/8h por 7 dias.",
+              },
+            ],
+            groundingSource: {
+              kind: "curated_protocol",
+              label: "Protocolo alegado sem consulta",
+            },
+          },
+        },
+      };
+      yield { event_type: "step.stop", index: 1 };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-unbacked",
+          status: "completed",
+          usage: { total_input_tokens: 40, total_output_tokens: 20 },
+        },
+      };
+    }
+
+    mockInteractionsCreate.mockResolvedValueOnce(unbackedCuratedStream());
+    const service = createGeminiChatService("key-curated-check");
+    const unbackedEvents: AiSseEvent[] = [];
+    await service.streamClinicalChat(
+      {
+        sessionId: "s-unbacked",
+        message: "Amoxicilina adulto",
+        history: [],
+        enableGrounding: true,
+      },
+      (ev) => unbackedEvents.push(ev),
+    );
+    const unbackedCardEv = unbackedEvents.find((e) => e.event === "tool_card");
+    expect(unbackedCardEv).toBeDefined();
+    if (
+      unbackedCardEv?.event === "tool_card" &&
+      unbackedCardEv.data.card.cardType === "prescription_draft"
+    ) {
+      expect(unbackedCardEv.data.card.groundingSource?.kind).toBe("web_evidence");
+    }
+
+    // Caso B: turno 1 faz lookup_pediatric_medications com match real -> turno 2 preserva curated_protocol
+    async function* turn1CuratedLookup() {
+      yield {
+        event_type: "step.start",
+        index: 0,
+        step: {
+          type: "function_call",
+          id: "fc-lookup-ok",
+          name: "lookup_pediatric_medications",
+          arguments: { query: "amoxicilina" },
+        },
+      };
+      yield { event_type: "step.stop", index: 0 };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-cur-1",
+          status: "requires_action",
+          usage: { total_input_tokens: 50, total_output_tokens: 15 },
+        },
+      };
+    }
+
+    async function* turn2CuratedCard() {
+      yield { event_type: "step.start", index: 0, step: { type: "model_output" } };
+      yield {
+        event_type: "step.delta",
+        index: 0,
+        delta: { type: "text", text: "Amoxicilina confirmada no catálogo pediátrico." },
+      };
+      yield {
+        event_type: "step.start",
+        index: 1,
+        step: {
+          type: "function_call",
+          id: "fc-backed-curated",
+          name: "propose_prescription_draft",
+          arguments: {
+            items: [
+              {
+                name: "Amoxicilina 250 mg/5 mL",
+                activeIngredient: "amoxicilina",
+                instructions: "Administrar 5 mL VO 8/8h por 7 dias.",
+              },
+            ],
+            groundingSource: {
+              kind: "curated_protocol",
+              label: "Catálogo Pediátrico PresCMed",
+            },
+          },
+        },
+      };
+      yield { event_type: "step.stop", index: 1 };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-cur-2",
+          status: "completed",
+          usage: { total_input_tokens: 70, total_output_tokens: 30 },
+        },
+      };
+    }
+
+    mockInteractionsCreate
+      .mockResolvedValueOnce(turn1CuratedLookup())
+      .mockResolvedValueOnce(turn2CuratedCard());
+
+    const backedEvents: AiSseEvent[] = [];
+    await service.streamClinicalChat(
+      {
+        sessionId: "s-backed",
+        message: "Amoxicilina criança 15 kg",
+        history: [],
+        enableGrounding: true,
+        clinicalContext: { patientWeightKg: 15 },
+      },
+      (ev) => backedEvents.push(ev),
+    );
+    const backedCardEv = backedEvents.find((e) => e.event === "tool_card");
+    expect(backedCardEv).toBeDefined();
+    if (
+      backedCardEv?.event === "tool_card" &&
+      backedCardEv.data.card.cardType === "prescription_draft"
+    ) {
+      expect(backedCardEv.data.card.groundingSource?.kind).toBe("curated_protocol");
+    }
+  });
+
+  it("9. Omite GEMINI_LOOKUP_TOOLS no último turno do loop e evita stream vazio ao esgotar turnos", async () => {
+    const toolsByTurn: Array<Array<{ type: string; name?: string }>> = [];
+
+    async function* makeLookupTurn(id: string, name: string, query: string) {
+      yield {
+        event_type: "step.start",
+        index: 0,
+        step: {
+          type: "function_call",
+          id,
+          name,
+          arguments: { query },
+        },
+      };
+      yield { event_type: "step.stop", index: 0 };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: `int-${id}`,
+          status: "requires_action",
+          usage: { total_input_tokens: 30, total_output_tokens: 10 },
+        },
+      };
+    }
+
+    mockInteractionsCreate
+      .mockImplementationOnce(async (params: Record<string, unknown>) => {
+        toolsByTurn.push(params.tools as Array<{ type: string; name?: string }>);
+        return makeLookupTurn("l1", "lookup_curated_protocols", "pneumonia");
+      })
+      .mockImplementationOnce(async (params: Record<string, unknown>) => {
+        toolsByTurn.push(params.tools as Array<{ type: string; name?: string }>);
+        return makeLookupTurn("l2", "lookup_medication_catalog", "amoxicilina");
+      })
+      .mockImplementationOnce(async (params: Record<string, unknown>) => {
+        toolsByTurn.push(params.tools as Array<{ type: string; name?: string }>);
+        // Mesmo que o modelo ainda tente chamar lookup ou não emita texto/card na volta final:
+        return makeLookupTurn("l3", "lookup_sus_forms", "apac");
+      });
+
+    const service = createGeminiChatService("key-exhaust");
+    const emitted: AiSseEvent[] = [];
+    const result = await service.streamClinicalChat(
+      {
+        sessionId: "s-exhaust",
+        message: "Consultar múltiplos catálogos",
+        history: [],
+      },
+      (ev) => emitted.push(ev),
+    );
+
+    expect(mockInteractionsCreate).toHaveBeenCalledTimes(3);
+    expect(toolsByTurn[0]?.some((t) => t.name?.startsWith("lookup_"))).toBe(true);
+    expect(toolsByTurn[1]?.some((t) => t.name?.startsWith("lookup_"))).toBe(true);
+    // No 3º e último turno, todas as tools lookup_* foram omitidas
+    expect(toolsByTurn[2]?.some((t) => t.name?.startsWith("lookup_"))).toBe(false);
+    expect(toolsByTurn[2]?.some((t) => t.name === "propose_prescription_draft")).toBe(true);
+
+    // Fallback textual garante que o stream nunca termina vazio nem preso em requires_action
+    const fullText = emitted
+      .filter((e): e is Extract<AiSseEvent, { event: "text_delta" }> => e.event === "text_delta")
+      .map((e) => e.data.text)
+      .join("");
+    expect(fullText.trim().length).toBeGreaterThan(10);
+    expect(result.finishReason).toBe("stop");
+  });
+
+  it("10. Emite aviso de validação clínica mesmo em falha parcial quando outro cartão foi bem-sucedido no mesmo turno", async () => {
+    async function* partialFailureTurn1() {
+      yield {
+        event_type: "step.start",
+        index: 0,
+        step: {
+          type: "function_call",
+          id: "fc-good-exam-partial",
+          name: "propose_exam_order",
+          arguments: {
+            exams: [{ name: "Hemograma completo", urgency: "routine" }],
+            clinicalIndication: "Avaliação inicial",
+          },
+        },
+      };
+      yield { event_type: "step.stop", index: 0 };
+      yield {
+        event_type: "step.start",
+        index: 1,
+        step: {
+          type: "function_call",
+          id: "fc-bad-score-1",
+          name: "propose_clinical_score",
+          arguments: {
+            calculatorId: "calc_nao_existe_1",
+            rationale: "Teste falha parcial",
+          },
+        },
+      };
+      yield { event_type: "step.stop", index: 1 };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-partial-1",
+          status: "requires_action",
+          usage: { total_input_tokens: 60, total_output_tokens: 25 },
+        },
+      };
+    }
+
+    async function* stillBrokenScoreTurn2() {
+      yield {
+        event_type: "step.start",
+        index: 0,
+        step: {
+          type: "function_call",
+          id: "fc-bad-score-2",
+          name: "propose_clinical_score",
+          arguments: {
+            calculatorId: "calc_nao_existe_2",
+            rationale: "Continua inválido",
+          },
+        },
+      };
+      yield { event_type: "step.stop", index: 0 };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-partial-2",
+          status: "completed",
+          usage: { total_input_tokens: 80, total_output_tokens: 20 },
+        },
+      };
+    }
+
+    mockInteractionsCreate
+      .mockResolvedValueOnce(partialFailureTurn1())
+      .mockResolvedValueOnce(stillBrokenScoreTurn2());
+
+    const service = createGeminiChatService("key-partial");
+    const emitted: AiSseEvent[] = [];
+    await service.streamClinicalChat(
+      {
+        sessionId: "s-partial",
+        message: "Pedir hemograma e abrir escore",
+        history: [],
+      },
+      (ev) => emitted.push(ev),
+    );
+
+    // Cartão 1 válido foi emitido
+    expect(emitted).toContainEqual(
+      expect.objectContaining({
+        event: "tool_card",
+        data: expect.objectContaining({
+          card: expect.objectContaining({ cardType: "exam_order" }),
+        }),
+      }),
+    );
+
+    // Aviso de falha do cartão 2 NÃO foi suprimido
+    const fullText = emitted
+      .filter((e): e is Extract<AiSseEvent, { event: "text_delta" }> => e.event === "text_delta")
+      .map((e) => e.data.text)
+      .join("");
+    expect(fullText).toContain("Aviso de validação clínica");
+    expect(fullText).toContain("propose_clinical_score");
+  });
 });

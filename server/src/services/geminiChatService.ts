@@ -49,6 +49,9 @@ const MAX_SCHEMA_REPAIR_ATTEMPTS = 1;
 const GROUNDING_WARNING_MESSAGE =
   "Nenhuma fonte de diretriz oficial ou periódico revisado por pares foi confirmada para esta consulta. Verifique em diretrizes/bula antes de adotar conduta.";
 
+const EXHAUSTED_LOOP_FALLBACK_MESSAGE =
+  "Não foi possível concluir a síntese clínica após o limite de consultas ao catálogo. Reformule ou tente novamente.";
+
 const LOOKUP_TOOL_STATUS_LABELS: Readonly<Record<string, string>> = {
   lookup_curated_protocols: "Consultando protocolos curados PresCMed…",
   lookup_medication_catalog: "Consultando catálogo de medicamentos PresCMed…",
@@ -56,6 +59,22 @@ const LOOKUP_TOOL_STATUS_LABELS: Readonly<Record<string, string>> = {
   lookup_sus_forms: "Consultando guias oficiais SUS…",
   lookup_clinical_scores: "Consultando escores clínicos CDSS…",
 };
+
+const CURATED_GROUNDING_LOOKUP_TOOLS: ReadonlySet<string> = new Set([
+  "lookup_curated_protocols",
+  "lookup_pediatric_medications",
+  "lookup_medication_catalog",
+  "lookup_sus_forms",
+]);
+
+function hasLookupMatches(payload: Record<string, unknown>): boolean {
+  for (const val of Object.values(payload)) {
+    if (Array.isArray(val) && val.length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
 
 type StatelessInteractionStep =
   | { type: "user_input"; content: Array<{ type: "text"; text: string }> }
@@ -351,10 +370,12 @@ export function createGeminiChatService(
       const thinkingLevel = isDeep ? "medium" : "low";
       const systemInstruction = buildSystemInstruction(req);
 
-      const baseTools = [...GEMINI_LOOKUP_TOOLS, ...GEMINI_A2UI_TOOLS];
-      const tools = req.enableGrounding
-        ? [...baseTools, { type: "google_search" as const }]
-        : baseTools;
+      const fullTools = req.enableGrounding
+        ? [...GEMINI_LOOKUP_TOOLS, ...GEMINI_A2UI_TOOLS, { type: "google_search" as const }]
+        : [...GEMINI_LOOKUP_TOOLS, ...GEMINI_A2UI_TOOLS];
+      const finalTurnTools = req.enableGrounding
+        ? [...GEMINI_A2UI_TOOLS, { type: "google_search" as const }]
+        : [...GEMINI_A2UI_TOOLS];
 
       const steps: StatelessInteractionStep[] = buildInitialStatelessSteps(req);
       const rawCitations: RawCitationInput[] = [];
@@ -365,6 +386,7 @@ export function createGeminiChatService(
       let finishReason = "stop";
       let totalEmittedTextChars = 0;
       let repairAttemptsUsed = 0;
+      let hasCuratedCatalogMatch = false;
 
       if (req.enableGrounding) {
         onEvent({
@@ -387,6 +409,7 @@ export function createGeminiChatService(
       try {
         for (let turn = 0; turn < MAX_STATELESS_LOOP_TURNS; turn += 1) {
           if (signal?.aborted) break;
+          const isFinalTurn = turn === MAX_STATELESS_LOOP_TURNS - 1;
 
           const stream = await ai.interactions.create(
             {
@@ -395,7 +418,7 @@ export function createGeminiChatService(
               stream: true,
               system_instruction: systemInstruction,
               input: steps,
-              tools,
+              tools: isFinalTurn ? finalTurnTools : fullTools,
               generation_config: {
                 max_output_tokens: 4096,
                 thinking_level: thinkingLevel,
@@ -541,6 +564,9 @@ export function createGeminiChatService(
 
           for (const call of completedCalls) {
             if (isLookupToolName(call.name)) {
+              if (isFinalTurn) {
+                continue;
+              }
               const label =
                 LOOKUP_TOOL_STATUS_LABELS[call.name] ?? "Consultando catálogos PresCMed…";
               onEvent({
@@ -548,6 +574,12 @@ export function createGeminiChatService(
                 data: { phase: "catalog_lookup", label },
               });
               const lookupPayload = executeCatalogLookup(call.name, call.rawArgs);
+              if (
+                CURATED_GROUNDING_LOOKUP_TOOLS.has(call.name) &&
+                hasLookupMatches(lookupPayload)
+              ) {
+                hasCuratedCatalogMatch = true;
+              }
               nextTurnSteps.push(
                 {
                   type: "function_call",
@@ -570,6 +602,7 @@ export function createGeminiChatService(
               ? ({ ok: false, errorSummary: call.jsonParseError } as const)
               : validateToolCallToCardDetailed(call.name, call.rawArgs, {
                   enableGrounding: Boolean(req.enableGrounding),
+                  hasCuratedCatalogMatch,
                 });
 
             if (validation.ok) {
@@ -642,16 +675,24 @@ export function createGeminiChatService(
         }
 
         if (!signal?.aborted) {
-          if (failedToolWarnings.length > 0 && emittedCards.length === 0) {
+          if (totalEmittedTextChars === 0 && emittedCards.length > 0) {
+            const fallbackSummary = synthesizeCardFallbackText(emittedCards);
+            totalEmittedTextChars += fallbackSummary.length;
+            onEvent({ event: "text_delta", data: { text: fallbackSummary } });
+          }
+
+          if (failedToolWarnings.length > 0) {
             const warningText = `${totalEmittedTextChars > 0 ? "\n\n" : ""}Aviso de validação clínica: ${failedToolWarnings.join(" ")}`;
             totalEmittedTextChars += warningText.length;
             onEvent({ event: "text_delta", data: { text: warningText } });
           }
 
-          if (totalEmittedTextChars === 0 && emittedCards.length > 0) {
-            const fallbackSummary = synthesizeCardFallbackText(emittedCards);
-            totalEmittedTextChars += fallbackSummary.length;
-            onEvent({ event: "text_delta", data: { text: fallbackSummary } });
+          if (totalEmittedTextChars === 0 && emittedCards.length === 0) {
+            totalEmittedTextChars += EXHAUSTED_LOOP_FALLBACK_MESSAGE.length;
+            onEvent({ event: "text_delta", data: { text: EXHAUSTED_LOOP_FALLBACK_MESSAGE } });
+            if (finishReason === "requires_action") {
+              finishReason = "stop";
+            }
           }
 
           if (req.enableGrounding) {

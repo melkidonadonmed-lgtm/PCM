@@ -31,6 +31,7 @@ export type ValidateToolCallResult =
 
 export interface ValidateToolCallOptions {
   enableGrounding?: boolean;
+  hasCuratedCatalogMatch?: boolean;
 }
 
 const SUS_DOCUMENT_IDS = [
@@ -418,12 +419,37 @@ function applyWebGroundingSource(
   opts?: ValidateToolCallOptions,
 ): AiGroundingSource | undefined {
   if (!opts?.enableGrounding) return current;
-  if (current?.kind === "curated_protocol") return current;
+  if (current?.kind === "curated_protocol" && opts.hasCuratedCatalogMatch === true) {
+    return current;
+  }
   return {
     kind: "web_evidence",
-    label: current?.label || "Baseado em busca web — conferir bula/protocolo",
+    label:
+      current?.kind === "curated_protocol"
+        ? "Baseado em busca web — conferir bula/protocolo"
+        : current?.label || "Baseado em busca web — conferir bula/protocolo",
     ...(current?.reference ? { reference: current.reference } : {}),
   };
+}
+
+function extractNormalizedNumbers(text: string): number[] {
+  const withoutThousands = text.replace(/\b([1-9]\d{0,2}(?:\.\d{3})+)(?!\d)/g, (m) =>
+    m.replace(/\./g, ""),
+  );
+  const matches = withoutThousands.match(/\d+(?:[.,]\d+)?/g) ?? [];
+  const nums: number[] = [];
+  for (const token of matches) {
+    const parsed = Number(token.replace(",", "."));
+    if (Number.isFinite(parsed)) {
+      nums.push(parsed);
+    }
+  }
+  return nums;
+}
+
+function numbersMatchWithinTolerance(a: number, b: number): boolean {
+  const tol = Math.max(1e-6, Math.abs(b) * 0.005);
+  return Math.abs(a - b) <= tol;
 }
 
 function sanitizeSusVerifiedExcerpts(
@@ -451,6 +477,16 @@ function sanitizeSusVerifiedExcerpts(
   return valid;
 }
 
+function matchesSusObjectiveAlias(normExField: string, aliases: readonly string[]): boolean {
+  if (normExField.length < 2) return false;
+  if (normExField.length < 3) {
+    return aliases.some((alias) => normExField === alias);
+  }
+  return aliases.some(
+    (alias) => normExField === alias || (alias.length >= 3 && normExField.includes(alias)),
+  );
+}
+
 function isSusObjectiveFieldVerified(
   fieldKey: SusObjectiveLabFieldKey,
   fieldValue: string,
@@ -459,27 +495,24 @@ function isSusObjectiveFieldVerified(
   if (excerpts.length === 0) return false;
   const aliases = SUS_OBJECTIVE_LAB_FIELD_ALIASES[fieldKey];
   const normVal = normalizeMatchText(fieldValue);
+  const valNums = extractNormalizedNumbers(fieldValue);
 
   return excerpts.some((ex) => {
     const normExField = normalizeMatchText(ex.field).replace(/[^a-z0-9]/g, "");
-    const fieldMatches = aliases.some(
-      (alias) => normExField.includes(alias) || alias.includes(normExField),
-    );
-    if (!fieldMatches) return false;
+    if (!matchesSusObjectiveAlias(normExField, aliases)) return false;
     if (hasDecimalFactorMismatch(fieldValue, ex.sourceQuote)) return false;
 
+    // Ancoragem estrita exclusivamente contra ex.sourceQuote (nunca permitir auto-atesto via ex.value)
     const normQuote = normalizeMatchText(ex.sourceQuote);
-    const normExVal = normalizeMatchText(ex.value);
-    if (normQuote.includes(normVal) || normExVal.includes(normVal) || normVal.includes(normExVal)) {
-      return true;
+    if (valNums.length > 0) {
+      const quoteNums = extractNormalizedNumbers(ex.sourceQuote);
+      if (quoteNums.length === 0) return false;
+      return valNums.every((vNum) =>
+        quoteNums.some((qNum) => numbersMatchWithinTolerance(vNum, qNum)),
+      );
     }
 
-    // Fallback para datas/valores numéricos (ex.: "1,6 mg/dL" vs "1,6")
-    const valDigits = normVal.match(/\d+(?:[.,]\d+)?/g) ?? [];
-    if (valDigits.length > 0) {
-      return valDigits.every((d) => normQuote.includes(d) || normExVal.includes(d));
-    }
-    return false;
+    return normVal.length >= 2 && normQuote.includes(normVal);
   });
 }
 
