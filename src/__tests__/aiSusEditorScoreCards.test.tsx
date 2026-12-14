@@ -17,7 +17,7 @@ import {
 } from "../components/ai/AiExtendedCards";
 import { CANONICAL_MATERIAL_SYMBOLS_SUBSET } from "../components/Icon";
 import { SusDocumentsFiller } from "../components/SusDocumentsFiller";
-import { ClinicalSessionProvider, type PendingSusDraft } from "../contexts/ClinicalSessionContext";
+import { ClinicalSessionProvider } from "../contexts/ClinicalSessionContext";
 import type { HospitalBedPatientRecord } from "../core/domain/clinicalEntities";
 import {
   createDefaultCertificate,
@@ -79,70 +79,74 @@ const MOCK_ACTIONS = new Proxy(
 ) as unknown as React.ComponentProps<typeof ClinicalSessionProvider>["actions"];
 
 function renderWithSession(
-  opts: {
-    activeHospitalBed?: HospitalBedPatientRecord | null;
-    pendingSusDraft?: PendingSusDraft | null;
-    canUndoAiAction?: boolean;
-  },
+  opts: Partial<
+    Pick<
+      React.ComponentProps<typeof ClinicalSessionProvider>["state"],
+      "activeHospitalBed" | "pendingSusDraft" | "canUndoAiAction"
+    >
+  >,
   node: React.ReactElement,
 ): string {
   return renderToStaticMarkup(
-    React.createElement(
-      ClinicalSessionProvider,
-      {
-        state: {
-          activeTab: "sus",
-          doctor: TEST_DOCTOR,
-          patient: TEST_PATIENT,
-          activeContext: null,
-          prescriptionItems: [],
-          selectedExams: [],
-          examIndication: "",
-          certificate: createDefaultCertificate(),
-          referral: createDefaultReferral(),
-          lgpdConsent: { ...DEFAULT_LGPD_CONSENT, aiCloudProcessing: true },
-          cloudUser: {
-            uid: "doc-1",
-            email: "med@prescmed.br",
-            displayName: "Dra. Helena",
-            photoURL: null,
-          },
-          activeHospitalBed: opts.activeHospitalBed ?? null,
-          pendingSusDraft: opts.pendingSusDraft ?? null,
-          canUndoAiAction: opts.canUndoAiAction ?? false,
+    <ClinicalSessionProvider
+      state={{
+        activeTab: "sus",
+        doctor: TEST_DOCTOR,
+        patient: TEST_PATIENT,
+        activeContext: null,
+        prescriptionItems: [],
+        selectedExams: [],
+        examIndication: "",
+        certificate: createDefaultCertificate(),
+        referral: createDefaultReferral(),
+        lgpdConsent: { ...DEFAULT_LGPD_CONSENT, aiCloudProcessing: true },
+        cloudUser: {
+          uid: "doc-1",
+          email: "med@prescmed.br",
+          displayName: "Dra. Helena",
+          photoURL: null,
         },
-        actions: MOCK_ACTIONS,
-      },
-      node,
-    ),
+        activeHospitalBed: opts.activeHospitalBed ?? null,
+        pendingSusDraft: opts.pendingSusDraft ?? null,
+        canUndoAiAction: opts.canUndoAiAction ?? false,
+      }}
+      actions={MOCK_ACTIONS}
+    >
+      {node}
+    </ClinicalSessionProvider>,
   );
 }
 
 describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Escores CDSS e Leito Hospitalar", () => {
-  beforeEach(() => {
-    clearSusSessionDraft();
-  });
-
+  beforeEach(() => clearSusSessionDraft());
   afterEach(() => {
     clearSusSessionDraft();
     storageService.removeItem("prescmed_sus_draft");
   });
 
-  it("1. validateSusFormDraftCard sem verifiedExcerpts descarta PII e renalCreatinine, preservando campos regulatórios", () => {
-    const rawCard = {
+  const makeSusCard = (
+    fields: Record<string, unknown>,
+    verifiedExcerpts?: SusFormDraftCardPayload["verifiedExcerpts"],
+    docId: SusFormDraftCardPayload["docId"] = "apac_complementar",
+  ) =>
+    ({
       cardType: "sus_form_draft",
-      docId: "apac_complementar",
-      fields: {
+      docId,
+      fields,
+      ...(verifiedExcerpts ? { verifiedExcerpts } : {}),
+    }) as unknown as SusFormDraftCardPayload;
+
+  it("1. validateSusFormDraftCard sem verifiedExcerpts descarta PII e renalCreatinine, preservando campos regulatórios", () => {
+    const result = validateSusFormDraftCard(
+      makeSusCard({
         patientName: "Falso",
         patientCns: "7000",
         renalCreatinine: "1,2",
         sigtapCode: "02.07.01.006-4",
         cid10Code: "M54.5",
         clinicalJustification: "Justificativa técnica para exame com contraste.",
-      },
-    } as unknown as SusFormDraftCardPayload;
-
-    const result = validateSusFormDraftCard(rawCard);
+      }),
+    );
 
     expect(result.docId).toBe("apac_complementar");
     expect(result.canApply).toBe(true);
@@ -161,10 +165,8 @@ describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Es
   });
 
   it("2. validateSusFormDraftCard com verifiedExcerpts literal mantém renalCreatinine e exige requiresNumericAck, rejeitando auto-atesto e aliases de 1 caractere", () => {
-    const verifiedCard = {
-      cardType: "sus_form_draft",
-      docId: "apac_complementar",
-      fields: {
+    const verifiedCard = makeSusCard(
+      {
         patientName: "Falso",
         patientCns: "7000",
         renalCreatinine: "1,2",
@@ -172,7 +174,7 @@ describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Es
         cid10Code: "M54.5",
         clinicalJustification: "Justificativa técnica para exame com contraste.",
       },
-      verifiedExcerpts: [
+      [
         {
           field: "renalCreatinine",
           value: "1,2",
@@ -180,7 +182,7 @@ describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Es
           isCriticalNumeric: true,
         },
       ],
-    } as unknown as SusFormDraftCardPayload;
+    );
 
     const okRes = validateSusFormDraftCard(verifiedCard);
     expect(okRes.canApply).toBe(true);
@@ -189,68 +191,42 @@ describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Es
     expect(okRes.strippedFields).toEqual(expect.arrayContaining(["patientName", "patientCns"]));
     expect(okRes.strippedFields).not.toContain("renalCreatinine");
 
-    // Adversarial A: sourceQuote sem número NÃO permite auto-atesto via ex.value
-    const numberlessQuoteRes = validateSusFormDraftCard({
-      cardType: "sus_form_draft",
-      docId: "apac_complementar",
-      fields: {
-        renalCreatinine: "1,2",
-        cid10Code: "M54.5",
-      },
-      verifiedExcerpts: [
+    // Adversarial A/B/C: quote sem número (sem auto-atesto), alias de 1 char e erro decimal 10x
+    const numberless = validateSusFormDraftCard(
+      makeSusCard({ renalCreatinine: "1,2", cid10Code: "M54.5" }, [
         {
           field: "renalCreatinine",
           value: "1,2",
           sourceQuote: "Creatinina normal no prontuário",
           isCriticalNumeric: true,
         },
-      ],
-    });
-    expect(numberlessQuoteRes.safeFields.renalCreatinine).toBeUndefined();
-    expect(numberlessQuoteRes.strippedFields).toContain("renalCreatinine");
-    expect(numberlessQuoteRes.requiresNumericAck).toBe(false);
+      ]),
+    );
+    expect(numberless.safeFields.renalCreatinine).toBeUndefined();
+    expect(numberless.strippedFields).toContain("renalCreatinine");
+    expect(numberless.requiresNumericAck).toBe(false);
 
-    // Adversarial B: alias de 1 caractere em ex.field deve ser rejeitado
-    const oneCharAliasRes = validateSusFormDraftCard({
-      cardType: "sus_form_draft",
-      docId: "apac_complementar",
-      fields: {
-        renalCreatinine: "1,2",
-        cid10Code: "M54.5",
-      },
-      verifiedExcerpts: [
-        {
-          field: "c",
-          value: "1,2",
-          sourceQuote: "Cr 1,2 mg/dL",
-          isCriticalNumeric: true,
-        },
-      ],
-    });
-    expect(oneCharAliasRes.safeFields.renalCreatinine).toBeUndefined();
-    expect(oneCharAliasRes.strippedFields).toContain("renalCreatinine");
+    const oneChar = validateSusFormDraftCard(
+      makeSusCard({ renalCreatinine: "1,2", cid10Code: "M54.5" }, [
+        { field: "c", value: "1,2", sourceQuote: "Cr 1,2 mg/dL", isCriticalNumeric: true },
+      ]),
+    );
+    expect(oneChar.safeFields.renalCreatinine).toBeUndefined();
+    expect(oneChar.strippedFields).toContain("renalCreatinine");
 
-    // Adversarial C: erro decimal 10x ("12" vs "Cr 1,2 mg/dL") deve ser rejeitado
-    const decimalMismatchRes = validateSusFormDraftCard({
-      cardType: "sus_form_draft",
-      docId: "apac_complementar",
-      fields: {
-        renalCreatinine: "12",
-        cid10Code: "M54.5",
-      },
-      verifiedExcerpts: [
+    const decimal10x = validateSusFormDraftCard(
+      makeSusCard({ renalCreatinine: "12", cid10Code: "M54.5" }, [
         {
           field: "renalCreatinine",
           value: "12",
           sourceQuote: "Cr 1,2 mg/dL",
           isCriticalNumeric: true,
         },
-      ],
-    });
-    expect(decimalMismatchRes.safeFields.renalCreatinine).toBeUndefined();
-    expect(decimalMismatchRes.strippedFields).toContain("renalCreatinine");
+      ]),
+    );
+    expect(decimal10x.safeFields.renalCreatinine).toBeUndefined();
+    expect(decimal10x.strippedFields).toContain("renalCreatinine");
 
-    // Renderização do card SUS exibe aviso discreto de campos descartados, checkbox HITL e toggle de sobrescrita
     const cardHtml = renderWithSession(
       {},
       React.createElement(AiAssistantCardRenderer, { card: verifiedCard }),
@@ -305,6 +281,11 @@ describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Es
       clinicOverride: {},
     });
 
+    const fillerEl = React.createElement(SusDocumentsFiller, {
+      darkMode: false,
+      doctor: TEST_DOCTOR,
+      patient: TEST_PATIENT,
+    });
     const htmlNoOverwrite = renderWithSession(
       {
         pendingSusDraft: {
@@ -314,11 +295,7 @@ describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Es
           createdAt: 1001,
         },
       },
-      React.createElement(SusDocumentsFiller, {
-        darkMode: false,
-        doctor: TEST_DOCTOR,
-        patient: TEST_PATIENT,
-      }),
+      fillerEl,
     );
     expect(htmlNoOverwrite).toContain("J06.9");
     expect(htmlNoOverwrite).toContain("02.07.01.006-4");
@@ -332,23 +309,12 @@ describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Es
           createdAt: 1002,
         },
       },
-      React.createElement(SusDocumentsFiller, {
-        darkMode: false,
-        doctor: TEST_DOCTOR,
-        patient: TEST_PATIENT,
-      }),
+      fillerEl,
     );
     expect(htmlOverwrite).toContain("M54.5");
 
     // Standalone sem ClinicalSessionProvider NÃO pode lançar erro
-    const standaloneHtml = renderToStaticMarkup(
-      React.createElement(SusDocumentsFiller, {
-        darkMode: false,
-        doctor: TEST_DOCTOR,
-        patient: TEST_PATIENT,
-      }),
-    );
-    expect(standaloneHtml).toContain("sus-documents-filler-hub");
+    expect(renderToStaticMarkup(fillerEl)).toContain("sus-documents-filler-hub");
   });
 
   it("4. validateClinicalScoreCard rejeita calculatorId inexistente e aceita calc_curb65 no catálogo de 114 escores", () => {
@@ -394,51 +360,47 @@ describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Es
   });
 
   it("5. propose_free_document_a4 com mode: revise_current continua bloqueando receituário médico e redigindo CID-10 em declarações", () => {
-    const rxBypassCard: FreeDocumentA4CardPayload = {
+    const makeDoc = (
+      title: string,
+      documentKind: FreeDocumentA4CardPayload["documentKind"],
+      sections: FreeDocumentA4CardPayload["sections"],
+    ): FreeDocumentA4CardPayload => ({
       cardType: "free_document_a4",
       mode: "revise_current",
-      title: "Revisão de Receituário Médico",
-      documentKind: "other",
-      sections: [
-        {
-          heading: "Prescrição Médica",
-          paragraphs: ["Amoxicilina 500 mg VO 8/8h por 7 dias."],
-        },
-      ],
-    };
-    const rxRes = validateFreeDocumentA4Card(rxBypassCard);
+      title,
+      documentKind,
+      sections,
+    });
+
+    const rxRes = validateFreeDocumentA4Card(
+      makeDoc("Revisão de Receituário Médico", "other", [
+        { heading: "Prescrição Médica", paragraphs: ["Amoxicilina 500 mg VO 8/8h por 7 dias."] },
+      ]),
+    );
     expect(rxRes.blockedAsPrescription).toBe(true);
     expect(rxRes.safeHtml).toBe("");
 
-    const declCard: FreeDocumentA4CardPayload = {
-      cardType: "free_document_a4",
-      mode: "revise_current",
-      title: "Declaração de Comparecimento",
-      documentKind: "declaration",
-      sections: [
+    const declRes = validateFreeDocumentA4Card(
+      makeDoc("Declaração de Comparecimento", "declaration", [
         {
           paragraphs: [
-            "Declaro que o paciente compareceu à consulta médica por quadro compatível com CID-10 J06.9 (F41.1).",
+            "Compareceu à consulta médica por quadro compatível com CID-10 J06.9 (F41.1).",
           ],
         },
-      ],
-    };
-    const declRes = validateFreeDocumentA4Card(declCard);
+      ]),
+    );
     expect(declRes.blockedAsPrescription).toBe(false);
     expect(declRes.safeHtml).not.toContain("J06.9");
     expect(declRes.safeHtml).not.toContain("F41.1");
     expect(declRes.safeHtml).toContain("[CID OMITIDO — CFM 1.658/2002]");
 
-    const reviseReportCard: FreeDocumentA4CardPayload = {
-      cardType: "free_document_a4",
-      mode: "revise_current",
-      title: "Relatório Clínico Revisado",
-      documentKind: "report",
-      sections: [{ paragraphs: ["Paciente em acompanhamento ambulatorial regular."] }],
-    };
     const reviseHtml = renderWithSession(
       {},
-      React.createElement(AiAssistantCardRenderer, { card: reviseReportCard }),
+      React.createElement(AiAssistantCardRenderer, {
+        card: makeDoc("Relatório Clínico Revisado", "report", [
+          { paragraphs: ["Paciente em acompanhamento ambulatorial regular."] },
+        ]),
+      }),
     );
     expect(reviseHtml).toContain("Aplicar Revisão no Editor A4");
   });
@@ -470,25 +432,20 @@ describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Es
     expect(renderedHtml).toContain("Reavaliar PCR amanhã");
     expect(renderedHtml).toContain("Checar hemocultura");
 
-    // Cross-patient guard
-    const mismatchRes = validateHospitalActionCard({ ...validCard, bedId: "bed-999-01" }, TEST_BED);
-    expect(mismatchRes.bedMismatch).toBe(true);
-    expect(mismatchRes.canApply).toBe(false);
-
-    const mismatchHtml = renderWithSession(
-      { activeHospitalBed: TEST_BED },
-      React.createElement(HospitalActionCardView, {
-        card: { ...validCard, bedId: "bed-999-01" },
-      }),
-    );
-    expect(mismatchHtml).toContain('role="alert"');
-
-    // Ação vazia é bloqueada
-    const emptyRes = validateHospitalActionCard(
-      { cardType: "hospital_action", bedId: "bed-110-15" },
-      TEST_BED,
-    );
-    expect(emptyRes.canApply).toBe(false);
+    // Cross-patient guard & ação vazia
+    const mismatchCard = { ...validCard, bedId: "bed-999-01" };
+    expect(validateHospitalActionCard(mismatchCard, TEST_BED).bedMismatch).toBe(true);
+    expect(validateHospitalActionCard(mismatchCard, TEST_BED).canApply).toBe(false);
+    expect(
+      renderWithSession(
+        { activeHospitalBed: TEST_BED },
+        React.createElement(HospitalActionCardView, { card: mismatchCard }),
+      ),
+    ).toContain('role="alert"');
+    expect(
+      validateHospitalActionCard({ cardType: "hospital_action", bedId: "bed-110-15" }, TEST_BED)
+        .canApply,
+    ).toBe(false);
   });
 
   it("7. Invariantes arquiteturais: isolamento de chunk ai-assistant, teto <= 600 linhas e glifos canônicos", () => {
@@ -536,13 +493,104 @@ describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Es
     const directSusHtml = renderWithSession(
       {},
       React.createElement(SusFormDraftCardView, {
-        card: {
-          cardType: "sus_form_draft",
-          docId: "sisreg_guia",
-          fields: { cid10Code: "I10", procedureName: "Consulta Cardiologia" },
-        },
+        card: makeSusCard(
+          { cid10Code: "I10", procedureName: "Consulta Cardiologia" },
+          undefined,
+          "sisreg_guia",
+        ),
       }),
     );
     expect(directSusHtml).toContain("Guia SISREG");
+  });
+
+  it("8. Regressões Fix Round 1: dígitos exatos (ano/SINAN), isContrastNeeded em guia virgem, LME vazio e leito ativo obrigatório", () => {
+    // (1) Rejeita ano divergente em DUM/sintomas (2020 vs 2026) e SINAN alterado (7034999 vs 7000000)
+    const wrongDates = validateSusFormDraftCard(
+      makeSusCard(
+        {
+          gynecologyDum: "15/03/2020",
+          symptomsStartDate: "10/01/2020",
+          sinanNumber: "7034999",
+          cid10Code: "A90",
+        },
+        [
+          { field: "gynecologyDum", value: "15/03/2020", sourceQuote: "DUM 15/03/2026" },
+          { field: "symptomsStartDate", value: "10/01/2020", sourceQuote: "Sintomas 10/01/2026" },
+          { field: "sinanNumber", value: "7034999", sourceQuote: "SINAN 7000000" },
+        ],
+        "gal_lacen_geral",
+      ),
+    );
+    expect(wrongDates.safeFields.gynecologyDum).toBeUndefined();
+    expect(wrongDates.safeFields.symptomsStartDate).toBeUndefined();
+    expect(wrongDates.safeFields.sinanNumber).toBeUndefined();
+    expect(wrongDates.strippedFields).toEqual(
+      expect.arrayContaining(["gynecologyDum", "symptomsStartDate", "sinanNumber"]),
+    );
+
+    const exactOk = validateSusFormDraftCard(
+      makeSusCard(
+        { gynecologyDum: "15/03/2026", sinanNumber: "7000000" },
+        [
+          { field: "gynecologyDum", value: "15/03/2026", sourceQuote: "DUM 15/03/2026" },
+          { field: "sinanNumber", value: "7000000", sourceQuote: "SINAN 7000000" },
+        ],
+        "gal_lacen_geral",
+      ),
+    );
+    expect(exactOk.safeFields.gynecologyDum).toBe("15/03/2026");
+    expect(exactOk.safeFields.sinanNumber).toBe("7000000");
+    expect(exactOk.requiresNumericAck).toBe(true);
+
+    // (2) isContrastNeeded: false aplica em guia virgem (default true), mas respeita edição manual (touched / false)
+    expect(
+      mergeSusDraftIntoSpecificData(
+        { isContrastNeeded: true },
+        { isContrastNeeded: false },
+        undefined,
+        false,
+      ).isContrastNeeded,
+    ).toBe(false);
+    expect(
+      mergeSusDraftIntoSpecificData(
+        { isContrastNeeded: true },
+        { isContrastNeeded: false },
+        undefined,
+        false,
+        new Set<keyof SusFilledFormData>(["isContrastNeeded"]),
+      ).isContrastNeeded,
+    ).toBe(true);
+    expect(
+      mergeSusDraftIntoSpecificData(
+        { isContrastNeeded: false },
+        { isContrastNeeded: true },
+        undefined,
+        false,
+      ).isContrastNeeded,
+    ).toBe(false);
+
+    // (3) lmePreviousTreatment/lmeIncapable vazio ("") não entra em safeFields nem gera canApply: true
+    const emptyLme = validateSusFormDraftCard(
+      makeSusCard({ lmePreviousTreatment: "", lmeIncapable: "" }, undefined, "lme_medicamentos"),
+    );
+    expect(emptyLme.safeFields.lmePreviousTreatment).toBeUndefined();
+    expect(emptyLme.safeFields.lmeIncapable).toBeUndefined();
+    expect(emptyLme.canApply).toBe(false);
+
+    // (4) validateHospitalActionCard exige activeBed selecionado mesmo quando card.bedId vem preenchido
+    const noBedCard: HospitalActionCardPayload = {
+      cardType: "hospital_action",
+      bedId: "bed-110-15",
+      evolutionAppendText: "Evolução teste.",
+    };
+    const noActiveBed = validateHospitalActionCard(noBedCard, null);
+    expect(noActiveBed.canApply).toBe(false);
+    expect(noActiveBed.blockReason).toBeTruthy();
+    const noBedHtml = renderWithSession(
+      { activeHospitalBed: null },
+      React.createElement(HospitalActionCardView, { card: noBedCard }),
+    );
+    expect(noBedHtml).toContain('role="alert"');
+    expect(noBedHtml).not.toContain("Aplicar no Leito");
   });
 });

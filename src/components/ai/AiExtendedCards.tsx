@@ -52,7 +52,7 @@ const SUS_FIELD_LABELS: Partial<Record<keyof SusFilledFormData, string>> = {
 function formatSusFieldPreview(key: string, value: unknown): string {
   if (typeof value === "boolean") return value ? "Sim" : "Não";
   if (key === "lmePreviousTreatment" || key === "lmeIncapable") {
-    return value === "sim" ? "Sim" : value === "nao" ? "Não" : "—";
+    return value === "sim" ? "Sim" : value === "nao" ? "Não" : "";
   }
   if (typeof value === "string") return value;
   return "";

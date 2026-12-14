@@ -157,9 +157,28 @@ function extractNormalizedNumbers(text: string): number[] {
   return nums;
 }
 
-function numbersMatchWithinTolerance(a: number, b: number): boolean {
+const EXACT_DIGIT_OBJECTIVE_KEYS = new Set<SusObjectiveLabFieldKey>([
+  "sinanNumber",
+  "symptomsStartDate",
+  "gynecologyDum",
+]);
+
+function numbersMatch(a: number, b: number, exact: boolean): boolean {
+  if (exact) {
+    return Math.abs(a - b) <= 1e-6;
+  }
   const tol = Math.max(1e-6, Math.abs(b) * 0.005);
   return Math.abs(a - b) <= tol;
+}
+
+function isExactDigitExcerptField(rawField: string): boolean {
+  const normExField = normalizeMatchText(rawField).replace(/[^a-z0-9]/g, "");
+  for (const key of EXACT_DIGIT_OBJECTIVE_KEYS) {
+    if (matchesSusObjectiveAlias(normExField, SUS_OBJECTIVE_LAB_FIELD_ALIASES[key])) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function extractClinicalUnits(text: string): Set<string> {
@@ -188,14 +207,12 @@ function hasClinicalUnitMismatch(value: string, sourceQuote: string): boolean {
   return false;
 }
 
-function hasDecimalFactorMismatch(value: string, sourceQuote: string): boolean {
+function hasDecimalFactorMismatch(value: string, sourceQuote: string, exact = false): boolean {
   if (hasClinicalUnitMismatch(value, sourceQuote)) return true;
   const quoteNums = extractNormalizedNumbers(sourceQuote);
   const valueNums = extractNormalizedNumbers(value);
   if (quoteNums.length === 0 || valueNums.length === 0) return false;
-  return valueNums.some(
-    (vNum) => !quoteNums.some((qNum) => numbersMatchWithinTolerance(vNum, qNum)),
-  );
+  return valueNums.some((vNum) => !quoteNums.some((qNum) => numbersMatch(vNum, qNum, exact)));
 }
 
 function sanitizeSusVerifiedExcerpts(
@@ -211,7 +228,8 @@ function sanitizeSusVerifiedExcerpts(
     if (!cleanField || normQuote.length < 2 || INVALID_SUS_QUOTES.has(normQuote)) {
       continue;
     }
-    if (hasDecimalFactorMismatch(cleanValue, cleanQuote)) {
+    const requireExact = isExactDigitExcerptField(cleanField);
+    if (hasDecimalFactorMismatch(cleanValue, cleanQuote, requireExact)) {
       continue;
     }
     valid.push({
@@ -243,13 +261,14 @@ function findMatchingSusObjectiveExcerpt(
 ): DocumentImportVerifiedExcerpt | undefined {
   if (excerpts.length === 0) return undefined;
   const aliases = SUS_OBJECTIVE_LAB_FIELD_ALIASES[fieldKey];
+  const requireExact = EXACT_DIGIT_OBJECTIVE_KEYS.has(fieldKey);
   const normVal = normalizeMatchText(fieldValue);
   const valNums = extractNormalizedNumbers(fieldValue);
 
   return excerpts.find((ex) => {
     const normExField = normalizeMatchText(ex.field).replace(/[^a-z0-9]/g, "");
     if (!matchesSusObjectiveAlias(normExField, aliases)) return false;
-    if (hasDecimalFactorMismatch(fieldValue, ex.sourceQuote)) return false;
+    if (hasDecimalFactorMismatch(fieldValue, ex.sourceQuote, requireExact)) return false;
 
     // Ancoragem estrita exclusivamente contra ex.sourceQuote (nunca permitir auto-atesto via ex.value)
     const normQuote = normalizeMatchText(ex.sourceQuote);
@@ -257,7 +276,7 @@ function findMatchingSusObjectiveExcerpt(
       const quoteNums = extractNormalizedNumbers(ex.sourceQuote);
       if (quoteNums.length === 0) return false;
       return valNums.every((vNum) =>
-        quoteNums.some((qNum) => numbersMatchWithinTolerance(vNum, qNum)),
+        quoteNums.some((qNum) => numbersMatch(vNum, qNum, requireExact)),
       );
     }
 
@@ -360,9 +379,9 @@ export function validateSusFormDraftCard(
     }
 
     if (key === "lmePreviousTreatment" || key === "lmeIncapable") {
-      if (rawVal === "" || rawVal === "nao" || rawVal === "sim") {
+      if (rawVal === "nao" || rawVal === "sim") {
         safeFields[key] = rawVal;
-      } else {
+      } else if (rawVal !== "") {
         strippedSet.add(key);
       }
       continue;
@@ -532,14 +551,14 @@ export function validateHospitalActionCard(
   );
 
   const bedMismatch = Boolean(requestedBedId && activeBedId && requestedBedId !== activeBedId);
-  const targetBedId = requestedBedId || activeBedId;
+  const targetBedId = activeBedId;
   const targetWardAndBed = activeBed?.wardAndBed || stripHtmlTags(card.wardAndBed ?? "");
 
   let blockReason: string | undefined;
-  if (bedMismatch) {
-    blockReason = `Ação direcionada a outro leito (${requestedBedId}); selecione o leito correspondente antes de aplicar.`;
-  } else if (!targetBedId) {
+  if (!activeBedId) {
     blockReason = "Nenhum leito hospitalar ativo selecionado para aplicar esta atualização.";
+  } else if (bedMismatch) {
+    blockReason = `Ação direcionada a outro leito (${requestedBedId}); selecione o leito correspondente antes de aplicar.`;
   } else if (!hasAction) {
     blockReason = "Nenhuma alteração válida de evolução, conduta ou pendência foi proposta.";
   }

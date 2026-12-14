@@ -271,10 +271,19 @@ function isNonEmptySecondaryList(rows: SusFilledFormData["apacSecondaryProcedure
   );
 }
 
-function isExistingSpecificValuePopulated(key: keyof SusFilledFormData, value: unknown): boolean {
+function isExistingSpecificValuePopulated(
+  key: keyof SusFilledFormData,
+  value: unknown,
+  touchedFields?: ReadonlySet<keyof SusFilledFormData>,
+): boolean {
   if (value === undefined || value === null) return false;
   if (typeof value === "string") return value.trim().length > 0;
-  if (typeof value === "boolean") return true;
+  if (typeof value === "boolean") {
+    if (key === "isContrastNeeded") {
+      return value === false || Boolean(touchedFields?.has(key));
+    }
+    return Boolean(touchedFields?.has(key));
+  }
   if (key === "lmeMedications") {
     return isNonEmptyLmeList(value as SusFilledFormData["lmeMedications"]);
   }
@@ -287,7 +296,8 @@ function isExistingSpecificValuePopulated(key: keyof SusFilledFormData, value: u
 
 /**
  * Mescla campos regulatórios/clínicos de um rascunho SUS no estado específico da guia.
- * Por padrão (`overwriteExisting = false`), preserva qualquer campo já digitado manualmente pelo médico.
+ * Por padrão (`overwriteExisting = false`), preserva qualquer campo já digitado manualmente pelo médico
+ * (e permite atualizar `isContrastNeeded` quando ainda está no default não-editado `true`).
  * Por defesa em profundidade, ignora qualquer chave de identificação pessoal (PII).
  */
 export function mergeSusDraftIntoSpecificData(
@@ -295,6 +305,7 @@ export function mergeSusDraftIntoSpecificData(
   incomingFields: Partial<SusFilledFormData>,
   incomingLmeMedications: SusFilledFormData["lmeMedications"] | undefined,
   overwriteExisting: boolean,
+  touchedFields?: ReadonlySet<keyof SusFilledFormData>,
 ): Partial<SusFilledFormData> {
   const next: Record<string, unknown> = { ...current };
 
@@ -320,7 +331,7 @@ export function mergeSusDraftIntoSpecificData(
       continue;
     }
 
-    if (!overwriteExisting && isExistingSpecificValuePopulated(key, next[key])) {
+    if (!overwriteExisting && isExistingSpecificValuePopulated(key, next[key], touchedFields)) {
       continue;
     }
     next[key] = rawValue;

@@ -200,6 +200,7 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
 
   const getDocDefaultFields = useCallback(camposIniciaisDoDocumento, []);
 
+  const touchedSpecificFieldsRef = useRef<Record<string, Set<keyof SusFilledFormData>>>({});
   const appliedPendingDraftTsRef = useRef<number | null>(
     pendingSusDraft ? pendingSusDraft.createdAt : null,
   );
@@ -219,6 +220,7 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
               pendingSusDraft.fields,
               pendingSusDraft.lmeMedications,
               pendingSusDraft.overwriteExisting,
+              touchedSpecificFieldsRef.current[d.id],
             )
           : base;
     });
@@ -240,6 +242,7 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
           pendingSusDraft.fields,
           pendingSusDraft.lmeMedications,
           pendingSusDraft.overwriteExisting,
+          touchedSpecificFieldsRef.current[targetDoc.id],
         ),
       }));
     }
@@ -256,6 +259,7 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     lastPatientIdRef.current = currentId;
 
     if (isNewConsultationReset) {
+      touchedSpecificFieldsRef.current = {};
       clearSusSessionDraft();
       setViewMode("list");
       setSelectedDocIds([]);
@@ -418,6 +422,11 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
       return;
     }
 
+    const touchedSet =
+      touchedSpecificFieldsRef.current[activeFormDocId] ?? new Set<keyof SusFilledFormData>();
+    touchedSet.add(field);
+    touchedSpecificFieldsRef.current[activeFormDocId] = touchedSet;
+
     setDocsSpecificData((prev) => ({
       ...prev,
       [activeFormDocId]: { ...(prev[activeFormDocId] || {}), [field]: value },
@@ -425,6 +434,7 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
   };
 
   const handleResetActiveDoc = () => {
+    delete touchedSpecificFieldsRef.current[activeFormDocId];
     setDocsSpecificData((prev) => ({
       ...prev,
       [activeFormDocId]: camposIniciaisDoDocumento(currentDocItem),
