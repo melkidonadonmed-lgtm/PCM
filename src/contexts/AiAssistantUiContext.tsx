@@ -109,7 +109,7 @@ export interface NuwaDockedWorkspaceContainerProps {
  */
 export const NuwaDockedWorkspaceContainer: React.FC<NuwaDockedWorkspaceContainerProps> = ({
   className = "",
-  dockedClassName = "lg:pr-[436px]",
+  dockedClassName = "lg:pr-[436px] xl:pr-[436px]",
   children,
 }) => {
   const { isAiOpen, layoutMode } = useAiAssistantUi();

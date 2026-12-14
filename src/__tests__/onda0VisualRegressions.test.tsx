@@ -78,12 +78,13 @@ describe("Onda 0 — Regressões Visuais e Estruturais Pós-Merge", () => {
     expect(ctxSrc).toContain("setLayoutMode");
     expect(panelSrc).toContain("top-[65px]");
     expect(appSrc).toContain("lg:pr-[436px]");
+    expect(appSrc).toContain("xl:pr-[436px]");
 
     // Comportamento renderizado: default drawer fechado NÃO aplica reflow lateral
     const closedHtml = renderToStaticMarkup(
       <AiAssistantUiProvider>
         <UiContextProbe />
-        <NuwaDockedWorkspaceContainer className="workspace-base" dockedClassName="lg:pr-[436px]">
+        <NuwaDockedWorkspaceContainer className="workspace-base">
           <span>Conteúdo</span>
         </NuwaDockedWorkspaceContainer>
       </AiAssistantUiProvider>,
@@ -93,28 +94,31 @@ describe("Onda 0 — Regressões Visuais e Estruturais Pós-Merge", () => {
     expect(closedHtml).toContain('data-has-setter="true"');
     expect(closedHtml).toContain('data-nuwa-docked="false"');
     expect(closedHtml).not.toContain("lg:pr-[436px]");
+    expect(closedHtml).not.toContain("xl:pr-[436px]");
 
     // Caso adversarial: drawer aberto NÃO aplica reflow lateral
     const openDrawerHtml = renderToStaticMarkup(
       <AiAssistantUiProvider initialIsOpen={true} initialLayoutMode="drawer">
-        <NuwaDockedWorkspaceContainer className="workspace-base" dockedClassName="lg:pr-[436px]">
+        <NuwaDockedWorkspaceContainer className="workspace-base">
           <span>Conteúdo</span>
         </NuwaDockedWorkspaceContainer>
       </AiAssistantUiProvider>,
     );
     expect(openDrawerHtml).toContain('data-nuwa-docked="false"');
     expect(openDrawerHtml).not.toContain("lg:pr-[436px]");
+    expect(openDrawerHtml).not.toContain("xl:pr-[436px]");
 
-    // Caso docked aberto: aplica reflow lateral lg:pr-[436px]
+    // Caso docked aberto: aplica reflow lateral lg:pr-[436px] e xl:pr-[436px] (vence xl:px-6 em 1440px)
     const openDockedHtml = renderToStaticMarkup(
       <AiAssistantUiProvider initialIsOpen={true} initialLayoutMode="docked">
-        <NuwaDockedWorkspaceContainer className="workspace-base" dockedClassName="lg:pr-[436px]">
+        <NuwaDockedWorkspaceContainer className="workspace-base">
           <span>Conteúdo</span>
         </NuwaDockedWorkspaceContainer>
       </AiAssistantUiProvider>,
     );
     expect(openDockedHtml).toContain('data-nuwa-docked="true"');
     expect(openDockedHtml).toContain("lg:pr-[436px]");
+    expect(openDockedHtml).toContain("xl:pr-[436px]");
   });
 
   it("evita colisão de breadcrumbs mobile, botão aninhado no catálogo SUS, clipping no header SUS e overflow no zoom 100% da FolhaA4", () => {
@@ -249,6 +253,16 @@ describe("Onda 0 — Regressões Visuais e Estruturais Pós-Merge", () => {
     expect(inspectedHtml).toContain(">Ajustar</button>");
     expect(inspectedHtml).toContain("max-h-[72dvh] overflow-auto custom-scrollbar");
     expect(inspectedHtml).not.toContain("dark:");
+
+    // Caso adversarial: quando viewport alarga (zoom >= 0.92) após ativar 100%, não prende folha em 72dvh
+    const widenedHtml = renderToStaticMarkup(
+      <FolhaA4 initialZoom={0.95} initialInspecaoReal={true}>
+        <p>Conteúdo A4</p>
+      </FolhaA4>,
+    );
+    expect(widenedHtml).not.toContain("max-h-[72dvh]");
+    expect(widenedHtml).not.toContain(">Ajustar</button>");
+    expect(widenedHtml).toContain("overflow-hidden");
 
     const docsHubHtml = renderToStaticMarkup(
       <ClinicalDocumentsHub

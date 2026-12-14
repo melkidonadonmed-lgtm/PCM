@@ -117,7 +117,16 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
     else if (ref) ref.current = no;
   };
 
-  const escalaEfetiva = inspecaoReal ? 1 : zoom;
+  const precisaAjusteZoom = ajustarALargura && zoom < 0.92;
+  const inspecaoAtiva = inspecaoReal && precisaAjusteZoom;
+
+  useEffect(() => {
+    if (!precisaAjusteZoom && inspecaoReal) {
+      setInspecaoReal(false);
+    }
+  }, [precisaAjusteZoom, inspecaoReal]);
+
+  const escalaEfetiva = inspecaoAtiva ? 1 : zoom;
   const usandoEscalaReduzida = ajustarALargura && escalaEfetiva < 1;
   const alturaMoldura = usandoEscalaReduzida
     ? Math.ceil((alturaNatural || altura) * escalaEfetiva)
@@ -125,7 +134,7 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
 
   return (
     <div className="relative w-full group/folha">
-      {ajustarALargura && zoom < 0.92 && (
+      {precisaAjusteZoom && (
         <div className="no-print mb-2 flex justify-end">
           <div className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)] pl-2.5 pr-1 py-0.5 text-xs font-semibold text-[var(--text-main)] shadow-tactile-sm">
             <span className="clinical-tabular-nums text-[var(--text-secondary)] pr-1.5 border-r border-[var(--border-subtle)]">
@@ -133,16 +142,16 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
             </span>
             <button
               type="button"
-              aria-pressed={inspecaoReal}
+              aria-pressed={inspecaoAtiva}
               onClick={() => setInspecaoReal((v) => !v)}
               className="touch-target btn-tactile-secondary min-w-[44px] min-h-[44px] px-2.5 text-xs text-[var(--ink-clinical)] font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               title={
-                inspecaoReal
+                inspecaoAtiva
                   ? "Ajustar folha à largura do painel"
                   : "Inspecionar folha em tamanho real (100%)"
               }
             >
-              {inspecaoReal ? "Ajustar" : "100%"}
+              {inspecaoAtiva ? "Ajustar" : "100%"}
             </button>
           </div>
         </div>
@@ -150,7 +159,7 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
       <div
         ref={molduraRef}
         className={`w-full ${
-          inspecaoReal
+          inspecaoAtiva
             ? "max-h-[72dvh] overflow-auto custom-scrollbar"
             : ajustarALargura
               ? "overflow-hidden"

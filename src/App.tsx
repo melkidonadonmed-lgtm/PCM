@@ -410,7 +410,7 @@ export default function App() {
 
       <NuwaDockedWorkspaceContainer
         className="flex-1 w-full max-w-screen-2xl container mx-auto px-2.5 sm:px-4 lg:px-4 xl:px-6 py-2.5 sm:py-3 flex gap-3 lg:gap-4 xl:gap-5 relative min-h-0"
-        dockedClassName="lg:pr-[436px]"
+        dockedClassName="lg:pr-[436px] xl:pr-[436px]"
       >
         <Sidebar
           darkMode={darkMode}
