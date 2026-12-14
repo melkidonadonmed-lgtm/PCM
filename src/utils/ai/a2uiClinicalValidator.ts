@@ -20,6 +20,7 @@ import {
   mergePatientAllergiesAppendOnly,
 } from "./a2uiAllergySafety";
 import {
+  buildEffectiveImportPatient,
   buildReportedResultsHtml,
   type ClassifiedImportedExams,
   classifyImportedExams,
@@ -41,6 +42,7 @@ export type {
 };
 export {
   AI_LIMITS,
+  buildEffectiveImportPatient,
   buildReportedResultsHtml,
   classifyImportedExams,
   detectAllergyConflicts,
@@ -54,7 +56,7 @@ export {
 
 export interface PrescriptionInlineEdit {
   quantity?: string;
-  durationDays?: number;
+  durationDays?: number | "" | null;
   doseCalculatedText?: string;
   instructions?: string;
   frequencyText?: string;
@@ -101,14 +103,20 @@ function norm(value: string): string {
     .trim();
 }
 
-function resolveDurationDays(
-  edited: number | undefined,
+export function resolveDurationDays(
+  edited: number | "" | null | undefined,
   fallback: number | undefined,
 ): number | undefined {
-  if (edited !== undefined && Number.isFinite(edited) && edited > 0) {
-    return Math.round(edited);
+  if (edited === "" || edited === null) {
+    return undefined;
   }
-  return fallback;
+  if (typeof edited === "number" && Number.isFinite(edited) && edited > 0) {
+    return Math.min(365, Math.max(1, Math.round(edited)));
+  }
+  if (typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0) {
+    return Math.min(365, Math.max(1, Math.round(fallback)));
+  }
+  return undefined;
 }
 
 /**
@@ -236,10 +244,29 @@ export function validatePrescriptionDraftCard(
   );
   const isRemoveMode = mode === "remove_items";
 
-  const isPediatric = deriveIsPediatric(patient, card.items);
+  const isPediatric = deriveIsPediatric(patient, isRemoveMode ? [] : card.items);
   const hasValidWeight =
     Number.isFinite(patient.weightKg) && patient.weightKg > 0 && patient.weightKg <= 400;
-  const missingWeightBlock = isRemoveMode ? false : isPediatric && !hasValidWeight;
+
+  if (isRemoveMode) {
+    return {
+      mode,
+      removeItemIds,
+      isPediatric,
+      hasValidWeight,
+      missingWeightBlock: false,
+      hasUnmappedPediatricItems: false,
+      allergyConflicts: [],
+      requiresHitlAllergyAck: false,
+      hasControleEspecial: false,
+      hasAntimicrobiano: false,
+      entries: [],
+      items: [],
+      canApply: removeItemIds.length > 0,
+    };
+  }
+
+  const missingWeightBlock = isPediatric && !hasValidWeight;
 
   const entries: ValidatedPrescriptionItemEntry[] = [];
   let hasUnmappedPediatricItems = false;

@@ -160,52 +160,69 @@ export const AiPrescriptionInlineEditor: React.FC<{
     field: K,
     value: PrescriptionInlineEdit[K],
   ) => void;
-}> = ({ entry, edit, onUpdate }) => (
-  <div className="rounded-lg border border-[var(--border-medium)] bg-[var(--surface-card)] p-2 space-y-2">
-    <div className="grid grid-cols-2 gap-2">
-      <input
-        type="text"
-        value={edit.quantity ?? entry.item.quantity}
-        onChange={(e) => onUpdate("quantity", e.target.value)}
-        aria-label={`Quantidade para ${entry.item.name}`}
-        placeholder="Quantidade"
-        className={`min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--ink-primary)] ${AI_CARD_FOCUS_RING}`}
-      />
-      <input
-        type="number"
-        min={1}
-        max={365}
-        value={edit.durationDays ?? entry.item.durationDays ?? ""}
-        onChange={(e) =>
-          onUpdate("durationDays", e.target.value ? Number(e.target.value) : undefined)
-        }
-        aria-label={`Duração em dias para ${entry.item.name}`}
-        placeholder="Dias"
-        className={`min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--ink-primary)] ${AI_CARD_FOCUS_RING}`}
-      />
-    </div>
-    {!entry.isPediatricMatched && !entry.unmappedPediatricItem && (
-      <div className="space-y-1.5">
+}> = ({ entry, edit, onUpdate }) => {
+  const durationValue =
+    edit.durationDays !== undefined ? (edit.durationDays ?? "") : (entry.item.durationDays ?? "");
+
+  const handleDurationChange = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      onUpdate("durationDays", "");
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      onUpdate("durationDays", Math.min(365, Math.max(1, Math.round(parsed))));
+    } else {
+      onUpdate("durationDays", "");
+    }
+  };
+
+  return (
+    <div className="rounded-lg border border-[var(--border-medium)] bg-[var(--surface-card)] p-2 space-y-2">
+      <div className="grid grid-cols-2 gap-2">
         <input
           type="text"
-          value={edit.doseCalculatedText ?? entry.item.doseCalculatedText}
-          onChange={(e) => onUpdate("doseCalculatedText", e.target.value)}
-          aria-label={`Dose para ${entry.item.name}`}
-          placeholder="Dose"
-          className={`w-full min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--ink-primary)] ${AI_CARD_FOCUS_RING}`}
+          value={edit.quantity ?? entry.item.quantity}
+          onChange={(e) => onUpdate("quantity", e.target.value)}
+          aria-label={`Quantidade para ${entry.item.name}`}
+          placeholder="Quantidade"
+          className={`min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--ink-primary)] ${AI_CARD_FOCUS_RING}`}
         />
         <input
-          type="text"
-          value={edit.instructions ?? entry.item.instructions}
-          onChange={(e) => onUpdate("instructions", e.target.value)}
-          aria-label={`Posologia para ${entry.item.name}`}
-          placeholder="Posologia / instruções"
-          className={`w-full min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--ink-primary)] ${AI_CARD_FOCUS_RING}`}
+          type="number"
+          min={1}
+          max={365}
+          value={durationValue}
+          onChange={(e) => handleDurationChange(e.target.value)}
+          aria-label={`Duração em dias para ${entry.item.name}`}
+          placeholder="Dias"
+          className={`min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--ink-primary)] ${AI_CARD_FOCUS_RING}`}
         />
       </div>
-    )}
-  </div>
-);
+      {!entry.isPediatricMatched && !entry.unmappedPediatricItem && (
+        <div className="space-y-1.5">
+          <input
+            type="text"
+            value={edit.doseCalculatedText ?? entry.item.doseCalculatedText}
+            onChange={(e) => onUpdate("doseCalculatedText", e.target.value)}
+            aria-label={`Dose para ${entry.item.name}`}
+            placeholder="Dose"
+            className={`w-full min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--ink-primary)] ${AI_CARD_FOCUS_RING}`}
+          />
+          <input
+            type="text"
+            value={edit.instructions ?? entry.item.instructions}
+            onChange={(e) => onUpdate("instructions", e.target.value)}
+            aria-label={`Posologia para ${entry.item.name}`}
+            placeholder="Posologia / instruções"
+            className={`w-full min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--ink-primary)] ${AI_CARD_FOCUS_RING}`}
+          />
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const AiVerifiedExcerptsSection: React.FC<{
   excerpts: readonly DocumentImportVerifiedExcerpt[];

@@ -7,6 +7,7 @@ import {
   useClinicalSessionState,
 } from "../../contexts/ClinicalSessionContext";
 import {
+  buildEffectiveImportPatient,
   buildReportedResultsHtml,
   classifyImportedExams,
   formatReportedResultsText,
@@ -16,15 +17,8 @@ import {
   validatePrescriptionDraftCard,
 } from "../../utils/ai/a2uiClinicalValidator";
 import { Icon } from "../Icon";
-import {
-  AI_CARD_FOCUS_RING,
-  AiAllergyConflictAlert,
-  AiMissingWeightAlert,
-  AiSanitaryRegimeBadges,
-  AiUnmappedPediatricAckCheckbox,
-  AiUnmappedPediatricInput,
-  AiVerifiedExcerptsSection,
-} from "./AiPrescriptionSafetyBanners";
+import { AiDocumentImportMedsSection } from "./AiDocumentImportMedsSection";
+import { AI_CARD_FOCUS_RING, AiVerifiedExcerptsSection } from "./AiPrescriptionSafetyBanners";
 
 export const AiDocumentImportCard: React.FC<{ card: DocumentImportCardPayload }> = ({ card }) => {
   const { patient, referral } = useClinicalSessionState();
@@ -61,8 +55,19 @@ export const AiDocumentImportCard: React.FC<{ card: DocumentImportCardPayload }>
     [patient.allergies, card.extractedPatient],
   );
   const effectivePatient = useMemo(
-    () => ({ ...patient, allergies: allergyMerge.mergedAllergies }),
-    [patient, allergyMerge.mergedAllergies],
+    () =>
+      buildEffectiveImportPatient(patient, card.extractedPatient, allergyMerge.mergedAllergies, {
+        applyPatient,
+        numericConfirmed: !hasCriticalNumeric || numericAck,
+      }),
+    [
+      patient,
+      card.extractedPatient,
+      allergyMerge.mergedAllergies,
+      applyPatient,
+      hasCriticalNumeric,
+      numericAck,
+    ],
   );
   const medsValidation = useMemo(
     () =>
@@ -170,50 +175,17 @@ export const AiDocumentImportCard: React.FC<{ card: DocumentImportCardPayload }>
       )}
 
       {medsValidation && (
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-2.5 space-y-2 text-xs">
-          <label className="min-h-[44px] flex items-center gap-2 font-semibold text-[var(--ink-primary)] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={applyMeds}
-              onChange={(e) => setApplyMeds(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent-clinical)]"
-            />
-            <Icon name="medication" size={14} className="text-[var(--ink-clinical)]" />
-            <span>Medicamentos Extraídos ({medsValidation.entries.length})</span>
-          </label>
-          {applyMeds && (
-            <div className="space-y-2">
-              <AiSanitaryRegimeBadges
-                hasControleEspecial={medsValidation.hasControleEspecial}
-                hasAntimicrobiano={medsValidation.hasAntimicrobiano}
-              />
-              <AiMissingWeightAlert
-                show={medsValidation.missingWeightBlock}
-                message={medsValidation.missingWeightMessage}
-              />
-              <AiAllergyConflictAlert
-                conflicts={medsValidation.allergyConflicts}
-                acknowledged={medsAllergyAck}
-                onAcknowledgeChange={setMedsAllergyAck}
-              />
-              {medsValidation.entries.map((entry, idx) =>
-                entry.unmappedPediatricItem ? (
-                  <AiUnmappedPediatricInput
-                    key={`${entry.draft.name}:${entry.draft.presentation}:${entry.draft.frequencyText}`}
-                    itemName={entry.item.name}
-                    value={manualDoses[idx] ?? ""}
-                    onChange={(val) => setManualDoses((p) => ({ ...p, [idx]: val }))}
-                  />
-                ) : null,
-              )}
-              <AiUnmappedPediatricAckCheckbox
-                show={medsValidation.hasUnmappedPediatricItems}
-                checked={medsUnmappedAck}
-                onChange={setMedsUnmappedAck}
-              />
-            </div>
-          )}
-        </div>
+        <AiDocumentImportMedsSection
+          medsValidation={medsValidation}
+          applyMeds={applyMeds}
+          onToggleApplyMeds={setApplyMeds}
+          manualDoses={manualDoses}
+          onManualDoseChange={(idx, val) => setManualDoses((p) => ({ ...p, [idx]: val }))}
+          medsAllergyAck={medsAllergyAck}
+          onMedsAllergyAckChange={setMedsAllergyAck}
+          medsUnmappedAck={medsUnmappedAck}
+          onMedsUnmappedAckChange={setMedsUnmappedAck}
+        />
       )}
 
       {classifiedExams.orderableExams.length > 0 && (

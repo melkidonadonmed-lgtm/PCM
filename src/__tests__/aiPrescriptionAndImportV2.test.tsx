@@ -4,6 +4,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type {
+  AiPrescriptionDraftItem,
   DocumentImportCardPayload,
   ExamOrderCardPayload,
   PrescriptionDraftCardPayload,
@@ -11,6 +12,7 @@ import type {
 import { AiAssistantCardRenderer } from "../components/ai/AiAssistantCards";
 import { AiDocumentImportCard } from "../components/ai/AiDocumentImportCard";
 import { AiPrescriptionCard } from "../components/ai/AiPrescriptionCard";
+import { AiPrescriptionInlineEditor } from "../components/ai/AiPrescriptionSafetyBanners";
 import { CANONICAL_MATERIAL_SYMBOLS_SUBSET } from "../components/Icon";
 import { ClinicalSessionProvider } from "../contexts/ClinicalSessionContext";
 import { PEDIATRIC_MEDICATIONS } from "../data/pediatricMeds";
@@ -23,18 +25,36 @@ import {
 import { DEFAULT_LGPD_CONSENT } from "../services/lgpdConsentService";
 import type { Patient, PrescriptionItem } from "../types";
 import {
+  buildEffectiveImportPatient,
   buildReportedResultsHtml,
   classifyImportedExams,
+  mergeImportedPatient,
   resolveCardGroundingLabel,
+  resolveDurationDays,
   validatePrescriptionDraftCard,
 } from "../utils/ai/a2uiClinicalValidator";
 import { calculatePediatricDose } from "../utils/doseCalculator";
 
+const NOOP = () => {};
+
+function makeDraftItem(overrides: Partial<AiPrescriptionDraftItem>): AiPrescriptionDraftItem {
+  return {
+    name: "Dipirona 500 mg",
+    activeIngredient: "dipirona",
+    presentation: "Comprimido",
+    route: "Oral",
+    quantity: "1 caixa",
+    doseCalculatedText: "500 mg",
+    frequencyText: "6/6h",
+    scheduleInterval: "6/6h",
+    instructions: "Tomar 1 comprimido VO.",
+    isContinuous: false,
+    ...overrides,
+  };
+}
+
 function renderWithSession(
-  opts: {
-    patient?: Partial<Patient>;
-    prescriptionItems?: PrescriptionItem[];
-  },
+  opts: { patient?: Partial<Patient>; prescriptionItems?: PrescriptionItem[] },
   node: React.ReactElement,
 ): string {
   const patient: Patient = { ...DEFAULT_PATIENT, ...opts.patient };
@@ -64,31 +84,31 @@ function renderWithSession(
           canUndoAiAction: false,
         },
         actions: {
-          setPatient: () => {},
-          setPrescriptionItems: () => {},
-          addPrescriptionItems: () => {},
-          replacePrescriptionItems: () => {},
-          updatePrescriptionItems: () => {},
-          removePrescriptionItems: () => {},
-          setSelectedExams: () => {},
-          mergeExams: () => {},
-          setExamIndication: () => {},
-          setCertificate: () => {},
-          setReferral: () => {},
-          applySusFormDraft: () => {},
-          consumePendingSusDraft: () => {},
-          applyHospitalBedAction: () => {},
-          openScoreCalculator: () => {},
-          setActiveEditorSnapshot: () => {},
+          setPatient: NOOP,
+          setPrescriptionItems: NOOP,
+          addPrescriptionItems: NOOP,
+          replacePrescriptionItems: NOOP,
+          updatePrescriptionItems: NOOP,
+          removePrescriptionItems: NOOP,
+          setSelectedExams: NOOP,
+          mergeExams: NOOP,
+          setExamIndication: NOOP,
+          setCertificate: NOOP,
+          setReferral: NOOP,
+          applySusFormDraft: NOOP,
+          consumePendingSusDraft: NOOP,
+          applyHospitalBedAction: NOOP,
+          openScoreCalculator: NOOP,
+          setActiveEditorSnapshot: NOOP,
           getActiveEditorSnapshot: () => null,
-          undoLastAiAction: () => {},
-          selectTab: () => {},
-          navigateToPrint: () => {},
-          navigateToEditor: () => {},
-          navigateToEditorWithHtml: () => {},
-          openLgpdModal: () => {},
-          showToast: () => {},
-          startNewConsultation: () => {},
+          undoLastAiAction: NOOP,
+          selectTab: NOOP,
+          navigateToPrint: NOOP,
+          navigateToEditor: NOOP,
+          navigateToEditorWithHtml: NOOP,
+          openLgpdModal: NOOP,
+          showToast: NOOP,
+          startNewConsultation: NOOP,
         },
       },
       node,
@@ -110,6 +130,19 @@ const EXISTING_RX_ITEM: PrescriptionItem = {
   isContinuous: false,
 };
 
+const AMOX_CURATED_DRAFT = makeDraftItem({
+  name: "Amoxicilina Susp 250 mg/5 mL (Dose Habitual)",
+  activeIngredient: "amoxicilina",
+  presentation: "50 mg/mL (250 mg/5 mL)",
+  quantity: "1 frasco",
+  doseCalculatedText: "99 mL (alucinação LLM)",
+  frequencyText: "8/8h",
+  scheduleInterval: "8/8h",
+  durationDays: 10,
+  instructions: "Dar 99 mL.",
+  pediatricMedId: "amoxicilina-250-habitual",
+});
+
 describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segura & Validador YMYL v2", () => {
   it("1. Pediatria mapeada (curatedPed): inlineEdits NÃO sobrescreve doseCalculatedText/instructions, mas permite quantity e durationDays", () => {
     const curatedAmox = PEDIATRIC_MEDICATIONS.find((m) => m.id === "amoxicilina-250-habitual");
@@ -117,30 +150,9 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
     if (!curatedAmox) return;
 
     const expectedCalc = calculatePediatricDose(curatedAmox, 14);
-    const card: PrescriptionDraftCardPayload = {
-      cardType: "prescription_draft",
-      items: [
-        {
-          name: "Amoxicilina Susp 250 mg/5 mL (Dose Habitual)",
-          activeIngredient: "amoxicilina",
-          presentation: "50 mg/mL (250 mg/5 mL)",
-          route: "Oral",
-          quantity: "1 frasco",
-          doseCalculatedText: "99 mL (alucinação LLM)",
-          frequencyText: "8/8h",
-          scheduleInterval: "8/8h",
-          durationDays: 10,
-          instructions: "Dar 99 mL.",
-          isContinuous: false,
-          pediatricMedId: "amoxicilina-250-habitual",
-        },
-      ],
-    };
-
-    const patient14kg: Patient = { ...DEFAULT_PATIENT, ageText: "4 anos", weightKg: 14 };
     const validated = validatePrescriptionDraftCard(
-      card,
-      patient14kg,
+      { cardType: "prescription_draft", items: [AMOX_CURATED_DRAFT] },
+      { ...DEFAULT_PATIENT, ageText: "4 anos", weightKg: 14 },
       {},
       {
         0: {
@@ -164,23 +176,18 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
     expect(validated.items[0]?.durationDays).toBe(7);
     expect(validated.items[0]?.regimeReceita).toBe("antimicrobiano");
 
-    // Adulto permite edição inline de dose/instruções mantendo sanitização YMYL
     const adultRes = validatePrescriptionDraftCard(
       {
         cardType: "prescription_draft",
         items: [
-          {
+          makeDraftItem({
             name: "Losartana 50 mg",
             activeIngredient: "losartana",
-            presentation: "Comprimido",
-            route: "Oral",
-            quantity: "1 caixa",
             doseCalculatedText: "50 mg",
             frequencyText: "24/24h",
             scheduleInterval: "24/24h",
-            instructions: "Tomar 1 comp pela manhã.",
             isContinuous: true,
-          },
+          }),
         ],
       },
       { ...DEFAULT_PATIENT, ageText: "58 anos", weightKg: 76 },
@@ -204,51 +211,36 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
   it("2. mode 'remove_items' sem peso em pediatria permite canApply=true; 'append'/'replace'/'update_items' seguem bloqueados", () => {
     const pedNoWeight: Patient = { ...DEFAULT_PATIENT, ageText: "4 anos", weightKg: 0 };
 
-    const removeCard: PrescriptionDraftCardPayload = {
-      cardType: "prescription_draft",
-      mode: "remove_items",
-      removeItemIds: ["rx-1"],
-      items: [],
-    };
-    const removeRes = validatePrescriptionDraftCard(removeCard, pedNoWeight);
+    const removeRes = validatePrescriptionDraftCard(
+      { cardType: "prescription_draft", mode: "remove_items", removeItemIds: ["rx-1"], items: [] },
+      pedNoWeight,
+    );
     expect(removeRes.mode).toBe("remove_items");
     expect(removeRes.removeItemIds).toEqual(["rx-1"]);
     expect(removeRes.missingWeightBlock).toBe(false);
     expect(removeRes.canApply).toBe(true);
 
-    const emptyRemoveRes = validatePrescriptionDraftCard(
-      {
-        cardType: "prescription_draft",
-        mode: "remove_items",
-        removeItemIds: [],
-        items: [],
-      },
-      pedNoWeight,
-    );
-    expect(emptyRemoveRes.canApply).toBe(false);
+    expect(
+      validatePrescriptionDraftCard(
+        { cardType: "prescription_draft", mode: "remove_items", removeItemIds: [], items: [] },
+        pedNoWeight,
+      ).canApply,
+    ).toBe(false);
 
-    const samplePedItem = {
+    const samplePedItem = makeDraftItem({
       targetItemId: "rx-1",
       name: "Paracetamol Gotas",
       activeIngredient: "paracetamol",
       presentation: "200 mg/mL",
-      route: "Oral",
       quantity: "1 frasco",
       doseCalculatedText: "14 gotas",
-      frequencyText: "6/6h",
-      scheduleInterval: "6/6h",
       instructions: "Dar 14 gotas.",
-      isContinuous: false,
       pediatricMedId: "paracetamol-gotas",
-    };
+    });
 
     for (const mode of ["append", "replace", "update_items"] as const) {
       const blocked = validatePrescriptionDraftCard(
-        {
-          cardType: "prescription_draft",
-          mode,
-          items: [samplePedItem],
-        },
+        { cardType: "prescription_draft", mode, items: [samplePedItem] },
         pedNoWeight,
         {},
         { 0: { doseCalculatedText: "10 gotas", instructions: "Tentar burlar sem peso" } },
@@ -263,28 +255,14 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
   it("3. groundingSource.kind === 'web_evidence' gera o selo exato 'Baseado em busca web — conferir bula/protocolo'", () => {
     const rxWebCard: PrescriptionDraftCardPayload = {
       cardType: "prescription_draft",
-      items: [
-        {
-          name: "Omeprazol 20 mg",
-          activeIngredient: "omeprazol",
-          presentation: "Cápsula",
-          route: "Oral",
-          quantity: "1 caixa",
-          doseCalculatedText: "20 mg",
-          frequencyText: "24/24h",
-          scheduleInterval: "24/24h",
-          instructions: "1 cápsula em jejum.",
-          isContinuous: false,
-        },
-      ],
+      items: [makeDraftItem({ name: "Omeprazol 20 mg", activeIngredient: "omeprazol" })],
       groundingSource: {
         kind: "web_evidence",
         label: "Diretriz externa",
         reference: "https://www.gov.br/saude",
       },
     };
-    const rxGrounding = resolveCardGroundingLabel(rxWebCard);
-    expect(rxGrounding).toEqual({
+    expect(resolveCardGroundingLabel(rxWebCard)).toEqual({
       kind: "web_evidence",
       label: "Baseado em busca web — conferir bula/protocolo",
     });
@@ -295,8 +273,7 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
       clinicalIndication: "Rastreio tireoidiano",
       groundingSource: { kind: "web_evidence", label: "Busca web" },
     };
-    const examGrounding = resolveCardGroundingLabel(examWebCard);
-    expect(examGrounding).toEqual({
+    expect(resolveCardGroundingLabel(examWebCard)).toEqual({
       kind: "web_evidence",
       label: "Baseado em busca web — conferir bula/protocolo",
     });
@@ -324,8 +301,6 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
     expect(classified.reportedResults).toHaveLength(1);
     expect(classified.reportedResults[0]?.name).toBe("Hemograma Completo");
     expect(classified.reportedResults[0]?.resultSummary).toBe("Hb 11,4 g/dL");
-
-    expect(classified.orderableExams).toHaveLength(2);
     expect(classified.orderableExams.map((e) => e.name)).toEqual([
       "PCR Quantitativa",
       "Radiografia de Tórax",
@@ -346,37 +321,18 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
     const importCard: DocumentImportCardPayload = {
       cardType: "document_import",
       sourceLabel: "Receita Externa + Exames PDF",
-      extractedPatient: {
-        name: "Lucas Silva",
-        allergies: [],
-        allergyStatement: "none_reported",
-      },
+      extractedPatient: { name: "Lucas Silva", allergies: [], allergyStatement: "none_reported" },
       extractedMedications: [
-        {
-          name: "Amoxicilina Susp 250 mg/5 mL (Dose Habitual)",
-          activeIngredient: "amoxicilina",
-          presentation: "50 mg/mL (250 mg/5 mL)",
-          route: "Oral",
-          quantity: "1 frasco",
-          doseCalculatedText: "5 mL",
-          frequencyText: "8/8h",
-          scheduleInterval: "8/8h",
-          instructions: "Dar 5 mL 8/8h.",
-          isContinuous: false,
-          pediatricMedId: "amoxicilina-250-habitual",
-        },
-        {
+        AMOX_CURATED_DRAFT,
+        makeDraftItem({
           name: "Clonazepam 2 mg",
           activeIngredient: "clonazepam",
-          presentation: "Comprimido",
-          route: "Oral",
-          quantity: "1 caixa",
           doseCalculatedText: "2 mg",
           frequencyText: "à noite",
           scheduleInterval: "24/24h",
           instructions: "Tomar 1 comp à noite.",
           isContinuous: true,
-        },
+        }),
       ],
       extractedExams: [
         { name: "Hemograma Completo", resultSummary: "Hb 11,4 g/dL", dateBr: "12/12/2026" },
@@ -421,29 +377,11 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
   });
 
   it("6. AiPrescriptionCard renderiza cadeado pediátrico, alternador Adicionar/Substituir, banners update/remove, CTAs A4 e respeita tetos de linhas/ícones", () => {
-    const pedMatchedCard: PrescriptionDraftCardPayload = {
-      cardType: "prescription_draft",
-      mode: "append",
-      items: [
-        {
-          name: "Amoxicilina Susp 250 mg/5 mL (Dose Habitual)",
-          activeIngredient: "amoxicilina",
-          presentation: "50 mg/mL",
-          route: "Oral",
-          quantity: "1 frasco",
-          doseCalculatedText: "5 mL",
-          frequencyText: "8/8h",
-          scheduleInterval: "8/8h",
-          instructions: "Dar 5 mL.",
-          isContinuous: false,
-          pediatricMedId: "amoxicilina-250-habitual",
-        },
-      ],
-    };
-
     const appendHtml = renderWithSession(
       { patient: { ageText: "4 anos", weightKg: 14 }, prescriptionItems: [EXISTING_RX_ITEM] },
-      React.createElement(AiPrescriptionCard, { card: pedMatchedCard }),
+      React.createElement(AiPrescriptionCard, {
+        card: { cardType: "prescription_draft", mode: "append", items: [AMOX_CURATED_DRAFT] },
+      }),
     );
     expect(appendHtml).toContain("Adicionar");
     expect(appendHtml).toContain("Substituir");
@@ -459,19 +397,11 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
           cardType: "prescription_draft",
           mode: "update_items",
           items: [
-            {
+            makeDraftItem({
               targetItemId: "rx-1",
               name: "Dipirona 1000 mg",
-              activeIngredient: "dipirona",
-              presentation: "Comprimido",
-              route: "Oral",
-              quantity: "1 caixa",
               doseCalculatedText: "1000 mg",
-              frequencyText: "6/6h",
-              scheduleInterval: "6/6h",
-              instructions: "Tomar 1 comp VO se dor.",
-              isContinuous: false,
-            },
+            }),
           ],
         },
       }),
@@ -498,6 +428,7 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
     const lineLimits: Array<[string, number]> = [
       ["src/components/ai/AiPrescriptionCard.tsx", 300],
       ["src/components/ai/AiDocumentImportCard.tsx", 300],
+      ["src/components/ai/AiDocumentImportMedsSection.tsx", 300],
       ["src/components/ai/AiPrescriptionSafetyBanners.tsx", 300],
       ["src/components/ai/AiAssistantCards.tsx", 600],
       ["src/utils/ai/a2uiClinicalValidator.ts", 600],
@@ -511,5 +442,107 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
         expect(allowedIcons.has(m[1]), `${rel} icon ${m[1]}`).toBe(true);
       }
     }
+  });
+
+  it("7. Round 1 Audit Fixes: bypass pediátrico em importação, revisão de meds, limpar durationDays e remove_items malformado", () => {
+    // Finding 1: DEFAULT_PATIENT (sem idade/peso) + extractedPatient pediátrico (4 anos, sem peso) + med adulto
+    const bypassHtml = renderWithSession(
+      { patient: { ageText: "", weightKg: 0 } },
+      React.createElement(AiDocumentImportCard, {
+        card: {
+          cardType: "document_import",
+          sourceLabel: "Prontuário Externo",
+          extractedPatient: { name: "Lucas", ageText: "4 anos" },
+          extractedMedications: [
+            makeDraftItem({
+              name: "Losartana 50 mg",
+              activeIngredient: "losartana",
+              doseCalculatedText: "50 mg",
+            }),
+          ],
+          verifiedExcerpts: [
+            { field: "age", value: "4 anos", sourceQuote: "Paciente Lucas, 4 anos" },
+          ],
+        },
+      }),
+    );
+    expect(bypassHtml).toContain("Sem peso, sem dose");
+    expect(bypassHtml).toContain('disabled=""');
+    expect(bypassHtml).toContain("Losartana 50 mg");
+    expect(
+      buildEffectiveImportPatient(
+        { ...DEFAULT_PATIENT, weightKg: 18 },
+        { ageText: "4 anos", weightKg: 0 },
+        [],
+        { applyPatient: true, numericConfirmed: true },
+      ).weightKg,
+    ).toBe(18);
+    expect(
+      mergeImportedPatient({ ...DEFAULT_PATIENT, weightKg: 18 }, { weightKg: -5 }, []).weightKg,
+    ).toBe(18);
+
+    // Finding 2: AiDocumentImportCard exibe nome, dose calculada, instruções e cadeado pediátrico antes de aplicar
+    const reviewHtml = renderWithSession(
+      { patient: { ageText: "4 anos", weightKg: 14 } },
+      React.createElement(AiDocumentImportCard, {
+        card: {
+          cardType: "document_import",
+          sourceLabel: "Receita Pediátrica",
+          extractedMedications: [AMOX_CURATED_DRAFT],
+          verifiedExcerpts: [{ field: "med", value: "Amoxicilina", sourceQuote: "Amoxicilina" }],
+        },
+      }),
+    );
+    expect(reviewHtml).toContain("Amoxicilina Susp 250 mg/5 mL (Dose Habitual)");
+    expect(reviewHtml).toContain("Dose pediátrica travada pelo motor PresCMed");
+    expect(reviewHtml).not.toContain("99 mL");
+
+    // Finding 3: limpar e redigitar durationDays funciona sem voltar ao valor padrão
+    expect(resolveDurationDays("", 10)).toBeUndefined();
+    expect(resolveDurationDays(null, 10)).toBeUndefined();
+    expect(resolveDurationDays(999, 10)).toBe(365);
+    expect(resolveDurationDays(7, 10)).toBe(7);
+    const sampleEntry = validatePrescriptionDraftCard(
+      { cardType: "prescription_draft", items: [makeDraftItem({ durationDays: 10 })] },
+      { ...DEFAULT_PATIENT, ageText: "30 anos", weightKg: 70 },
+    ).entries[0];
+    expect(sampleEntry).toBeDefined();
+    if (sampleEntry) {
+      const defaultEditorHtml = renderToStaticMarkup(
+        React.createElement(AiPrescriptionInlineEditor, {
+          entry: sampleEntry,
+          edit: {},
+          onUpdate: NOOP,
+        }),
+      );
+      expect(defaultEditorHtml).toMatch(/<input type="number"[^>]*value="10"/);
+      const clearedEditorHtml = renderToStaticMarkup(
+        React.createElement(AiPrescriptionInlineEditor, {
+          entry: sampleEntry,
+          edit: { durationDays: "" },
+          onUpdate: NOOP,
+        }),
+      );
+      expect(clearedEditorHtml).toMatch(/<input type="number"[^>]*value=""/);
+      expect(clearedEditorHtml).not.toContain('value="10"');
+    }
+
+    // Finding 4: mode remove_items malformado com items pediátricos e weightKg=0 ignora items totalmente
+    const malformedRemove = validatePrescriptionDraftCard(
+      {
+        cardType: "prescription_draft",
+        mode: "remove_items",
+        removeItemIds: ["rx-1"],
+        items: [makeDraftItem({ name: "Clonazepam 2 mg", activeIngredient: "clonazepam" })],
+      },
+      { ...DEFAULT_PATIENT, ageText: "4 anos", weightKg: 0, allergies: ["Clonazepam"] },
+    );
+    expect(malformedRemove.canApply).toBe(true);
+    expect(malformedRemove.missingWeightBlock).toBe(false);
+    expect(malformedRemove.entries).toEqual([]);
+    expect(malformedRemove.items).toEqual([]);
+    expect(malformedRemove.allergyConflicts).toEqual([]);
+    expect(malformedRemove.hasControleEspecial).toBe(false);
+    expect(malformedRemove.hasAntimicrobiano).toBe(false);
   });
 });

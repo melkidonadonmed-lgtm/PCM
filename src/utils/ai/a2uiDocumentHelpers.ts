@@ -113,6 +113,30 @@ export function buildReportedResultsHtml(
   return parts.join("\n");
 }
 
+function isValidPositiveWeight(weightKg: number | undefined): weightKg is number {
+  return (
+    typeof weightKg === "number" && Number.isFinite(weightKg) && weightKg > 0 && weightKg <= 400
+  );
+}
+
+export function buildEffectiveImportPatient(
+  patient: Patient,
+  ext: DocumentImportPatientData | undefined,
+  mergedAllergies: string[],
+  opts: { applyPatient: boolean; numericConfirmed: boolean },
+): Patient {
+  const base: Patient = { ...patient, allergies: mergedAllergies };
+  if (!opts.applyPatient || !ext) return base;
+  return {
+    ...base,
+    ...(ext.birthDate?.trim() ? { birthDate: ext.birthDate.trim() } : {}),
+    ...(ext.ageText?.trim() ? { ageText: ext.ageText.trim() } : {}),
+    ...(opts.numericConfirmed && isValidPositiveWeight(ext.weightKg)
+      ? { weightKg: ext.weightKg }
+      : {}),
+  };
+}
+
 export function mergeImportedPatient(
   patient: Patient,
   ext: DocumentImportPatientData,
@@ -123,7 +147,7 @@ export function mergeImportedPatient(
     ...(ext.name ? { name: ext.name } : {}),
     ...(ext.birthDate ? { birthDate: ext.birthDate } : {}),
     ...(ext.ageText ? { ageText: ext.ageText } : {}),
-    ...(ext.weightKg !== undefined ? { weightKg: ext.weightKg } : {}),
+    ...(isValidPositiveWeight(ext.weightKg) ? { weightKg: ext.weightKg } : {}),
     ...(ext.sex ? { sex: ext.sex } : {}),
     ...(ext.documentNumber ? { documentNumber: ext.documentNumber } : {}),
     ...(ext.cns ? { cns: ext.cns } : {}),
