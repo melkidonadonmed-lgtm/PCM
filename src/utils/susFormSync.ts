@@ -254,3 +254,84 @@ export function routeSusFieldUpdate<K extends keyof SusFilledFormData>(
 
   return { kind: "specific" };
 }
+
+function isNonEmptyLmeList(rows: SusFilledFormData["lmeMedications"]): boolean {
+  if (!Array.isArray(rows) || rows.length === 0) return false;
+  return rows.some(
+    (row) =>
+      row.name.trim().length > 0 ||
+      (Array.isArray(row.quantities) && row.quantities.some((q) => q.trim().length > 0)),
+  );
+}
+
+function isNonEmptySecondaryList(rows: SusFilledFormData["apacSecondaryProcedures"]): boolean {
+  if (!Array.isArray(rows) || rows.length === 0) return false;
+  return rows.some(
+    (row) => row.sigtapCode.trim().length > 0 || row.procedureName.trim().length > 0,
+  );
+}
+
+function isExistingSpecificValuePopulated(key: keyof SusFilledFormData, value: unknown): boolean {
+  if (value === undefined || value === null) return false;
+  if (typeof value === "string") return value.trim().length > 0;
+  if (typeof value === "boolean") return true;
+  if (key === "lmeMedications") {
+    return isNonEmptyLmeList(value as SusFilledFormData["lmeMedications"]);
+  }
+  if (key === "apacSecondaryProcedures") {
+    return isNonEmptySecondaryList(value as SusFilledFormData["apacSecondaryProcedures"]);
+  }
+  if (Array.isArray(value)) return value.length > 0;
+  return false;
+}
+
+/**
+ * Mescla campos regulatórios/clínicos de um rascunho SUS no estado específico da guia.
+ * Por padrão (`overwriteExisting = false`), preserva qualquer campo já digitado manualmente pelo médico.
+ * Por defesa em profundidade, ignora qualquer chave de identificação pessoal (PII).
+ */
+export function mergeSusDraftIntoSpecificData(
+  current: Partial<SusFilledFormData>,
+  incomingFields: Partial<SusFilledFormData>,
+  incomingLmeMedications: SusFilledFormData["lmeMedications"] | undefined,
+  overwriteExisting: boolean,
+): Partial<SusFilledFormData> {
+  const next: Record<string, unknown> = { ...current };
+
+  for (const [rawKey, rawValue] of Object.entries(incomingFields)) {
+    if (rawValue === undefined || rawValue === null) continue;
+    const key = rawKey as keyof SusFilledFormData;
+    if (key === "lmeResponsibleName") continue;
+    if (routeSusFieldUpdate(key, rawValue as SusFilledFormData[typeof key]).kind !== "specific") {
+      continue;
+    }
+
+    if (typeof rawValue === "string" && rawValue.trim().length === 0) continue;
+    if (
+      key === "lmeMedications" &&
+      !isNonEmptyLmeList(rawValue as SusFilledFormData["lmeMedications"])
+    ) {
+      continue;
+    }
+    if (
+      key === "apacSecondaryProcedures" &&
+      !isNonEmptySecondaryList(rawValue as SusFilledFormData["apacSecondaryProcedures"])
+    ) {
+      continue;
+    }
+
+    if (!overwriteExisting && isExistingSpecificValuePopulated(key, next[key])) {
+      continue;
+    }
+    next[key] = rawValue;
+  }
+
+  if (isNonEmptyLmeList(incomingLmeMedications)) {
+    const existingLme = next.lmeMedications as SusFilledFormData["lmeMedications"];
+    if (overwriteExisting || !isNonEmptyLmeList(existingLme)) {
+      next.lmeMedications = incomingLmeMedications;
+    }
+  }
+
+  return next as Partial<SusFilledFormData>;
+}

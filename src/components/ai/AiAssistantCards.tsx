@@ -19,6 +19,11 @@ import {
 } from "../../utils/ai/a2uiClinicalValidator";
 import { Icon } from "../Icon";
 import { AiDocumentImportCard } from "./AiDocumentImportCard";
+import {
+  ClinicalScoreCardView,
+  HospitalActionCardView,
+  SusFormDraftCardView,
+} from "./AiExtendedCards";
 import { AiPrescriptionCard } from "./AiPrescriptionCard";
 
 const ExamOrderCardView: React.FC<{ card: ExamOrderCardPayload }> = ({ card }) => {
@@ -150,12 +155,20 @@ const CertificateReferralCardView: React.FC<{ card: CertificateReferralCardPaylo
 const FreeDocumentCardView: React.FC<{ card: FreeDocumentA4CardPayload }> = ({ card }) => {
   const actions = useClinicalSessionActions();
   const validated = useMemo(() => validateFreeDocumentA4Card(card), [card]);
+  const isRevision = card.mode === "revise_current";
 
   return (
     <div className="rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
-      <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
-        <Icon name="description" size={18} className="text-[var(--ink-clinical)]" />
-        <span>{card.title}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
+          <Icon name="description" size={18} className="text-[var(--ink-clinical)]" />
+          <span>{card.title}</span>
+        </div>
+        {isRevision && (
+          <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-2 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
+            Revisão do Editor A4
+          </span>
+        )}
       </div>
 
       {validated.blockedAsPrescription ? (
@@ -186,7 +199,7 @@ const FreeDocumentCardView: React.FC<{ card: FreeDocumentA4CardPayload }> = ({ c
             className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
           >
             <Icon name="edit_document" size={16} />
-            <span>Abrir no Editor A4</span>
+            <span>{isRevision ? "Aplicar Revisão no Editor A4" : "Abrir no Editor A4"}</span>
           </button>
         </>
       )}
@@ -209,6 +222,15 @@ export const AiAssistantCardRenderer: React.FC<{ card: A2uiCardPayload }> = ({ c
   }
   if (card.cardType === "document_import") {
     return <AiDocumentImportCard card={card} />;
+  }
+  if (card.cardType === "sus_form_draft") {
+    return <SusFormDraftCardView card={card} />;
+  }
+  if (card.cardType === "hospital_action") {
+    return <HospitalActionCardView card={card} />;
+  }
+  if (card.cardType === "clinical_score") {
+    return <ClinicalScoreCardView card={card} />;
   }
   return null;
 };

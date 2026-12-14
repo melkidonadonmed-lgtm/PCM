@@ -91,6 +91,14 @@ export function useClinicalSessionActions(): ClinicalSessionActions {
   return ctx;
 }
 
+export function useOptionalClinicalSessionState(): ClinicalSessionState | null {
+  return useContext(ClinicalSessionStateContext);
+}
+
+export function useOptionalClinicalSessionActions(): ClinicalSessionActions | null {
+  return useContext(ClinicalSessionActionsContext);
+}
+
 /**
  * Conecta o estado e callbacks existentes de `App.tsx` aos dois contextos desacoplados,
  * mantendo identidade estável de `actions` e limpando snapshots transientes em eventos LGPD.

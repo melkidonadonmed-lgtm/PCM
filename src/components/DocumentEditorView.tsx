@@ -4,6 +4,7 @@ import { useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useOptionalClinicalSessionActions } from '../contexts/ClinicalSessionContext';
 import { type EditorConfirmDialogState, useDocumentLogoManager } from '../hooks/useDocumentLogoManager';
 import { resolveDraftRecipeType, useDocumentTemplatesAndStyles } from '../hooks/useDocumentTemplatesAndStyles';
 import { db } from '../services/db';
@@ -221,6 +222,31 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
     []
   );
 
+  const clinicalSessionActions = useOptionalClinicalSessionActions();
+  const sessionActionsRef = useRef(clinicalSessionActions);
+  sessionActionsRef.current = clinicalSessionActions;
+
+  const syncEditorSnapshot = useCallback(
+    (
+      ed: { getText?: () => string; getHTML?: () => string } | null | undefined,
+      titleOverride?: string,
+    ) => {
+      const actions = sessionActionsRef.current;
+      if (!actions) return;
+      const rawText =
+        typeof ed?.getText === 'function'
+          ? ed.getText()
+          : (ed?.getHTML?.() || '').replace(/<[^>]+>/g, ' ');
+      const title = (titleOverride ?? draftMetaRef.current.title ?? 'Documento Livre').trim();
+      actions.setActiveEditorSnapshot({
+        title: title || 'Documento Livre',
+        plainText: rawText.replace(/\s+/g, ' ').trim(),
+        updatedAt: Date.now(),
+      });
+    },
+    []
+  );
+
   useEffect(() => {
     isMountedRef.current = true;
     const cancelAutosaves = () => {
@@ -233,6 +259,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
       isMountedRef.current = false;
       window.removeEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, cancelAutosaves);
       cancelAutosaves();
+      sessionActionsRef.current?.setActiveEditorSnapshot(null);
     };
   }, []);
 
@@ -250,12 +277,14 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
         if (!isMountedRef.current || !ed || (ed as { isDestroyed?: boolean }).isDestroyed) return;
         const html = htmlDoEditorMontado(ed);
         if (html !== null) setEditorDomHtml(html);
+        syncEditorSnapshot(ed);
       });
     },
     onUpdate: ({ editor: ed }) => {
       setEditorHtml(ed.getHTML());
       const html = htmlDoEditorMontado(ed);
       if (html !== null) setEditorDomHtml(html);
+      syncEditorSnapshot(ed);
       triggerAutoSave(ed);
     },
   });
@@ -293,7 +322,8 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
     void editorHtml;
     const html = htmlDoEditorMontado(editor);
     if (html !== null) setEditorDomHtml(html);
-  }, [editorHtml, editor]);
+    syncEditorSnapshot(editor, currentModel.title);
+  }, [editorHtml, editor, currentModel.title, syncEditorSnapshot]);
 
   useEffect(() => {
     if (!logoSelected || typeof document === 'undefined') return;

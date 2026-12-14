@@ -1,6 +1,10 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  useOptionalClinicalSessionActions,
+  useOptionalClinicalSessionState,
+} from "../contexts/ClinicalSessionContext";
+import {
   buildSusDocumentHtml,
   buildSusDocumentMarkdown,
   SUS_DOCUMENTS_CATALOG,
@@ -17,6 +21,7 @@ import type {
 import {
   clearSusSessionDraft,
   loadSusSessionDraft,
+  mergeSusDraftIntoSpecificData,
   resolveSusCommonData,
   routeSusFieldUpdate,
   type SusClinicOverride,
@@ -102,6 +107,10 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
   catalogResetTrigger = 0,
   onNavigateToEditorWithHtml,
 }) => {
+  const clinicalSessionState = useOptionalClinicalSessionState();
+  const clinicalSessionActions = useOptionalClinicalSessionActions();
+  const pendingSusDraft = clinicalSessionState?.pendingSusDraft ?? null;
+
   const [restoredDraft] = useState(() =>
     loadSusSessionDraft(
       patient?.id || "",
@@ -110,19 +119,21 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
   );
 
   const [viewMode, setViewMode] = useState<"list" | "form">(() =>
-    initialDocId ? "form" : restoredDraft?.viewMode || "list",
+    pendingSusDraft || initialDocId ? "form" : restoredDraft?.viewMode || "list",
   );
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("todos");
   const [selectedDocIds, setSelectedDocIds] = useState<SusDocumentId[]>(() => {
-    if (initialDocId) {
+    const target = pendingSusDraft?.docId || initialDocId;
+    if (target) {
       const prev = restoredDraft?.selectedDocIds || [];
-      return prev.includes(initialDocId) ? prev : [...prev, initialDocId];
+      return prev.includes(target) ? prev : [...prev, target];
     }
     return restoredDraft?.selectedDocIds || [];
   });
   const [activeFormDocId, setActiveFormDocId] = useState<SusDocumentId>(
-    () => initialDocId || restoredDraft?.activeFormDocId || "apac_principal",
+    () =>
+      pendingSusDraft?.docId || initialDocId || restoredDraft?.activeFormDocId || "apac_principal",
   );
 
   const [localDoctor, setLocalDoctor] = useState<DoctorProfile>(doctor);
@@ -189,18 +200,51 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
 
   const getDocDefaultFields = useCallback(camposIniciaisDoDocumento, []);
 
+  const appliedPendingDraftTsRef = useRef<number | null>(
+    pendingSusDraft ? pendingSusDraft.createdAt : null,
+  );
   const [docsSpecificData, setDocsSpecificData] = useState<
     Record<string, Partial<SusFilledFormData>>
   >(() => {
     const map: Record<string, Partial<SusFilledFormData>> = {};
     SUS_DOCUMENTS_CATALOG.forEach((d) => {
-      map[d.id] = {
+      const base = {
         ...camposIniciaisDoDocumento(d),
         ...(restoredDraft?.docsSpecificData?.[d.id] || {}),
       };
+      map[d.id] =
+        pendingSusDraft && pendingSusDraft.docId === d.id
+          ? mergeSusDraftIntoSpecificData(
+              base,
+              pendingSusDraft.fields,
+              pendingSusDraft.lmeMedications,
+              pendingSusDraft.overwriteExisting,
+            )
+          : base;
     });
     return map;
   });
+
+  useEffect(() => {
+    if (!pendingSusDraft) return;
+    const targetDoc = SUS_DOCUMENTS_CATALOG.find((d) => d.id === pendingSusDraft.docId);
+    if (targetDoc && appliedPendingDraftTsRef.current !== pendingSusDraft.createdAt) {
+      appliedPendingDraftTsRef.current = pendingSusDraft.createdAt;
+      setSelectedDocIds((prev) => (prev.includes(targetDoc.id) ? prev : [...prev, targetDoc.id]));
+      setActiveFormDocId(targetDoc.id);
+      setViewMode("form");
+      setDocsSpecificData((prev) => ({
+        ...prev,
+        [targetDoc.id]: mergeSusDraftIntoSpecificData(
+          prev[targetDoc.id] || camposIniciaisDoDocumento(targetDoc),
+          pendingSusDraft.fields,
+          pendingSusDraft.lmeMedications,
+          pendingSusDraft.overwriteExisting,
+        ),
+      }));
+    }
+    clinicalSessionActions?.consumePendingSusDraft();
+  }, [pendingSusDraft, clinicalSessionActions]);
 
   const lastPatientIdRef = useRef(effectivePatient?.id || "");
   useEffect(() => {
