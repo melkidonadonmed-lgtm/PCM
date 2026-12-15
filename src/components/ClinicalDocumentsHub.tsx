@@ -218,11 +218,11 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
           </div>
         </div>
 
-        {/* Abas dos documentos em Trilho Segmentado Esculpido (.nav-segmented-tray) */}
+        {/* Abas dos documentos em barra limpa sem entalhe (.nav-segmented-tray) */}
         <div
           role="tablist"
           aria-label="Documentos clínicos disponíveis"
-          className="flex items-center gap-1 p-1 rounded-2xl nav-segmented-tray w-full @[74rem]:w-auto overflow-x-auto scrollbar-none"
+          className="flex items-center gap-1.5 pt-2 border-t border-[var(--hairline)] @[74rem]:border-t-0 @[74rem]:pt-0 nav-segmented-tray w-full @[74rem]:w-auto overflow-x-auto scrollbar-none"
         >
           {tabsList.map((tab) => {
             const isActive = activeSubTab === tab.id;

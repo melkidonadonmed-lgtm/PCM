@@ -183,7 +183,11 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
     expect(darkThemeCss).toContain("--scrollbar-thumb: oklch(0.620 0.006 268 / 0.62);");
     expect(darkThemeCss).toContain("--accent-rose-subtle: oklch(0.208 0.036 18);");
     expect(darkThemeCss).toContain("--accent-amber-subtle: oklch(0.215 0.026 74);");
-    expect(darkThemeCss).toMatch(/--shadow-elevation-1:[\s\S]*0 1px 2px oklch\(0 0 0 \/ 0\.56\)/);
+    expect(darkThemeCss).toMatch(
+      /--shadow-elevation-1:[\s\S]*0 1px 2px oklch\(0\.08 0\.008 268 \/ 0\.56\)/,
+    );
+    expect(darkThemeCss).not.toContain("oklch(0 0 0 /");
+    expect(visualCraftCss).not.toMatch(/\.nav-segmented-tray[\s\S]{0,120}--bench-recess-shadow/);
 
     expect(satinSurfaceCss).toContain("feTurbulence");
     expect(satinSurfaceCss).toContain('data-fx="reduced"');
@@ -276,6 +280,10 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
     expect(docsHubHtml).toContain("nav-segmented-tray");
     expect(docsHubHtml).toContain("nav-segmented-pill-active");
     expect(docsHubHtml).not.toContain("bg-white/20 text-white");
+    expect(docsHubHtml).toContain(">Exportar<");
+    expect(docsHubHtml).toContain(">PDF<");
+    expect(docsHubHtml).not.toContain("Enviar no WhatsApp");
+    expect(docsHubHtml).not.toContain("Visualizar &amp; Baixar PDF");
 
     const wardHtml = renderToStaticMarkup(
       <HospitalWardModuleView

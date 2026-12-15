@@ -274,14 +274,20 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
           </div>
         </div>
 
-        {/* Trilho Segmentado das 5 Visões Hospitalares (iniciando no Mapa de Leitos) */}
-        <div className="flex items-center gap-1 p-1 min-w-0 max-w-full rounded-xl nav-segmented-tray overflow-x-auto scrollbar-none">
+        {/* Navegação limpa das 5 Visões Hospitalares sem entalhe (iniciando no Mapa de Leitos) */}
+        <div
+          role="tablist"
+          aria-label="Visões do Módulo Hospitalar"
+          className="flex items-center gap-1.5 pt-2 border-t border-[var(--hairline)] min-w-0 max-w-full nav-segmented-tray overflow-x-auto scrollbar-none"
+        >
           {subNavItems.map((tab) => {
             const isActive = activeSubView === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => selectSubView(tab.id)}
                 aria-current={isActive ? "page" : undefined}
                 className={`touch-target shrink-0 whitespace-nowrap lg:flex-1 min-h-[44px] px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${

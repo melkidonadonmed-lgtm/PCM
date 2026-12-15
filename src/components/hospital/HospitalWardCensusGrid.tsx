@@ -84,7 +84,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por leito (110-15), paciente ou diagnóstico..."
               aria-label="Buscar leito por código, paciente ou diagnóstico"
-              className="w-full h-11 min-h-[44px] pl-9 pr-3 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs font-medium text-[var(--text-main)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+              className="tactile-input w-full h-11 min-h-[44px] pl-9 pr-3 rounded-lg border border-[var(--border-control)] text-base sm:text-xs font-medium text-[var(--text-main)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
             />
           </div>
           {(searchQuery || selectedSpecialty !== "all") && (

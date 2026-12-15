@@ -19,9 +19,9 @@ export interface ClinicalAiAssistantPanelProps {
 
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]";
-const PANEL_ICON_BTN_CLASS = `touch-target btn-tactile-icon min-h-[44px] min-w-[44px] text-[var(--ink-secondary)] ${FOCUS_RING}`;
-const SUBBAR_CHIP_CLASS = `chip-neutral min-h-[44px] px-2 font-medium flex items-center gap-1 cursor-pointer whitespace-nowrap ${FOCUS_RING}`;
-const FOOTER_ACTION_BTN_CLASS = `btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 ${FOCUS_RING}`;
+const PANEL_ICON_BTN_CLASS = `touch-target satin-soft min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer transition-colors ${FOCUS_RING}`;
+const SUBBAR_CHIP_CLASS = `satin-soft min-h-[44px] px-2.5 font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] data-[active=true]:border-[var(--ink-accent)] data-[active=true]:text-[var(--ink-primary)] data-[active=true]:font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING}`;
+const FOOTER_ACTION_BTN_CLASS = `satin-soft min-h-[44px] px-2.5 rounded-xl text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors ${FOCUS_RING}`;
 
 export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> = ({
   isOpen,
@@ -202,7 +202,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
               type="button"
               onClick={ai.startNewSession}
               aria-label="Nova conversa"
-              className="chip-neutral min-h-[44px] px-2.5 text-xs font-medium flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+              className="satin-soft min-h-[44px] px-2.5 text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
             >
               <Icon name="add" size={16} />
               <span>Nova</span>

@@ -16,12 +16,11 @@
     --satin-text-muted: var(--ink-muted);
     --satin-accent: var(--ink-accent);
     --satin-grain-opacity: 0.020;
+    --satin-dark-halo: transparent;
     --satin-ao-color: oklch(0.18 0.01 260 / 0.09);
     --satin-key-color: oklch(0.18 0.01 260 / 0.06);
     --surface-input-recessed: var(--satin-recessed);
-    --shadow-input-recessed:
-      inset 0 1px 3px oklch(0.18 0.01 255 / 0.10),
-      inset 0 -1px 0 oklch(1 0 0 / 0.85);
+    --shadow-input-recessed: 0 1px 0 var(--satin-rim-top);
   }
 
   :root.dark,
@@ -39,12 +38,11 @@
     --satin-text-muted: var(--ink-muted);
     --satin-accent: var(--ink-accent);
     --satin-grain-opacity: 0.032;
-    --satin-ao-color: oklch(0 0 0 / 0.46);
-    --satin-key-color: oklch(0 0 0 / 0.30);
+    --satin-dark-halo: oklch(0.72 0.008 268 / 0.08);
+    --satin-ao-color: oklch(0.08 0.008 268 / 0.46);
+    --satin-key-color: oklch(0.08 0.008 268 / 0.30);
     --surface-input-recessed: var(--satin-recessed);
-    --shadow-input-recessed:
-      inset 0 2px 4px oklch(0 0 0 / 0.34),
-      inset 0 -1px 0 color-mix(in oklab, var(--satin-rim-top) 70%, transparent);
+    --shadow-input-recessed: 0 1px 0 oklch(1 0 0 / 0.06);
   }
 }
 
@@ -52,21 +50,43 @@
   .satin-silk,
   .surfaceCard.surface-satin {
     position: relative;
+    isolation: isolate;
     color: var(--satin-text-primary);
     background-color: var(--satin-surface-1);
     border: 1px solid var(--satin-rim-edge);
     border-radius: var(--radius-card, 16px);
     box-shadow:
       inset 0 1px 0 var(--satin-rim-top),
+      0 0 16px -4px var(--satin-dark-halo),
       0 1px 2px var(--satin-ao-color),
       0 10px 26px var(--satin-key-color);
   }
 
-  /* 128x128 feTurbulence micro-grain overlay on monolithic shells & modals (never on A4 or cards with dropdowns) */
-  :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content):not(:is(.folha-a4, #printable-a4-sheet, .a4-editor-canvas, #pcm-print-root))::after {
+  /* Familia 2 — Matte: superficie seca sem sulcos, sem inset e sem borda opaca */
+  .satin-matte {
+    background-color: color-mix(in oklab, var(--satin-canvas) 62%, var(--satin-surface-1) 38%);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-control, 10px);
+    color: var(--satin-text-primary);
+  }
+
+  /* Familia 3 — Soft: superficie acolchoada sem borda dura (zero ::before / ::after) */
+  .satin-soft {
+    background-color: var(--satin-surface-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-control, 10px);
+    color: var(--satin-text-primary);
+    box-shadow:
+      inset 0 1px 0 var(--satin-rim-top),
+      0 1px 2px var(--satin-ao-color);
+  }
+
+  /* 128x128 feTurbulence micro-grain overlay exclusively on ::before (leaves ::after free for [data-specular]) */
+  :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content):not(:is(.folha-a4, #printable-a4-sheet, .a4-editor-canvas, #pcm-print-root))::before {
     content: "";
     position: absolute;
     inset: 0;
+    z-index: -1;
     border-radius: inherit;
     pointer-events: none;
     opacity: var(--satin-grain-opacity);
@@ -142,12 +162,12 @@
   }
 
   @media (prefers-reduced-transparency: reduce) {
-    :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::after {
+    :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::before {
       opacity: 0;
     }
   }
 
-  :root[data-fx="reduced"] :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::after {
+  :root[data-fx="reduced"] :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::before {
     display: none;
   }
 
@@ -155,6 +175,8 @@
     .satin-silk,
     .surfaceCard.surface-satin,
     .satin-rim,
+    .satin-matte,
+    .satin-soft,
     .satin-recessed,
     .satin-layer {
       border-color: var(--satin-text-primary);
@@ -165,6 +187,8 @@
     .satin-silk,
     .surfaceCard.surface-satin,
     .satin-rim,
+    .satin-matte,
+    .satin-soft,
     .satin-recessed,
     .satin-layer {
       background: Canvas;
@@ -173,7 +197,7 @@
       box-shadow: none;
     }
 
-    :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::after {
+    :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::before {
       display: none;
     }
   }

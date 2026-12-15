@@ -5,7 +5,6 @@ import { CLINICAL_PROTOCOLS } from "../data/pediatricMeds";
 import {
   getProtocolInitialLetter,
   normalizeProtocolSearchText,
-  PROTOCOL_AVAILABLE_LETTERS,
   PROTOCOL_CATEGORIES,
   UNIFIED_CLINICAL_PROTOCOLS,
 } from "../data/protocols";
@@ -21,9 +20,13 @@ import {
   resolveProtocolNavigationTransition,
 } from "../utils/protocolPrescriptionBuilder";
 import { Icon } from "./Icon";
-import { ProtocolCompactRow } from "./protocols/ProtocolCompactRow";
+import { ProtocolCatalogList } from "./protocols/ProtocolCatalogList";
 import { ProtocolDetailDrawer } from "./protocols/ProtocolDetailDrawer";
-import { ProtocolPathologyCard } from "./protocols/ProtocolPathologyCard";
+import {
+  ProtocolActiveFilterChips,
+  ProtocolFiltersMenu,
+  type ProtocolSanitaryFilter,
+} from "./protocols/ProtocolFiltersMenu";
 import { UrgencyProtocolsPanel } from "./protocols/UrgencyProtocolsPanel";
 import { IconMedallion } from "./ui/IconMedallion";
 
@@ -48,7 +51,7 @@ export interface PrescriptionsAndProtocolsViewProps {
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
 const SEGMENT_BTN_BASE =
-  "touch-target min-h-[44px] px-3 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors";
+  "touch-target shrink-0 min-h-[44px] px-3 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors";
 const SEGMENT_INACTIVE = "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]";
 
 /** Monta mensagem contextual resumindo os regimes sanitários dos itens inseridos na receita. */
@@ -74,6 +77,19 @@ export function formatProtocolApplyBanner(
       ? "1 item adicionado à receita"
       : `${items.length} itens adicionados à receita`;
   return `${protocolName}: ${countLabel} (${parts.join(" + ")})`;
+}
+
+/** Classifica o regime sanitário predominante de um protocolo para o filtro estruturado. */
+function resolveProtocolSanitaryBucket(
+  protocol: UnifiedClinicalProtocol,
+): Exclude<ProtocolSanitaryFilter, "todos"> {
+  let hasAtb = false;
+  for (const med of protocol.medications) {
+    const regime = classificarReceita(med);
+    if (regime === "controle_especial") return "controle_especial";
+    if (regime === "antimicrobiano") hasAtb = true;
+  }
+  return hasAtb ? "antimicrobiano" : "simples";
 }
 
 /** Módulo Unificado "Prescrições e Protocolos" (A–Z, Drawer clínico e protocolos de urgência). */
@@ -104,6 +120,8 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
   );
   const [selectedCategory, setSelectedCategory] = useState<string>("Todas");
   const [selectedLetter, setSelectedLetter] = useState<string>("Todas");
+  const [pediatricOnly, setPediatricOnly] = useState<boolean>(false);
+  const [selectedRegime, setSelectedRegime] = useState<ProtocolSanitaryFilter>("todos");
   const [activeDrawerProtocolId, setActiveDrawerProtocolId] = useState<string | null>(
     navigationRequest?.protocolId ?? initialProtocolId,
   );
@@ -175,12 +193,21 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
   }, [subTab]);
   useEffect(() => () => { if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current); }, []);
 
-  const categoryCounts = useMemo(() => {
+  const { categoryCounts, pediatricCount, regimeCounts } = useMemo(() => {
     const counts: Record<string, number> = { Todas: UNIFIED_CLINICAL_PROTOCOLS.length };
+    const regimes: Record<ProtocolSanitaryFilter, number> = {
+      todos: UNIFIED_CLINICAL_PROTOCOLS.length,
+      simples: 0,
+      antimicrobiano: 0,
+      controle_especial: 0,
+    };
+    let ped = 0;
     for (const protocol of UNIFIED_CLINICAL_PROTOCOLS) {
       counts[protocol.category] = (counts[protocol.category] || 0) + 1;
+      if (protocol.pediatricRelevant) ped += 1;
+      regimes[resolveProtocolSanitaryBucket(protocol)] += 1;
     }
-    return counts;
+    return { categoryCounts: counts, pediatricCount: ped, regimeCounts: regimes };
   }, []);
 
   const getSelectedSetForProtocol = (protocol: UnifiedClinicalProtocol): Set<string> => {
@@ -219,6 +246,8 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
     return UNIFIED_CLINICAL_PROTOCOLS.filter((protocol) => {
       if (selectedCategory !== "Todas" && protocol.category !== selectedCategory) return false;
       if (selectedLetter !== "Todas" && getProtocolInitialLetter(protocol.name) !== selectedLetter) return false;
+      if (pediatricOnly && !protocol.pediatricRelevant) return false;
+      if (selectedRegime !== "todos" && resolveProtocolSanitaryBucket(protocol) !== selectedRegime) return false;
       if (!normalizedQuery) return true;
       const chunks = [
         protocol.name, protocol.category, protocol.cid10 || "", protocol.firstLineSummary,
@@ -226,7 +255,7 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
       ];
       return chunks.some((chunk) => normalizeProtocolSearchText(chunk).includes(normalizedQuery));
     });
-  }, [searchQuery, selectedCategory, selectedLetter]);
+  }, [searchQuery, selectedCategory, selectedLetter, pediatricOnly, selectedRegime]);
 
   const activeDrawerIndex = useMemo(
     () => (activeDrawerProtocolId ? filteredProtocols.findIndex((p) => p.id === activeDrawerProtocolId) : -1),
@@ -243,12 +272,21 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
     return detectAllergyConflicts(meds, patient.allergies).slice(0, 6);
   }, [activeDrawerProtocol, filteredProtocols, patient?.allergies]);
 
+  const activeMenuFilterCount =
+    (selectedCategory !== "Todas" ? 1 : 0) +
+    (pediatricOnly ? 1 : 0) +
+    (selectedRegime !== "todos" ? 1 : 0);
   const hasActiveFilter =
-    searchQuery.trim().length > 0 || selectedCategory !== "Todas" || selectedLetter !== "Todas";
+    searchQuery.trim().length > 0 || activeMenuFilterCount > 0 || selectedLetter !== "Todas";
+  const handleClearMenuFilters = () => {
+    setSelectedCategory("Todas");
+    setPediatricOnly(false);
+    setSelectedRegime("todos");
+    setSelectedLetter("Todas");
+  };
   const handleClearFilters = () => {
     setSearchQuery("");
-    setSelectedCategory("Todas");
-    setSelectedLetter("Todas");
+    handleClearMenuFilters();
   };
 
   return (
@@ -309,7 +347,7 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
           <div
             role="tablist"
             aria-label="Seções de Prescrições e Protocolos"
-            className="nav-segmented-track inline-flex items-center gap-1 self-start"
+            className="nav-segmented-track inline-flex items-center gap-1 self-start max-w-full overflow-x-auto scrollbar-none"
           >
             <button
               id="tab-protocols-patologias"
@@ -391,7 +429,7 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
 
       {subTab === "patologias" ? (
         <div className="space-y-3">
-          <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl space-y-2.5">
+          <div className="relative z-30 cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <div className="relative flex-1 min-w-0">
                 <Icon
@@ -408,7 +446,7 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Ex.: Amigdalite, Asma, Dengue, HAS, Amoxicilina, J03..."
                   aria-label="Filtrar prescrições e protocolos por patologia, CID-10 ou medicação"
-                  className="tactile-input w-full h-11 min-h-[44px] pl-9 pr-20 text-xs font-medium text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                  className="tactile-input w-full h-11 min-h-[44px] pl-9 pr-20 text-base sm:text-xs font-medium text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
                 />
                 {searchQuery.trim().length > 0 ? (
                   <button
@@ -426,16 +464,20 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
               </div>
 
               <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                {hasActiveFilter && (
-                  <button
-                    type="button"
-                    onClick={handleClearFilters}
-                    className="chip-neutral touch-target min-h-[44px] px-3 py-1.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    <Icon name="close" size={14} />
-                    <span>Limpar filtros</span>
-                  </button>
-                )}
+                <ProtocolFiltersMenu
+                  categories={PROTOCOL_CATEGORIES}
+                  categoryCounts={categoryCounts}
+                  selectedCategory={selectedCategory}
+                  onSelectCategory={setSelectedCategory}
+                  pediatricOnly={pediatricOnly}
+                  pediatricCount={pediatricCount}
+                  onTogglePediatricOnly={() => setPediatricOnly((prev) => !prev)}
+                  selectedRegime={selectedRegime}
+                  regimeCounts={regimeCounts}
+                  onSelectRegime={setSelectedRegime}
+                  activeFilterCount={activeMenuFilterCount}
+                  onClearAll={handleClearMenuFilters}
+                />
 
                 <fieldset
                   aria-label="Densidade de exibição dos protocolos"
@@ -463,104 +505,33 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
               </div>
             </div>
 
-            <fieldset
-              aria-label="Índice alfabético A a Z"
-              className="border-0 p-0 m-0 flex items-center gap-1.5 overflow-x-auto lg:flex-wrap lg:overflow-visible pb-0.5 scrollbar-none"
-            >
-              <button
-                type="button"
-                aria-pressed={selectedLetter === "Todas"}
-                onClick={() => setSelectedLetter("Todas")}
-                className={`touch-target min-h-[44px] px-3 py-1.5 rounded-[10px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${selectedLetter === "Todas" ? "pill-tactile-active" : "chip-neutral"}`}
-              >
-                A–Z
-              </button>
-              {PROTOCOL_AVAILABLE_LETTERS.map((letter) => {
-                const isSelected = selectedLetter === letter;
-                return (
-                  <button
-                    key={letter}
-                    type="button"
-                    aria-pressed={isSelected}
-                    aria-label={`Filtrar patologias iniciadas com a letra ${letter}`}
-                    onClick={() => setSelectedLetter(isSelected ? "Todas" : letter)}
-                    className={`touch-target min-w-[44px] min-h-[44px] px-2.5 py-1.5 rounded-[10px] text-xs font-semibold shrink-0 cursor-pointer clinical-tabular-nums ${isSelected ? "pill-tactile-active" : "chip-neutral"}`}
-                  >
-                    {letter}
-                  </button>
-                );
-              })}
-            </fieldset>
-
-            <fieldset
-              aria-label="Filtrar por especialidade"
-              className="scroll-fade-x border-0 p-0 m-0 flex items-center gap-1.5 overflow-x-auto lg:flex-wrap lg:overflow-visible pb-0.5 scrollbar-none pt-1 border-t border-[var(--hairline)]"
-            >
-              {PROTOCOL_CATEGORIES.map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  aria-pressed={selectedCategory === category}
-                  onClick={() => setSelectedCategory(category)}
-                  className={`touch-target min-h-[44px] px-3 py-1.5 rounded-[10px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${selectedCategory === category ? "pill-tactile-active" : "chip-neutral"}`}
-                >
-                  {category}
-                  <span className="ml-1 opacity-75 clinical-tabular-nums">
-                    {categoryCounts[category] ?? 0}
-                  </span>
-                </button>
-              ))}
-            </fieldset>
+            {hasActiveFilter && (
+              <ProtocolActiveFilterChips
+                selectedCategory={selectedCategory}
+                pediatricOnly={pediatricOnly}
+                selectedRegime={selectedRegime}
+                selectedLetter={selectedLetter}
+                onClearCategory={() => setSelectedCategory("Todas")}
+                onClearPediatric={() => setPediatricOnly(false)}
+                onClearRegime={() => setSelectedRegime("todos")}
+                onClearLetter={() => setSelectedLetter("Todas")}
+                onClearAll={handleClearFilters}
+              />
+            )}
           </div>
 
-          {filteredProtocols.length === 0 ? (
-            <div className="card-surface surface-card-minimal rounded-2xl p-6 text-center space-y-2.5">
-              <Icon name="search" size={24} className="mx-auto text-[var(--ink-muted)]" />
-              <p className="text-sm font-semibold text-[var(--ink-primary)]">
-                Nenhum protocolo encontrado
-              </p>
-              <p className="text-xs text-[var(--ink-muted)]">
-                Ajuste o termo de busca, a letra inicial ou a categoria clínica.
-              </p>
-              {hasActiveFilter && (
-                <button
-                  type="button"
-                  onClick={handleClearFilters}
-                  className="chip-neutral touch-target min-h-[44px] px-3.5 py-2 text-xs font-semibold cursor-pointer"
-                >
-                  Limpar filtros
-                </button>
-              )}
-            </div>
-          ) : viewDensity === "compact" ? (
-            <div className="flex flex-col gap-2">
-              {filteredProtocols.map((protocol) => (
-                <ProtocolCompactRow
-                  key={protocol.id}
-                  protocol={protocol}
-                  selectedCount={getSelectedSetForProtocol(protocol).size}
-                  justAdded={Boolean(justAddedMap[protocol.id])}
-                  onApplyProtocol={handleApplyProtocol}
-                  onOpenProtocol={(item) => setActiveDrawerProtocolId(item.id)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              {filteredProtocols.map((protocol) => (
-                <ProtocolPathologyCard
-                  key={protocol.id}
-                  protocol={protocol}
-                  patientWeight={patientWeight}
-                  selectedMedIds={getSelectedSetForProtocol(protocol)}
-                  justAdded={Boolean(justAddedMap[protocol.id])}
-                  onToggleMed={handleToggleMed}
-                  onApplyProtocol={handleApplyProtocol}
-                  onOpenProtocol={(item) => setActiveDrawerProtocolId(item.id)}
-                />
-              ))}
-            </div>
-          )}
+          <ProtocolCatalogList
+            protocols={filteredProtocols}
+            viewDensity={viewDensity}
+            patientWeight={patientWeight}
+            hasActiveFilter={hasActiveFilter}
+            justAddedMap={justAddedMap}
+            getSelectedSetForProtocol={getSelectedSetForProtocol}
+            onToggleMed={handleToggleMed}
+            onApplyProtocol={handleApplyProtocol}
+            onOpenProtocol={(item) => setActiveDrawerProtocolId(item.id)}
+            onClearFilters={handleClearFilters}
+          />
         </div>
       ) : (
         <UrgencyProtocolsPanel

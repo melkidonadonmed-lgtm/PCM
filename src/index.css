@@ -1,3 +1,4 @@
+@layer reset, base, tokens, layout, theme, surfaces, components, utilities;
 @import "tailwindcss";
 @import "./styles/globals.css";
 @import "./styles/dark-theme.css";
@@ -58,8 +59,8 @@
   --color-clinical-hover: var(--clinical-hover);
 
   --shadow-tactile-card: var(--elevation-low);
-  --shadow-tactile-card-dark: inset 0 1px 0 oklch(1 0 0 / 0.09), 0 2px 8px -2px oklch(0.06 0.012 252 / 0.36);
-  --shadow-tactile-inset-dark: inset 0 1px 0 oklch(1 0 0 / 0.07), 0 1px 2px oklch(0.06 0.012 252 / 0.28);
+  --shadow-tactile-card-dark: inset 0 1px 0 oklch(1 0 0 / 0.09), 0 2px 8px -2px oklch(0.08 0.008 268 / 0.36);
+  --shadow-tactile-inset-dark: inset 0 1px 0 oklch(1 0 0 / 0.07), 0 1px 2px oklch(0.08 0.008 268 / 0.28);
   --shadow-tactile-md: var(--elevation-medium);
 
   --shadow-elevation-low: var(--elevation-low);
@@ -172,8 +173,8 @@
     --ink-secondary: oklch(0.315 0.022 252);
     --ink-muted: oklch(0.390 0.016 248);
     --ink-accent: oklch(0.300 0.036 248);
-    --ink-clinical: oklch(0.395 0.072 186);
-    --status-danger: oklch(0.445 0.185 18);
+    --ink-clinical: oklch(0.395 0.068 186);
+    --status-danger: oklch(0.445 0.175 18);
     --border-control: oklch(0.575 0.020 248);
     --border-control-hover: oklch(0.450 0.024 248);
     --hairline: color-mix(in oklab, var(--ink-primary) 10%, transparent);
@@ -259,12 +260,12 @@
     --accent-emerald-border: color-mix(in oklab, var(--p-teal-600) 22%, transparent);
 
     --accent-amber: var(--p-amber-700);
-    --accent-amber-hover: oklch(0.420 0.115 60);
+    --accent-amber-hover: oklch(0.420 0.095 60);
     --accent-amber-subtle: oklch(0.958 0.020 75);
     --accent-amber-border: color-mix(in oklab, var(--p-amber-700) 24%, transparent);
 
     --accent-rose: var(--status-danger);
-    --accent-rose-hover: oklch(0.380 0.175 18);
+    --accent-rose-hover: oklch(0.380 0.145 18);
     --accent-rose-subtle: color-mix(in oklab, var(--status-danger) 9%, transparent);
     --accent-rose-border: color-mix(in oklab, var(--status-danger) 24%, transparent);
 
@@ -370,8 +371,8 @@
   }
 
   :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary):active:not(:disabled) {
-    transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.30), inset 0 -1px 0 oklch(1 0 0 / 0.12);
+    transform: scale(0.985) translate3d(0, 1px, 0);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 1px 2px oklch(0.14 0.024 252 / 0.24);
   }
 
   .dark :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary) {
@@ -379,7 +380,7 @@
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.355 0.015 260) 0%, oklch(0.295 0.014 260) 100%);
     color: var(--text-inverse, #FFFFFF);
     border-color: oklch(1 0 0 / 0.16);
-    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), 0 1px 2px oklch(0 0 0 / 0.48), 0 4px 10px -3px oklch(0 0 0 / 0.42);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), 0 1px 2px oklch(0.08 0.008 268 / 0.48), 0 4px 10px -3px oklch(0.08 0.008 268 / 0.42);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -388,20 +389,20 @@
       background-image: linear-gradient(180deg var(--in-oklab), oklch(0.385 0.015 260) 0%, oklch(0.325 0.014 260) 100%);
       border-color: oklch(1 0 0 / 0.24);
       transform: translate3d(0, -0.5px, 0);
-      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.26), 0 2px 6px oklch(0 0 0 / 0.52), 0 6px 14px -4px oklch(0 0 0 / 0.46);
+      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.26), 0 2px 6px oklch(0.08 0.008 268 / 0.52), 0 6px 14px -4px oklch(0.08 0.008 268 / 0.46);
     }
   }
 
   .dark :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary):active:not(:disabled) {
-    transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.36), inset 0 -1px 0 oklch(1 0 0 / 0.12);
+    transform: scale(0.985) translate3d(0, 1px, 0);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 1px 2px oklch(0.08 0.008 268 / 0.42);
   }
 
   .tactile-btn-success,
   .btn-tactile-clinical {
     background-color: var(--clinical);
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.445 0.072 186) 0%, oklch(0.382 0.066 186) 100%);
-    border: 1px solid oklch(0.320 0.064 186);
+    border: 1px solid oklch(0.320 0.056 186);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), 0 1px 2px oklch(0.14 0.024 186 / 0.24), 0 3px 8px -2px oklch(0.14 0.024 186 / 0.18);
   }
 
@@ -410,13 +411,13 @@
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.438 0.070 186) 0%, oklch(0.386 0.066 186) 100%);
     color: var(--text-inverse, #FFFFFF);
     border-color: oklch(1 0 0 / 0.18);
-    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.24), 0 1px 2px oklch(0.04 0.012 252 / 0.46), 0 4px 10px -3px oklch(0.04 0.012 252 / 0.40);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.24), 0 1px 2px oklch(0.08 0.008 268 / 0.46), 0 4px 10px -3px oklch(0.08 0.008 268 / 0.40);
   }
 
   @media (hover: hover) and (pointer: fine) {
     :is(.tactile-btn-success, .btn-tactile-clinical):hover:not(:disabled) {
       background-color: var(--clinical-hover);
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.422 0.070 186) 0%, oklch(0.358 0.066 186) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.422 0.070 186) 0%, oklch(0.358 0.062 186) 100%);
       transform: translate3d(0, -0.5px, 0);
     }
 
@@ -429,8 +430,8 @@
   }
 
   :is(.tactile-btn-success, .btn-tactile-clinical):active:not(:disabled) {
-    transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.30), inset 0 -1px 0 oklch(1 0 0 / 0.12);
+    transform: scale(0.985) translate3d(0, 1px, 0);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 1px 2px oklch(0.14 0.024 186 / 0.24);
   }
 }
 
@@ -470,6 +471,7 @@
     opacity: 0;
   }
 
+  *::before,
   *::after {
     background-image: none;
   }

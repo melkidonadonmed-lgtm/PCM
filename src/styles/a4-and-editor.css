@@ -154,8 +154,8 @@
 
 .dark .paper-sheet-floating {
   box-shadow:
-    0 16px 40px -4px oklch(0 0 0 / 0.62),
-    0 6px 16px -2px oklch(0 0 0 / 0.42),
+    0 16px 40px -4px oklch(0.08 0.008 268 / 0.62),
+    0 6px 16px -2px oklch(0.08 0.008 268 / 0.42),
     0 0 0 1px oklch(1 0 0 / 0.08);
 }
 

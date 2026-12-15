@@ -16,11 +16,9 @@
     --control-border-bottom: var(--control-border);
     --control-border-hover: oklch(0.480 0.024 248);
 
-    /* Recessed Surface & Bench (Light) */
+    /* Recessed Surface & Bench (Light — soft tonal boundary, zero concave inset groove) */
     --surface-recessed: var(--satin-recessed);
-    --bench-recess-shadow:
-      inset 0 1px 3px oklch(0.195 0.024 252 / 0.07),
-      inset 0 -1px 0 oklch(1 0 0 / 0.85);
+    --bench-recess-shadow: inset 0 1px 0 oklch(0.195 0.024 252 / 0.06);
 
     /* Semantic Icon Tokens (Light — AAA & sRGB-verified) */
     --icon-primary: var(--ink-primary);
@@ -45,7 +43,7 @@
     /* Panel Borders (Dark Satin) */
     --panel-border: oklch(1 0 0 / 0.08);
     --panel-border-top: oklch(1 0 0 / 0.13);
-    --panel-border-bottom: oklch(0 0 0 / 0.56);
+    --panel-border-bottom: oklch(0.08 0.008 268 / 0.56);
     --panel-border-subtle: oklch(1 0 0 / 0.06);
 
     /* SC 1.4.11 Control Borders (Dark >= 3.0:1 across all surfaces) */
@@ -54,11 +52,9 @@
     --control-border-bottom: var(--control-border);
     --control-border-hover: oklch(0.635 0.010 268);
 
-    /* Recessed Surface & Bench (Dark) */
+    /* Recessed Surface & Bench (Dark — soft tonal boundary, zero concave inset groove) */
     --surface-recessed: var(--satin-recessed);
-    --bench-recess-shadow:
-      inset 0 2px 5px oklch(0 0 0 / 0.48),
-      inset 0 -1px 0 oklch(1 0 0 / 0.07);
+    --bench-recess-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06);
 
     /* Semantic Icon Tokens (Dark Satin Platinum — ZERO mint/baby-blue text or icons) */
     --icon-primary: var(--ink-primary);
@@ -152,13 +148,19 @@
     }
   }
 
-  /* Recessed Trays & Segmented Navigation Wells */
-  .panel-recessed,
+  /* Matte Inner Wells (ui-satin Matte Family — zero concave groove) */
+  .panel-recessed {
+    background-color: color-mix(in oklab, var(--satin-canvas) 62%, var(--satin-surface-1) 38%);
+    border: 1px solid var(--hairline);
+    box-shadow: none;
+  }
+
+  /* Clean Flush Segmented Navigation Bar (ui-satin Soft — zero carved notch / entalhe) */
   .nav-segmented-tray,
   .dark .nav-segmented-tray {
-    background-color: var(--surface-recessed);
-    border: 1px solid var(--panel-border-subtle);
-    box-shadow: var(--bench-recess-shadow);
+    background-color: transparent;
+    border: 1px solid transparent;
+    box-shadow: none;
   }
 
   /* Anodized Satin Graphite Navigation Shell (Light & Dark) */
@@ -218,7 +220,7 @@
   .dark .icon-medallion {
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.14),
-      0 1px 2px oklch(0 0 0 / 0.42);
+      0 1px 2px oklch(0.08 0.008 268 / 0.42);
   }
 
   .icon-medallion--clinical {

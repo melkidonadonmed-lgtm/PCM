@@ -496,30 +496,36 @@ describe("Prescrições e Protocolos Unificados (A–Z, Drawer Clínico e Diretr
     expect(resolveProtocolSanitaryBadge(byId.get("has")!)).toBeNull();
   });
 
-  it("colapsa checklist de ProtocolPathologyCard acima de 3 itens (HAS = 10 meds) com protocol-card-cv", () => {
+  it("inicia ProtocolPathologyCard recolhido (só cabeçalho) e colapsa checklist acima de 3 itens quando expandido (HAS = 10 meds)", () => {
     const hasProtocol = UNIFIED_CLINICAL_PROTOCOLS.find((p) => p.id === "has")!;
     expect(hasProtocol.medications).toHaveLength(10);
+    const baseProps = {
+      protocol: hasProtocol,
+      patientWeight: adultNoWeightPatient.weightKg,
+      selectedMedIds: new Set(["losartana-50"]),
+      justAdded: false,
+      onToggleMed: vi.fn(),
+      onApplyProtocol: vi.fn(),
+      onOpenProtocol: vi.fn(),
+    };
 
-    const cardHtml = renderToStaticMarkup(
-      <ProtocolPathologyCard
-        protocol={hasProtocol}
-        patientWeight={adultNoWeightPatient.weightKg}
-        selectedMedIds={new Set(["losartana-50"])}
-        justAdded={false}
-        onToggleMed={vi.fn()}
-        onApplyProtocol={vi.fn()}
-        onOpenProtocol={vi.fn()}
-      />,
+    const collapsedCardHtml = renderToStaticMarkup(<ProtocolPathologyCard {...baseProps} />);
+    expect(collapsedCardHtml).toContain("protocol-card-cv");
+    expect(collapsedCardHtml).toContain('data-expanded="false"');
+    expect(collapsedCardHtml).toContain('aria-expanded="false"');
+    expect(collapsedCardHtml).toContain('id="protocol-card-panel-has" hidden=""');
+    expect(collapsedCardHtml).toContain("satin-matte");
+    expect(collapsedCardHtml).not.toContain("panel-recessed");
+
+    const expandedCardHtml = renderToStaticMarkup(
+      <ProtocolPathologyCard {...baseProps} defaultExpanded={true} />,
     );
-
-    expect(cardHtml).toContain("protocol-card-cv");
-    expect(cardHtml).toContain("Ver +7 opções terapêuticas");
-    expect(cardHtml).toContain('aria-expanded="false"');
-    const hiddenItems = cardHtml.match(/<li[^>]*hidden=""/g) ?? [];
-    expect(hiddenItems).toHaveLength(7);
+    expect(expandedCardHtml).toContain('data-expanded="true"');
+    expect(expandedCardHtml).toContain("Ver +7 opções terapêuticas");
+    expect(expandedCardHtml.match(/<li[^>]*hidden=""/g) ?? []).toHaveLength(7);
   });
 
-  it("renderiza ProtocolCompactRow, contadores por categoria, atalho /, densidade Cards/Lista A–Z e feedback contextual", () => {
+  it("renderiza ProtocolCompactRow, trilho lateral A–Z, lista de filtros aplicáveis, atalho /, densidade Cards/Lista A–Z e feedback contextual", () => {
     const amigdalite = UNIFIED_CLINICAL_PROTOCOLS.find((p) => p.id === "amigdalite-bacteriana")!;
     const compactRowHtml = renderToStaticMarkup(
       <ProtocolCompactRow
@@ -549,9 +555,17 @@ describe("Prescrições e Protocolos Unificados (A–Z, Drawer Clínico e Diretr
     const infectoCount = UNIFIED_CLINICAL_PROTOCOLS.filter(
       (p) => p.category === "Infectológica",
     ).length;
-    expect(cardsViewHtml).toContain("scroll-fade-x");
-    expect(cardsViewHtml).toMatch(/Todas<span[^>]*>57<\/span>/);
-    expect(cardsViewHtml).toMatch(new RegExp(`Infectológica<span[^>]*>${infectoCount}</span>`));
+    expect(cardsViewHtml).not.toContain("scroll-fade-x");
+    expect(cardsViewHtml).toContain("Filtros aplicáveis");
+    expect(cardsViewHtml).toContain("Regime sanitário");
+    expect(cardsViewHtml).toContain("Público clínico");
+    expect(cardsViewHtml).toContain('data-rail-letter="A"');
+    expect(cardsViewHtml).toContain('id="protocol-letter-A"');
+    expect(cardsViewHtml).toContain("satin-soft");
+    expect(cardsViewHtml).toMatch(/Todas<\/span><span[^>]*>57<\/span>/);
+    expect(cardsViewHtml).toMatch(
+      new RegExp(`Infectológica</span><span[^>]*>${infectoCount}</span>`),
+    );
     expect(cardsViewHtml).toContain(">Cards<");
     expect(cardsViewHtml).toContain(">Lista A–Z<");
     expect(cardsViewHtml).toContain('aria-pressed="true"');

@@ -102,6 +102,12 @@
     min-height: 44px;
   }
 
+  @media (pointer: coarse) {
+    :where(.tactile-input, .tactile-inset):not(:is(.folha-a4, #printable-a4-sheet, .a4-editor-canvas) *) {
+      font-size: max(1rem, var(--text-base, 1rem));
+    }
+  }
+
   .tactile-input:focus {
     border-color: var(--accent-focus);
     box-shadow: var(--shadow-input-recessed), 0 0 0 2px color-mix(in oklab, var(--accent-focus) 16%, transparent);
@@ -298,7 +304,7 @@
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.256 0.006 268) 0%, oklch(0.218 0.006 268) 100%);
     background-clip: padding-box;
     border: 1px solid var(--control-border);
-    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.10), 0 1px 2px oklch(0 0 0 / 0.50), 0 3px 6px -2px oklch(0 0 0 / 0.36);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.10), 0 1px 2px oklch(0.08 0.008 268 / 0.50), 0 3px 6px -2px oklch(0.08 0.008 268 / 0.36);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -317,7 +323,7 @@
       color: var(--ink-primary);
       border-color: var(--control-border-hover);
       transform: translate3d(0, -0.5px, 0);
-      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 2px 6px oklch(0 0 0 / 0.55), 0 4px 10px -3px oklch(0 0 0 / 0.42);
+      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 2px 6px oklch(0.08 0.008 268 / 0.55), 0 4px 10px -3px oklch(0.08 0.008 268 / 0.42);
     }
 
     :is(.tactile-btn-danger, .btn-tactile-danger):hover:not(:disabled) {
@@ -331,13 +337,13 @@
       color: var(--status-danger);
       border-color: color-mix(in oklab, var(--status-danger) 48%, transparent);
       transform: translate3d(0, -0.5px, 0);
-      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), 0 2px 6px oklch(0 0 0 / 0.52);
+      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), 0 2px 6px oklch(0.08 0.008 268 / 0.52);
     }
   }
 
   :is(.tactile-btn-secondary, .btn-tactile-secondary, .tactile-btn-danger, .btn-tactile-danger):active:not(:disabled) {
-    transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.24), inset 0 -1px 0 oklch(1 0 0 / 0.10);
+    transform: scale(0.985) translate3d(0, 1px, 0);
+    box-shadow: var(--shadow-pressed);
   }
 
   /* Standardized Sculpted Icon Button (44x44px) */
@@ -366,7 +372,7 @@
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.256 0.006 268) 0%, oklch(0.218 0.006 268) 100%);
     background-clip: padding-box;
     border: 1px solid var(--control-border);
-    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.10), 0 1px 2px oklch(0 0 0 / 0.50);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.10), 0 1px 2px oklch(0.08 0.008 268 / 0.50);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -385,8 +391,8 @@
   }
 
   .btn-tactile-icon:active:not(:disabled) {
-    transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.24), inset 0 -1px 0 oklch(1 0 0 / 0.10);
+    transform: scale(0.985) translate3d(0, 1px, 0);
+    box-shadow: var(--shadow-pressed);
   }
 
   /* 5. Z-3 Floating Elements / Popovers / Matte Sticky Bars */

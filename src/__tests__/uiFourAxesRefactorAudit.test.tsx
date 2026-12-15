@@ -294,7 +294,7 @@ describe("Auditoria dos 4 Eixos de Refatoração UI/UX e Invariantes Clínicos",
         onRequestClearPatient={vi.fn()}
       />,
     );
-    expect(darkThemeCss).toContain("--status-danger: oklch(0.785 0.145 18);");
+    expect(darkThemeCss).toContain("--status-danger: oklch(0.785 0.120 18);");
     expect(patientCardHtml).toContain('data-variant="danger"');
     expect(patientCardHtml).toContain("btn-tactile-danger");
 

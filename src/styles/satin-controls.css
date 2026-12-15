@@ -20,7 +20,7 @@
     border-color: var(--control-border);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.10),
-      0 1px 2px oklch(0 0 0 / 0.44);
+      0 1px 2px oklch(0.08 0.008 268 / 0.44);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -37,7 +37,7 @@
       border-color: var(--control-border-hover);
       box-shadow:
         inset 0 1px 0 oklch(1 0 0 / 0.14),
-        0 2px 5px oklch(0 0 0 / 0.50);
+        0 2px 5px oklch(0.08 0.008 268 / 0.50);
     }
   }
 
@@ -87,8 +87,8 @@
     border-color: oklch(1 0 0 / 0.16);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.22),
-      0 1px 2px oklch(0 0 0 / 0.48),
-      0 4px 10px -3px oklch(0 0 0 / 0.42);
+      0 1px 2px oklch(0.08 0.008 268 / 0.48),
+      0 4px 10px -3px oklch(0.08 0.008 268 / 0.42);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -105,8 +105,8 @@
   }
 
   .pill-tactile-active:active:not(:disabled) {
-    transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.34), inset 0 -1px 0 oklch(1 0 0 / 0.12);
+    transform: scale(0.985) translate3d(0, 1px, 0);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 1px 2px oklch(0.08 0.008 268 / 0.34);
   }
 
   /* 3. Satin Active Clinical Pill (Mineral Sage Teal — Scoreboard quick-pins & added badges) */
@@ -120,7 +120,7 @@
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.445 0.072 186) 0%, oklch(0.382 0.066 186) 100%);
     background-clip: padding-box;
     color: var(--text-inverse, #FFFFFF);
-    border: 1px solid oklch(0.320 0.064 186);
+    border: 1px solid oklch(0.320 0.056 186);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.22),
       0 1px 2px oklch(0.14 0.024 186 / 0.24),
@@ -139,13 +139,13 @@
     border-color: oklch(1 0 0 / 0.20);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.24),
-      0 1px 2px oklch(0 0 0 / 0.46),
-      0 3px 8px -2px oklch(0 0 0 / 0.38);
+      0 1px 2px oklch(0.08 0.008 268 / 0.46),
+      0 3px 8px -2px oklch(0.08 0.008 268 / 0.38);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .pill-tactile-clinical:hover:not(:disabled) {
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.422 0.070 186) 0%, oklch(0.358 0.066 186) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.422 0.070 186) 0%, oklch(0.358 0.062 186) 100%);
       transform: translate3d(0, -0.5px, 0);
     }
 
@@ -157,8 +157,8 @@
   }
 
   .pill-tactile-clinical:active:not(:disabled) {
-    transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.34), inset 0 -1px 0 oklch(1 0 0 / 0.12);
+    transform: scale(0.985) translate3d(0, 1px, 0);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 1px 2px oklch(0.08 0.008 268 / 0.34);
   }
 
   /* 4. Satin Active Critical / Emergency Pill (Carmim Farmacêutico — EPARADA & INCA) */
@@ -172,11 +172,11 @@
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.465 0.155 18) 0%, oklch(0.395 0.145 18) 100%);
     background-clip: padding-box;
     color: var(--text-inverse, #FFFFFF);
-    border: 1px solid oklch(0.335 0.145 18);
+    border: 1px solid oklch(0.335 0.125 18);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.22),
-      0 1px 2px oklch(0.18 0.08 18 / 0.28),
-      0 3px 6px -2px oklch(0.18 0.08 18 / 0.22);
+      0 1px 2px oklch(0.18 0.060 18 / 0.28),
+      0 3px 6px -2px oklch(0.18 0.060 18 / 0.22);
     font-weight: 700;
     touch-action: manipulation;
     user-select: none;
@@ -191,13 +191,13 @@
     border-color: oklch(1 0 0 / 0.22);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.24),
-      0 1px 2px oklch(0 0 0 / 0.48),
-      0 3px 8px -2px oklch(0 0 0 / 0.40);
+      0 1px 2px oklch(0.08 0.008 268 / 0.48),
+      0 3px 8px -2px oklch(0.08 0.008 268 / 0.40);
   }
 
   .pill-tactile-danger:active:not(:disabled) {
-    transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.36), inset 0 -1px 0 oklch(1 0 0 / 0.12);
+    transform: scale(0.985) translate3d(0, 1px, 0);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 1px 2px oklch(0.08 0.008 268 / 0.36);
   }
 
   /* 5. Sculpted Dense Toolbar Button (Editor A4 Tiptap & Sheet Controls) */
@@ -227,7 +227,7 @@
       background-image: linear-gradient(180deg var(--in-oklab), oklch(0.256 0.006 268) 0%, oklch(0.218 0.006 268) 100%);
       color: var(--ink-primary);
       border-color: oklch(1 0 0 / 0.14);
-      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 1px 2px oklch(0 0 0 / 0.44);
+      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 1px 2px oklch(0.08 0.008 268 / 0.44);
     }
   }
 
@@ -244,11 +244,11 @@
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.285 0.007 268) 0%, oklch(0.236 0.006 268) 100%);
     color: var(--ink-primary);
     border-color: var(--control-border);
-    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.13), 0 1px 2px oklch(0 0 0 / 0.48);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.13), 0 1px 2px oklch(0.08 0.008 268 / 0.48);
   }
 
   .btn-tactile-toolbar:active:not(:disabled) {
-    transform: translate3d(0, 1px, 0);
+    transform: scale(0.985) translate3d(0, 1px, 0);
   }
 
   /* 6. Mobile Bottom Navigation Satin Keycap States (Cohesive with Anodized Satin Sidebar) */
@@ -272,8 +272,8 @@
   }
 
   .mobile-nav-item:active {
-    transform: translate3d(0, 1px, 0);
-    box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.36), inset 0 -1px 0 oklch(1 0 0 / 0.08);
+    transform: scale(0.985) translate3d(0, 1px, 0);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.10), 0 1px 2px oklch(0.08 0.008 268 / 0.36);
   }
 
   .mobile-nav-item-active {
@@ -284,6 +284,6 @@
     border: 1px solid oklch(1 0 0 / 0.15);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.16),
-      0 2px 6px -1px oklch(0 0 0 / 0.42);
+      0 2px 6px -1px oklch(0.08 0.008 268 / 0.42);
   }
 }

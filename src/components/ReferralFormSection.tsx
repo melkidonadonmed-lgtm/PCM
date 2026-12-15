@@ -4,7 +4,7 @@ import { formatarEncaminhamentoWhatsAppTexto } from "../utils/compartilhamentoTe
 import { medicoConfigurado } from "../utils/medicoConfigurado";
 import { escapeHtml } from "../utils/sanitizeHtml";
 import { CidSearchBar } from "./CidSearchBar";
-import { Download, FileText, Send, Sparkles } from "./Icon";
+import { Download, FileText, Icon, Sparkles } from "./Icon";
 import { IconMedallion } from "./ui/IconMedallion";
 
 export const SPECIALTIES_LIST = [
@@ -221,41 +221,45 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
             </h2>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap lg:flex-nowrap lg:shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
             <button
               type="button"
               onClick={handleSendReferralWhatsApp}
               disabled={!medicoConfigurado(doctor)}
-              className="btn-tactile-secondary min-h-[44px] text-xs flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+              aria-label="Exportar encaminhamento pelo WhatsApp"
+              className="btn-tactile-secondary min-h-[44px] px-2.5 sm:px-3 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               title={
                 medicoConfigurado(doctor)
-                  ? "Enviar a guia de encaminhamento diretamente pelo WhatsApp"
+                  ? "Exportar a guia de encaminhamento pelo WhatsApp"
                   : "Configure nome e CRM do médico para emitir documentos"
               }
             >
-              <Send className="w-4 h-4" strokeWidth={2} />
-              <span>Enviar no WhatsApp</span>
+              <Icon name="share" size={16} />
+              <span>Exportar</span>
             </button>
 
             {onNavigateToEditorWithHtml && (
               <button
                 type="button"
                 onClick={handleOpenReferralInEditor}
-                className="btn-tactile-secondary min-h-[44px] text-xs flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                aria-label="Editar encaminhamento no Editor A4"
+                className="btn-tactile-secondary min-h-[44px] px-2.5 sm:px-3 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
                 title="Editar e personalizar o encaminhamento no Editor de Folha A4"
               >
                 <FileText className="w-4 h-4 text-[var(--ink-muted)]" />
-                <span>Editar no Editor A4</span>
+                <span>Editor A4</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={() => onNavigateToPrint("referral")}
-              className="btn-tactile-primary min-h-[44px] text-xs flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+              aria-label="Visualizar e baixar PDF do encaminhamento"
+              title="Visualizar e baixar PDF"
+              className="btn-tactile-primary min-h-[44px] px-3 sm:px-3.5 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
             >
               <Download className="w-4 h-4" strokeWidth={1.75} />
-              <span>Visualizar & Baixar PDF</span>
+              <span>PDF</span>
             </button>
           </div>
         </div>
@@ -275,7 +279,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
               value={patient?.name ?? referral.patientName ?? ""}
               onChange={(e) => onPatientNameChange(e.target.value)}
               placeholder="Ex.: Maria de Oliveira Santos"
-              className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input"
+              className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-base sm:text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input"
             />
           </div>
 
@@ -292,7 +296,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
               value={patient?.documentNumber ?? referral.documentNumber ?? ""}
               onChange={(e) => onPatientDocChange(e.target.value)}
               placeholder="Ex.: 000.000.000-00"
-              className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input clinical-tabular-nums"
+              className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-base sm:text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input clinical-tabular-nums"
             />
           </div>
         </div>
@@ -313,7 +317,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
               onChange={(e) =>
                 onUpdateReferral({ ...referral, destinationSpecialty: e.target.value })
               }
-              className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input cursor-pointer"
+              className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] text-base sm:text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input cursor-pointer"
             >
               {SPECIALTIES_LIST.map((s) => (
                 <option key={s} value={s}>

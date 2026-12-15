@@ -6,7 +6,7 @@ import { dataLocalISO } from "../utils/documentoClinico";
 import { medicoConfigurado } from "../utils/medicoConfigurado";
 import { escapeHtml } from "../utils/sanitizeHtml";
 import { CidSearchBar } from "./CidSearchBar";
-import { AlertCircle, Award, Download, FileText, Icon, Send, Share2 } from "./Icon";
+import { AlertCircle, Award, Download, FileText, Icon, Share2 } from "./Icon";
 import { ReferralFormSection } from "./ReferralFormSection";
 import { IconMedallion } from "./ui/IconMedallion";
 
@@ -251,41 +251,45 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                 </h2>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap lg:flex-nowrap lg:shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
                 <button
                   type="button"
                   onClick={handleSendCertificateWhatsApp}
                   disabled={!medicoConfigurado(doctor)}
-                  className="btn-tactile-secondary min-h-[44px] text-xs flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                  aria-label="Exportar atestado pelo WhatsApp"
+                  className="btn-tactile-secondary min-h-[44px] px-2.5 sm:px-3 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
                   title={
                     medicoConfigurado(doctor)
-                      ? "Enviar o atestado médico diretamente pelo WhatsApp"
+                      ? "Exportar o atestado médico pelo WhatsApp"
                       : "Configure nome e CRM do médico para emitir documentos"
                   }
                 >
-                  <Send className="w-4 h-4" strokeWidth={2} />
-                  <span>Enviar no WhatsApp</span>
+                  <Icon name="share" size={16} />
+                  <span>Exportar</span>
                 </button>
 
                 {onNavigateToEditorWithHtml && (
                   <button
                     type="button"
                     onClick={handleOpenCertificateInEditor}
-                    className="btn-tactile-secondary min-h-[44px] text-xs flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                    aria-label="Editar atestado no Editor A4"
+                    className="btn-tactile-secondary min-h-[44px] px-2.5 sm:px-3 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
                     title="Editar e personalizar o atestado no Editor de Folha A4"
                   >
                     <FileText className="w-4 h-4 text-[var(--ink-muted)]" />
-                    <span>Editar no Editor A4</span>
+                    <span>Editor A4</span>
                   </button>
                 )}
 
                 <button
                   type="button"
                   onClick={() => onNavigateToPrint("certificate")}
-                  className="btn-tactile-primary min-h-[44px] text-xs flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                  aria-label="Visualizar e baixar PDF do atestado"
+                  title="Visualizar e baixar PDF"
+                  className="btn-tactile-primary min-h-[44px] px-3 sm:px-3.5 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
                 >
                   <Download className="w-4 h-4" strokeWidth={1.75} />
-                  <span>Visualizar & Baixar PDF</span>
+                  <span>PDF</span>
                 </button>
               </div>
             </div>
@@ -305,11 +309,11 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   value={patient?.name ?? certificate.patientName ?? ""}
                   onChange={(e) => handlePatientNameChange(e.target.value)}
                   placeholder="Ex.: Maria de Oliveira Santos"
-                  className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input"
+                  className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-base sm:text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input"
                 />
               </div>
 
-              <div className="col-span-1 sm:col-span-3 min-w-0">
+              <div className="col-span-2 sm:col-span-3 min-w-0">
                 <label
                   htmlFor="certificate-patient-doc"
                   className="block text-xs font-medium text-[var(--text-muted)] mb-1 truncate"
@@ -322,11 +326,11 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   value={patient?.documentNumber ?? certificate.documentNumber ?? ""}
                   onChange={(e) => handlePatientDocChange(e.target.value)}
                   placeholder="Ex.: 000.000.000-00"
-                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input clinical-tabular-nums"
+                  className="w-full h-11 min-h-[44px] px-3 rounded-lg border-[var(--border-control)] text-base sm:text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input clinical-tabular-nums"
                 />
               </div>
 
-              <div className="col-span-1 sm:col-span-4 min-w-0">
+              <div className="col-span-2 sm:col-span-4 min-w-0">
                 <label
                   htmlFor="certificate-period-select"
                   className="block text-xs font-medium text-[var(--text-muted)] mb-1 truncate"
@@ -341,7 +345,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                     onChange={(e) =>
                       onUpdateCertificate({ ...certificate, periodText: e.target.value })
                     }
-                    className="tactile-input pcm-select appearance-none w-full h-11 min-h-[44px] pl-3 pr-8 rounded-[10px] border border-[var(--border-control)] text-xs font-semibold text-[var(--ink-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] cursor-pointer leading-none"
+                    className="tactile-input pcm-select appearance-none w-full min-h-[44px] py-2 pl-3 pr-10 rounded-[10px] border border-[var(--border-control)] text-base sm:text-xs font-semibold text-[var(--ink-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] cursor-pointer leading-snug"
                   >
                     <option value="por motivo de doença e necessidade de repouso">
                       Afastamento por motivo de doença / Repouso
@@ -371,9 +375,9 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
               </div>
             </div>
 
-            {/* Days off and dates — Lado a Lado e Enxuto (sem corte em telas mobile) */}
+            {/* Days off and dates — Responsivo sem corte em telas mobile (390px) */}
             <div className="grid grid-cols-12 gap-2 sm:gap-2.5">
-              <div className="col-span-4 sm:col-span-3 min-w-0">
+              <div className="col-span-12 sm:col-span-3 min-w-0">
                 <label
                   htmlFor="certificate-days-off"
                   className="block text-xs font-medium text-[var(--text-muted)] mb-1 truncate"
@@ -388,11 +392,11 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   max="180"
                   value={certificate.daysOff}
                   onChange={(e) => handleDaysChange(Number.parseInt(e.target.value, 10) || 0)}
-                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-bold text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input text-center clinical-tabular-nums"
+                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-bold text-base sm:text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input text-center clinical-tabular-nums"
                 />
               </div>
 
-              <div className="col-span-4 sm:col-span-4 min-w-0">
+              <div className="col-span-6 sm:col-span-4 min-w-0">
                 <label
                   htmlFor="certificate-start-date"
                   className="block text-xs font-medium text-[var(--text-muted)] mb-1 truncate"
@@ -405,11 +409,11 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   type="date"
                   value={certificate.startDate}
                   onChange={(e) => handleStartDateChange(e.target.value)}
-                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-medium text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input clinical-tabular-nums"
+                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-medium text-base sm:text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input clinical-tabular-nums"
                 />
               </div>
 
-              <div className="col-span-4 sm:col-span-5 min-w-0">
+              <div className="col-span-6 sm:col-span-5 min-w-0">
                 <label
                   htmlFor="certificate-end-date"
                   className="block text-xs font-medium text-[var(--text-muted)] mb-1 truncate"
@@ -422,7 +426,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   type="date"
                   value={certificate.endDate}
                   onChange={(e) => onUpdateCertificate({ ...certificate, endDate: e.target.value })}
-                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-medium text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input clinical-tabular-nums"
+                  className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-medium text-base sm:text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input clinical-tabular-nums"
                 />
               </div>
             </div>
@@ -538,13 +542,13 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
               <textarea
                 id="certificate-observations"
                 aria-label="Observações complementares"
-                rows={2}
+                rows={3}
                 value={certificate.observations}
                 onChange={(e) =>
                   onUpdateCertificate({ ...certificate, observations: e.target.value })
                 }
                 placeholder="Ex.: Paciente esteve sob cuidados médicos das 08h às 11h. Recomenda-se repouso domiciliar e hidratação oral..."
-                className="w-full p-2.5 rounded-xl text-xs font-normal focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input leading-relaxed"
+                className="w-full p-2.5 rounded-xl text-base sm:text-xs font-normal focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input leading-relaxed"
               />
             </div>
           </div>

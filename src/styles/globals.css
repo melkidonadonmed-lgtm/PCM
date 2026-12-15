@@ -12,9 +12,9 @@
     --p-navy-700: oklch(0.300 0.036 248);
     --p-navy-800: oklch(0.245 0.032 248);
     --p-teal-600: oklch(0.415 0.072 186);
-    --p-teal-700: oklch(0.365 0.068 186);
-    --p-rose-700: oklch(0.445 0.185 18);
-    --p-amber-700: oklch(0.490 0.125 60);
+    --p-teal-700: oklch(0.365 0.062 186);
+    --p-rose-700: oklch(0.445 0.175 18);
+    --p-amber-700: oklch(0.490 0.115 60);
 
     --primitive-navy-700: var(--p-navy-700);
     --primitive-blue-500: oklch(0.390 0.042 248);
@@ -190,7 +190,7 @@
 
   @container (min-width: 34rem) {
     .posology-cq-grid {
-      grid-template-columns: minmax(44px, 0.5fr) minmax(108px, 1.35fr) minmax(82px, 0.95fr) minmax(86px, 0.95fr) minmax(96px, 1.1fr);
+      grid-template-columns: minmax(min(100%, 44px), 0.5fr) minmax(min(100%, 108px), 1.35fr) minmax(min(100%, 82px), 0.95fr) minmax(min(100%, 86px), 0.95fr) minmax(min(100%, 96px), 1.1fr);
     }
 
     .posology-cq-grid > * {
@@ -314,7 +314,7 @@
     border: 1px solid var(--control-border);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.10),
-      0 1px 2px oklch(0 0 0 / 0.45);
+      0 1px 2px oklch(0.08 0.008 268 / 0.45);
   }
 
   /* Unified Anodized Satin Sidebar Navigation Item & Elevated Keycap Active State (Zero Side Notch) */
@@ -346,8 +346,8 @@
     border: 1px solid oklch(1 0 0 / 0.15);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.14),
-      0 1px 2px oklch(0 0 0 / 0.42),
-      0 4px 10px -2px oklch(0 0 0 / 0.28);
+      0 1px 2px oklch(0.08 0.008 268 / 0.42),
+      0 4px 10px -2px oklch(0.08 0.008 268 / 0.28);
   }
 
   .dark .sidebar-nav-item[aria-current="page"],
@@ -358,10 +358,10 @@
   }
 
   .sidebar-nav-item:active {
-    transform: translate3d(0, 1px, 0);
+    transform: scale(0.985) translate3d(0, 1px, 0);
     box-shadow:
-      inset 0 2px 4px oklch(0 0 0 / 0.36),
-      inset 0 -1px 0 oklch(1 0 0 / 0.08);
+      inset 0 1px 0 oklch(1 0 0 / 0.10),
+      0 1px 2px oklch(0.08 0.008 268 / 0.36);
   }
 
   /* Branded Select Styling (Progressive Enhancement — DOM == Tab Order Preserved) */
@@ -414,7 +414,7 @@
       color: var(--sidebar-text-primary);
       box-shadow:
         inset 0 1px 0 oklch(1 0 0 / 0.08),
-        0 12px 28px -6px oklch(0 0 0 / 0.52);
+        0 12px 28px -6px oklch(0.08 0.008 268 / 0.52);
     }
 
     select.pcm-select option {
