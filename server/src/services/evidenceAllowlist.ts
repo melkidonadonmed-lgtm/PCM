@@ -76,6 +76,9 @@ const TIER1_GUIDELINE_DOMAINS: readonly DomainRule[] = [
   { domain: "diabetesjournals.org", sourceLabel: "ADA / Diabetes Journals" },
   { domain: "aap.org", sourceLabel: "AAP" },
   { domain: "acog.org", sourceLabel: "ACOG" },
+  { domain: "sccm.org", sourceLabel: "SCCM (Surviving Sepsis)" },
+  { domain: "esicm.org", sourceLabel: "ESICM" },
+  { domain: "ilas.org.br", sourceLabel: "ILAS (Sepse)" },
 ];
 
 const TIER2_PEER_REVIEWED_DOMAINS: readonly DomainRule[] = [

@@ -135,7 +135,7 @@ O **PresCMed (`PCM`)** é uma plataforma clínica assistencial de **precisão ci
 
 1. **Parâmetros Canônicos de Identidade**:
    - **`project_purpose`**: `medtech_clinico` — Sistema clínico crítico (YMYL) de prescrição médica, suporte avançado à decisão clínica (CDSS), evolução hospitalar multimodal e impressão A4 regulatória (Portaria SVS/MS 344/98, RDC Anvisa 471/2021, Res. CFM 1.658/2002 e guias SUS APAC/LME/SISREG/GAL/SISCAN/TRM-TB).
-   - **`complexity_tier`**: `tier_2_spa_feature_driven` (**Nível 2: SPA Modular Feature-Driven + PWA 100% Offline-First** em React 19 + TypeScript 5.8 + Vite 6 + Tailwind CSS v4 + Dexie.js 4, com contratos preparados para interoperabilidade **Nível 3: Fullstack App Router & PWA**).
+   - **`complexity_tier`**: `tier_2_spa_feature_driven` (**Nível 2: SPA Modular Feature-Driven + PWA 100% Offline-First** em React 19.3 + TypeScript 7.0 + Vite 8.4 Rolldown + Tailwind CSS v4 + Dexie.js 4, pareada com BFF opcional Cloud Run `prescmed-api`).
    - **`spatial_archetype`**: Composição multi-arquétipo governada pela tarefa clínica ativa:
      - **Arquétipo 1 (`Workbench Split-View`) + Arquétipo 6 (`Folha Vetorial de Impressão A4`)**: Aplicado no Construtor de Receitas (`PrescriptionBuilder`), Central de Documentos (`ClinicalDocumentsHub`) e Guias SUS (`SusFormsHub`), combinando painel de parâmetros à esquerda (`xl:col-span-7`) com a bancada A4 ao vivo à direita (`xl:col-span-5`, `xl:sticky xl:top-20`).
      - **Arquétipo 3 (`Command Center / Data Grid de Alta Densidade`) + Arquétipo 2 (`Bento Grid Assimétrico 12 Colunas`)**: Aplicado no Módulo Hospitalar (`MOD-03`, `Alt+7`) e no Scoreboard CDSS (`Alt+6`), com cabeçalhos `sticky`, métricas em `tabular-nums`, cruzamento Conduta × Evolução em 6 eixos e gavetas contextuais (*Slide-over Drawers*).
@@ -157,23 +157,31 @@ PCM/
 ├── src/
 │   ├── core/                     # FUNDAÇÃO MULTI-MÓDULO (MOD-01, MOD-02, MOD-03)
 │   │   ├── domain/               # Entidades clínicas canônicas (clinicalEntities.ts)
-│   │   └── storage/              # Persistência Dexie.js v3 IndexedDB (clinicalRepository.ts)
+│   │   └── storage/              # Persistência Dexie.js v4 IndexedDB (clinicalRepository.ts)
 │   ├── components/               # BIBLIOTECA DE COMPONENTES & DOMÍNIOS VISUAIS
+│   │   ├── ai/                   # Assistente Clínica Nüwa (Alt+N, superfície .surface-ai-acrylic)
 │   │   ├── ui/                   # Primitivas atômicas com FSM (SurfaceCard, ActionButton, Badge)
 │   │   ├── bento/                # Blocos operacionais (ConsultationReadinessBar, BentoGrid)
-│   │   ├── layout/               # Casca espacial e sincronia de abas (AppShell, useNavigationSync)
-│   │   ├── documento/            # Motor de folha A4 única (FolhaA4, DocumentoClinico, ReceitaDuasVias)
+│   │   ├── layout/               # Casca espacial e modais (AppWorkspaceAndModals, AppGlobalModalsAndOverlays)
+│   │   ├── documento/            # Motor de folha A4 única (FolhaA4, DocumentoClinico, ReceitaViaShell)
 │   │   ├── sus/                  # Grade vetorial 12 colunas SUS (SusInteractiveVectorSheet)
-│   │   ├── hospital/             # Módulo Hospitalar MOD-03 (Alt+7: Leitos, Evolução, Ingestor IA, Live API)
+│   │   ├── hospital/             # Módulo Hospitalar MOD-03 (Alt+7: Leitos, Evolução, Ingestor IA, #hospital/ia Gemini)
 │   │   ├── scores/               # Scoreboard CDSS (Alt+6: 114 escores, EPARADA, BIC, Rastreio INCA)
-│   │   └── editor/               # Editor rico Tiptap A4 sob demanda
-│   ├── config/                   # Contratos tipados de tokens (tokens.ts)
-│   ├── data/                     # Catálogos determinísticos (medicationDatabase, pediatricMeds, scores/)
-│   ├── services/                 # Backup portátil .pcm.json e sincronização opcional Firebase 12
+│   │   └── editor/               # Editor rico Tiptap 3 A4 sob demanda
+│   ├── contexts/                 # ClinicalSessionContext + AiAssistantUiContext isolado
+│   ├── hooks/                    # Hooks de sessão, navegação, editor, leitos e IA
+│   ├── config/                   # Contratos tipados de navegação e tokens (navigation.ts, tokens.ts)
+│   ├── data/                     # Catálogos determinísticos (medicationDatabase, pediatricMeds, protocols/, scores/)
+│   ├── services/                 # Backup portátil .pcm.json, Dexie v4 e sincronização opcional Firebase 13.4
 │   ├── styles/                   # TOKENS EM 3 CAMADAS E REGRAS DE BASE
-│   │   └── globals.css           # Camadas semânticas OKLCH, clamp(), @container e trilhos táteis
+│   │   ├── globals.css           # Camadas semânticas OKLCH, clamp(), @container e trilhos táteis
+│   │   ├── satin-surface.css     # Acabamento acetinado mineral e modo plantão noturno
+│   │   ├── visual-craft.css      # Camada de craft visual e hierarquia
+│   │   └── ai-acrylic.css        # Superfície acrílica lazy isolada da Nüwa (<= 220 linhas)
 │   ├── utils/                    # Motores matemáticos puros (doseCalculator, isSpecialControlOrAntibiotic)
-│   └── __tests__/                # 32 suítes determinísticas Vitest
+│   └── __tests__/                # Suítes determinísticas Vitest (contagem viva em .context/context.md)
+├── shared/                       # Contratos compartilhados SPA <-> BFF (shared/contracts/ai.ts)
+├── server/                       # BFF opcional isolado Cloud Run (prescmed-api: Hono + @google/genai)
 ├── DESIGN.md                     # Contrato canônico do Design System (validado por npm run design:lint)
 ├── AGENTS.md                     # Diretrizes operacionais e invariantes clínicos
 └── package.json
@@ -635,7 +643,7 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
 
 - [x] **1. Modelo de Caixa e BFC**: Reset `box-sizing: border-box`, propriedades lógicas (`inline-size`, `margin-inline`, `padding-block`), `display: flow-root` e `gap` no pai ativos.
 - [x] **2. Tokens em 3 Camadas OKLCH**: Primitivos, Semânticos (`:root` / `:root.dark` explícitos, `color-mix(in oklab)`, RCS `from`) e Componente com Regra 60-30-10.
-- [x] **3. Modo Escuro Progressivo**: Superfícies com luminosidade $L$ progressiva (`0.185 -> 0.245 -> 0.295`) e topo zenital sutil sem `#000000` puro.
+- [x] **3. Modo Escuro Progressivo**: Superfícies com luminosidade $L$ progressiva (`0.132 -> 0.155 -> 0.188 -> 0.222 -> 0.258`) e topo zenital sutil sem `#000000` puro.
 - [x] **4. Arquitetura Macro/Micro**: Macrolayouts em CSS Grid (`100dvh`) e Microlayouts autônomos com `@container` (`container-type: inline-size` + `cqw`).
 - [x] **5. Leitura e Nitidez GPU**: Extensão limitada a `60ch`–`65ch`, `text-wrap: balance/pretty`, `antialiased`, `font-synthesis: none` e `tabular-nums` (`.clinical-unit`).
 - [x] **6. Acessibilidade de Foco**: Anel `:focus-visible` nítido e Regra LVHA sem remoção global de contorno.
@@ -928,11 +936,11 @@ Aplicável a carrosséis de kits clínicos de plantão, filtros de categorias pe
 }
 ```
 
-- **View Transitions API**: Trocas de aba principal (`runTabViewTransition` em `useNavigationSync.ts`) invocam `document.startViewTransition(() => updateState())` respeitando `prefers-reduced-motion`.
+- **Transições de Aba Concorrentes**: Trocas de aba principal (`runTabViewTransition` em `useNavigationSync.ts`) usam `React.startTransition(updateFn)` respeitando `prefers-reduced-motion` (evitando `document.startViewTransition` para preservar estabilidade do DOM clínico e da `FolhaA4`).
 
-### 8.9. Adendo I: Sistemas Agênticos Clínicos (AI/LLM UI no `MOD-03`), Next.js 15+ Server/Client e Grafos em Tempo Real (`Batch 150ms + LOD Zoom`)
+### 8.9. Adendo I: Sistemas Agênticos Clínicos (Nüwa & `MOD-03`) e Grafos em Tempo Real (`Batch 150ms + LOD Zoom`)
 
-Aplicável ao **Ingestor Multimodal sob Diretriz de Rigor Terapêutico**, **Chat Live API** e **Agente Science** do Módulo Hospitalar (`MOD-03`):
+Aplicável ao **Ingestor Multimodal sob Diretriz de Rigor Terapêutico**, **Assistente Nüwa (`Alt+N`)** e **Assistente do Leito / Agente Science (`#hospital/ia`)** do Módulo Hospitalar (`MOD-03`):
 
 1. **Streaming e Raciocínio Clínico Progressivo**: Blocos de raciocínio (*Chain-of-Thought*) são encapsulados em `<details class="reasoningAccordion">` colapsáveis com *Scroll Lock Override* (o auto-scroll pausa imediatamente se o médico rolar para cima para ler uma evidência).
 2. **Cartões de Inspeção de Tool Calls & Evidências**: Exibem status semântico (`pending`, `running`, `success`, `error`), parâmetros estruturados e latência em `tabular-nums`.
@@ -950,12 +958,12 @@ Aplicável ao **Ingestor Multimodal sob Diretriz de Rigor Terapêutico**, **Chat
 
 | Desafio de Interface no PresCMed (`PCM`) | Solução Padrão Canônica (`DESIGN.md` v8.0.0) |
 | :--- | :--- |
-| **Layout geral da aplicação (Shell)** | CSS Grid + Media Queries + `100dvh` (`AppShell.tsx` + `Header` `64px` + `Sidebar` Deep Navy) |
+| **Layout geral da aplicação (Shell)** | CSS Grid + Media Queries + `100dvh` (`App.tsx` + `AppWorkspaceAndModals.tsx` + `Header` `64px` + `Sidebar` Grafite Anodizado) |
 | **Componente adaptável a qualquer coluna ou gaveta** | `@container` (`container-type: inline-size`) + unidades `cqw` (Microlayout) |
 | **Alinhamento interno entre cards de escores/leitos** | `display: grid` + `grid-template-rows: subgrid` (`grid-row: span 3`) |
 | **Grade responsiva sem Media Queries** | `grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))` (RAM Pattern) |
 | **Paleta de cores consistente e acessível** | Espaço `oklch(L C H)` em 3 camadas + Regra 60-30-10 / 90-8-2 + `:root` / `:root.dark` + `color-mix()` / RCS |
-| **Elevação no Modo Escuro (`clinical-night`)** | Clareamento progressivo de $L$ em OKLCH (`0.185 -> 0.245 -> 0.295`) + topo zenital sutil (`Delta L >= 0.05`) |
+| **Elevação no Modo Escuro (`clinical-night`)** | Clareamento progressivo de $L$ em OKLCH (`0.132 -> 0.155 -> 0.188 -> 0.222 -> 0.258`) + topo zenital sutil |
 | **Arredondamento de card com item interno** | Raios concêntricos: $R_{\text{interno}} = \max(0, R_{\text{externo}} - P_{\text{padding}})$ |
 | **Animação de entrada de `<dialog>` / Modal** | `transition: display 0.25s allow-discrete` + `@starting-style` |
 | **Validação visual de campos clínicos** | Pseudoclasses `:user-invalid` e `:user-valid` + placeholders iniciados por `"Ex.:"` |

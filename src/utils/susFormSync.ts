@@ -374,3 +374,39 @@ export function mergeSusDraftIntoSpecificData(
 
   return next as Partial<SusFilledFormData>;
 }
+
+/** Campos próprios de cada documento SUS. Dado clínico abre em branco: quem informa é o médico. */
+export function camposIniciaisDoDocumento(_doc?: unknown): Partial<SusFilledFormData> {
+  return {
+    sigtapCode: "",
+    procedureName: "",
+    procedureQuantity: "",
+    patientChartNumber: "",
+    apacResponsibleName: "",
+    apacResponsiblePhone: "",
+    patientCityIbgeCode: "",
+    apacSecondaryProcedures: [],
+    cid10Code: "",
+    cid10Description: "",
+    cid10Secondary: "",
+    cid10AssociatedCauses: "",
+    clinicalJustification: "",
+    sinanNumber: "",
+    symptomsStartDate: "",
+    renalCreatinine: "",
+    renalEtfg: "",
+    isContrastNeeded: true,
+    gynecologyDum: "",
+    gynecologyPreviousExam: "",
+    specimenType: "",
+    tuberculosisSymptomsDuration: "",
+    lmeMedicationName: "",
+    lmeMedicationPosology: "",
+    lmeMedicationQuantityMonthly: "",
+    lmeMedications: [{ name: "", quantities: ["", "", "", "", "", ""] }],
+    lmePreviousTreatment: "",
+    lmePreviousTreatmentReport: "",
+    lmeIncapable: "",
+    lmeResponsibleName: "",
+  };
+}

@@ -23,11 +23,22 @@ import {
 import { db } from "../db";
 import { storageService } from "../storageService";
 import { cloudAuthService, type DoctorUserProfile } from "./cloudAuthService";
+import {
+  buildCollectionTombstone,
+  buildSyncableDoctorProfilePayload,
+  type SyncCollectionKey,
+  sanitizeForFirestore,
+  utf8ByteLength,
+} from "./cloudSyncHelpers";
 import { getFirebaseInstances } from "./firebaseClient";
+
+export { buildSyncableDoctorProfilePayload, sanitizeForFirestore };
 
 export type SyncStatus = "idle" | "syncing" | "synced" | "offline" | "error";
 export type SyncStatusListener = (status: SyncStatus, pendingCount: number) => void;
 export const DOCTOR_PROFILE_SYNCED_EVENT = "prescmed:doctor-profile-synced";
+export const WORK_CONTEXTS_SYNCED_EVENT = "prescmed:work-contexts-synced";
+export const PRESCRIPTION_MODELS_SYNCED_EVENT = "prescmed:prescription-models-synced";
 
 interface SyncableEntity {
   id: string;
@@ -35,78 +46,11 @@ interface SyncableEntity {
   _deleted?: boolean;
 }
 
-type SyncCollectionKey = "work_contexts" | "prescription_models";
-
 const PENDING_DELETES_STORAGE_KEY = "prescmed_cloud_pending_deletes";
+const LAST_SYNCED_UID_STORAGE_KEY = "prescmed_cloud_last_uid";
 const DOCTOR_PROFILE_STORAGE_KEY = "prescmed_doctor";
 const MAX_FIRESTORE_BATCH_OPS = 450;
 const MAX_FIRESTORE_DOC_BYTES = 950_000;
-
-/**
- * Remove recursivamente campos `undefined` para prevenir exceções do Firestore SDK
- * (Unsupported field value: undefined).
- */
-export function sanitizeForFirestore<T>(data: T): T {
-  if (data === undefined || data === null) {
-    return data;
-  }
-  if (typeof data !== "object" || data instanceof Date) {
-    return data;
-  }
-  if (Array.isArray(data)) {
-    return data.map((item) => sanitizeForFirestore(item)) as unknown as T;
-  }
-  const clean: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
-    if (value !== undefined) {
-      clean[key] = sanitizeForFirestore(value);
-    }
-  }
-  return clean as T;
-}
-
-/**
- * Whitelist estrita de campos profissionais do `DoctorProfile` permitidos na nuvem (LGPD — zero dados de paciente).
- */
-export function buildSyncableDoctorProfilePayload(
-  doctor: Partial<DoctorProfile>,
-): Record<string, unknown> {
-  return sanitizeForFirestore({
-    name: String(doctor.name || ""),
-    crm: String(doctor.crm || ""),
-    crmState: String(doctor.crmState || ""),
-    specialty: String(doctor.specialty || ""),
-    rqe: typeof doctor.rqe === "string" ? doctor.rqe : "",
-    phone: String(doctor.phone || ""),
-    email: String(doctor.email || ""),
-    cpf: typeof doctor.cpf === "string" ? doctor.cpf : "",
-    cns: typeof doctor.cns === "string" ? doctor.cns : "",
-    cityState: String(doctor.cityState || ""),
-    updatedAt: typeof doctor.updatedAt === "number" ? doctor.updatedAt : Date.now(),
-  });
-}
-
-function buildCollectionTombstone(
-  collectionKey: SyncCollectionKey,
-  id: string,
-): Record<string, unknown> {
-  const now = Date.now();
-  if (collectionKey === "prescription_models") {
-    return {
-      id,
-      title: "",
-      isTemplate: true,
-      _deleted: true,
-      updatedAt: now,
-    };
-  }
-  return {
-    id,
-    name: "",
-    _deleted: true,
-    updatedAt: now,
-  };
-}
 
 class CloudSyncManager {
   private isSyncing = false;
@@ -298,10 +242,17 @@ class CloudSyncManager {
         "firebase/firestore"
       );
       const uid = this.currentUser.uid;
+      const previousUid = storageService.loadRawString(LAST_SYNCED_UID_STORAGE_KEY);
+      const isCrossAccountSwitch = Boolean(previousUid && previousUid !== uid);
+      if (isCrossAccountSwitch) {
+        this.pendingDeletedIds.work_contexts.clear();
+        this.pendingDeletedIds.prescription_models.clear();
+        this.persistPendingDeletesToStorage();
+      }
       let skippedOversizedCount = 0;
 
       // 1. WORK CONTEXTS (Postos de Trabalho / Timbrados)
-      skippedOversizedCount += await this.syncGenericCollection<WorkContext>({
+      const wcRes = await this.syncGenericCollection<WorkContext>({
         collectionKey: "work_contexts",
         firestorePath: `users/${uid}/work_contexts`,
         localTable: db.workContexts,
@@ -310,12 +261,13 @@ class CloudSyncManager {
         doc,
         writeBatch,
         getDocs,
+        skipUpstreamPush: isCrossAccountSwitch,
         getLocalItems: async () =>
           (await db.workContexts.toArray()).map((c) => normalizeWorkContext(c)),
         normalizeRemoteItem: (item) => normalizeWorkContext(item),
       });
+      skippedOversizedCount += wcRes.skippedOversizedCount;
 
-      // Garante que nenhuma sincronização deixe o dispositivo com 0 locais
       if ((await db.workContexts.count()) === 0) {
         this.isApplyingRemoteChanges = true;
         try {
@@ -324,9 +276,12 @@ class CloudSyncManager {
           this.isApplyingRemoteChanges = false;
         }
       }
+      if (wcRes.appliedRemoteChanges && typeof window !== "undefined") {
+        window.dispatchEvent(new Event(WORK_CONTEXTS_SYNCED_EVENT));
+      }
 
       // 2. MODELOS DE PRESCRIÇÃO / TEMPLATES (nunca rascunhos/prontuários — LGPD)
-      skippedOversizedCount += await this.syncGenericCollection<SavedDocument>({
+      const pmRes = await this.syncGenericCollection<SavedDocument>({
         collectionKey: "prescription_models",
         firestorePath: `users/${uid}/prescription_models`,
         localTable: db.savedDocuments,
@@ -335,6 +290,7 @@ class CloudSyncManager {
         doc,
         writeBatch,
         getDocs,
+        skipUpstreamPush: isCrossAccountSwitch,
         getLocalItems: async () => {
           const allDocs = await db.savedDocuments.toArray();
           return allDocs
@@ -346,9 +302,21 @@ class CloudSyncManager {
         normalizeRemoteItem: (item) =>
           isUntouchedLegacyPresetTemplate(item) ? null : normalizeSavedDocument(item),
       });
+      skippedOversizedCount += pmRes.skippedOversizedCount;
+      if (pmRes.appliedRemoteChanges && typeof window !== "undefined") {
+        window.dispatchEvent(new Event(PRESCRIPTION_MODELS_SYNCED_EVENT));
+      }
 
       // 3. PERFIL PROFISSIONAL DO MÉDICO (users/{uid}/profile/doctor — zero dados de paciente)
-      await this.syncDoctorProfile({ firestore, doc, getDoc, setDoc, uid });
+      await this.syncDoctorProfile({
+        firestore,
+        doc,
+        getDoc,
+        setDoc,
+        uid,
+        skipUpstreamPush: isCrossAccountSwitch,
+      });
+      storageService.saveRawString(LAST_SYNCED_UID_STORAGE_KEY, uid);
 
       if (skippedOversizedCount > 0) {
         this.lastSyncWarning = `${skippedOversizedCount} item(ns) excederam 950 KB e não puderam ser enviados à nuvem. Reduza o tamanho dos logotipos.`;
@@ -370,8 +338,9 @@ class CloudSyncManager {
     getDoc: typeof firestoreGetDoc;
     setDoc: typeof firestoreSetDoc;
     uid: string;
+    skipUpstreamPush?: boolean;
   }): Promise<void> {
-    const { firestore, doc, getDoc, setDoc, uid } = params;
+    const { firestore, doc, getDoc, setDoc, uid, skipUpstreamPush } = params;
     const profileRef = doc(firestore, `users/${uid}/profile`, "doctor");
     const localProfile = storageService.loadItem<DoctorProfile | null>(
       DOCTOR_PROFILE_STORAGE_KEY,
@@ -385,7 +354,7 @@ class CloudSyncManager {
     const remoteTime = typeof remoteData?.updatedAt === "number" ? remoteData.updatedAt : 0;
     const hasLocalIdentity = Boolean(localProfile?.name?.trim() || localProfile?.crm?.trim());
 
-    if (remoteData && (!hasLocalIdentity || remoteTime > localTime)) {
+    if (remoteData && (skipUpstreamPush || !hasLocalIdentity || remoteTime > localTime)) {
       const merged: DoctorProfile = {
         ...(localProfile || {
           name: "",
@@ -415,7 +384,7 @@ class CloudSyncManager {
       return;
     }
 
-    if (hasLocalIdentity && (!remoteData || localTime > remoteTime)) {
+    if (!skipUpstreamPush && hasLocalIdentity && (!remoteData || localTime > remoteTime)) {
       const payload = buildSyncableDoctorProfilePayload({
         ...localProfile,
         updatedAt: localTime || Date.now(),
@@ -435,7 +404,8 @@ class CloudSyncManager {
     getDocs: typeof firestoreGetDocs;
     getLocalItems: () => Promise<T[]>;
     normalizeRemoteItem?: (item: T) => T | null;
-  }): Promise<number> {
+    skipUpstreamPush?: boolean;
+  }): Promise<{ skippedOversizedCount: number; appliedRemoteChanges: boolean }> {
     const {
       collectionKey,
       firestorePath,
@@ -447,6 +417,7 @@ class CloudSyncManager {
       getDocs,
       getLocalItems,
       normalizeRemoteItem,
+      skipUpstreamPush,
     } = params;
 
     const colRef = collection(firestore, firestorePath);
@@ -488,29 +459,31 @@ class CloudSyncManager {
       idsDeletedInThisRun.push(deletedId);
     }
 
-    // 3. Local -> Cloud (Upstream) com substituição limpa (sem merge: true para descartar chaves obsoletas)
-    for (const localItem of localItems) {
-      const localId = String(localItem.id);
-      const cloudItem = cloudMap.get(localId);
+    // 3. Local -> Cloud (Upstream) com substituição limpa (bloqueado em troca de conta)
+    if (!skipUpstreamPush) {
+      for (const localItem of localItems) {
+        const localId = String(localItem.id);
+        const cloudItem = cloudMap.get(localId);
 
-      const localTime = localItem.updatedAt || 0;
-      const cloudTime = cloudItem?.updatedAt || 0;
+        const localTime = localItem.updatedAt || 0;
+        const cloudTime = cloudItem?.updatedAt || 0;
 
-      if (!cloudItem || localTime > cloudTime) {
-        const payload = sanitizeForFirestore({
-          ...localItem,
-          updatedAt: localTime || Date.now(),
-        });
-        const approxBytes = JSON.stringify(payload).length;
-        if (approxBytes > MAX_FIRESTORE_DOC_BYTES) {
-          skippedOversizedCount += 1;
-          console.warn(
-            `[CloudSync] Documento ${firestorePath}/${localId} excede limite seguro de 1 MiB (${approxBytes} bytes).`,
-          );
-          continue;
+        if (!cloudItem || localTime > cloudTime) {
+          const payload = sanitizeForFirestore({
+            ...localItem,
+            updatedAt: localTime || Date.now(),
+          });
+          const approxBytes = utf8ByteLength(JSON.stringify(payload));
+          if (approxBytes > MAX_FIRESTORE_DOC_BYTES) {
+            skippedOversizedCount += 1;
+            console.warn(
+              `[CloudSync] Documento ${firestorePath}/${localId} excede limite seguro de 1 MiB (${approxBytes} bytes).`,
+            );
+            continue;
+          }
+          const docRef = doc(firestore, firestorePath, localId);
+          enqueueBatchOp((b) => b.set(docRef, payload));
         }
-        const docRef = doc(firestore, firestorePath, localId);
-        enqueueBatchOp((b) => b.set(docRef, payload));
       }
     }
 
@@ -530,6 +503,7 @@ class CloudSyncManager {
     }
 
     // 4. Cloud -> Local (Downstream) com normalização e bloqueio de presets legados intactos
+    let appliedRemoteChanges = false;
     this.isApplyingRemoteChanges = true;
     try {
       for (const [cloudId, cloudItem] of cloudMap.entries()) {
@@ -540,13 +514,15 @@ class CloudSyncManager {
         const localTime = localItem?.updatedAt || 0;
         const cloudTime = cloudItem.updatedAt || 0;
 
-        if (!localItem || cloudTime > localTime) {
+        if (skipUpstreamPush || !localItem || cloudTime > localTime) {
           if (cloudItem._deleted) {
             await localTable.delete(cloudId);
+            appliedRemoteChanges = true;
           } else {
             const cleaned = normalizeRemoteItem ? normalizeRemoteItem(cloudItem) : cloudItem;
             if (cleaned) {
               await localTable.put(cleaned);
+              appliedRemoteChanges = true;
             } else {
               this.recordPendingDelete(collectionKey, cloudId);
             }
@@ -557,7 +533,7 @@ class CloudSyncManager {
       this.isApplyingRemoteChanges = false;
     }
 
-    return skippedOversizedCount;
+    return { skippedOversizedCount, appliedRemoteChanges };
   }
 
   public subscribe(listener: SyncStatusListener): () => void {

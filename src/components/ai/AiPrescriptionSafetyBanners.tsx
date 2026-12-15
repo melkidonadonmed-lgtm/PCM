@@ -39,28 +39,7 @@ export const AiGroundingBadge: React.FC<{
   );
 };
 
-export const AiSanitaryRegimeBadges: React.FC<{
-  hasControleEspecial: boolean;
-  hasAntimicrobiano: boolean;
-}> = ({ hasControleEspecial, hasAntimicrobiano }) => {
-  if (!hasControleEspecial && !hasAntimicrobiano) return null;
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {hasControleEspecial && (
-        <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-[var(--accent-amber-subtle)] border border-[var(--accent-amber-border)] text-[var(--ink-primary)]">
-          <Icon name="lock" size={14} />
-          Controle Especial (Portaria 344/98 • 2 vias)
-        </span>
-      )}
-      {hasAntimicrobiano && (
-        <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-[var(--accent-emerald-subtle)] border border-[var(--accent-emerald-border)] text-[var(--ink-clinical)]">
-          <Icon name="shield" size={14} />
-          Antimicrobiano (RDC 471/2021 • 2 vias)
-        </span>
-      )}
-    </div>
-  );
-};
+export { AiSanitaryRegimeBadges } from "./AiSanitaryRegimeBadges";
 
 export const AiMissingWeightAlert: React.FC<{
   show: boolean;

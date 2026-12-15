@@ -2,7 +2,12 @@
 node_modules
 dist
 dist-server
-server
+server/*
+!server/src
+server/src/*
+!server/src/data
+server/src/data/*
+!server/src/data/generatedCatalogIndex.json
 cloudbuild-*.yaml
 .git
 .github

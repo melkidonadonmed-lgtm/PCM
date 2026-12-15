@@ -1,7 +1,8 @@
 # Plano de Sanitização de Navegação, Ergonomia Mobile e Redesign do Chat Nüwa em Acrílico
 
 > **Data:** 2026-12-10  
-> **Status:** `APROVADO_POR_EGM` (revisado por `egm-design`, `egm-implementation-readiness` e `egm-codebase-details`) — pronto para execução após sua confirmação  
+> **Status:** `ARQUIVADO / EXECUTADO (FASES 1–4 CONCLUÍDAS E MERGIDAS NA MAIN)`  
+> **Nota:** Documento histórico. Para o estado vivo atual, consulte [`.context/context.md`](../.context/context.md).  
 > **Worktree Alvo:** `database_backend_assessment` (`PCM`)  
 > **Marca do Assistente:** **Nüwa** *(女娲 — Nǚwā)*  
 > **Governança Inegociável:** **Executor ≠ Revisor** (`ui-judge` + `egm-codebase-details` em todas as fases; `prescmed-clinical-reviewer` na Fase 2 caso haja alteração em `AiAssistantCards.tsx` e na Fase 3 se houver alteração funcional em fluxos de prescrição/editor).

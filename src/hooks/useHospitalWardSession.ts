@@ -6,6 +6,7 @@ import type {
   HospitalBedScoreEntry,
 } from "../core/domain/clinicalEntities";
 import { clinicalRepository } from "../core/storage/clinicalRepository";
+import { LGPD_CANCEL_AUTOSAVE_EVENT } from "../services/lgpdConsentService";
 import type { ActiveTab } from "../types";
 import { sortScoreEntriesChronologically } from "../utils/hospital/hospitalEvolutionFormatter";
 import { DEFAULT_HOSPITAL_BEDS_SEED } from "../utils/hospital/hospitalMultimodalIngestor";
@@ -76,6 +77,14 @@ export function useHospitalWardSession({
     debounceTimersRef.current.set(updated.id, timer);
   }, []);
 
+  const cancelPendingBedSaves = useCallback(() => {
+    debounceTimersRef.current.forEach((timer) => {
+      clearTimeout(timer);
+    });
+    debounceTimersRef.current.clear();
+    pendingSavesRef.current.clear();
+  }, []);
+
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const handleVisibilityOrUnload = () => {
@@ -84,15 +93,18 @@ export function useHospitalWardSession({
       }
     };
     window.addEventListener("beforeunload", flushPendingBedSaves);
+    window.addEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, cancelPendingBedSaves);
     document.addEventListener("visibilitychange", handleVisibilityOrUnload);
     return () => {
       window.removeEventListener("beforeunload", flushPendingBedSaves);
+      window.removeEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, cancelPendingBedSaves);
       document.removeEventListener("visibilitychange", handleVisibilityOrUnload);
       flushPendingBedSaves();
     };
-  }, [flushPendingBedSaves]);
+  }, [flushPendingBedSaves, cancelPendingBedSaves]);
 
   const reloadHospitalBedsFromStorage = useCallback(async () => {
+    cancelPendingBedSaves();
     if (!clinicalRepository.listHospitalBeds) return;
     const storedBeds = await clinicalRepository.listHospitalBeds();
     if (storedBeds && storedBeds.length > 0) {
@@ -100,8 +112,11 @@ export function useHospitalWardSession({
       setActiveHospitalBedId((prev) =>
         storedBeds.some((b) => b.id === prev) ? prev : storedBeds[0].id,
       );
+    } else {
+      setHospitalBeds([]);
+      setActiveHospitalBedId("");
     }
-  }, []);
+  }, [cancelPendingBedSaves]);
 
   useEffect(() => {
     let mounted = true;

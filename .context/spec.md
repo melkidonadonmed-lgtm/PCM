@@ -35,12 +35,12 @@
 
 - [x] Passar no typecheck client (`tsc --noEmit` v7.0.2 estrito) e server sem erros (`npm run lint` e `npm --prefix server run lint`).
 - [x] Passar no linter de design tokens sem erros (`npm run design:lint`).
-- [x] Passar em 100% das suítes determinísticas Vitest client (`43/43` suítes, `361/361` testes via `npm run test`) e server (`3/3` suítes, `17/17` testes via `npm --prefix server run test`).
+- [x] Passar em 100% das suítes determinísticas Vitest client e server (contagens vivas em [`.context/context.md`](context.md)).
 - [x] Gerar build de produção Vite 8 / Rolldown e validar isolamento de chunks (`npm run build && npm run verify:dist` — zero `ai-assistant`, `vendor-firebase` ou `vendor-canvg` no boot/SW).
 
-## 4. Active Feature Contract: `TASK-31` — Stack Unificada (Onda 2 + Navigation SSOT + Nüwa + BFF `prescmed-api`) (`2026-12-13`)
+## 4. Active Feature Contract: `TASK-32` + Saneamento Pós-Merge (`2026-12-15`)
 
 - **Scope:**
-  1. **Stack Major Unificada:** Vite `8.4.1` (Rolldown `codeSplitting`), TypeScript `7.0.2` (`strict`, `noUnusedLocals`, `noImplicitReturns`), React `19.3.1`, `vite-plugin-pwa 2.0.0`, Firebase `13.4.0`, Tiptap `3.35.1`, `57` patologias A–Z / `610` fármacos, `scripts/verify-dist-chunks.mjs` e `.agents/environment.json`.
-  2. **Navegação SSOT, Nüwa (`TASK-29`/`TASK-30`) & BFF `prescmed-api`:** `src/config/navigation.ts` (`Alt+1..7`, `Alt+N`), histórico `pushState`/`popstate`, `ClinicalAiAssistantPanel` (SSE resiliente, `retryLastMessage`, login Google inline, ícone `mic`/`stop_circle` no WOFF2 de `137` glifos / `39.952 B`, `nuwa-drawer-backdrop` + scroll-lock no modo flutuante), validador A2UI YMYL/HITL e backend Hono `server/`.
-- **Verification Gate:** `npm run lint`, `npm --prefix server run lint`, `npm run design:lint`, `npm run test` (`43/43`, `361/361`), `npm --prefix server run test` (`3/3`, `17/17`), `npm run build && npm run verify:dist`, e `src/**/*.{ts,tsx} <= 600` linhas.
+  1. **Nüwa Gemini 4 Total Coverage & `#hospital/ia` Unification (`TASK-32`):** Motor híbrido `gemini-4-hydrogen`/`gemini-4-neon` (`store: false`), loop stateless de catálogos curados, allowlist Tier 1/2, cards A2UI estendidos (`a2uiExtendedValidators.ts`), `SafeClinicalMarkdown`, `AiSessionPicker` e `#hospital/ia` unificado.
+  2. **Saneamento Pós-Merge (`TASK-33`):** Fix P0 do `Editor A4` (`immediatelyRender: false` + guardas `isEditorReady`), fix de Auth/Cookies same-origin (`precmed.web.app` + `/__/` no Workbox + corrida `getRedirectResult`), proteção de contaminação entre contas e LGPD em `cloudSyncManager`/`useHospitalWardSession`/`SusDocumentsFiller`, ergonomia ampla da Nüwa (`--nuwa-panel-width`), blindagem do BFF (`AbortSignal`, `settleOnce`, singleton `GoogleGenAI`, deduplicação A2UI) e SSOT de documentação + backlog futuro v3.
+- **Verification Gate:** `npm run lint`, `npm --prefix server run lint`, `npm run design:lint`, `npm run test`, `npm --prefix server run test`, `npm run build && npm run verify:dist`, e `src/**/*.{ts,tsx} <= 600` linhas.

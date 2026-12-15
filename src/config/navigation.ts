@@ -212,6 +212,19 @@ export function parseRouteFromHash(rawHash: string): ParsedRoute | null {
   return null;
 }
 
+export function normalizeNavigationTarget(tab: ActiveTab): {
+  activeTab: ActiveTab;
+  documentsSubTab?: NavDocumentsSubTab;
+} {
+  if (tab === "certificate" || tab === "referral" || tab === "exams" || tab === "sus") {
+    return { activeTab: "documents", documentsSubTab: tab };
+  }
+  if (tab === "protocols") {
+    return { activeTab: "presc_comum" };
+  }
+  return { activeTab: tab };
+}
+
 /**
  * Serializa o estado ativo de navegação em hash canônico para o histórico do navegador.
  */
@@ -227,35 +240,25 @@ export function formatHashFromRoute(opts: {
     hospitalSubView = "ward_map",
     protocolsSubTab = "patologias",
   } = opts;
+  const normalized = normalizeNavigationTarget(activeTab);
 
-  if (activeTab === "documents") {
-    return `#documents/${documentsSubTab}`;
+  if (normalized.activeTab === "documents") {
+    return `#documents/${normalized.documentsSubTab ?? documentsSubTab}`;
   }
-  if (
-    activeTab === "certificate" ||
-    activeTab === "referral" ||
-    activeTab === "exams" ||
-    activeTab === "sus"
-  ) {
-    return `#documents/${activeTab}`;
-  }
-  if (activeTab === "hospital") {
+  if (normalized.activeTab === "hospital") {
     return `#hospital/${HOSPITAL_SUBVIEW_TO_SLUG[hospitalSubView] ?? "leitos"}`;
   }
-  if (activeTab === "presc_comum" || activeTab === "protocols") {
+  if (normalized.activeTab === "presc_comum") {
     return `#presc_comum/${protocolsSubTab}`;
   }
-  return `#${activeTab}`;
+  return `#${normalized.activeTab}`;
 }
 
 /**
  * Retorna o rótulo canônico amigável para uma ActiveTab (usado em retornos e breadcrumbs).
  */
 export function getNavigationLabel(tab: ActiveTab): string {
-  if (tab === "protocols") return "Protocolos";
-  if (tab === "certificate" || tab === "referral" || tab === "exams" || tab === "sus") {
-    return "Documentos";
-  }
-  if (tab === "print_preview") return "Impressão";
-  return PRIMARY_NAV_ITEMS.find((item) => item.id === tab)?.label ?? "Receitas";
+  const normalized = normalizeNavigationTarget(tab).activeTab;
+  if (normalized === "print_preview") return "Impressão";
+  return PRIMARY_NAV_ITEMS.find((item) => item.id === normalized)?.label ?? "Receitas";
 }

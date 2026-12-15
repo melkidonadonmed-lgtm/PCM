@@ -18,7 +18,7 @@ interface UseNavigationSyncOptions {
   documentsSubTab: NavDocumentsSubTab;
   hospitalSubView?: NavHospitalSubViewId;
   protocolsSubTab?: NavProtocolsSubTab;
-  onSelectTab: (tab: ActiveTab) => void;
+  onSelectTab: (tab: ActiveTab, options?: { fromHistory?: boolean }) => void;
   onSelectHospitalSubView?: (subView: NavHospitalSubViewId) => void;
   onSelectProtocolsSubTab?: (subTab: NavProtocolsSubTab) => void;
   onOpenCommandPalette: () => void;
@@ -169,7 +169,7 @@ export function useNavigationSync({
           onSelectProtocolsSubTabRef.current?.(parsed.protocolsSubTab);
         }
         if (resolvedActiveTab !== activeTabRef.current || fromHistory) {
-          onSelectTabRef.current(parsed.tab);
+          onSelectTabRef.current(parsed.tab, { fromHistory });
         }
       });
     };

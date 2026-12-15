@@ -16,12 +16,26 @@ export interface ClinicalAiAssistantPanelProps {
   onClose: (opts?: { restoreFocus?: boolean }) => void;
 }
 
+const PANEL_ICON_BTN_CLASS =
+  "touch-target btn-tactile-icon min-h-[44px] min-w-[44px] text-[var(--ink-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]";
+const SUBBAR_CHIP_CLASS =
+  "chip-neutral min-h-[44px] px-2 font-medium flex items-center gap-1 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]";
+const FOOTER_ACTION_BTN_CLASS =
+  "btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]";
+
 export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> = ({
   isOpen,
   onClose,
 }) => {
   const ai = useClinicalAiAssistant(isOpen);
-  const { focusPanelOnOpenRef, triggerRef, layoutMode, setLayoutMode } = useAiAssistantUi();
+  const {
+    focusPanelOnOpenRef,
+    triggerRef,
+    layoutMode,
+    setLayoutMode,
+    isExpandedWidth,
+    toggleExpandedWidth,
+  } = useAiAssistantUi();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
@@ -45,9 +59,8 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
         if (
           typeof document !== "undefined" &&
           document.querySelector('[role="dialog"][aria-modal="true"]')
-        ) {
+        )
           return;
-        }
         onClose({ restoreFocus: true });
       }
     };
@@ -57,6 +70,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
 
   useEffect(() => {
     if (!isOpen || layoutMode !== "drawer" || typeof document === "undefined") return;
+    if (typeof window !== "undefined" && window.innerWidth >= 1024) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -101,11 +115,10 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
     if (
       ai.activeSession.turns.length === 0 &&
       !ai.streamingText &&
-      ai.streamingCards.length === 0 &&
+      !ai.streamingCards.length &&
       !ai.errorMessage
-    ) {
+    )
       return;
-    }
     logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [
     isOpen,
@@ -145,31 +158,23 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (file) {
-      void ai.importDocument(file);
-    }
+    if (file) void ai.importDocument(file);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.nativeEvent.isComposing) return;
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      if (!canSendCloudAi) {
-        if (missingPreconditionMessage) {
-          ai.setErrorMessage(missingPreconditionMessage);
-        }
-        return;
-      }
-      if (ai.composerText.trim()) {
-        void ai.sendMessage();
-      }
+    if (e.nativeEvent.isComposing || e.key !== "Enter" || e.shiftKey) return;
+    e.preventDefault();
+    if (!canSendCloudAi) {
+      if (missingPreconditionMessage) ai.setErrorMessage(missingPreconditionMessage);
+      return;
     }
+    if (ai.composerText.trim()) void ai.sendMessage();
   };
 
   const panelPositionClass =
     layoutMode === "docked"
-      ? "fixed inset-x-2 top-16 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-0 sm:w-[min(420px,100vw)] lg:top-[65px] lg:bottom-0 lg:h-[calc(100dvh-65px)] z-[60] rounded-2xl lg:rounded-none"
-      : "fixed inset-x-2 top-16 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:top-[4.5rem] sm:right-4 lg:bottom-4 sm:w-[min(420px,calc(100vw-2rem))] z-[60] rounded-2xl";
+      ? "fixed inset-x-2 top-16 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-0 sm:w-[min(var(--nuwa-panel-width,480px),100vw)] lg:top-[65px] lg:bottom-0 lg:h-[calc(100dvh-65px)] z-[60] rounded-2xl lg:rounded-none"
+      : "fixed inset-x-2 top-16 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:top-[4.5rem] sm:right-4 lg:bottom-4 sm:w-[min(var(--nuwa-panel-width,480px),calc(100vw-2rem))] z-[60] rounded-2xl";
 
   return (
     <>
@@ -178,7 +183,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
           data-testid="nuwa-drawer-backdrop"
           aria-hidden="true"
           onClick={() => onClose({ restoreFocus: false })}
-          className="no-print fixed inset-x-0 top-16 bottom-0 z-[55] bg-transparent"
+          className="no-print fixed inset-x-0 top-16 bottom-0 z-[55] bg-transparent lg:pointer-events-none"
         />
       )}
       <section
@@ -188,10 +193,11 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
         aria-modal="false"
         aria-labelledby={AI_BRAND.titleId}
         tabIndex={-1}
-        className={`no-print flex flex-col overscroll-contain surface-ai-acrylic text-[var(--ink-primary)] overflow-hidden ${panelPositionClass}`}
+        data-nuwa-expanded={isExpandedWidth ? "true" : "false"}
+        className={`no-print flex flex-col overscroll-contain surface-ai-acrylic text-[var(--ink-primary)] overflow-hidden transition-[width] duration-150 ${panelPositionClass}`}
       >
         {/* Header compacto */}
-        <header className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border-subtle)] surface-ai-acrylic-header">
+        <header className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[var(--border-subtle)] surface-ai-acrylic-header">
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="auto_awesome" size={18} className="text-[var(--ink-clinical)] shrink-0" />
             <h2
@@ -202,7 +208,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
             </h2>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={ai.startNewSession}
@@ -214,38 +220,54 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
             </button>
             <button
               type="button"
+              onClick={toggleExpandedWidth}
+              aria-pressed={isExpandedWidth}
+              aria-label={isExpandedWidth ? "Restaurar largura padrão" : "Ampliar largura do chat"}
+              title={isExpandedWidth ? "Restaurar largura padrão" : "Ampliar largura do chat"}
+              className={`hidden sm:inline-flex ${PANEL_ICON_BTN_CLASS}`}
+            >
+              {isExpandedWidth ? (
+                <Icon name="close_fullscreen" size={18} />
+              ) : (
+                <Icon name="open_in_full" size={18} />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => setLayoutMode((m) => (m === "drawer" ? "docked" : "drawer"))}
               aria-label={
                 layoutMode === "drawer" ? "Acoplar painel lateral" : "Modo janela flutuante"
               }
-              className="hidden sm:inline-flex touch-target btn-tactile-icon min-h-[44px] min-w-[44px] text-[var(--ink-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+              title={layoutMode === "drawer" ? "Acoplar painel lateral" : "Modo janela flutuante"}
+              className={`hidden xl:inline-flex ${PANEL_ICON_BTN_CLASS}`}
             >
               {layoutMode === "drawer" ? (
-                <Icon name="open_in_full" size={18} />
+                <Icon name="menu_open" size={18} />
               ) : (
-                <Icon name="close_fullscreen" size={18} />
+                <Icon name="layers" size={18} />
               )}
             </button>
             <button
               type="button"
               onClick={() => onClose({ restoreFocus: true })}
               aria-label={AI_BRAND.closeLabel}
-              className="touch-target btn-tactile-icon min-h-[44px] min-w-[44px] text-[var(--ink-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+              className={PANEL_ICON_BTN_CLASS}
             >
               <Icon name="close" size={18} />
             </button>
           </div>
         </header>
 
-        {/* Controles de privacidade, sessão local, raciocínio e grounding */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-[var(--border-subtle)] surface-ai-acrylic-subbar text-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
+        {/* Controles compactos em 1 barra: privacidade, grounding, análise profunda, cota e sessões */}
+        <div className="flex items-center justify-between gap-1.5 px-3 py-1.5 border-b border-[var(--border-subtle)] surface-ai-acrylic-subbar text-xs overflow-x-auto scrollbar-none">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => ai.setPiiRedactionEnabled((v) => !v)}
               aria-pressed={ai.piiRedactionEnabled}
               data-active={ai.piiRedactionEnabled}
-              className="chip-neutral min-h-[44px] px-2.5 font-medium flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+              title={ai.piiRedactionEnabled ? "PII Oculta (redação LGPD ativa)" : "PII Visível"}
+              className={SUBBAR_CHIP_CLASS}
             >
               <Icon name="verified_user" size={14} />
               <span>{ai.piiRedactionEnabled ? "PII Oculta" : "PII Visível"}</span>
@@ -255,10 +277,11 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
               onClick={() => ai.setEnableGrounding((v) => !v)}
               aria-pressed={ai.enableGrounding}
               data-active={ai.enableGrounding}
-              className="chip-neutral min-h-[44px] px-2.5 font-medium flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+              title="Fontes Web (Tier 1/2)"
+              className={SUBBAR_CHIP_CLASS}
             >
               <Icon name="search" size={14} />
-              <span>Fontes Web</span>
+              <span>Web</span>
             </button>
             <button
               type="button"
@@ -271,14 +294,14 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                   ? "Análise Profunda ativa (raciocínio clínico estendido)"
                   : "Ativar Análise Profunda (raciocínio clínico estendido)"
               }
-              className="chip-neutral min-h-[44px] px-2.5 font-medium flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+              className={SUBBAR_CHIP_CLASS}
             >
               <Icon name="neurology" size={14} />
-              <span>Análise Profunda</span>
+              <span>Profunda</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             {ai.entitlements && (
               <span className="text-[var(--ink-muted)] font-medium tabular-nums">
                 {ai.entitlements.monthlyRequestsUsed}/{ai.entitlements.monthlyRequestLimit}
@@ -478,7 +501,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                   missingPreconditionMessage ?? "Importar documento clínico (PDF, DOCX ou foto)"
                 }
                 aria-label="Importar documento clínico"
-                className="btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                className={FOOTER_ACTION_BTN_CLASS}
               >
                 <Icon name="upload" size={16} />
                 <span>{ai.isImportingDoc ? "Lendo..." : "Anexo"}</span>
@@ -498,7 +521,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                 aria-label={
                   ai.isRecording ? "Parar ditado clínico" : "Iniciar ditado clínico por voz"
                 }
-                className={`btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
+                className={`${FOOTER_ACTION_BTN_CLASS} ${
                   ai.isRecording
                     ? "border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] text-[var(--status-danger)]"
                     : ""
@@ -537,7 +560,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                   onClick={ai.cancelRecording}
                   aria-label="Cancelar gravação de áudio"
                   title="Cancelar gravação"
-                  className="touch-target btn-tactile-icon min-h-[44px] min-w-[44px] text-[var(--ink-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                  className={PANEL_ICON_BTN_CLASS}
                 >
                   <Icon name="close" size={16} />
                 </button>

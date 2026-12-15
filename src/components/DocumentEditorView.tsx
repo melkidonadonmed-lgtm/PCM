@@ -31,15 +31,33 @@ import { EditorSheetConfigBar } from './editor/EditorSheetConfigBar';
 import { EditorSheetViewport, mergeHeaderConfigWithDoctorProfile } from './editor/EditorSheetViewport';
 import { EditorTextFormattingToolbar } from './editor/EditorTextFormattingToolbar';
 import { EditorTopActionsBar } from './editor/EditorTopActionsBar';
-import {buildDefaultHeaderConfig,CustomUnderline,DEFAULT_PRESCRIPTION_STYLES, FONT_OPTIONS, type FontOption, 
-  htmlDoEditorMontado, 
-  type PresetQuickTemplateType, REGIMES_RECEITA, 
+import {
+  buildDefaultHeaderConfig,
+  CustomUnderline,
+  DEFAULT_PRESCRIPTION_STYLES,
+  FONT_OPTIONS,
+  type FontOption,
+  htmlDoEditorMontado,
+  isEditorReady,
+  type PresetQuickTemplateType,
+  REGIMES_RECEITA,
+  shouldDeselectFreeLogoOnClick,
 } from './editor/editorConfigAndFormatters';
+
+export type { FontOption, PresetQuickTemplateType };
+export { DEFAULT_PRESCRIPTION_STYLES, FONT_OPTIONS, shouldDeselectFreeLogoOnClick };
+
 import { Icon } from './Icon';
 import { AiToastSlot } from './ui/AiToastSlot';
 
-export type { FontOption, PresetQuickTemplateType };
-export { DEFAULT_PRESCRIPTION_STYLES, FONT_OPTIONS };
+const EDITOR_EXTENSIONS = [
+  StarterKit.configure({ underline: false }),
+  CustomUnderline,
+  Placeholder.configure({
+    placeholder: 'Digite ou cole o texto da receita médica, laudo ou parecer clínico livre aqui...',
+  }),
+  TextAlign.configure({ types: ['heading', 'paragraph'] }),
+];
 
 interface DocumentEditorViewProps {
   darkMode: boolean;
@@ -58,21 +76,6 @@ interface DocumentEditorViewProps {
   editorInitialSyncTrigger?: number;
   returnTabLabel?: string;
   onNavigateBack?: () => void;
-}
-
-export function shouldDeselectFreeLogoOnClick(target: EventTarget | null): boolean {
-  const element =
-    typeof Element !== 'undefined' && target instanceof Element
-      ? target
-      : ((target as { parentElement?: Element | null } | null)?.parentElement ?? null);
-  if (
-    element &&
-    typeof element.closest === 'function' &&
-    element.closest('[data-free-logo-container]')
-  ) {
-    return false;
-  }
-  return true;
 }
 
 export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
@@ -228,15 +231,15 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
 
   const syncEditorSnapshot = useCallback(
     (
-      ed: { getText?: () => string; getHTML?: () => string } | null | undefined,
+      ed: { isDestroyed?: boolean; schema?: unknown; getText?: () => string; getHTML?: () => string } | null | undefined,
       titleOverride?: string,
     ) => {
       const actions = sessionActionsRef.current;
-      if (!actions) return;
+      if (!actions || !isEditorReady(ed)) return;
       const rawText =
-        typeof ed?.getText === 'function'
+        typeof ed.getText === 'function'
           ? ed.getText()
-          : (ed?.getHTML?.() || '').replace(/<[^>]+>/g, ' ');
+          : (ed.getHTML?.() || '').replace(/<[^>]+>/g, ' ');
       const title = (titleOverride ?? draftMetaRef.current.title ?? 'Documento Livre').trim();
       actions.setActiveEditorSnapshot({
         title: title || 'Documento Livre',
@@ -264,23 +267,20 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   }, []);
 
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({ underline: false }),
-      CustomUnderline,
-      Placeholder.configure({ placeholder: 'Digite ou cole o texto da receita médica, laudo ou parecer clínico livre aqui...' }),
-      TextAlign.configure({ types: ['heading', 'paragraph'] }),
-    ],
+    immediatelyRender: false,
+    extensions: EDITOR_EXTENSIONS,
     content: '',
     editorProps: { attributes: { class: 'min-h-48 leading-relaxed text-inherit selection:bg-teal-200/70' } },
     onCreate: ({ editor: ed }) => {
       queueMicrotask(() => {
-        if (!isMountedRef.current || !ed || (ed as { isDestroyed?: boolean }).isDestroyed) return;
+        if (!isMountedRef.current || !isEditorReady(ed)) return;
         const html = htmlDoEditorMontado(ed);
         if (html !== null) setEditorDomHtml(html);
         syncEditorSnapshot(ed);
       });
     },
     onUpdate: ({ editor: ed }) => {
+      if (!isEditorReady(ed)) return;
       setEditorHtml(ed.getHTML());
       const html = htmlDoEditorMontado(ed);
       if (html !== null) setEditorDomHtml(html);

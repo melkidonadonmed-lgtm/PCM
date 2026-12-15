@@ -6,6 +6,7 @@ import {
   interpolateMedicalTags,
   type PresetQuickTemplateType,
 } from "../components/editor/editorConfigAndFormatters";
+import { PRESCRIPTION_MODELS_SYNCED_EVENT } from "../services/cloud/cloudSyncManager";
 import { ensureBootMigration } from "../services/configMigrationService";
 import { db } from "../services/db";
 import type {
@@ -202,6 +203,12 @@ export function useDocumentTemplatesAndStyles({
 
   useEffect(() => {
     loadSavedTemplates();
+    if (typeof window === "undefined") return undefined;
+    const handleRemoteSync = () => {
+      void loadSavedTemplates();
+    };
+    window.addEventListener(PRESCRIPTION_MODELS_SYNCED_EVENT, handleRemoteSync);
+    return () => window.removeEventListener(PRESCRIPTION_MODELS_SYNCED_EVENT, handleRemoteSync);
   }, [loadSavedTemplates]);
 
   const syncWithActivePrescription = useCallback(() => {

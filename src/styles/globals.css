@@ -543,7 +543,7 @@
       left: auto;
       top: auto;
       bottom: calc(4.75rem + env(safe-area-inset-bottom));
-      right: 444px;
+      right: calc(var(--nuwa-panel-width, 480px) + 24px);
     }
   }
 

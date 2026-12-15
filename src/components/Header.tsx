@@ -5,6 +5,7 @@ import { useAiAssistantUi } from "../contexts/AiAssistantUiContext";
 import {
   cloudAuthService,
   type DoctorUserProfile,
+  formatCloudAuthErrorMessage,
   isBenignPopupAuthError,
 } from "../services/cloud/cloudAuthService";
 import { cloudSyncManager, type SyncStatus } from "../services/cloud/cloudSyncManager";
@@ -44,6 +45,7 @@ const CloudAuthButton: React.FC = () => {
   const [user, setUser] = useState<DoctorUserProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     let unsubscribeAuth: (() => void) | undefined;
@@ -68,6 +70,7 @@ const CloudAuthButton: React.FC = () => {
   const handleToggleAuth = async () => {
     if (loading) return;
     setLoading(true);
+    setAuthError(null);
     try {
       if (user) {
         await cloudAuthService.logout();
@@ -77,6 +80,7 @@ const CloudAuthButton: React.FC = () => {
     } catch (error) {
       if (!isBenignPopupAuthError(error)) {
         console.error("Falha na autenticação Google:", error);
+        setAuthError(formatCloudAuthErrorMessage(error));
       }
     } finally {
       setLoading(false);
@@ -156,6 +160,8 @@ const CloudAuthButton: React.FC = () => {
         <button
           type="button"
           onClick={handleToggleAuth}
+          onPointerEnter={() => cloudAuthService.preloadAuth()}
+          onFocus={() => cloudAuthService.preloadAuth()}
           className="touch-target w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center hover:text-[var(--status-danger)] rounded-[10px] transition-colors duration-150 text-[var(--ink-muted)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--status-danger)] outline-none shrink-0"
           title="Desconectar da nuvem"
           aria-label="Desconectar da Nuvem"
@@ -170,12 +176,14 @@ const CloudAuthButton: React.FC = () => {
     <button
       type="button"
       onClick={handleToggleAuth}
+      onPointerEnter={() => cloudAuthService.preloadAuth()}
+      onFocus={() => cloudAuthService.preloadAuth()}
       disabled={loading}
       data-state={loading ? "loading" : "idle"}
       aria-busy={loading || undefined}
       className="touch-target btn-tactile-secondary hidden sm:flex items-center justify-center gap-1.5 w-11 h-11 2xl:w-auto 2xl:px-3 py-0 text-xs focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0"
-      title="Conectar Conta Google para sincronização em nuvem (opcional)"
-      aria-label="Conectar Nuvem"
+      title={authError || "Conectar Conta Google para sincronização em nuvem (opcional)"}
+      aria-label={authError ? `Erro ao conectar: ${authError}` : "Conectar Nuvem"}
     >
       <Icon
         name="cloud"
@@ -379,18 +387,6 @@ export const Header: React.FC<HeaderProps> = ({
             <Icon name="auto_awesome" size={16} className="text-[var(--ink-clinical)] shrink-0" />
             <span>{AI_BRAND.name}</span>
           </button>
-
-          {onNavigateToEditor && !onSelectTab && (
-            <button
-              type="button"
-              onClick={onNavigateToEditor}
-              className="touch-target btn-tactile-secondary hidden md:flex items-center gap-1.5 px-2.5 py-0 text-xs focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0"
-              title="Abrir Editor Livre de Documentos A4"
-            >
-              <Icon name="editor" size={16} className="text-[var(--icon-muted)]" />
-              <span>Editor</span>
-            </button>
-          )}
 
           <CloudAuthButton />
 

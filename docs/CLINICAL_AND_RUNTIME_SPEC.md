@@ -95,7 +95,7 @@ src/
     protocols/
       ProtocolPathologyCard.tsx # Card compacto com checklist direto, dose pediátrica ao vivo e botão Ver protocolo
       ProtocolDetailDrawer.tsx # Slide-over Drawer (z-1100, matte) com 6 tópicos sanfona recolhidos por padrão
-      UrgencyProtocolsPanel.tsx # Aba Urgência & Volêmia (5 cálculos por peso)
+      UrgencyProtocolsPanel.tsx # Aba Urgência & Volêmia (6 cálculos por peso)
     DocumentEditorView.tsx     # Editor visual avançado para laudos e documentos médicos livres (orquestrador Tiptap)
     editor/
       editorConfigAndFormatters.ts # Constantes tipográficas, temas de documento e geradores HTML (1 via e 2 vias)
@@ -122,10 +122,11 @@ src/
       HospitalPhysicalExamAndConductSection.tsx # Seção de exame físico estruturado e plano terapêutico do leito
       HospitalLabsAndAnalyticsPanel.tsx # Monitoramento longitudinal de exames, escores CDSS e Dashboard Conduta x Evolução
       HospitalAnalyticsDashboardSection.tsx # Painel analítico Conduta × Evolução em 6 eixos terapêuticos
-      HospitalBedChatAndSciencePanel.tsx # Copiloto do leito (Live API) e Agente Science de protocolos e evidências
+      HospitalBedChatAndSciencePanel.tsx # Assistente do leito e Agente Science (motor Gemini 4 SSE + fallback offline)
+      HospitalBedChatFeed.tsx  # Feed estruturado de conversa do leito e cartões A2UI
       HospitalMultimodalImportModal.tsx # Modal de ingestão multimodal (PDF, DOC, imagem, voz e texto) sem alucinação
     scores/
-      ScoreboardModuleView.tsx # Bancada principal do Scoreboard CDSS (Alt+8, 114 calculadoras em 9 blocos) e ponte com leitos
+      ScoreboardModuleView.tsx # Bancada principal do Scoreboard CDSS (Alt+6, 114 calculadoras em 9 blocos) e ponte com leitos
       ScoreCatalogTabSection.tsx # Catálogo filtrável por blocos de especialidade e busca do Scoreboard CDSS
       ScoreCalculatorDetailView.tsx # Calculadora interativa com interpretação, condutas, BIC, Radar e envio p/ Receita/Leito/A4
       EparadaAndScreeningPanel.tsx # Painel EPARADA (PCR ACLS/PALS + 5H/5T) e Rastreio Oncológico Rápido INCA/MS
@@ -168,9 +169,9 @@ src/
     examCatalog.ts             # Catálogo de exames laboratoriais e procedimentos diagnósticos
     cidCatalog.ts              # Base de códigos e descrições CID-10 com termos de busca
     cidSpecialtyAndAdminItems.ts # Itens especializados de CID-10 e cadastros administrativos complementares
-    protocols/                 # Catálogo unificado de 57 patologias A–Z em 21 slices com diretrizes 2024–2026 e 6 tópicos por protocolo
+    protocols/                 # Catálogo unificado de 57 patologias A–Z em 20 slices + barrel index.ts com diretrizes 2024–2026 e 6 tópicos por protocolo
       index.ts
-      protocolsAtoD.ts ... protocolsUrology.ts
+      protocolsAtoD.ts ... protocolsObstetricsUro.ts
     medicationDatabase.ts      # Ponto único de agregação (barrel) da base de 610 medicamentos SUS/RENAME
     medications/               # Base modular RENAME (16 submódulos por classe terapêutica <= 600 linhas)
     scores/
@@ -247,7 +248,7 @@ src/
     sanitizeHtml.ts            # Sanitizador anti-XSS (DOMParser allowlist W3C + fallback Node preservando operadores < e >)
     compartilhamentoTexto.ts   # Formatadores puros de texto para cópia e WhatsApp por regime sanitário
     susFormSync.ts             # Sincronização 0ms bidirecional entre Paciente, Médico, Posto e Formulários SUS
-  __tests__/                   # 43 suítes Vitest client (361 testes determinísticos) + 3 suítes server (17 testes) cobrindo cálculo pediátrico, Portaria 344/98, RDC 471/2021, CFM CID-10, APAC/LME, 57 Protocolos A–Z, Módulo Hospitalar (MOD-03), Scoreboard CDSS (114 escores), Nüwa/A2UI/BFF, verify:dist e UI/A11y/PWA
+  __tests__/                   # Suítes determinísticas Vitest client + server (contagens vivas em .context/context.md) cobrindo cálculo pediátrico, Portaria 344/98, RDC 471/2021, CFM CID-10, APAC/LME, 57 Protocolos A–Z, Módulo Hospitalar (MOD-03), Scoreboard CDSS (114 escores), Nüwa/A2UI/BFF, verify:dist e UI/A11y/PWA
 ```
 
 ---
@@ -256,20 +257,24 @@ src/
 
 - **SPA com SSOT de Navegação e Histórico Real (`src/config/navigation.ts` + `useNavigationSync.ts`):** 7 módulos principais (`Alt+1..7`: `prescription`, `presc_comum`, `documents`, `editor`, `pediatric_calc`, `scores`, `hospital`) + assistente Nüwa (`Alt+N`), rotas legadas compatíveis (`exams`, `certificate`, `referral`, `sus`, `protocols`, `print_preview`) e sub-rotas em hash (`#documents/{certificate,referral,exams,sus}`, `#presc_comum/{patologias,urgencia}`, `#hospital/{leitos,evolution,labs,conduta,ia}`).
   - `'documents'`, `'certificate'`, `'referral'`, `'exams'` e `'sus'` abrem a Central de Documentos (`ClinicalDocumentsHub.tsx`) na aba correspondente; documentos SUS são a 4ª aba (`#documents/sus`).
-- **12 Chaves Oficiais de `localStorage` (`storageService`):**
+- **Chaves Oficiais de `localStorage` (`storageService` / `lgpdConsentService`):**
   1. `prescmed_theme`: `'light'` ou `'dark'`.
   2. `prescmed_doctor`: Perfil cadastrado do médico (`DoctorProfile`).
-  3. `prescmed_patient`: Dados do paciente atual (`Patient`).
-  4. `prescmed_prescription`: Lista de medicamentos da receita ativa (`PrescriptionItem[]`).
-  5. `prescmed_exams`: Lista de exames solicitados (`ExamItem[]`).
-  6. `prescmed_exam_indication`: Indicação clínica da solicitação de exames.
-  7. `prescmed_certificate`: Dados do atestado médico ativo.
-  8. `prescmed_referral`: Dados do encaminhamento ativo.
-  9. `prescmed_show_kits`: Preferência de exibição da gaveta de kits clínicos na sidebar.
-  10. `prescmed_custom_styles`: Estilos e personalizações visuais de impressão.
-  11. `prescmed_cloud_auth_active`: Flag de sessão ativa para sincronização na nuvem.
-  12. `prescmed_lgpd_consent`: Preferências de cookies, modo computador compartilhado e consentimento LGPD (`LgpdConsentPreferences`).
-  - Prefixo de backups: `prescmed_backup_` (`.pcm.json`). A chave legada `prescmed_show_pedia_calc` foi removida.
+  3. `prescmed_active_context_id`: ID do posto de trabalho ativo em `db.workContexts`.
+  4. `prescmed_patient`: Dados do paciente ambulatorial ativo (`Patient`).
+  5. `prescmed_prescription`: Lista de medicamentos da receita ativa (`PrescriptionItem[]`).
+  6. `prescmed_exams`: Lista de exames solicitados (`ExamItem[]`).
+  7. `prescmed_exam_indication`: Indicação clínica da solicitação de exames.
+  8. `prescmed_certificate`: Dados do atestado médico ativo.
+  9. `prescmed_referral`: Dados do encaminhamento ativo.
+  10. `prescmed_sus_draft`: Rascunho ativo das 9 guias oficiais SUS e extras clínicos.
+  11. `prescmed_scoreboard_favorites_v1`: Calculadoras favoritas do Scoreboard CDSS.
+  12. `prescmed_last_export_timestamp`: Data/hora do último backup `.pcm.json`.
+  13. `prescmed_cloud_auth_active`: Flag de sessão ativa para carregamento lazy do Firebase Auth.
+  14. `prescmed_cloud_last_uid`: Último UID sincronizado (proteção contra contaminação entre contas).
+  15. `prescmed_cloud_pending_deletes`: Fila local de tombstones `_deleted: true` para sync multi-dispositivo.
+  16. `prescmed_lgpd_consent`: Preferências de cookies, consentimento IA (Art. 11), modo computador compartilhado e LGPD (`LgpdConsentPreferences`).
+  - Prefixo de backups: `prescmed_backup_` (`.pcm.json`). Chaves legadas migradas (`pcm_active_context_id`, `prescmed_hospital_beds_v3`, `prescmed_draft_referral`, `prescmed_draft_certificate`, `prescmed_prescription_models`, `prescmed_show_kits`, `prescmed_custom_styles`, `prescmed_logo_left`, `prescmed_logo_right`) permanecem apenas na lista de limpeza LGPD.
 
 ---
 
@@ -283,10 +288,10 @@ src/
    - *Simples:* 1 via na metade esquerda da folha A4 paisagem, linha de corte central (`✂`) e metade direita livre (padrão PEC do SUS).
    - *Antimicrobiano (RDC Anvisa nº 471/2021):* 2 vias lado a lado no modelo limpo da receita simples, validade de 10 dias; farmácia retém a **2ª via** e a 1ª fica com o paciente.
    - *Controle Especial (Portaria SVS/MS nº 344/98):* 2 vias lado a lado; farmácia retém a **1ª via**; quadros de comprador/fornecedor e endereço do paciente.
-   - *Notificação de Receita (Listas A1, A3, B1, B2, C2):* O app não emite talonário físico; `notificacaoExigida` exibe `AvisoNotificacaoReceita` sempre com `.no-print`. Codeína/tramadol $\le 100\text{ mg}$/unidade e fenobarbital seguem em Controle Especial.
+   - *Notificação de Receita (Listas A1, A2 > 100 mg, A3, B1, B2, C2, C3 e Lista C4 SICLOM):* O app não emite talonário físico; `notificacaoExigida` exibe `AvisoNotificacaoReceita` sempre com `.no-print`. Codeína/tramadol $\le 100\text{ mg}$/unidade e fenobarbital seguem em Controle Especial.
 3. **Segredos Clínicos e Posologia Segura:**
    - **Sem Peso, Sem Dose:** Calculadora pediátrica (`PediatricCalculator.tsx` / `doseCalculator.ts`) e protocolos bloqueiam cálculo sem peso cadastrado.
    - **Formatação Numérica:** Vírgula decimal e **sem separador de milhar** em mg (`"7,5 mg"`, `"1000 mg"` — nunca `"1.000 mg"`). Concordância singular/plural (`"1 gota"`, `"X gotas"`).
    - **Sem Horários ou Dados Inventados:** `scheduleTimes` só é preenchido a partir de catálogo/protocolo estruturado; itens livres usam `scheduleInterval: 'Conforme posologia'` e `scheduleTimes: []`. Em documentos SUS (`susDocumentsCatalog.ts`), campos vazios jamais recebem valores clínicos default (`susSemDadosInventados.test.ts`).
    - **Impresso Oficial SUS (APAC e LME):** Usa a imagem oficial em `<img>` (`public/formularios-sus/`) e posiciona os dados nas coordenadas numeradas (`formulariosOficiaisSus.ts` / `FormularioOficialSus.tsx`). Demais guias (SISREG, GAL/LACEN, SISCAN, TRM-TB) usam `TimbreSus` (`LOGO_DO_ESTADO` para categoria `apac`, logo do posto ativo + `LOGO_DO_SUS` para rede pública).
-   - **Sigilo CID-10 (Res. CFM 1.658/2002 e 1.819/2007):** CID-10 só é impresso com `authorizedByPatient = true`.
+   - **Sigilo CID-10 (Res. CFM 1.658/2002, 1.819/2007 e 2.381/2024):** CID-10 só é impresso com `authorizedByPatient = true`.

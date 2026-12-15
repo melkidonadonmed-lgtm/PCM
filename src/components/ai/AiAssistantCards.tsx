@@ -113,7 +113,7 @@ const CertificateReferralCardView: React.FC<{ card: CertificateReferralCardPaylo
         </div>
         {card.kind === "certificate" && (
           <span className="rounded-md border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--ink-clinical)]">
-            Sigilo CFM 1.658/2002 (Sem CID)
+            Sigilo CFM 2.381/2024 (Sem CID)
           </span>
         )}
       </div>

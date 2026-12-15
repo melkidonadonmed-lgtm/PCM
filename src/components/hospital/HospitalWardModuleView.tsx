@@ -76,7 +76,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
   const [isQuickAdmissionOpen, setIsQuickAdmissionOpen] = useState(false);
   const [quickAdmissionMode, setQuickAdmissionMode] = useState<QuickAdmissionMode>("manual");
 
-  const beds = externalBeds && externalBeds.length > 0 ? externalBeds : internalBeds;
+  const beds = externalBeds !== undefined ? externalBeds : internalBeds;
   const activeBedId = externalActiveBedId || internalActiveBedId;
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
   }, [initialSubView]);
 
   useEffect(() => {
-    if (externalBeds && externalBeds.length > 0) return;
+    if (externalBeds !== undefined) return;
     let mounted = true;
     if (clinicalRepository.listHospitalBeds) {
       clinicalRepository.listHospitalBeds().then((stored) => {
@@ -275,7 +275,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
         </div>
 
         {/* Barra de Contexto do Paciente Ativo e Troca Rápida (exibida ao entrar em um leito) */}
-        {activeSubView !== "ward_map" && (
+        {activeSubView !== "ward_map" && activeBed && (
           <div className="pt-2 border-t border-[var(--hairline)] space-y-2 min-w-0 max-w-full">
             <section aria-label="Caminho de navegação" className="min-w-0 max-w-full">
               <ol className="breadcrumbsList">
@@ -285,41 +285,19 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                     onClick={() => selectSubView("ward_map")}
                     className="bg-transparent border-0 p-0 text-[var(--ink-secondary)] hover:text-[var(--ink-accent)] hover:font-bold focus-visible:text-[var(--ink-accent)] focus-visible:font-bold focus-visible:outline-none whitespace-nowrap cursor-pointer"
                   >
-                    Hospitalar (MOD-03)
+                    Hospitalar (MOD-03) · Mapa de Leitos
                   </button>
                 </li>
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => selectSubView("ward_map")}
-                    className="bg-transparent border-0 p-0 text-[var(--ink-secondary)] hover:text-[var(--ink-accent)] hover:font-bold focus-visible:text-[var(--ink-accent)] focus-visible:font-bold focus-visible:outline-none whitespace-nowrap cursor-pointer"
-                  >
-                    Enfermaria Clínica
-                  </button>
-                </li>
-                <li>
-                  <a
-                    href={`#leito-${activeBed.id}`}
-                    aria-current="page"
-                    onClick={(e) => e.preventDefault()}
-                  >
+                  <span aria-current="page" className="font-semibold text-[var(--ink-primary)]">
                     Leito {activeBed.wardAndBed} ({activeBed.patientNameOrInitials || "Sem ID"})
-                  </a>
+                  </span>
                 </li>
               </ol>
             </section>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => selectSubView("ward_map")}
-                  className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
-                >
-                  <Icon name="arrow_back" size={14} />
-                  <span>Mapa de Leitos</span>
-                </button>
-
                 <div className="min-w-0">
                   <span className="text-xs font-extrabold text-[var(--ink-clinical)] clinical-tabular-nums">
                     Leito Ativo: EF/LT {activeBed.wardAndBed}
@@ -382,10 +360,10 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       </section>
 
       {/* Visão 1 (Padrão): Mapa de Leitos / Censo da Enfermaria */}
-      {activeSubView === "ward_map" && (
+      {(activeSubView === "ward_map" || !activeBed) && (
         <HospitalWardCensusGrid
           beds={beds}
-          activeBedId={activeBed.id}
+          activeBedId={activeBed?.id ?? ""}
           onOpenBedSubView={handleOpenBedSubView}
           onOpenQuickAdmissionModal={handleOpenQuickAdmissionModal}
           onDeleteBed={handleDeleteBedRecord}
@@ -393,7 +371,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       )}
 
       {/* Visão 2: Prontuário de Evolução e Admissão do Leito */}
-      {activeSubView === "evolution_form" && (
+      {activeSubView === "evolution_form" && activeBed && (
         <HospitalEvolutionFormPanel
           bedRecord={activeBed}
           doctor={doctor}
@@ -404,23 +382,24 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       )}
 
       {/* Visão 3 e 4: Monitoramento Longitudinal de Exames e Dashboard Conduta x Evolução */}
-      {(activeSubView === "longitudinal_labs" || activeSubView === "analytics_dashboard") && (
-        <HospitalLabsAndAnalyticsPanel
-          mode={activeSubView}
-          bedRecord={activeBed}
-          onUpdateBedRecord={handleUpdateBedRecord}
-          initialMetricSource={initialDashboardMetricSource}
-          initialScoreAcronym={initialDashboardScoreAcronym}
-          onOpenScoreboardForBed={
-            onOpenScoreboardForBed
-              ? (calcId) => onOpenScoreboardForBed(activeBed, calcId)
-              : undefined
-          }
-        />
-      )}
+      {(activeSubView === "longitudinal_labs" || activeSubView === "analytics_dashboard") &&
+        activeBed && (
+          <HospitalLabsAndAnalyticsPanel
+            mode={activeSubView}
+            bedRecord={activeBed}
+            onUpdateBedRecord={handleUpdateBedRecord}
+            initialMetricSource={initialDashboardMetricSource}
+            initialScoreAcronym={initialDashboardScoreAcronym}
+            onOpenScoreboardForBed={
+              onOpenScoreboardForBed
+                ? (calcId) => onOpenScoreboardForBed(activeBed, calcId)
+                : undefined
+            }
+          />
+        )}
 
       {/* Visão 5: Assistente IA do Leito e Agente Science (Motor Gemini + Fallback Offline) */}
-      {activeSubView === "science_and_chat" && (
+      {activeSubView === "science_and_chat" && activeBed && (
         <HospitalBedChatAndSciencePanel
           allBeds={beds}
           activeBed={activeBed}

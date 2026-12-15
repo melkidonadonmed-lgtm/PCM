@@ -365,49 +365,79 @@ export class FirestoreQuotaService implements QuotaService {
     };
   }
 
+  private readonly inFlightSettlements = new Map<string, Promise<void>>();
+
   async commitQuota(reservation: QuotaReservation, usage: QuotaCommitUsage): Promise<void> {
     if (this.settledReservations.has(reservation.reservationId)) return;
+    const existing = this.inFlightSettlements.get(reservation.reservationId);
+    if (existing) {
+      await existing;
+      return;
+    }
 
-    const now = usage.now ?? new Date();
-    const { dayKey, minuteWindow } = getPeriodAndDayKeys(now);
-    const usageRef = this.firestore.doc(
-      `users/${reservation.uid}/ai_usage/${reservation.periodKey}`,
-    );
-
-    await this.firestore.runTransaction(async (tx) => {
-      const snap = await tx.get(usageRef);
-      const current = readUsageStatePreservingDay(
-        snap.exists ? (snap.data() as Partial<UsageDocState>) : undefined,
-        dayKey,
-        minuteWindow,
-        now,
+    const work = (async () => {
+      const now = usage.now ?? new Date();
+      const { dayKey, minuteWindow } = getPeriodAndDayKeys(now);
+      const usageRef = this.firestore.doc(
+        `users/${reservation.uid}/ai_usage/${reservation.periodKey}`,
       );
-      tx.set(usageRef, computeCommittedState(current, usage, now));
-    });
 
-    this.settledReservations.add(reservation.reservationId);
+      await this.firestore.runTransaction(async (tx) => {
+        const snap = await tx.get(usageRef);
+        const current = readUsageStatePreservingDay(
+          snap.exists ? (snap.data() as Partial<UsageDocState>) : undefined,
+          dayKey,
+          minuteWindow,
+          now,
+        );
+        tx.set(usageRef, computeCommittedState(current, usage, now));
+      });
+
+      this.settledReservations.add(reservation.reservationId);
+    })();
+
+    this.inFlightSettlements.set(reservation.reservationId, work);
+    try {
+      await work;
+    } finally {
+      this.inFlightSettlements.delete(reservation.reservationId);
+    }
   }
 
   async refundQuota(reservation: QuotaReservation, now: Date = new Date()): Promise<void> {
     if (this.settledReservations.has(reservation.reservationId)) return;
+    const existing = this.inFlightSettlements.get(reservation.reservationId);
+    if (existing) {
+      await existing;
+      return;
+    }
 
-    const { dayKey, minuteWindow } = getPeriodAndDayKeys(now);
-    const usageRef = this.firestore.doc(
-      `users/${reservation.uid}/ai_usage/${reservation.periodKey}`,
-    );
-
-    await this.firestore.runTransaction(async (tx) => {
-      const snap = await tx.get(usageRef);
-      const current = readUsageStatePreservingDay(
-        snap.exists ? (snap.data() as Partial<UsageDocState>) : undefined,
-        dayKey,
-        minuteWindow,
-        now,
+    const work = (async () => {
+      const { dayKey, minuteWindow } = getPeriodAndDayKeys(now);
+      const usageRef = this.firestore.doc(
+        `users/${reservation.uid}/ai_usage/${reservation.periodKey}`,
       );
-      tx.set(usageRef, computeRefundedState(current, reservation, now));
-    });
 
-    this.settledReservations.add(reservation.reservationId);
+      await this.firestore.runTransaction(async (tx) => {
+        const snap = await tx.get(usageRef);
+        const current = readUsageStatePreservingDay(
+          snap.exists ? (snap.data() as Partial<UsageDocState>) : undefined,
+          dayKey,
+          minuteWindow,
+          now,
+        );
+        tx.set(usageRef, computeRefundedState(current, reservation, now));
+      });
+
+      this.settledReservations.add(reservation.reservationId);
+    })();
+
+    this.inFlightSettlements.set(reservation.reservationId, work);
+    try {
+      await work;
+    } finally {
+      this.inFlightSettlements.delete(reservation.reservationId);
+    }
   }
 }
 

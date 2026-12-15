@@ -297,10 +297,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
         compactOnDesktop={true}
         hideSearchTrigger={true}
       />
-      <div
-        key={activeTab === "documents" && documentsSubTab === "sus" ? "documents-sus" : activeTab}
-        className="animate-tab-fade min-w-0 w-full"
-      >
+      <div key={activeTab} className="animate-tab-fade min-w-0 w-full">
         {activeTab === "prescription" && (
           <PrescriptionBuilder
             darkMode={darkMode}
@@ -316,7 +313,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
             onClearPrescription={handleClearPrescription}
             onClearPatient={handleClearPatient}
             onNavigateToPrint={(type) => handleNavigateToPrint(type || "prescription")}
-            onNavigateToPediatricCalc={() => setActiveTab("pediatric_calc")}
+            onNavigateToPediatricCalc={() => handleSelectTab("pediatric_calc")}
             onNavigateToEditor={handleNavigateToEditor}
             onNavigateToCertificate={handleNavigateToCertificate}
             onNavigateToReferral={handleNavigateToReferral}
@@ -342,7 +339,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
               navigationRequest={protocolNavigationRequest}
               onConsumeNavigationRequest={onConsumeProtocolNavigation}
               onAddPrescriptionItems={handleAddPrescriptionItems}
-              onNavigateToPrescription={() => setActiveTab("prescription")}
+              onNavigateToPrescription={() => handleSelectTab("prescription")}
               onNavigateToScores={() => handleSelectTab("scores")}
             />
           </Suspense>
@@ -357,7 +354,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
               patient={patient}
               onUpdatePatientWeight={handleUpdatePatientWeight}
               onAddPrescriptionItem={handleAddPrescriptionItem}
-              onNavigateToPrescription={() => setActiveTab("prescription")}
+              onNavigateToPrescription={() => handleSelectTab("prescription")}
             />
           </Suspense>
         )}

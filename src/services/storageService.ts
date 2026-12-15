@@ -3,6 +3,8 @@
  * fallbacks seguros e controle de cota de armazenamento (QuotaExceededError).
  */
 
+export const STORAGE_QUOTA_EXCEEDED_EVENT = "prescmed:storage-quota-exceeded";
+
 export const storageService = {
   /**
    * Carrega um item do localStorage e faz o parse em JSON com validação de tipo.
@@ -62,6 +64,7 @@ export const storageService = {
           `[storageService] Cota do localStorage excedida ao tentar salvar "${key}".`,
           error,
         );
+        window.dispatchEvent(new CustomEvent(STORAGE_QUOTA_EXCEEDED_EVENT, { detail: { key } }));
       } else {
         console.error(`[storageService] Erro ao gravar "${key}":`, error);
       }

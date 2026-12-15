@@ -12,7 +12,7 @@ Deterministic Material Symbols Outlined WOFF2 Subsetter for PresCMed (TASK-16).
 Reads CANONICAL_MATERIAL_SYMBOLS_SUBSET from src/components/Icon.tsx,
 explicitly prunes GSUB LookupType 4 (LigatureSubst) in-place using
 reverse-cmap glyph names, subsets the font to only the used ASCII
-codepoints + 135 canonical icon glyphs, instantiates constant axes
+codepoints + 137 canonical icon glyphs, instantiates constant axes
 (wght=400, GRAD=0) while preserving dynamic axes (FILL 0..1, opsz 20..48),
 and verifies 100% GSUB ligature resolution on the emitted WOFF2.
 """

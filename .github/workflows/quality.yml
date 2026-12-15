@@ -41,7 +41,7 @@ jobs:
       - name: Typecheck
         run: npm run lint
       - name: Typecheck server & shared
-        run: npx tsc -p tsconfig.server.json --noEmit
+        run: npm --prefix server run lint
       - name: Biome lint (shared & server)
         run: npx biome lint shared/ server/src/
       - name: Design tokens lint

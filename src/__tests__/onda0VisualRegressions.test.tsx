@@ -74,11 +74,12 @@ describe("Onda 0 — Regressões Visuais e Estruturais Pós-Merge", () => {
     );
     const appSrc = readFileSync(path.resolve("src/App.tsx"), "utf8");
 
+    const expectedDockedReflow = "xl:pr-[calc(var(--nuwa-panel-width,480px)+16px)]";
     expect(ctxSrc).toContain("layoutMode");
     expect(ctxSrc).toContain("setLayoutMode");
+    expect(ctxSrc).toContain("isExpandedWidth");
     expect(panelSrc).toContain("top-[65px]");
-    expect(appSrc).toContain("lg:pr-[436px]");
-    expect(appSrc).toContain("xl:pr-[436px]");
+    expect(appSrc).toContain(expectedDockedReflow);
 
     // Comportamento renderizado: default drawer fechado NÃO aplica reflow lateral
     const closedHtml = renderToStaticMarkup(
@@ -93,8 +94,7 @@ describe("Onda 0 — Regressões Visuais e Estruturais Pós-Merge", () => {
     expect(closedHtml).toContain('data-probe-mode="drawer"');
     expect(closedHtml).toContain('data-has-setter="true"');
     expect(closedHtml).toContain('data-nuwa-docked="false"');
-    expect(closedHtml).not.toContain("lg:pr-[436px]");
-    expect(closedHtml).not.toContain("xl:pr-[436px]");
+    expect(closedHtml).not.toContain(expectedDockedReflow);
 
     // Caso adversarial: drawer aberto NÃO aplica reflow lateral
     const openDrawerHtml = renderToStaticMarkup(
@@ -105,10 +105,9 @@ describe("Onda 0 — Regressões Visuais e Estruturais Pós-Merge", () => {
       </AiAssistantUiProvider>,
     );
     expect(openDrawerHtml).toContain('data-nuwa-docked="false"');
-    expect(openDrawerHtml).not.toContain("lg:pr-[436px]");
-    expect(openDrawerHtml).not.toContain("xl:pr-[436px]");
+    expect(openDrawerHtml).not.toContain(expectedDockedReflow);
 
-    // Caso docked aberto: aplica reflow lateral lg:pr-[436px] e xl:pr-[436px] (vence xl:px-6 em 1440px)
+    // Caso docked aberto: aplica reflow lateral responsivo via --nuwa-panel-width em xl+ (sem esmagar lg)
     const openDockedHtml = renderToStaticMarkup(
       <AiAssistantUiProvider initialIsOpen={true} initialLayoutMode="docked">
         <NuwaDockedWorkspaceContainer className="workspace-base">
@@ -117,8 +116,7 @@ describe("Onda 0 — Regressões Visuais e Estruturais Pós-Merge", () => {
       </AiAssistantUiProvider>,
     );
     expect(openDockedHtml).toContain('data-nuwa-docked="true"');
-    expect(openDockedHtml).toContain("lg:pr-[436px]");
-    expect(openDockedHtml).toContain("xl:pr-[436px]");
+    expect(openDockedHtml).toContain(expectedDockedReflow);
   });
 
   it("evita colisão de breadcrumbs mobile, botão aninhado no catálogo SUS, clipping no header SUS e overflow no zoom 100% da FolhaA4", () => {

@@ -312,14 +312,32 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
         headers.set("X-Firebase-AppCheck", appCheck);
       }
 
+      let timeoutId: ReturnType<typeof setTimeout> | null = null;
+      let requestController: AbortController | null = null;
+      let effectiveSignal = fetchInit.signal;
+      if (!effectiveSignal && typeof AbortController !== "undefined") {
+        requestController = new AbortController();
+        effectiveSignal = requestController.signal;
+        timeoutId = setTimeout(() => requestController?.abort(), 90_000);
+      }
+
       try {
         return await fetchFn(`${baseUrl}${safePath}`, {
           ...fetchInit,
+          ...(effectiveSignal ? { signal: effectiveSignal } : {}),
           headers,
         });
       } catch (err) {
         if (err instanceof ApiClientError) {
           throw err;
+        }
+        const timedOut = Boolean(requestController?.signal.aborted && !fetchInit.signal?.aborted);
+        if (timedOut) {
+          throw new ApiClientError(
+            504,
+            "UPSTREAM_AI_ERROR",
+            "Tempo esgotado ao aguardar resposta do servidor da assistente Nüwa. Tente novamente.",
+          );
         }
         const isAbort =
           fetchInit.signal?.aborted ||
@@ -333,6 +351,10 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
           "UPSTREAM_AI_ERROR",
           "Não foi possível conectar ao servidor da assistente Nüwa. Verifique sua conexão ou se a API está ativa.",
         );
+      } finally {
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+        }
       }
     };
 

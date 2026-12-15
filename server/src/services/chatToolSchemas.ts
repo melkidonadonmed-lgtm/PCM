@@ -673,7 +673,19 @@ function sliceServerHistory(turns: z.infer<typeof historyTurnSchema>[]): AiChatT
   while (selected.length > 0 && selected[0]?.role === "model") {
     selected.shift();
   }
-  return selected;
+
+  // Coalesce turnos consecutivos do mesmo papel (ex.: retries ou erros de stream anteriores)
+  const coalesced: AiChatTurnStep[] = [];
+  for (const step of selected) {
+    const prev = coalesced[coalesced.length - 1];
+    if (prev && prev.role === step.role) {
+      prev.text = `${prev.text}\n\n${step.text}`.slice(0, AI_LIMITS.MAX_HISTORY_CHARS);
+      prev.createdAtIso = step.createdAtIso;
+    } else {
+      coalesced.push({ ...step });
+    }
+  }
+  return coalesced;
 }
 
 /**
@@ -1345,8 +1357,11 @@ export const GEMINI_A2UI_TOOLS = [
       properties: {
         kind: { type: "string", enum: ["certificate", "referral"] },
         daysOff: { type: "number" },
+        startDateIso: { type: "string" },
         periodText: { type: "string", enum: [...CERTIFICATE_PERIOD_OPTIONS] },
         observations: { type: "string" },
+        suggestedCid10Code: { type: "string" },
+        suggestedCid10Description: { type: "string" },
         destinationSpecialty: { type: "string" },
         destinationInstitution: { type: "string" },
         priority: { type: "string", enum: ["eletivo", "prioritario", "urgente"] },
@@ -1395,6 +1410,33 @@ export const GEMINI_A2UI_TOOLS = [
     parameters: {
       type: "object",
       properties: {
+        extractedSummary: { type: "string" },
+        extractedPatient: {
+          type: "object",
+          properties: {
+            name: { type: "string" },
+            birthDate: { type: "string" },
+            ageText: { type: "string" },
+            sex: { type: "string", enum: ["M", "F"] },
+            weightKg: { type: "number" },
+            allergies: { type: "array", items: { type: "string" } },
+          },
+        },
+        extractedMedications: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              presentation: { type: "string" },
+              instructions: { type: "string" },
+              quantity: { type: "string" },
+              route: { type: "string" },
+            },
+            required: ["name"],
+          },
+        },
+        extractedExams: { type: "array", items: { type: "string" } },
         verifiedExcerpts: {
           type: "array",
           items: {
@@ -1472,6 +1514,33 @@ export const GEMINI_A2UI_TOOLS = [
             required: ["name", "quantities"],
           },
         },
+        extractedSummary: { type: "string" },
+        extractedPatient: {
+          type: "object",
+          properties: {
+            name: { type: "string" },
+            birthDate: { type: "string" },
+            ageText: { type: "string" },
+            sex: { type: "string", enum: ["M", "F"] },
+            weightKg: { type: "number" },
+            allergies: { type: "array", items: { type: "string" } },
+          },
+        },
+        extractedMedications: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              presentation: { type: "string" },
+              instructions: { type: "string" },
+              quantity: { type: "string" },
+              route: { type: "string" },
+            },
+            required: ["name"],
+          },
+        },
+        extractedExams: { type: "array", items: { type: "string" } },
         verifiedExcerpts: {
           type: "array",
           items: {

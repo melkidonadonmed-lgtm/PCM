@@ -196,8 +196,9 @@ export function useAppLgpdAndCloudGovernance({
   const handleSanitizeShiftData = useCallback(() => {
     lgpdConsentService.sanitizeSharedShiftClinicalData();
     startNewConsultation();
+    void reloadHospitalBedsFromStorage();
     onShowToast("Plantão higienizado: dados do paciente e consulta ativa removidos do navegador.");
-  }, [startNewConsultation, onShowToast]);
+  }, [startNewConsultation, reloadHospitalBedsFromStorage, onShowToast]);
 
   const handleEraseAllLocalData = useCallback(async () => {
     if (cloudUser) {

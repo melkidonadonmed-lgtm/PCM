@@ -14,6 +14,7 @@ import { resolverIdentidade } from "../../utils/documentoClinico";
 import { resolveEffectiveSheetConfig } from "../../utils/prescriptionConfig";
 import { ReceitaViaShell } from "../documento/ReceitaViaShell";
 import { Icon } from "../Icon";
+import { isEditorReady } from "./editorConfigAndFormatters";
 import { SanitizedHtmlView } from "./SanitizedHtmlView";
 
 export interface EditorTwoViasCanvasProps {
@@ -86,7 +87,8 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
 
   const nomePaciente = patient?.name?.trim() || headerConfig.patientCustomText?.trim() || "";
   const emissao = new Date();
-  const rawMirrorHtml = editorDomHtml || editorHtml || editor?.getHTML() || "";
+  const rawMirrorHtml =
+    editorDomHtml || editorHtml || (isEditorReady(editor) ? editor.getHTML() : "");
   const mostrarRotuloViaSimples = regime === "simples";
 
   return (

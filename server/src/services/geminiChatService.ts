@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type Interactions } from "@google/genai";
 import type {
   A2uiCardPayload,
   AiChatStreamRequest,
@@ -76,26 +76,230 @@ function hasLookupMatches(payload: Record<string, unknown>): boolean {
   return false;
 }
 
-type StatelessInteractionStep =
-  | { type: "user_input"; content: Array<{ type: "text"; text: string }> }
-  | { type: "model_output"; content: Array<{ type: "text"; text: string }> }
-  | { type: "function_call"; id: string; name: string; arguments: Record<string, unknown> }
-  | {
-      type: "function_result";
-      call_id: string;
-      name: string;
-      is_error?: boolean;
-      result: string;
+const SAFE_UPSTREAM_REASON_RE =
+  /\b(?:INVALID_ARGUMENT|FAILED_PRECONDITION|PERMISSION_DENIED|NOT_FOUND|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|UNAVAILABLE|INTERNAL|UNAUTHENTICATED|thought[_ ]?signature|function_call|function_result|google_search|thinking_level|max_output_tokens|previous_interaction_id|requires_action|bad_request|schema|tool|step|store|model|quota|rate[_ ]?limit|timeout|signature|missing|mismatch|invalid|empty|unsupported|deprecated)\b/gi;
+
+function extractSafeUpstreamReason(err: unknown): string | undefined {
+  const raw = err instanceof Error ? err.message : "";
+  if (!raw) return undefined;
+  const matches = raw.match(SAFE_UPSTREAM_REASON_RE);
+  if (!matches || matches.length === 0) return undefined;
+  const unique = Array.from(new Set(matches.map((m) => m.toLowerCase())));
+  return unique.slice(0, 8).join(",").slice(0, 120);
+}
+
+function mergeSignatureValue(
+  existing: string | undefined,
+  incoming: string | undefined,
+): string | undefined {
+  if (!incoming) return existing;
+  if (!existing) return incoming;
+  if (existing === incoming) return existing;
+  return `${existing}${incoming}`;
+}
+
+function cloneInitialInteractionStep(
+  step: Interactions.Step,
+  fallbackId: string,
+): Interactions.Step {
+  if (step.type === "thought") {
+    return {
+      type: "thought",
+      ...(step.signature ? { signature: step.signature } : {}),
+      ...(step.summary ? { summary: [...step.summary] } : {}),
     };
+  }
+  if (step.type === "function_call") {
+    return {
+      type: "function_call",
+      id: step.id || fallbackId,
+      name: step.name,
+      arguments: step.arguments ? { ...step.arguments } : {},
+    };
+  }
+  if (step.type === "model_output") {
+    return {
+      type: "model_output",
+      content: step.content ? [...step.content] : [],
+      ...(step.error ? { error: step.error } : {}),
+    };
+  }
+  if (step.type === "google_search_call") {
+    return {
+      type: "google_search_call",
+      id: step.id || fallbackId,
+      arguments: step.arguments
+        ? {
+            ...step.arguments,
+            ...(step.arguments.queries ? { queries: [...step.arguments.queries] } : {}),
+          }
+        : {},
+      ...(step.search_type ? { search_type: step.search_type } : {}),
+      ...(step.signature ? { signature: step.signature } : {}),
+    };
+  }
+  if (step.type === "google_search_result") {
+    return {
+      type: "google_search_result",
+      call_id: step.call_id,
+      result: Array.isArray(step.result) ? [...step.result] : [],
+      ...(step.is_error !== undefined ? { is_error: step.is_error } : {}),
+      ...(step.signature ? { signature: step.signature } : {}),
+    };
+  }
+  return { ...step };
+}
+
+function applyStepDeltaToMap(
+  turnStepsByIndex: Map<number, Interactions.Step>,
+  index: number,
+  delta: Interactions.StepDelta["delta"],
+): void {
+  if (delta.type === "thought_signature") {
+    let existing = turnStepsByIndex.get(index);
+    if (!existing) {
+      existing = { type: "thought" };
+      turnStepsByIndex.set(index, existing);
+    }
+    if (existing.type === "thought" && delta.signature) {
+      existing.signature = mergeSignatureValue(existing.signature, delta.signature);
+    }
+    return;
+  }
+
+  if (delta.type === "thought_summary") {
+    let existing = turnStepsByIndex.get(index);
+    if (!existing) {
+      existing = { type: "thought" };
+      turnStepsByIndex.set(index, existing);
+    }
+    if (
+      existing.type === "thought" &&
+      delta.content &&
+      (delta.content.type === "text" || delta.content.type === "image")
+    ) {
+      if (!existing.summary) {
+        existing.summary = [];
+      }
+      if (delta.content.type === "text") {
+        const last = existing.summary[existing.summary.length - 1];
+        if (last && last.type === "text" && !last.annotations && !delta.content.annotations) {
+          last.text = `${last.text ?? ""}${delta.content.text ?? ""}`;
+        } else {
+          existing.summary.push({ ...delta.content });
+        }
+      } else {
+        existing.summary.push({ ...delta.content });
+      }
+    }
+    return;
+  }
+
+  if (delta.type === "text" && delta.text) {
+    let existing = turnStepsByIndex.get(index);
+    if (!existing) {
+      existing = { type: "model_output", content: [] };
+      turnStepsByIndex.set(index, existing);
+    }
+    if (existing.type === "model_output") {
+      if (!existing.content) {
+        existing.content = [];
+      }
+      const last = existing.content[existing.content.length - 1];
+      if (last && last.type === "text" && !last.annotations) {
+        last.text = `${last.text ?? ""}${delta.text}`;
+      } else {
+        existing.content.push({ type: "text", text: delta.text });
+      }
+    }
+    return;
+  }
+
+  if (delta.type === "google_search_call") {
+    const existing = turnStepsByIndex.get(index);
+    if (existing?.type === "google_search_call") {
+      const mergedSig = mergeSignatureValue(existing.signature, delta.signature);
+      if (mergedSig) existing.signature = mergedSig;
+      if (delta.arguments) {
+        const prevQueries = existing.arguments?.queries ?? [];
+        const nextQueries = delta.arguments.queries;
+        existing.arguments = {
+          ...existing.arguments,
+          ...delta.arguments,
+          ...(Array.isArray(nextQueries) ? { queries: [...prevQueries, ...nextQueries] } : {}),
+        };
+      }
+    }
+    return;
+  }
+
+  if (delta.type === "google_search_result") {
+    const existing = turnStepsByIndex.get(index);
+    if (existing?.type === "google_search_result") {
+      const mergedSig = mergeSignatureValue(existing.signature, delta.signature);
+      if (mergedSig) existing.signature = mergedSig;
+      if (delta.is_error !== undefined) {
+        existing.is_error = delta.is_error;
+      }
+      if (Array.isArray(delta.result) && delta.result.length > 0) {
+        existing.result = [...existing.result, ...delta.result];
+      }
+    }
+    return;
+  }
+
+  // Preserva assinatura de outros steps built-in (ex.: url_context_call/result, code_execution_*)
+  if ("signature" in delta && typeof delta.signature === "string" && delta.signature) {
+    const existing = turnStepsByIndex.get(index);
+    if (existing && "signature" in existing) {
+      const target = existing as { signature?: string };
+      target.signature = mergeSignatureValue(target.signature, delta.signature);
+    }
+  }
+}
+
+function resolveTurnModelSteps(
+  turnStepsByIndex: Map<number, Interactions.Step>,
+  completedSteps?: Interactions.Step[],
+): Interactions.Step[] {
+  const reconstructed = Array.from(turnStepsByIndex.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([, step]) => step)
+    .filter((step) => {
+      if (step.type === "model_output") {
+        return (Array.isArray(step.content) && step.content.length > 0) || Boolean(step.error);
+      }
+      return true;
+    });
+
+  if (Array.isArray(completedSteps) && completedSteps.length > 0) {
+    return completedSteps.map((step, idx) => {
+      const fallback = reconstructed[idx];
+      if (
+        fallback &&
+        fallback.type === step.type &&
+        "signature" in fallback &&
+        typeof fallback.signature === "string" &&
+        fallback.signature &&
+        (!("signature" in step) || !step.signature)
+      ) {
+        return { ...step, signature: fallback.signature } as Interactions.Step;
+      }
+      return step;
+    });
+  }
+
+  return reconstructed;
+}
 
 const CLINICAL_COPILOT_SYSTEM_PROMPT = `Você é a Nüwa, Copiloto Clínico do sistema médico brasileiro PresCMed assistindo médicos em tempo real.
 Regras inegociáveis (YMYL):
 1. Responda sempre em português brasileiro objetivo, técnico e claro. Nunca invente dados do paciente, pesos, alergias ou resultados laboratoriais.
 2. Antes de propor prescrições, doses pediátricas, guias SUS ou escores clínicos, consulte os catálogos curados PresCMed usando as ferramentas \`lookup_*\` (\`lookup_curated_protocols\`, \`lookup_medication_catalog\`, \`lookup_pediatric_medications\`, \`lookup_sus_forms\`, \`lookup_clinical_scores\`) para obter IDs exatos (\`pediatricMedId\`, \`docId\`, \`calculatorId\`), apresentações e esquemas curados.
-3. Quando sugerir conduta aplicável ao prontuário, utilize as ferramentas A2UI estruturadas: \`propose_prescription_draft\` (suportando \`mode\`: \`append\`, \`replace\`, \`update_items\` ou \`remove_items\`), \`propose_exam_order\`, \`propose_certificate_or_referral\`, \`propose_free_document_a4\` (\`new\` ou \`revise_current\`), \`propose_sus_form\`, \`propose_hospital_action\` e \`propose_clinical_score\`.
-4. Pediatria ("Sem peso, sem dose"): se \`patientWeightKg\` estiver ausente no contexto clínico, NUNCA calcule dose pediátrica por mg/kg; oriente aferir o peso e marque \`requiresWeightVerification: true\`. Sempre use \`lookup_pediatric_medications\` para enviar o \`pediatricMedId\` real quando o fármaco constar no catálogo.
+3. Quando sugerir conduta aplicável ao prontuário, utilize as ferramentas A2UI estruturadas: \`propose_prescription_draft\` (suportando \`mode\`: \`append\`, \`replace\`, \`update_items\` ou \`remove_items\`), \`propose_exam_order\`, \`propose_certificate_or_referral\`, \`propose_free_document_a4\` (\`new\` ou \`revise_current\`), \`propose_sus_form\`, \`propose_hospital_action\` e \`propose_clinical_score\`. Sempre acompanhe qualquer chamada de ferramenta A2UI com uma resposta textual objetiva em português respondendo integralmente às perguntas clínicas do médico (incluindo o resumo das evidências quando a busca web estiver ativa).
+4. Pediatria ("Sem peso, sem dose"): se \`patientWeightKg\` estiver ausente no contexto clínico E o médico não informou o peso corporal na mensagem atual (ou histórico), responda imediatamente em 1 turno solicitando a aferição do peso — NÃO chame \`lookup_pediatric_medications\`, NÃO emita card \`propose_prescription_draft\` e NUNCA calcule ou estime dose/volume (mL, gotas, mg/kg). Quando o peso estiver presente (no contexto ou informado na mensagem), consulte \`lookup_pediatric_medications\` para enviar o \`pediatricMedId\` real do catálogo e calcule a dose respeitando a dose máxima diária.
 5. Miligramas: use vírgula decimal e zero separador de milhar (ex.: "7,5 mg", "1000 mg"). Nunca escreva instruções de "Notificação de Receita" ou "talonário amarelo/azul" dentro do texto da posologia.
-6. Sigilo CFM 1.658/2002: em atestados médicos, NUNCA inclua código CID-10 nas observações nem no texto de período; utilize sempre \`includeCID: false\`.
+6. Sigilo CFM 1.658/2002 e 2.381/2024: em atestados médicos, NUNCA inclua código CID-10 nas observações nem no texto de período; utilize sempre \`includeCID: false\`.
 7. \`propose_free_document_a4\` aceita APENAS blocos estruturados JSON (\`sections\`), nunca HTML bruto e nunca receituário médico.
 8. Guias SUS (\`propose_sus_form\` — trava anti-invenção): NUNCA preencha PII do paciente e só informe campos laboratoriais/vigilância (\`renalCreatinine\`, \`renalEtfg\`, \`sinanNumber\`, \`symptomsStartDate\`, \`gynecologyDum\`) quando ancorados em \`verifiedExcerpts\` literais presentes na mensagem ou contexto.`;
 
@@ -208,17 +412,35 @@ function buildContextBanner(ctx?: AiClinicalContextSummary): string {
   return sections.length > 0 ? `${sections.join("\n\n")}\n\n` : "";
 }
 
-function buildInitialStatelessSteps(req: AiChatStreamRequest): StatelessInteractionStep[] {
-  const steps: StatelessInteractionStep[] = req.history.map((turn) => ({
+function buildInitialStatelessSteps(req: AiChatStreamRequest): Interactions.Step[] {
+  const steps: Interactions.Step[] = req.history.map((turn) => ({
     type: turn.role === "user" ? ("user_input" as const) : ("model_output" as const),
     content: [{ type: "text" as const, text: turn.text }],
   }));
 
   const currentPrompt = `${buildContextBanner(req.clinicalContext)}${req.message}`;
-  steps.push({
-    type: "user_input",
-    content: [{ type: "text", text: currentPrompt }],
-  });
+  const lastStep = steps[steps.length - 1];
+  if (lastStep?.type === "user_input") {
+    const prevText = Array.isArray(lastStep.content)
+      ? lastStep.content
+          .filter(
+            (c): c is { type: "text"; text: string } =>
+              c.type === "text" && typeof c.text === "string",
+          )
+          .map((c) => c.text)
+          .join("\n")
+      : typeof lastStep.content === "string"
+        ? lastStep.content
+        : "";
+    lastStep.content = [
+      { type: "text", text: prevText ? `${prevText}\n\n${currentPrompt}` : currentPrompt },
+    ];
+  } else {
+    steps.push({
+      type: "user_input",
+      content: [{ type: "text", text: currentPrompt }],
+    });
+  }
   return steps;
 }
 
@@ -326,12 +548,28 @@ function synthesizeCardFallbackText(cards: A2uiCardPayload[]): string {
   return summaries.join(" ") || "Proposta clínica estruturada pronta para conferência médica.";
 }
 
-function mapChatUpstreamError(err: unknown): ApiError {
+function mapChatUpstreamError(err: unknown, model?: string): ApiError {
   if (err instanceof ApiError) return err;
   const status =
     err && typeof err === "object" && "status" in err
       ? Number((err as { status?: unknown }).status)
       : 0;
+  const errorCode =
+    err && typeof err === "object" && "code" in err
+      ? String((err as { code?: unknown }).code ?? "")
+      : "";
+  const upstreamReason = extractSafeUpstreamReason(err);
+  console.warn(
+    JSON.stringify({
+      severity: "WARNING",
+      event: "gemini_chat_upstream_error",
+      model: model ?? "unknown",
+      upstreamStatus: status || undefined,
+      errorName: err instanceof Error ? err.name : typeof err,
+      errorCode: errorCode || undefined,
+      upstreamReason,
+    }),
+  );
   if (status === 429) {
     return new ApiError(
       429,
@@ -343,6 +581,12 @@ function mapChatUpstreamError(err: unknown): ApiError {
   return new ApiError(502, "UPSTREAM_AI_ERROR", "Falha no streaming com o modelo clínico.");
 }
 
+function isAbortLikeError(err: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  if (!err || typeof err !== "object") return false;
+  return (err as { name?: string }).name === "AbortError";
+}
+
 /**
  * Orquestrador SSE híbrido (`gemini-4-hydrogen` fast / `gemini-4-neon` deep) e stateless (`store: false`)
  * via `@google/genai`, com loop de catálogos curados (até 3 voltas), auto-reparo Zod de 1 tentativa
@@ -352,22 +596,29 @@ export function createGeminiChatService(
   apiKey?: string,
   opts?: CreateGeminiChatServiceOptions,
 ): ChatAiService {
+  let cachedAi: GoogleGenAI | null = null;
+  const getAiClient = (): GoogleGenAI => {
+    const cleanKey = apiKey?.trim();
+    if (!cleanKey) {
+      throw new ApiError(
+        502,
+        "UPSTREAM_AI_ERROR",
+        "Chave GEMINI_API_KEY não configurada no servidor.",
+      );
+    }
+    if (!cachedAi) {
+      cachedAi = new GoogleGenAI({ apiKey: cleanKey });
+    }
+    return cachedAi;
+  };
+
   return {
     async streamClinicalChat(
       req: AiChatStreamRequest,
       onEvent: (event: AiSseEvent) => void,
       signal?: AbortSignal,
     ): Promise<ChatStreamRunResult> {
-      const cleanKey = apiKey?.trim();
-      if (!cleanKey) {
-        throw new ApiError(
-          502,
-          "UPSTREAM_AI_ERROR",
-          "Chave GEMINI_API_KEY não configurada no servidor.",
-        );
-      }
-
-      const ai = new GoogleGenAI({ apiKey: cleanKey });
+      const ai = getAiClient();
       const isDeep = req.reasoningMode === "deep";
       const model = resolveChatModel(req);
       const thinkingLevel = isDeep ? "medium" : "low";
@@ -380,9 +631,10 @@ export function createGeminiChatService(
         ? [...GEMINI_A2UI_TOOLS, { type: "google_search" as const }]
         : [...GEMINI_A2UI_TOOLS];
 
-      const steps: StatelessInteractionStep[] = buildInitialStatelessSteps(req);
+      const steps: Interactions.Step[] = buildInitialStatelessSteps(req);
       const rawCitations: RawCitationInput[] = [];
       const emittedCards: A2uiCardPayload[] = [];
+      const emittedCardSignatures = new Set<string>();
       const failedToolWarnings: string[] = [];
 
       const usage: AiTokenUsage = { inputTokens: 0, outputTokens: 0 };
@@ -390,6 +642,7 @@ export function createGeminiChatService(
       let totalEmittedTextChars = 0;
       let repairAttemptsUsed = 0;
       let hasCuratedCatalogMatch = false;
+      let forceGroundingSynthesisOnly = false;
 
       if (req.enableGrounding) {
         onEvent({
@@ -414,25 +667,35 @@ export function createGeminiChatService(
           if (signal?.aborted) break;
           const isFinalTurn = turn === MAX_STATELESS_LOOP_TURNS - 1;
 
+          const turnTools = forceGroundingSynthesisOnly
+            ? [{ type: "google_search" as const }]
+            : isFinalTurn
+              ? finalTurnTools
+              : fullTools;
+
           const stream = await ai.interactions.create(
             {
               model,
               store: false,
               stream: true,
               system_instruction: systemInstruction,
-              input: steps,
-              tools: isFinalTurn ? finalTurnTools : fullTools,
+              input: [...steps],
+              tools: turnTools,
               generation_config: {
                 max_output_tokens: 4096,
                 thinking_level: thinkingLevel,
               },
             },
-            { timeout_ms: CHAT_TIMEOUT_MS },
+            { timeout_ms: CHAT_TIMEOUT_MS, ...(signal ? { signal } : {}) },
           );
+
+          const turnStepsByIndex = new Map<number, Interactions.Step>();
+          let completedInteractionSteps: Interactions.Step[] | undefined;
 
           const pendingTools = new Map<
             number,
             {
+              index: number;
               id: string;
               name: string;
               initialArgs?: Record<string, unknown>;
@@ -445,9 +708,9 @@ export function createGeminiChatService(
             rawArgs: unknown;
             jsonParseError?: string;
           }> = [];
-          const turnTextChunks: string[] = [];
 
           const finalizeToolEntry = (entry: {
+            index: number;
             id: string;
             name: string;
             initialArgs?: Record<string, unknown>;
@@ -463,6 +726,10 @@ export function createGeminiChatService(
                 jsonParseError = "Argumentos JSON malformados na chamada da ferramenta.";
               }
             }
+            const existingStep = turnStepsByIndex.get(entry.index);
+            if (existingStep?.type === "function_call") {
+              existingStep.arguments = toArgumentsRecord(rawArgs);
+            }
             completedCalls.push({
               id: entry.id,
               name: entry.name,
@@ -477,13 +744,17 @@ export function createGeminiChatService(
             }
 
             if (ev.event_type === "step.start") {
-              if (ev.step.type === "function_call") {
+              const fallbackId = `call_${turn}_${ev.index}`;
+              const clonedStep = cloneInitialInteractionStep(ev.step, fallbackId);
+              turnStepsByIndex.set(ev.index, clonedStep);
+              if (clonedStep.type === "function_call") {
                 pendingTools.set(ev.index, {
-                  id: ev.step.id || `call_${turn}_${ev.index}`,
-                  name: ev.step.name,
+                  index: ev.index,
+                  id: clonedStep.id,
+                  name: clonedStep.name,
                   initialArgs:
-                    ev.step.arguments && Object.keys(ev.step.arguments).length > 0
-                      ? ev.step.arguments
+                    clonedStep.arguments && Object.keys(clonedStep.arguments).length > 0
+                      ? clonedStep.arguments
                       : undefined,
                   argsChunks: [],
                 });
@@ -492,8 +763,8 @@ export function createGeminiChatService(
             }
 
             if (ev.event_type === "step.delta") {
+              applyStepDeltaToMap(turnStepsByIndex, ev.index, ev.delta);
               if (ev.delta.type === "text" && ev.delta.text) {
-                turnTextChunks.push(ev.delta.text);
                 totalEmittedTextChars += ev.delta.text.length;
                 onEvent({ event: "text_delta", data: { text: ev.delta.text } });
               } else if (ev.delta.type === "arguments_delta" && ev.delta.arguments) {
@@ -529,6 +800,9 @@ export function createGeminiChatService(
             }
 
             if (ev.event_type === "interaction.completed") {
+              if (Array.isArray(ev.interaction.steps) && ev.interaction.steps.length > 0) {
+                completedInteractionSteps = ev.interaction.steps;
+              }
               if (ev.interaction.usage) {
                 usage.inputTokens += Math.max(
                   0,
@@ -551,20 +825,12 @@ export function createGeminiChatService(
             finalizeToolEntry(dangling);
           }
 
-          if (turnTextChunks.length > 0) {
-            steps.push({
-              type: "model_output",
-              content: [{ type: "text", text: turnTextChunks.join("") }],
-            });
-          }
-
           if (completedCalls.length === 0) {
             break;
           }
 
           let needsNextTurn = false;
-          const nextCallSteps: StatelessInteractionStep[] = [];
-          const nextResultSteps: StatelessInteractionStep[] = [];
+          const nextResultSteps: Interactions.Step[] = [];
 
           for (const call of completedCalls) {
             if (isLookupToolName(call.name)) {
@@ -584,12 +850,6 @@ export function createGeminiChatService(
               ) {
                 hasCuratedCatalogMatch = true;
               }
-              nextCallSteps.push({
-                type: "function_call",
-                id: call.id,
-                name: call.name,
-                arguments: toArgumentsRecord(call.rawArgs),
-              });
               nextResultSteps.push({
                 type: "function_result",
                 call_id: call.id,
@@ -608,14 +868,12 @@ export function createGeminiChatService(
                 });
 
             if (validation.ok) {
-              emittedCards.push(validation.card);
-              onEvent({ event: "tool_card", data: { card: validation.card } });
-              nextCallSteps.push({
-                type: "function_call",
-                id: call.id,
-                name: call.name,
-                arguments: toArgumentsRecord(call.rawArgs),
-              });
+              const cardSignature = JSON.stringify(validation.card);
+              if (!emittedCardSignatures.has(cardSignature)) {
+                emittedCardSignatures.add(cardSignature);
+                emittedCards.push(validation.card);
+                onEvent({ event: "tool_card", data: { card: validation.card } });
+              }
               nextResultSteps.push({
                 type: "function_result",
                 call_id: call.id,
@@ -625,6 +883,12 @@ export function createGeminiChatService(
                   cardType: validation.card.cardType,
                   ...(validation.strippedFields
                     ? { strippedFields: validation.strippedFields }
+                    : {}),
+                  ...(req.enableGrounding && totalEmittedTextChars === 0
+                    ? {
+                        instruction:
+                          "Cartão estruturado já exibido ao médico. Escreva agora a síntese clínica concisa em português respondendo integralmente à pergunta com base nas diretrizes/fontes web consultadas, sem chamar novas ferramentas A2UI.",
+                      }
                     : {}),
                 }),
               });
@@ -641,12 +905,6 @@ export function createGeminiChatService(
                   label: "Corrigindo estrutura do cartão clínico…",
                 },
               });
-              nextCallSteps.push({
-                type: "function_call",
-                id: call.id,
-                name: call.name,
-                arguments: toArgumentsRecord(call.rawArgs),
-              });
               nextResultSteps.push({
                 type: "function_result",
                 call_id: call.id,
@@ -662,14 +920,41 @@ export function createGeminiChatService(
               failedToolWarnings.push(
                 `Não foi possível validar o cartão "${call.name}": ${validation.errorSummary}`,
               );
+              nextResultSteps.push({
+                type: "function_result",
+                call_id: call.id,
+                name: call.name,
+                is_error: true,
+                result: JSON.stringify({
+                  error: validation.errorSummary,
+                  instruction:
+                    "Validação falhou e o limite de reparo foi atingido; não reenvie esta ferramenta.",
+                }),
+              });
             }
+          }
+
+          // Quando Busca Web está ativa e o modelo emitiu apenas cartão A2UI sem texto/citações ainda,
+          // executa 1 turno final exclusivo de síntese fundamentada para emitir resumo + citações Tier 1/2.
+          if (
+            !needsNextTurn &&
+            req.enableGrounding &&
+            totalEmittedTextChars === 0 &&
+            emittedCards.length > 0 &&
+            turn + 1 < MAX_STATELESS_LOOP_TURNS
+          ) {
+            needsNextTurn = true;
+            forceGroundingSynthesisOnly = true;
           }
 
           if (!needsNextTurn) {
             break;
           }
 
-          steps.push(...nextCallSteps, ...nextResultSteps);
+          // Em modo stateless (store: false) com Gemini 4, TODOS os steps gerados pelo modelo no turno
+          // (incluindo ThoughtStep + signature e GoogleSearch* + signature) devem ser reenviados na ordem exata.
+          const turnModelSteps = resolveTurnModelSteps(turnStepsByIndex, completedInteractionSteps);
+          steps.push(...turnModelSteps, ...nextResultSteps);
         }
 
         if (!signal?.aborted) {
@@ -722,7 +1007,10 @@ export function createGeminiChatService(
 
         return { usage, finishReason };
       } catch (err) {
-        throw mapChatUpstreamError(err);
+        if (isAbortLikeError(err, signal)) {
+          return { usage, finishReason: "cancelled" };
+        }
+        throw mapChatUpstreamError(err, model);
       }
     },
   };

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { WORK_CONTEXTS_SYNCED_EVENT } from "../services/cloud/cloudSyncManager";
 import { ensureBootMigration } from "../services/configMigrationService";
 import { db } from "../services/db";
 import type { WorkContext } from "../types";
@@ -68,6 +69,12 @@ export function useWorkContext(_doctorProfile?: {
 
   useEffect(() => {
     loadContexts();
+    if (typeof window === "undefined") return undefined;
+    const handleRemoteSync = () => {
+      void loadContexts();
+    };
+    window.addEventListener(WORK_CONTEXTS_SYNCED_EVENT, handleRemoteSync);
+    return () => window.removeEventListener(WORK_CONTEXTS_SYNCED_EVENT, handleRemoteSync);
   }, [loadContexts]);
 
   const switchContext = useCallback(

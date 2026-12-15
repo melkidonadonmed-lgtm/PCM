@@ -217,7 +217,7 @@ export function evaluateMaterialSymbolsSubset(): MaterialSymbolsSubsetEvaluation
   );
 
   return {
-    packageVersion: "0.47.5",
+    packageVersion: "0.50.0",
     upstreamWoff2Bytes,
     upstreamTotalGlyphsApprox: 3500,
     subsetGlyphCount,

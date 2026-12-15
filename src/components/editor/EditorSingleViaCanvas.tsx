@@ -8,7 +8,7 @@ import type {
   Patient,
 } from "../../types";
 import { EyeOff, Move, Pencil, RotateCcw, Scissors } from "../Icon";
-import { getLogoSizeClass } from "./editorConfigAndFormatters";
+import { getLogoSizeClass, isEditorReady } from "./editorConfigAndFormatters";
 import { SanitizedHtmlView } from "./SanitizedHtmlView";
 
 export interface EditorSingleViaCanvasProps {
@@ -315,7 +315,7 @@ export const EditorSingleViaCanvas: React.FC<EditorSingleViaCanvasProps> = ({
         {readOnlyMirror ? (
           <SanitizedHtmlView
             className="ProseMirror via-preview-content outline-none leading-relaxed text-inherit"
-            html={editorDomHtml || editorHtml || editor?.getHTML() || ""}
+            html={editorDomHtml || editorHtml || (isEditorReady(editor) ? editor.getHTML() : "")}
           />
         ) : (
           <EditorContent editor={editor} />

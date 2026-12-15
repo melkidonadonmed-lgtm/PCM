@@ -7,6 +7,7 @@ substitutions:
   _SERVICE: prescmed
   _REPO: prescmed-repo
   _API_BASE_URL: "https://prescmed-api-syqnqsm4iq-rj.a.run.app"
+  _FIREBASE_APP_CHECK_SITE_KEY: ""
 
 steps:
   # 1. Verificação (lint + testes) e build da imagem
@@ -22,6 +23,7 @@ steps:
         IMAGE_TAG="$(printf '%s' "$$RAW_TAG" | tr '[:upper:]_' '[:lower:]-' | cut -c1-16)"
         docker build \
           --build-arg=VITE_API_BASE_URL="${_API_BASE_URL}" \
+          --build-arg=VITE_FIREBASE_APP_CHECK_SITE_KEY="${_FIREBASE_APP_CHECK_SITE_KEY}" \
           -t "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$$IMAGE_TAG" \
           -t "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:latest" \
           .

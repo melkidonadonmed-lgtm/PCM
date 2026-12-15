@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   cloudAuthService,
   type DoctorUserProfile,
+  formatCloudAuthErrorMessage,
   isBenignPopupAuthError,
 } from "../../services/cloud/cloudAuthService";
 import { cloudSyncManager, type SyncStatus } from "../../services/cloud/cloudSyncManager";
@@ -21,9 +22,13 @@ export const SidebarCloudAuthCard: React.FC<SidebarCloudAuthCardProps> = ({
   collapsed,
   onActionComplete,
 }) => {
-  const [user, setUser] = useState<DoctorUserProfile | null>(null);
+  const [user, setUser] = useState<DoctorUserProfile | null>(() =>
+    cloudAuthService.getCurrentUser(),
+  );
+  const [restoring, setRestoring] = useState<boolean>(() => cloudAuthService.isRestoringSession());
   const [loading, setLoading] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -32,6 +37,9 @@ export const SidebarCloudAuthCard: React.FC<SidebarCloudAuthCardProps> = ({
       .subscribe((profile) => {
         if (!mounted) return;
         setUser(profile);
+        if (profile || !cloudAuthService.isRestoringSession()) {
+          setRestoring(false);
+        }
       })
       .then((unsub) => {
         if (!mounted) {
@@ -39,6 +47,7 @@ export const SidebarCloudAuthCard: React.FC<SidebarCloudAuthCardProps> = ({
           return;
         }
         unsubscribeAuth = unsub;
+        setRestoring(false);
       });
 
     const unsubscribeSync = cloudSyncManager.subscribe((status) => {
@@ -56,6 +65,7 @@ export const SidebarCloudAuthCard: React.FC<SidebarCloudAuthCardProps> = ({
   const handleToggleAuth = async () => {
     if (loading) return;
     setLoading(true);
+    setAuthError(null);
     try {
       if (user) {
         await cloudAuthService.logout();
@@ -66,6 +76,7 @@ export const SidebarCloudAuthCard: React.FC<SidebarCloudAuthCardProps> = ({
     } catch (error) {
       if (!isBenignPopupAuthError(error)) {
         console.error("Falha na autenticação Google:", error);
+        setAuthError(formatCloudAuthErrorMessage(error));
       }
     } finally {
       setLoading(false);
@@ -73,21 +84,28 @@ export const SidebarCloudAuthCard: React.FC<SidebarCloudAuthCardProps> = ({
   };
 
   if (collapsed) {
+    const busy = loading || restoring;
     return (
       <button
         id="sidebar-cloud-auth-btn"
         type="button"
         onClick={handleToggleAuth}
-        disabled={loading}
-        aria-busy={loading || undefined}
-        aria-label={user ? "Desconectar Conta Google" : "Conectar Conta Google na nuvem"}
+        disabled={busy}
+        aria-busy={busy || undefined}
+        aria-label={
+          user
+            ? "Desconectar Conta Google"
+            : restoring
+              ? "Reconectando Conta Google"
+              : "Conectar Conta Google na nuvem"
+        }
         className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] bg-[var(--sidebar-chip-bg)] hover:bg-[var(--sidebar-chip-hover)] border border-[oklch(1_0_0/0.12)] text-[var(--sidebar-text-secondary)] hover:text-[var(--sidebar-text-primary)] flex items-center justify-center transition-colors duration-150 cursor-pointer active:translate-y-px focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
       >
         <Icon
           name="cloud"
           size={18}
           filled={Boolean(user)}
-          className={user ? "text-[var(--icon-on-navy-active)]" : "text-[var(--icon-on-navy)]"}
+          className={`${user ? "text-[var(--icon-on-navy-active)]" : "text-[var(--icon-on-navy)]"} ${busy ? "animate-pulse" : ""}`}
         />
         {user && (
           <span
@@ -102,7 +120,11 @@ export const SidebarCloudAuthCard: React.FC<SidebarCloudAuthCardProps> = ({
           />
         )}
         <span className="absolute left-[calc(100%+10px)] bg-[var(--sidebar-surface-elevated)] border border-white/15 text-[var(--sidebar-text-primary)] text-xs px-2.5 py-1.5 rounded-[10px] opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 whitespace-nowrap shadow-tactile-md z-50">
-          {user ? `Conectado: ${user.displayName?.split(" ")[0] || "Dr(a)."}` : "Conectar Google"}
+          {user
+            ? `Conectado: ${user.displayName?.split(" ")[0] || "Dr(a)."}`
+            : restoring
+              ? "Reconectando..."
+              : "Conectar Google"}
         </span>
       </button>
     );
@@ -158,27 +180,31 @@ export const SidebarCloudAuthCard: React.FC<SidebarCloudAuthCardProps> = ({
     );
   }
 
+  const busy = loading || restoring;
+
   return (
     <button
       id="sidebar-cloud-auth-btn"
       type="button"
       onClick={handleToggleAuth}
-      disabled={loading}
-      aria-busy={loading || undefined}
+      onPointerEnter={() => cloudAuthService.preloadAuth()}
+      onFocus={() => cloudAuthService.preloadAuth()}
+      disabled={busy}
+      aria-busy={busy || undefined}
       className="w-full min-h-[44px] py-1.5 px-2.5 rounded-[10px] border border-[oklch(1_0_0/0.12)] bg-[var(--sidebar-chip-bg)] hover:bg-[var(--sidebar-chip-hover)] active:translate-y-px transition-colors duration-150 cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none flex items-center justify-between gap-2 text-left"
     >
       <div className="flex items-center gap-2 min-w-0">
         <Icon
           name="cloud"
           size={16}
-          className={`shrink-0 text-[var(--icon-on-navy)] ${loading ? "animate-pulse" : ""}`}
+          className={`shrink-0 text-[var(--icon-on-navy)] ${busy ? "animate-pulse" : ""}`}
         />
         <div className="min-w-0 leading-tight">
           <p className="text-xs font-semibold text-[var(--sidebar-text-primary)] truncate">
-            {loading ? "Conectando..." : "Conectar Google"}
+            {loading ? "Conectando..." : restoring ? "Reconectando..." : "Conectar Google"}
           </p>
           <p className="text-[11px] text-[var(--sidebar-text-muted)] truncate">
-            Nuvem e assistente IA
+            {authError || (restoring ? "Restaurando sessão..." : "Nuvem e assistente IA")}
           </p>
         </div>
       </div>

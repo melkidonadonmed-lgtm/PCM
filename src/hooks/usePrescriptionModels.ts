@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { UNIFIED_MEDICATIONS, type UnifiedMedication } from "../data/medicationDatabase";
+import { PRESCRIPTION_MODELS_SYNCED_EVENT } from "../services/cloud/cloudSyncManager";
 import { ensureBootMigration } from "../services/configMigrationService";
 import { db, type SavedDocument } from "../services/db";
 import type { PrescriptionItem } from "../types";
@@ -142,6 +143,12 @@ export function usePrescriptionModels({
 
   useEffect(() => {
     loadPrescriptionModels();
+    if (typeof window === "undefined") return undefined;
+    const handleRemoteSync = () => {
+      void loadPrescriptionModels();
+    };
+    window.addEventListener(PRESCRIPTION_MODELS_SYNCED_EVENT, handleRemoteSync);
+    return () => window.removeEventListener(PRESCRIPTION_MODELS_SYNCED_EVENT, handleRemoteSync);
   }, [loadPrescriptionModels]);
 
   const handleSaveCustomCreatedModel = async () => {

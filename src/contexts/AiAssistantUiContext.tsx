@@ -1,12 +1,25 @@
 import type React from "react";
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export type AiAssistantLayoutMode = "drawer" | "docked";
+
+export const NUWA_DEFAULT_WIDTH_CSS = "clamp(440px, 34vw, 500px)";
+export const NUWA_EXPANDED_WIDTH_CSS = "clamp(580px, 46vw, 720px)";
 
 export interface AiAssistantUiContextValue {
   isAiOpen: boolean;
   layoutMode: AiAssistantLayoutMode;
   setLayoutMode: React.Dispatch<React.SetStateAction<AiAssistantLayoutMode>>;
+  isExpandedWidth: boolean;
+  toggleExpandedWidth: () => void;
   openAi: (opts?: { focusPanel?: boolean }) => void;
   closeAi: (opts?: { restoreFocus?: boolean }) => void;
   toggleAi: () => void;
@@ -18,6 +31,8 @@ const NOOP_UI_VALUE: AiAssistantUiContextValue = {
   isAiOpen: false,
   layoutMode: "drawer",
   setLayoutMode: () => {},
+  isExpandedWidth: false,
+  toggleExpandedWidth: () => {},
   openAi: () => {},
   closeAi: () => {},
   toggleAi: () => {},
@@ -44,10 +59,23 @@ export const AiAssistantUiProvider: React.FC<AiAssistantUiProviderProps> = ({
 }) => {
   const [isAiOpen, setIsAiOpen] = useState(initialIsOpen);
   const [layoutMode, setLayoutMode] = useState<AiAssistantLayoutMode>(initialLayoutMode);
+  const [isExpandedWidth, setIsExpandedWidth] = useState(false);
   const isAiOpenRef = useRef(isAiOpen);
   isAiOpenRef.current = isAiOpen;
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const focusPanelOnOpenRef = useRef(false);
+
+  const toggleExpandedWidth = useCallback(() => {
+    setIsExpandedWidth((prev) => !prev);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.style.setProperty(
+      "--nuwa-panel-width",
+      isExpandedWidth ? NUWA_EXPANDED_WIDTH_CSS : NUWA_DEFAULT_WIDTH_CSS,
+    );
+  }, [isExpandedWidth]);
 
   const openAi = useCallback((opts?: { focusPanel?: boolean }) => {
     focusPanelOnOpenRef.current = opts?.focusPanel ?? true;
@@ -81,13 +109,15 @@ export const AiAssistantUiProvider: React.FC<AiAssistantUiProviderProps> = ({
       isAiOpen,
       layoutMode,
       setLayoutMode,
+      isExpandedWidth,
+      toggleExpandedWidth,
       openAi,
       closeAi,
       toggleAi,
       triggerRef,
       focusPanelOnOpenRef,
     }),
-    [isAiOpen, layoutMode, openAi, closeAi, toggleAi],
+    [isAiOpen, layoutMode, isExpandedWidth, toggleExpandedWidth, openAi, closeAi, toggleAi],
   );
 
   return <AiAssistantUiContext.Provider value={value}>{children}</AiAssistantUiContext.Provider>;
@@ -109,7 +139,7 @@ export interface NuwaDockedWorkspaceContainerProps {
  */
 export const NuwaDockedWorkspaceContainer: React.FC<NuwaDockedWorkspaceContainerProps> = ({
   className = "",
-  dockedClassName = "lg:pr-[436px] xl:pr-[436px]",
+  dockedClassName = "xl:pr-[calc(var(--nuwa-panel-width,480px)+16px)]",
   children,
 }) => {
   const { isAiOpen, layoutMode } = useAiAssistantUi();

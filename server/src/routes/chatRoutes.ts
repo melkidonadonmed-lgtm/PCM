@@ -118,6 +118,7 @@ export function registerChatRoutes(app: Hono<AppEnv>, deps: ChatRoutesDeps): voi
 
           if (streamAbortController.signal.aborted) {
             if (!committed && !settlingQuota) {
+              settlingQuota = true;
               await quotaService.refundQuota(reservation);
             }
             return;
@@ -151,7 +152,8 @@ export function registerChatRoutes(app: Hono<AppEnv>, deps: ChatRoutesDeps): voi
             latencyMs: Date.now() - startMs,
           });
         } catch (err) {
-          if (!committed) {
+          if (!committed && !settlingQuota) {
+            settlingQuota = true;
             await quotaService.refundQuota(reservation);
           }
           const mapped = toAiErrorResponse(err, requestId);
@@ -188,6 +190,7 @@ export function registerChatRoutes(app: Hono<AppEnv>, deps: ChatRoutesDeps): voi
         streamAbortController.abort();
         reqSignal.removeEventListener("abort", onReqAbort);
         if (!committed && !settlingQuota) {
+          settlingQuota = true;
           await quotaService.refundQuota(reservation);
         }
       },

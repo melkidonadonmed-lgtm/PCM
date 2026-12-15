@@ -138,12 +138,21 @@ const DOCUMENT_IMPORT_RESPONSE_SCHEMA = {
   required: ["verifiedExcerpts"],
 };
 
-function mapUpstreamGeminiError(err: unknown): ApiError {
+function mapUpstreamGeminiError(err: unknown, operation?: string): ApiError {
   if (err instanceof ApiError) return err;
   const status =
     err && typeof err === "object" && "status" in err
       ? Number((err as { status?: unknown }).status)
       : 0;
+  console.warn(
+    JSON.stringify({
+      severity: "WARNING",
+      event: "gemini_multimodal_upstream_error",
+      operation: operation ?? "unknown",
+      upstreamStatus: status || undefined,
+      errorName: err instanceof Error ? err.name : typeof err,
+    }),
+  );
   if (status === 429) {
     return new ApiError(
       429,
@@ -193,6 +202,7 @@ function parseJsonOutputText(rawText: string): unknown {
  * sempre com `store: false` (retenção zero) para documentos e transcrição clínica.
  */
 export function createGeminiMultimodalService(apiKey?: string): MultimodalAiService {
+  let cachedClients: { standard: GoogleGenAI; v1beta: GoogleGenAI } | null = null;
   const ensureClients = (): { standard: GoogleGenAI; v1beta: GoogleGenAI } => {
     const cleanKey = apiKey?.trim();
     if (!cleanKey) {
@@ -202,10 +212,13 @@ export function createGeminiMultimodalService(apiKey?: string): MultimodalAiServ
         "Chave GEMINI_API_KEY não configurada no servidor.",
       );
     }
-    return {
-      standard: new GoogleGenAI({ apiKey: cleanKey }),
-      v1beta: new GoogleGenAI({ apiKey: cleanKey, apiVersion: "v1beta" }),
-    };
+    if (!cachedClients) {
+      cachedClients = {
+        standard: new GoogleGenAI({ apiKey: cleanKey }),
+        v1beta: new GoogleGenAI({ apiKey: cleanKey, apiVersion: "v1beta" }),
+      };
+    }
+    return cachedClients;
   };
 
   return {

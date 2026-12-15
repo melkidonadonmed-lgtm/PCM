@@ -97,7 +97,7 @@ export const HospitalBedChatFeed: React.FC<HospitalBedChatFeedProps> = ({
       ref={feedRef}
       role="log"
       aria-live="polite"
-      className="flex-1 overflow-y-auto max-h-96 space-y-3 pr-1"
+      className="flex-1 overflow-y-auto min-h-[340px] max-h-[65dvh] space-y-3 pr-1"
     >
       {activeBed.chatMessages.length === 0 && !isStreaming ? (
         <div className="p-5 rounded-xl bg-[var(--surface-inset)] border border-[var(--border-subtle)] text-center space-y-1.5">
@@ -132,7 +132,12 @@ export const HospitalBedChatFeed: React.FC<HospitalBedChatFeedProps> = ({
                       : "Assistente Clínico do Leito"}
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {msg.isOfflineFallback && <Badge tone="neutral">Modo Offline / Local</Badge>}
+                  {msg.role !== "user" &&
+                    (msg.isOfflineFallback ? (
+                      <Badge tone="neutral">Modo Offline / Local</Badge>
+                    ) : (
+                      <Badge tone="clinical">Gemini Online</Badge>
+                    ))}
                   {msg.attachedFileName && <Badge tone="info">Anexo: {msg.attachedFileName}</Badge>}
                 </div>
               </div>

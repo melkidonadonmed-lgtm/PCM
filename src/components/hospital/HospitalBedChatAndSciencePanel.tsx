@@ -149,6 +149,17 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
     lgpdConsent: sessionState?.lgpdConsent ?? DEFAULT_LGPD_CONSENT,
   });
 
+  const handleClearBedChat = () => {
+    if (isStreaming || activeBed.chatMessages.length === 0) return;
+    setErrorMessage(null);
+    setGroundingWarning(null);
+    onUpdateBed({
+      ...activeBed,
+      chatMessages: [],
+      updatedAt: Date.now(),
+    });
+  };
+
   const handleSendMessage = (customPrompt?: string, channelOverride?: HospitalChatChannel) => {
     const text = (customPrompt !== undefined ? customPrompt : promptInput).trim();
     if (!text || isStreaming) return;
@@ -168,6 +179,63 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
     e.target.value = "";
     if (!file) return;
     setAttachedFileName(file.name);
+    setErrorMessage(null);
+
+    const isBinaryDocument = /\.(pdf|docx?|png|jpe?g|webp)$/i.test(file.name);
+    if (isBinaryDocument) {
+      if (!availability.canUseCloudAi) {
+        setErrorMessage(
+          `Anexo "${file.name}" (PDF/DOCX/imagem) requer login Google e consentimento IA ativo para leitura multimodal.`,
+        );
+        return;
+      }
+      try {
+        const [{ apiClient }, { AI_LIMITS }] = await Promise.all([
+          import("../../services/api/apiClient"),
+          import("../../../shared/contracts/ai"),
+        ]);
+        if (file.size > AI_LIMITS.MAX_UPLOAD_BYTES) {
+          setErrorMessage("Arquivo excede o limite máximo de 15 MB.");
+          return;
+        }
+        const formData = new FormData();
+        formData.append("file", file);
+        const imported = await apiClient.postMultipart<
+          import("../../../shared/contracts/ai").AiImportDocumentResponse
+        >("/api/v1/ai/import-document", formData);
+        const summaryParts: string[] = [];
+        if (imported.card.extractedSummary) summaryParts.push(imported.card.extractedSummary);
+        if (imported.card.extractedExams?.length) {
+          summaryParts.push(`Exames extraídos: ${imported.card.extractedExams.join(", ")}`);
+        }
+        const sysMsg: HospitalBedChatMessage = {
+          id: `sys-${Date.now()}`,
+          role: "assistant",
+          channel: "bed_copilot",
+          content:
+            summaryParts.join("\n\n") ||
+            `Documento "${file.name}" lido via motor multimodal Gemini. Verifique o card estruturado abaixo.`,
+          cards: [imported.card],
+          attachedFileName: file.name,
+          createdAtIso: new Date().toISOString(),
+          isOfflineFallback: false,
+        };
+        onUpdateBed({
+          ...activeBed,
+          chatMessages: [...activeBed.chatMessages, sysMsg].slice(-50),
+          updatedAt: Date.now(),
+        });
+        setAttachedFileName(null);
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error && err.message
+            ? err.message
+            : `Não foi possível ler o anexo "${file.name}" via motor multimodal.`,
+        );
+      }
+      return;
+    }
+
     try {
       const textContent = await file.text();
       const extracted = extractStructuredHospitalDataFromRawInput(
@@ -185,10 +253,11 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
           createdAtIso: new Date().toISOString(),
           isOfflineFallback: true,
         };
-        onUpdateBed({ ...merged, chatMessages: [...merged.chatMessages, sysMsg] });
+        onUpdateBed({ ...merged, chatMessages: [...merged.chatMessages, sysMsg].slice(-50) });
+        setAttachedFileName(null);
       }
     } catch {
-      // Caso binário puro, mantém apenas o nome anexado para envio na mensagem
+      setErrorMessage(`Não foi possível ler o arquivo "${file.name}".`);
     }
   };
 
@@ -294,6 +363,20 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
                 Cancelar
               </button>
             )}
+            {activeBed.chatMessages.length > 0 && (
+              <button
+                type="button"
+                data-testid="hospital-clear-chat-btn"
+                disabled={isStreaming}
+                onClick={handleClearBedChat}
+                title="Limpar conversa deste leito (mantém prontuário, exames e condutas)"
+                aria-label="Limpar conversa do leito"
+                className="chip-neutral touch-target min-h-[44px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+              >
+                <Icon name="ink_eraser" size={14} />
+                <span>Limpar conversa</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -376,25 +459,25 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
             >
               <Icon name="upload" size={18} />
             </button>
-            <input
+            <textarea
               id="hospital-chat-prompt-input"
               name="hospitalChatPrompt"
-              type="text"
+              rows={2}
               value={promptInput}
               onChange={(e) => setPromptInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   handleSendMessage();
                 }
               }}
               placeholder={
                 channel === "science_protocol"
-                  ? "Ex.: Critérios SBPT/IDSA de switch oral ou ajuste KDIGO para este leito..."
-                  : "Ex.: Avaliar evolução das 24h, sugerir conduta ou preparar pendências do leito..."
+                  ? "Ex.: Critérios SBPT/IDSA de switch oral ou ajuste KDIGO (Shift+Enter para nova linha)..."
+                  : "Ex.: Avaliar evolução das 24h, sugerir conduta ou preparar pendências (Shift+Enter para nova linha)..."
               }
               aria-label="Mensagem para o assistente do leito ou Agente Science"
-              className="flex-1 h-11 min-h-[44px] px-3.5 rounded-xl border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs text-[var(--text-main)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus:outline-none"
+              className="flex-1 min-h-[44px] max-h-36 py-2.5 px-3.5 rounded-xl border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs text-[var(--text-main)] resize-y focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus:outline-none"
             />
             <button
               type="button"

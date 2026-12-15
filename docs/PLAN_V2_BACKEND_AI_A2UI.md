@@ -1,6 +1,8 @@
 # Plano v2 — Backend Cloud Run (`prescmed-api`), Banco Firestore, Chat Copiloto A2UI & Importação Multimodal
 
-> **Status:** `APROVADO_PELO_USUARIO` (pós-`/grill-me` + auditoria independente de 4 revisores: `egm-design`, `egm-implementation-readiness`, `egm-codebase-details` e `prescmed-clinical-reviewer`)  
+> **Status:** `ARQUIVADO / EXECUTADO (ETAPAS 0–5 CONCLUÍDAS — SUPERADO POR TASK-32/TASK-33)`  
+> **Nota:** Documento histórico de arquitetura da Fase 1. Para o estado vivo atual, consulte [`.context/context.md`](../.context/context.md).  
+> **Histórico:** `APROVADO_PELO_USUARIO` (pós-`/grill-me` + auditoria independente de 4 revisores: `egm-design`, `egm-implementation-readiness`, `egm-codebase-details` e `prescmed-clinical-reviewer`)  
 > **Escopo:** Fase 1 (`MOD-01`: Prescrições, Exames, Atestados/Encaminhamentos, Editor A4 e Importação Multimodal) — com fundação preparada para Fase 1.2 (9 Guias SUS), Fase 2 (`MOD-03` Leitos na nuvem) e Fase Comercial (SaaS).  
 > **Regra de Governança Inegociável:** **Quem executa uma etapa NUNCA revisa essa etapa.** Cada etapa só é encerrada após aprovação formal do **Revisor Independente** nos portões objetivos (*Gates*).
 

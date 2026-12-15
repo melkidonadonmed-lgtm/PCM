@@ -76,10 +76,31 @@ export const CustomUnderline = Mark.create({
   },
 });
 
+export function shouldDeselectFreeLogoOnClick(target: EventTarget | null): boolean {
+  const element =
+    typeof Element !== "undefined" && target instanceof Element
+      ? target
+      : ((target as { parentElement?: Element | null } | null)?.parentElement ?? null);
+  if (
+    element &&
+    typeof element.closest === "function" &&
+    element.closest("[data-free-logo-container]")
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function isEditorReady<T extends { isDestroyed?: boolean; schema?: unknown }>(
+  ed: T | null | undefined,
+): ed is T {
+  return Boolean(ed && !ed.isDestroyed && ed.schema != null);
+}
+
 export function htmlDoEditorMontado(
-  ed: { isDestroyed: boolean; view: { dom: Element } } | null | undefined,
+  ed: { isDestroyed: boolean; schema?: unknown; view?: { dom: Element } } | null | undefined,
 ): string | null {
-  if (!ed || ed.isDestroyed) return null;
+  if (!isEditorReady(ed) || !ed.view) return null;
   try {
     return ed.view.dom.innerHTML;
   } catch {

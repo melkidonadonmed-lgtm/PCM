@@ -87,12 +87,6 @@ export const AiPrescriptionCard: React.FC<{
   const missingSelectedManual = selectedEntries.some((e) => e.requiresManualDoseEntry);
   const hasUnmatchedRemoveBlock =
     isRemoveMode && activeRemoveIds.length > 0 && matchedRemoveIds.length === 0;
-  const selectedHasControleEspecial = selectedEntries.some(
-    (e) => e.item.regimeReceita === "controle_especial",
-  );
-  const selectedHasAntimicrobiano = selectedEntries.some(
-    (e) => e.item.regimeReceita === "antimicrobiano",
-  );
 
   const canConfirmApply = isRemoveMode
     ? !applied && validation.canApply && matchedRemoveIds.length > 0
@@ -177,10 +171,7 @@ export const AiPrescriptionCard: React.FC<{
         </div>
       )}
 
-      <AiSanitaryRegimeBadges
-        hasControleEspecial={selectedHasControleEspecial}
-        hasAntimicrobiano={selectedHasAntimicrobiano}
-      />
+      <AiSanitaryRegimeBadges entries={selectedEntries} />
       <AiMissingWeightAlert
         show={validation.missingWeightBlock}
         message={validation.missingWeightMessage}

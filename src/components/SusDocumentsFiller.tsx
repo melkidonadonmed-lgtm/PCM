@@ -10,6 +10,7 @@ import {
   SUS_DOCUMENTS_CATALOG,
   timbreDoDocumentoSus,
 } from "../data/susDocumentsCatalog";
+import { LGPD_CANCEL_AUTOSAVE_EVENT } from "../services/lgpdConsentService";
 import type {
   DoctorProfile,
   Patient,
@@ -19,6 +20,7 @@ import type {
   WorkContext,
 } from "../types";
 import {
+  camposIniciaisDoDocumento,
   clearSusSessionDraft,
   loadSusSessionDraft,
   mergeSusDraftIntoSpecificData,
@@ -45,40 +47,6 @@ const makeIcon =
   );
 
 const Check = makeIcon("check");
-
-/** Campos próprios de cada documento. Dado clínico abre em branco: quem informa é o médico. */
-const camposIniciaisDoDocumento = (_doc: SusDocumentItem): Partial<SusFilledFormData> => ({
-  sigtapCode: "",
-  procedureName: "",
-  procedureQuantity: "",
-  patientChartNumber: "",
-  apacResponsibleName: "",
-  apacResponsiblePhone: "",
-  patientCityIbgeCode: "",
-  apacSecondaryProcedures: [],
-  cid10Code: "",
-  cid10Description: "",
-  cid10Secondary: "",
-  cid10AssociatedCauses: "",
-  clinicalJustification: "",
-  sinanNumber: "",
-  symptomsStartDate: "",
-  renalCreatinine: "",
-  renalEtfg: "",
-  isContrastNeeded: true,
-  gynecologyDum: "",
-  gynecologyPreviousExam: "",
-  specimenType: "",
-  tuberculosisSymptomsDuration: "",
-  lmeMedicationName: "",
-  lmeMedicationPosology: "",
-  lmeMedicationQuantityMonthly: "",
-  lmeMedications: [linhaVaziaDaLme()],
-  lmePreviousTreatment: "",
-  lmePreviousTreatmentReport: "",
-  lmeIncapable: "",
-  lmeResponsibleName: "",
-});
 
 interface SusDocumentsFillerProps {
   darkMode: boolean;
@@ -272,13 +240,27 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
       setWeightDraft(null);
       const cleanMap: Record<string, Partial<SusFilledFormData>> = {};
       SUS_DOCUMENTS_CATALOG.forEach((d) => {
-        cleanMap[d.id] = camposIniciaisDoDocumento(d);
+        cleanMap[d.id] = camposIniciaisDoDocumento();
       });
       setDocsSpecificData(cleanMap);
     }
   }, [effectivePatient?.id, effectivePatient?.name, effectivePatient?.documentNumber]);
 
+  const skipNextSusPersistRef = useRef(false);
   useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onCancel = () => {
+      skipNextSusPersistRef.current = true;
+      clearSusSessionDraft();
+    };
+    window.addEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, onCancel);
+    return () => window.removeEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, onCancel);
+  }, []);
+  useEffect(() => {
+    if (skipNextSusPersistRef.current) {
+      skipNextSusPersistRef.current = false;
+      return;
+    }
     saveSusSessionDraft({
       patientId: effectivePatient?.id || "",
       viewMode,

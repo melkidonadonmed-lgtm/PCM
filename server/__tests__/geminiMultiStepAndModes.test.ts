@@ -1506,4 +1506,358 @@ describe("Task 5 — Motor Gemini Híbrido, Loop Multi-Step Stateless, Auto-Repa
     expect(capturedTurn2Steps[3]?.call_id).toBe("fc-par-1");
     expect(capturedTurn2Steps[4]?.call_id).toBe("fc-par-2");
   });
+
+  it("12. Modo stateless Gemini 4 (store: false): preserva ThoughtStep + thought_signature, GoogleSearch* + signature, ev.interaction.steps e auto-reparo Zod sem duplicar function_call", async () => {
+    // 12a. Turno 1 emite google_search_call + google_search_result + thought (summary + signature) + lookup_medication_catalog (arguments_delta)
+    let capturedCombinedTurn2: Array<Record<string, unknown>> = [];
+
+    async function* combinedSearchThoughtLookupTurn1() {
+      yield {
+        event_type: "step.start",
+        index: 0,
+        step: { type: "google_search_call", id: "gs-call-1", signature: "", arguments: {} },
+      };
+      yield {
+        event_type: "step.delta",
+        index: 0,
+        delta: {
+          type: "google_search_call",
+          signature: "sig_gs_call_001",
+          arguments: { queries: ["dipirona posologia anvisa"] },
+        },
+      };
+      yield { event_type: "step.stop", index: 0 };
+
+      yield {
+        event_type: "step.start",
+        index: 1,
+        step: { type: "google_search_result", call_id: "gs-call-1", signature: "", result: [] },
+      };
+      yield {
+        event_type: "step.delta",
+        index: 1,
+        delta: {
+          type: "google_search_result",
+          signature: "sig_gs_res_002",
+          is_error: false,
+          result: [{ title: "ANVISA", url: "https://www.gov.br/anvisa" }],
+        },
+      };
+      yield { event_type: "step.stop", index: 1 };
+
+      yield { event_type: "step.start", index: 2, step: { type: "thought" } };
+      yield {
+        event_type: "step.delta",
+        index: 2,
+        delta: {
+          type: "thought_summary",
+          content: { type: "text", text: "Consultando catálogo PresCMed." },
+        },
+      };
+      yield {
+        event_type: "step.delta",
+        index: 2,
+        delta: { type: "thought_signature", signature: "sig_thought_abc123" },
+      };
+      yield { event_type: "step.stop", index: 2 };
+
+      yield {
+        event_type: "step.start",
+        index: 3,
+        step: {
+          type: "function_call",
+          id: "fc-med-1",
+          name: "lookup_medication_catalog",
+          arguments: {},
+        },
+      };
+      yield {
+        event_type: "step.delta",
+        index: 3,
+        delta: { type: "arguments_delta", arguments: '{"query":"dipirona"}' },
+      };
+      yield { event_type: "step.stop", index: 3 };
+
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-comb-1",
+          status: "requires_action",
+          usage: { total_input_tokens: 100, total_output_tokens: 40 },
+        },
+      };
+    }
+
+    async function* combinedTurn2Done() {
+      yield { event_type: "step.start", index: 0, step: { type: "model_output" } };
+      yield {
+        event_type: "step.delta",
+        index: 0,
+        delta: { type: "text", text: "Prescrição validada com busca e catálogo." },
+      };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-comb-2",
+          status: "completed",
+          usage: { total_input_tokens: 180, total_output_tokens: 30 },
+        },
+      };
+    }
+
+    mockInteractionsCreate
+      .mockImplementationOnce(async () => combinedSearchThoughtLookupTurn1())
+      .mockImplementationOnce(async (params: { input: Array<Record<string, unknown>> }) => {
+        capturedCombinedTurn2 = [...params.input];
+        return combinedTurn2Done();
+      });
+
+    const service = createGeminiChatService("key-stateless-sig");
+    await service.streamClinicalChat(
+      {
+        sessionId: "s-sig-combined",
+        message: "Prescreva dipirona 500 mg com evidência web",
+        history: [],
+        enableGrounding: true,
+      },
+      () => {},
+    );
+
+    expect(capturedCombinedTurn2.map((s) => s.type)).toEqual([
+      "user_input",
+      "google_search_call",
+      "google_search_result",
+      "thought",
+      "function_call",
+      "function_result",
+    ]);
+    expect(capturedCombinedTurn2[1]).toMatchObject({
+      type: "google_search_call",
+      id: "gs-call-1",
+      signature: "sig_gs_call_001",
+      arguments: { queries: ["dipirona posologia anvisa"] },
+    });
+    expect(capturedCombinedTurn2[2]).toMatchObject({
+      type: "google_search_result",
+      call_id: "gs-call-1",
+      signature: "sig_gs_res_002",
+      is_error: false,
+    });
+    expect(capturedCombinedTurn2[3]).toMatchObject({
+      type: "thought",
+      signature: "sig_thought_abc123",
+      summary: [{ type: "text", text: "Consultando catálogo PresCMed." }],
+    });
+    expect(capturedCombinedTurn2[4]).toMatchObject({
+      type: "function_call",
+      id: "fc-med-1",
+      name: "lookup_medication_catalog",
+      arguments: { query: "dipirona" },
+    });
+    expect(capturedCombinedTurn2[5]).toMatchObject({
+      type: "function_result",
+      call_id: "fc-med-1",
+      name: "lookup_medication_catalog",
+    });
+
+    // 12b. Auto-reparo Zod (is_error: true) também preserva ThoughtStep + signature e faz merge quando interaction.completed traz steps sem signature
+    let capturedRepairTurn2: Array<Record<string, unknown>> = [];
+    async function* repairWithThoughtTurn1() {
+      yield { event_type: "step.start", index: 0, step: { type: "thought" } };
+      yield {
+        event_type: "step.delta",
+        index: 0,
+        delta: { type: "thought_signature", signature: "sig_repair_xyz" },
+      };
+      yield { event_type: "step.stop", index: 0 };
+      yield {
+        event_type: "step.start",
+        index: 1,
+        step: {
+          type: "function_call",
+          id: "fc-bad-repair",
+          name: "propose_exam_order",
+          arguments: { clinicalIndication: "Sem lista de exames" },
+        },
+      };
+      yield { event_type: "step.stop", index: 1 };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-rep-1",
+          status: "requires_action",
+          // Simula payload SSE que inclui steps mas omite signature -> deve herdar do delta
+          steps: [
+            { type: "thought" },
+            {
+              type: "function_call",
+              id: "fc-bad-repair",
+              name: "propose_exam_order",
+              arguments: { clinicalIndication: "Sem lista de exames" },
+            },
+          ],
+          usage: { total_input_tokens: 90, total_output_tokens: 20 },
+        },
+      };
+    }
+
+    mockInteractionsCreate
+      .mockImplementationOnce(async () => repairWithThoughtTurn1())
+      .mockImplementationOnce(async (params: { input: Array<Record<string, unknown>> }) => {
+        capturedRepairTurn2 = [...params.input];
+        return combinedTurn2Done();
+      });
+
+    await service.streamClinicalChat(
+      {
+        sessionId: "s-sig-repair",
+        message: "Solicitar exames de rotina",
+        history: [],
+      },
+      () => {},
+    );
+
+    expect(capturedRepairTurn2.map((s) => s.type)).toEqual([
+      "user_input",
+      "thought",
+      "function_call",
+      "function_result",
+    ]);
+    expect(capturedRepairTurn2[1]).toMatchObject({
+      type: "thought",
+      signature: "sig_repair_xyz",
+    });
+    expect(capturedRepairTurn2[3]).toMatchObject({
+      type: "function_result",
+      call_id: "fc-bad-repair",
+      is_error: true,
+    });
+
+    // 12c. Log de erro upstream extrai upstreamReason técnico sem vazar PHI do paciente
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const fakeErr = Object.assign(
+        new Error(
+          'Status 400. Body: {"error":{"code":400,"message":"Thought signature is missing for step 1 on prompt for João Silva CPF 123.456.789-00","status":"INVALID_ARGUMENT"}}',
+        ),
+        { name: "BadRequestError", status: 400 },
+      );
+      mockInteractionsCreate.mockRejectedValueOnce(fakeErr);
+
+      await expect(
+        service.streamClinicalChat(
+          {
+            sessionId: "s-err-log",
+            message: "Teste de erro",
+            history: [],
+          },
+          () => {},
+        ),
+      ).rejects.toMatchObject({ status: 502, code: "UPSTREAM_AI_ERROR" });
+
+      const loggedLine = String(warnSpy.mock.calls.at(-1)?.[0] ?? "");
+      expect(loggedLine).toContain("thought signature");
+      expect(loggedLine).toContain("invalid_argument");
+      expect(loggedLine).not.toContain("João Silva");
+      expect(loggedLine).not.toContain("123.456.789-00");
+    } finally {
+      warnSpy.mockRestore();
+    }
+
+    // 12d. Busca Web ativa + cartão A2UI sem texto no turno 1 -> dispara turno final exclusivo de síntese fundamentada com citações Tier 1/2
+    let capturedSynthesisTools: unknown;
+    async function* webCardOnlyTurn1() {
+      yield { event_type: "step.start", index: 0, step: { type: "thought" } };
+      yield {
+        event_type: "step.delta",
+        index: 0,
+        delta: { type: "thought_signature", signature: "sig_web_card_1" },
+      };
+      yield { event_type: "step.stop", index: 0 };
+      yield {
+        event_type: "step.start",
+        index: 1,
+        step: {
+          type: "function_call",
+          id: "fc-ceftriaxona",
+          name: "propose_prescription_draft",
+          arguments: {
+            items: [
+              {
+                name: "Ceftriaxona 1 g",
+                activeIngredient: "ceftriaxona",
+                instructions: "Administrar 2 g EV dose única inicial.",
+              },
+            ],
+          },
+        },
+      };
+      yield { event_type: "step.stop", index: 1 };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-web-card-1",
+          status: "requires_action",
+          usage: { total_input_tokens: 110, total_output_tokens: 35 },
+        },
+      };
+    }
+
+    async function* webGroundedSynthesisTurn2() {
+      yield { event_type: "step.start", index: 0, step: { type: "model_output" } };
+      yield {
+        event_type: "step.delta",
+        index: 0,
+        delta: {
+          type: "text",
+          text: "Conforme a Surviving Sepsis Campaign (SCCM), iniciar antibiótico na 1ª hora.",
+        },
+      };
+      yield {
+        event_type: "step.delta",
+        index: 0,
+        delta: {
+          type: "text_annotation_delta",
+          annotations: [
+            {
+              type: "url_citation",
+              title: "Surviving Sepsis Campaign — SCCM",
+              url: "https://www.sccm.org/survivingsepsiscampaign/guidelines-and-resources",
+            },
+          ],
+        },
+      };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-web-synth-2",
+          status: "completed",
+          usage: { total_input_tokens: 160, total_output_tokens: 45 },
+        },
+      };
+    }
+
+    mockInteractionsCreate
+      .mockImplementationOnce(async () => webCardOnlyTurn1())
+      .mockImplementationOnce(async (params: { tools?: unknown }) => {
+        capturedSynthesisTools = params.tools;
+        return webGroundedSynthesisTurn2();
+      });
+
+    const webSynthEvents: AiSseEvent[] = [];
+    await service.streamClinicalChat(
+      {
+        sessionId: "s-web-synth",
+        message: "Resuma o pacote de 1h da Surviving Sepsis Campaign e sugira Ceftriaxona 2 g IV.",
+        history: [],
+        enableGrounding: true,
+      },
+      (ev) => webSynthEvents.push(ev),
+    );
+
+    expect(capturedSynthesisTools).toEqual([{ type: "google_search" }]);
+    expect(webSynthEvents.some((e) => e.event === "tool_card")).toBe(true);
+    expect(webSynthEvents.some((e) => e.event === "citations")).toBe(true);
+    expect(webSynthEvents.some((e) => e.event === "grounding_warning")).toBe(false);
+  });
 });

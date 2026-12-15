@@ -36,10 +36,14 @@ export const ALL_PRESCMED_STORAGE_KEYS = [
   "prescmed_show_kits",
   "prescmed_custom_styles",
   "prescmed_cloud_auth_active",
+  "prescmed_cloud_last_uid",
   "prescmed_cloud_pending_deletes",
   "prescmed_prescription_models",
   "prescmed_logo_left",
   "prescmed_logo_right",
+  "prescmed_theme",
+  "prescmed_scoreboard_favorites_v1",
+  "prescmed_last_export_timestamp",
   LGPD_CONSENT_STORAGE_KEY,
 ] as const;
 

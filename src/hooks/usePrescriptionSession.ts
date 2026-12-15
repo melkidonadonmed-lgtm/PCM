@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DOCTOR_PROFILE_SYNCED_EVENT } from "../services/cloud/cloudSyncManager";
+import { cloudSyncManager, DOCTOR_PROFILE_SYNCED_EVENT } from "../services/cloud/cloudSyncManager";
 import { db } from "../services/db";
 import { storageService } from "../services/storageService";
 import type {
@@ -227,9 +227,27 @@ export function usePrescriptionSession() {
     );
   }, []);
 
-  // Sincronização automática com localStorage via storageService
+  const doctorMountRef = useRef(true);
+  const isApplyingRemoteDoctorRef = useRef(false);
+
+  // Sincronização automática com localStorage e disparo de CloudSync ao editar o perfil médico
   useEffect(() => {
-    storageService.saveItem("prescmed_doctor", doctor);
+    if (doctorMountRef.current) {
+      doctorMountRef.current = false;
+      storageService.saveItem("prescmed_doctor", doctor);
+      return;
+    }
+    if (isApplyingRemoteDoctorRef.current) {
+      isApplyingRemoteDoctorRef.current = false;
+      storageService.saveItem("prescmed_doctor", doctor);
+      return;
+    }
+    const stamped =
+      typeof doctor.updatedAt === "number" && doctor.updatedAt > 0
+        ? doctor
+        : { ...doctor, updatedAt: Date.now() };
+    storageService.saveItem("prescmed_doctor", stamped);
+    cloudSyncManager.triggerSyncDebounced();
   }, [doctor]);
 
   // Recebe atualização do perfil médico vinda do Firestore (sync multi-dispositivo)
@@ -238,6 +256,7 @@ export function usePrescriptionSession() {
     const handleRemoteDoctorSync = (event: Event) => {
       const synced = (event as CustomEvent<DoctorProfile>).detail;
       if (synced && typeof synced === "object") {
+        isApplyingRemoteDoctorRef.current = true;
         setDoctor(synced);
       }
     };

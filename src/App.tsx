@@ -15,6 +15,7 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import type { ProtocolNavigationRequest, ProtocolsSubTab } from './components/PrescriptionsAndProtocolsView';
 import { PuxarParaAtualizar } from './components/PuxarParaAtualizar';
 import { Sidebar } from './components/Sidebar';
+import { normalizeNavigationTarget } from './config/navigation';
 import { NuwaDockedWorkspaceContainer } from './contexts/AiAssistantUiContext';
 import { ClinicalSessionProvider, useClinicalSessionBridge } from './contexts/ClinicalSessionContext';
 import type { UnifiedMedication } from './data/medicationDatabase';
@@ -205,46 +206,38 @@ export default function App() {
     });
   }, []);
 
-  const handleSelectTab = React.useCallback((tab: ActiveTab) => {
+  const handleSelectTab = React.useCallback((tab: ActiveTab, options?: { fromHistory?: boolean }) => {
     runTabViewTransition(() => {
       if (tab === 'editor') {
-        setEditorCustomDoc(null);
-        setEditorInitialSyncTrigger(prev => prev + 1);
-        if (activeTab !== 'editor' && activeTab !== 'print_preview') {
-          setReturnNavigationTab(activeTab);
+        if (!options?.fromHistory) {
+          setEditorCustomDoc(null);
+          setEditorInitialSyncTrigger(prev => prev + 1);
         }
+        if (activeTab !== 'editor' && activeTab !== 'print_preview') setReturnNavigationTab(activeTab);
         setActiveTab('editor');
         return;
       }
-      if (tab === 'sus') {
-        const isAlreadyOnSus =
-          activeTab === 'sus' || (activeTab === 'documents' && documentsSubTab === 'sus');
+      const normalized = normalizeNavigationTarget(tab);
+      if (normalized.documentsSubTab === 'sus') {
+        const isAlreadyOnSus = activeTab === 'sus' || (activeTab === 'documents' && documentsSubTab === 'sus');
         setInitialSusDocId(null);
-        if (isAlreadyOnSus) {
-          setSusCatalogResetTrigger(prev => prev + 1);
-        }
+        if (isAlreadyOnSus && !options?.fromHistory) setSusCatalogResetTrigger(prev => prev + 1);
         setDocumentsSubTab('sus');
         setActiveTab('documents');
         return;
       }
-      if (tab === 'certificate' || tab === 'referral' || tab === 'exams') {
+      if (normalized.documentsSubTab) {
         setInitialSusDocId(null);
-        setLastClinicalDocSubTab(tab);
-        setDocumentsSubTab(tab);
+        setLastClinicalDocSubTab(normalized.documentsSubTab);
+        setDocumentsSubTab(normalized.documentsSubTab);
         setActiveTab('documents');
         return;
       }
-      if (tab === 'documents') {
+      if (normalized.activeTab === 'documents') {
         setInitialSusDocId(null);
-        setDocumentsSubTab(prev => (prev === 'sus' ? lastClinicalDocSubTab : prev));
-        setActiveTab('documents');
-        return;
+        if (!options?.fromHistory) setDocumentsSubTab(prev => (prev === 'sus' ? lastClinicalDocSubTab : prev));
       }
-      if (tab === 'protocols') {
-        setActiveTab('presc_comum');
-        return;
-      }
-      setActiveTab(tab);
+      setActiveTab(normalized.activeTab);
     });
   }, [activeTab, documentsSubTab, lastClinicalDocSubTab]);
 
@@ -420,7 +413,7 @@ export default function App() {
 
       <NuwaDockedWorkspaceContainer
         className="flex-1 w-full max-w-screen-2xl container mx-auto px-2.5 sm:px-4 lg:px-4 xl:px-6 py-2.5 sm:py-3 flex gap-3 lg:gap-4 xl:gap-5 relative min-h-0"
-        dockedClassName="lg:pr-[436px] xl:pr-[436px]"
+        dockedClassName="xl:pr-[calc(var(--nuwa-panel-width,480px)+16px)]"
       >
         <Sidebar
           darkMode={darkMode}

@@ -5,7 +5,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178c6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
 [![Dexie v4](https://img.shields.io/badge/IndexedDB-Dexie%20v4-f59e0b?style=flat-square)](https://dexie.org/)
-[![Vitest](https://img.shields.io/badge/Testes-361%20Client%20%2B%2017%20Server%20Vitest-22c55e?style=flat-square&logo=vitest)](#8-testes-automatizados-e-portões-de-qualidade-43-suítes-client--3-suítes-server)
+[![Vitest](https://img.shields.io/badge/Testes-Vitest%20Client%20%2B%20Server-22c55e?style=flat-square&logo=vitest)](#8-testes-automatizados-e-portões-de-qualidade)
 [![LGPD & CFM](https://img.shields.io/badge/Privacidade-LGPD%20%26%20Sigilo%20CFM-10b981?style=flat-square)](#3-segurança-seleção-de-cookies-e-conformidade-regulatória-lgpd-cfm-e-anvisa)
 [![Design System](https://img.shields.io/badge/DESIGN.md-v8.0.0%20OKLCH-0284c7?style=flat-square)](DESIGN.md)
 [![PWA](https://img.shields.io/badge/PWA-100%25%20Offline--First-8b5cf6?style=flat-square)](https://web.dev/progressive-web-apps/)
@@ -17,7 +17,7 @@ Integra em uma única bancada de alta precisão:
 - **Módulo Ambulatorial e Regulatório (`MOD-01` — `Alt+1..5`):** Receituário inteligente no padrão PEC/SUS (`610` fármacos e segregação sanitária automática), `57` protocolos clínicos unificados A–Z + `6` protocolos de urgência (`Alt+2`), Central de Documentos (`Alt+3` — atestados com sigilo CID-10 CFM, encaminhamentos, exames com 14 rotinas clínicas e **9 formulários regulatórios do SUS**), Editor A4 Rico (`Alt+4`, Tiptap `3.35.1`) e calculadora pediátrica por peso (`Alt+5`, `50` fármacos).
 - **Scoreboard CDSS & Emergência (`MOD-02` — `Alt+6`):** **114 calculadoras clínicas** validadas em 9 blocos de especialidade, painel **EPARADA** (PCR ACLS/PALS + checklist 5H/5T), **Bomba de Infusão Contínua (`BIC`)**, **Radar Fisiológico SVG** e **Rastreio Oncológico Rápido INCA/MS** (Mama, Colo e Próstata).
 - **Módulo Hospitalar & Gestão de Leitos (`MOD-03` — `Alt+7`):** Mapa de leitos (`EF/LT`), admissão e evolução padronizada, ingestão multimodal sob *Diretriz de Rigor Terapêutico* (zero alucinação), monitoramento longitudinal de exames e escores (`tabular-nums`), dashboard *Conduta × Evolução* em 6 eixos e assistente contextual do leito.
-- **Assistente Clínica Nüwa & BFF Opcional (`Alt+N` + `server/`):** Painel acrílico flutuante/acoplável fora do precache offline (`ai-assistant`), histórico salvo apenas localmente no IndexedDB (`aiSessions`), redação best-effort de PII no cliente, validação determinística YMYL/HITL (`"Sem peso, sem dose"`, alergias diretas/cruzadas, sigilo CFM 1.658/2002), ditado clínico por voz (`gemini-3.5-transcribe`) e chat SSE (`gemini-4-hydrogen`, `store: false`).
+- **Assistente Clínica Nüwa & BFF Opcional (`Alt+N` + `server/`):** Painel acrílico flutuante/acoplável fora do precache offline (`ai-assistant`), histórico salvo apenas localmente no IndexedDB (`aiSessions`), redação best-effort de PII no cliente, validação determinística YMYL/HITL (`"Sem peso, sem dose"`, alergias diretas/cruzadas, sigilo CFM 1.658/2002 & 2.381/2024), ditado clínico por voz (`gemini-3.5-transcribe`) e chat SSE híbrido (`gemini-4-hydrogen` / `gemini-4-neon`, `store: false`, evidências Tier 1/2).
 - **Governança LGPD, Seleção de Cookies & Modo Plantão:** Arquitetura *Zero-Knowledge* onde dados de pacientes jamais deixam o navegador na operação local, com controle granular de cookies, opt-in específico para IA em nuvem (Art. 11) e higienização rápida para computadores compartilhados de plantão.
 
 **Ambiente de Produção:** [https://precmed.web.app](https://precmed.web.app) *(Google Cloud Run em `southamerica-east1` — São Paulo)*
@@ -33,10 +33,10 @@ Integra em uma única bancada de alta precisão:
 2. [Macro-Módulos e Funcionalidades Clínicas](#2-macro-módulos-e-funcionalidades-clínicas)
 3. [Segurança, Seleção de Cookies e Conformidade Regulatória (LGPD, CFM e Anvisa)](#3-segurança-seleção-de-cookies-e-conformidade-regulatória-lgpd-cfm-e-anvisa)
 4. [Stack Tecnológica](#4-stack-tecnológica)
-5. [Estrutura do Repositório (`288` arquivos em `src/` + `22` em `server/`)](#5-estrutura-do-repositório-288-arquivos-em-src--22-em-server)
+5. [Estrutura do Repositório](#5-estrutura-do-repositório)
 6. [Atalhos Globais de Produtividade](#6-atalhos-globais-de-produtividade)
 7. [Como Executar Localmente](#7-como-executar-localmente)
-8. [Testes Automatizados e Portões de Qualidade (`43` suítes client / `3` suítes server)](#8-testes-automatizados-e-portões-de-qualidade-43-suítes-client--3-suítes-server)
+8. [Testes Automatizados e Portões de Qualidade](#8-testes-automatizados-e-portões-de-qualidade)
 9. [Deploy em Produção (Google Cloud Run & Firebase Hosting)](#9-deploy-em-produção-google-cloud-run--firebase-hosting)
 10. [Termo de Responsabilidade Clínica](#10-termo-de-responsabilidade-clínica)
 
@@ -134,25 +134,25 @@ flowchart TD
 | **Persistência Local** | Dexie.js `4.4.7` (IndexedDB esquema v4: `workContexts`, `savedDocuments`, `hospitalBeds`, `aiSessions`) + `localStorage` |
 | **Motor de PDF/A4** | `html2canvas-pro` (`2.6.6`) + `jsPDF` (`4.2.1`) |
 | **PWA / Offline** | `vite-plugin-pwa` (`2.0.0` / Workbox `generateSW`) + portão pós-build `npm run verify:dist` |
-| **Nuvem & BFF Opcionais** | Firebase `13.4.0` (Auth + Firestore) e `server/` (`Hono 5.0.1`, `@google/genai 3.9.0`, `firebase-admin 14.6.0`, `busboy`, `mammoth`, `zod`) |
-| **Qualidade & Testes** | Vitest `5.1.2` (`43` suítes / `361` testes client + `3` suítes / `17` testes server), Biome `2.6.9` e `@google/design.md` |
+| **Nuvem & BFF Opcionais** | Firebase `13.4.0` (Auth + Firestore) e `server/` (TypeScript `~5.8.2`, `Hono 5.0.1`, `@google/genai 3.9.0`, `firebase-admin 14.6.0`, `busboy`, `mammoth`, `zod`) |
+| **Qualidade & Testes** | Vitest `5.1.2` (contagens vivas em [`.context/context.md`](.context/context.md)), Biome `2.6.9` e `@google/design.md` |
 | **Infraestrutura** | Google Cloud Run (`prescmed` e `prescmed-api` em `southamerica-east1`) + Firebase Hosting (`precmed.web.app`) |
 
 ---
 
-## 5. Estrutura do Repositório (`288` arquivos em `src/` + `22` em `server/`)
+## 5. Estrutura do Repositório
 
 ```plaintext
 PCM/
 ├── AGENTS.md                        # Governança, comandos e invariantes clínicas/sanitárias (leitura obrigatória)
 ├── DESIGN.md                        # Contrato de Design System v8.0.0 OKLCH (validado por `npm run design:lint`)
 ├── Dockerfile / cloudbuild.yaml     # Build e deploy canary da SPA (node:24-alpine -> nginx:alpine)
-├── server/                          # BFF prescmed-api isolado (22 arquivos: Hono, Auth, App Check, Cotas, Gemini SSE & Multimodal)
+├── server/                          # BFF prescmed-api isolado (Hono, Auth, App Check, Cotas, Gemini SSE & Multimodal)
 ├── shared/contracts/ai.ts           # Contratos Zod/TS compartilhados entre frontend e BFF
-├── scripts/                         # subset-material-symbols.py (137 glifos) e verify-dist-chunks.mjs (verify:dist)
-├── .context/                        # Tríade de estado e contratos (context.md, spec.md, changelog_archive.md)
-├── docs/                            # CLINICAL_AND_RUNTIME_SPEC.md, PLAN_V2_BACKEND_AI_A2UI.md, PLAN_V2_NAVIGATION_AND_NUWA_ACRYLIC.md
-└── src/                             # 288 arquivos: components/, config/, contexts/, core/, data/, hooks/, services/, styles/, utils/, __tests__/
+├── scripts/                         # build-server-catalog-index.mjs, subset-material-symbols.py (137 glifos), verify-dist-chunks.mjs
+├── .context/                        # Tríade de estado e contratos (context.md [SSOT de métricas], spec.md, changelog_archive.md)
+├── docs/                            # CLINICAL_AND_RUNTIME_SPEC.md, BACKLOG_PRODUTO_V3_MULTI_CLINICA_E_HISTORICO.md e planos arquivados
+└── src/                             # SPA modular: components/, config/, contexts/, core/, data/, hooks/, services/, styles/, utils/, __tests__/
 ```
 
 ---
@@ -190,19 +190,19 @@ npm --prefix server ci
 npm --prefix server run dev
 ```
 
-Consulte [`.env.example`](.env.example) para variáveis opcionais Firebase e `VITE_API_BASE_URL`.
+Consulte [`.env.example`](.env.example) (SPA) e [`server/.env.example`](server/.env.example) (BFF) para variáveis opcionais.
 
 ---
 
-## 8. Testes Automatizados e Portões de Qualidade (`43` suítes client / `3` suítes server)
+## 8. Testes Automatizados e Portões de Qualidade
 
 ```powershell
 npm run lint                 # Type-check estrito client (tsc --noEmit v7.0.2)
-npm --prefix server run lint # Type-check estrito server BFF
+npm --prefix server run lint # Type-check estrito server BFF (tsc ~5.8.2)
 npm run check                # Biome lint & formatting check
 npm run design:lint          # Validação DESIGN.md
-npm run test                 # Suíte Vitest client (43 suítes, 361 testes)
-npm --prefix server run test # Suíte Vitest server (3 suítes, 17 testes)
+npm run test                 # Suíte Vitest client (contagens vivas em .context/context.md)
+npm --prefix server run test # Suíte Vitest server
 npm run build                # Build de produção Vite 8 e Service Worker PWA em dist/
 npm run verify:dist          # Portão pós-build contra vazamento de chunks no boot/SW
 ```

@@ -3,28 +3,61 @@ import type { AppCheck } from "firebase/app-check";
 import type { Auth } from "firebase/auth";
 import type { Firestore } from "firebase/firestore";
 
+export type FirebaseAuthModule = typeof import("firebase/auth");
+
 export interface FirebaseInstances {
   app: FirebaseApp;
   auth: Auth;
+  authModule: FirebaseAuthModule;
   db: Firestore;
 }
 
 let cachedInstances: FirebaseInstances | null = null;
+let inflightInstancesPromise: Promise<FirebaseInstances> | null = null;
 let cachedAppCheckPromise: Promise<AppCheck> | null = null;
 
 // Configuração fornecida pelas variáveis de ambiente Vite (VITE_FIREBASE_*)
 // com fallback público do web app no GCP montado em runtime para evitar falso-positivo em scanners estáticos.
 const DEFAULT_PUBLIC_WEB_API_KEY = ["AIzaSyBCfBlsw", "VUaiTqzrMmgSHg", "Hg9ObftC2afQ"].join("");
 
+const SAME_ORIGIN_FIREBASE_AUTH_HOSTS = new Set([
+  "precmed.web.app",
+  "precmed.firebaseapp.com",
+  "agent-md-506215.web.app",
+  "agent-md-506215.firebaseapp.com",
+]);
+
+export function resolveFirebaseAuthDomain(
+  envAuthDomain?: string,
+  runtimeHostname?: string,
+): string {
+  const configured = envAuthDomain?.trim();
+  if (configured) {
+    return configured;
+  }
+  const host = (runtimeHostname ?? "").trim().toLowerCase();
+  if (host && SAME_ORIGIN_FIREBASE_AUTH_HOSTS.has(host)) {
+    return host;
+  }
+  return "agent-md-506215.firebaseapp.com";
+}
+
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || DEFAULT_PUBLIC_WEB_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "agent-md-506215.firebaseapp.com",
+  authDomain: resolveFirebaseAuthDomain(
+    import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    typeof window !== "undefined" ? window.location.hostname : undefined,
+  ),
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "agent-md-506215",
   storageBucket:
     import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "agent-md-506215.firebasestorage.app",
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "1044179901556",
   appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:1044179901556:web:2a498365b31e97a3e24521",
 };
+
+export function getCachedFirebaseInstances(): FirebaseInstances | null {
+  return cachedInstances;
+}
 
 /**
  * Carrega e inicializa o Firebase SDK dinamicamente via import() assíncrono.
@@ -34,20 +67,31 @@ export async function getFirebaseInstances(): Promise<FirebaseInstances> {
   if (cachedInstances) {
     return cachedInstances;
   }
+  if (inflightInstancesPromise) {
+    return inflightInstancesPromise;
+  }
 
-  // Dynamic imports: carregam o chunk vendor-firebase exclusivamente sob demanda
-  const [{ initializeApp }, { getAuth }, { getFirestore }] = await Promise.all([
-    import("firebase/app"),
-    import("firebase/auth"),
-    import("firebase/firestore"),
-  ]);
+  inflightInstancesPromise = (async () => {
+    try {
+      // Dynamic imports: carregam o chunk vendor-firebase exclusivamente sob demanda
+      const [{ initializeApp }, authModule, { getFirestore }] = await Promise.all([
+        import("firebase/app"),
+        import("firebase/auth"),
+        import("firebase/firestore"),
+      ]);
 
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getFirestore(app);
+      const app = initializeApp(firebaseConfig);
+      const auth = authModule.getAuth(app);
+      const db = getFirestore(app);
 
-  cachedInstances = { app, auth, db };
-  return cachedInstances;
+      cachedInstances = { app, auth, authModule, db };
+      return cachedInstances;
+    } finally {
+      inflightInstancesPromise = null;
+    }
+  })();
+
+  return inflightInstancesPromise;
 }
 
 /**

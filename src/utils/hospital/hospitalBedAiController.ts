@@ -190,7 +190,7 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
       };
       options.onUpdateBed({
         ...requestBed,
-        chatMessages: [...requestBed.chatMessages, userMsg, offlineReply],
+        chatMessages: [...requestBed.chatMessages, userMsg, offlineReply].slice(-50),
         updatedAt: Date.now(),
       });
       return;
@@ -203,7 +203,7 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
 
     const bedWithUser: HospitalBedPatientRecord = {
       ...requestBed,
-      chatMessages: [...requestBed.chatMessages, userMsg],
+      chatMessages: [...requestBed.chatMessages, userMsg].slice(-50),
       updatedAt: nowMs,
     };
     options.onUpdateBed(bedWithUser);
@@ -303,7 +303,7 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
             : bedWithUser;
         options.onUpdateBed({
           ...baseBed,
-          chatMessages: [...baseBed.chatMessages, replyMsg],
+          chatMessages: [...baseBed.chatMessages, replyMsg].slice(-50),
           updatedAt: Date.now(),
         });
       } else if (!receivedErrorEvent) {

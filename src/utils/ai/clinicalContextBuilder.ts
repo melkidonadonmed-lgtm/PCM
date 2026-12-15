@@ -362,7 +362,7 @@ export function buildAnonymousClinicalContext(
 
     if (isHospitalBedScope && input.activeHospitalBed) {
       const bed = input.activeHospitalBed;
-      const bedAgeText = bed.ageYearsText?.trim() ? truncate(bed.ageYearsText, 40) : undefined;
+      const bedAgeText = bed.ageYearsText?.trim() ? redact(bed.ageYearsText, 40) : undefined;
       const rawBedWeight = bed.vitalSignsLatest?.weightKg;
       const bedWeightKg =
         typeof rawBedWeight === "number" &&
@@ -394,7 +394,7 @@ export function buildAnonymousClinicalContext(
     }
 
     const patientAgeText = input.patient.ageText?.trim()
-      ? truncate(input.patient.ageText, 40)
+      ? redact(input.patient.ageText, 40)
       : undefined;
     const patientWeightKg =
       Number.isFinite(input.patient.weightKg) &&
@@ -418,11 +418,11 @@ export function buildAnonymousClinicalContext(
       activePrescriptionItems.push({
         id: cleanId,
         name: cleanName,
-        ...(item.presentation?.trim() ? { presentation: truncate(item.presentation, 200) } : {}),
-        ...(item.route?.trim() ? { route: truncate(item.route, 80) } : {}),
-        ...(item.quantity?.trim() ? { quantity: truncate(item.quantity, 100) } : {}),
+        ...(item.presentation?.trim() ? { presentation: redact(item.presentation, 200) } : {}),
+        ...(item.route?.trim() ? { route: redact(item.route, 80) } : {}),
+        ...(item.quantity?.trim() ? { quantity: redact(item.quantity, 100) } : {}),
         ...(item.doseCalculatedText?.trim()
-          ? { doseCalculatedText: truncate(item.doseCalculatedText, 200) }
+          ? { doseCalculatedText: redact(item.doseCalculatedText, 200) }
           : {}),
         ...(cleanInstructions ? { instructions: cleanInstructions } : {}),
         ...(item.regimeReceita?.trim() ? { regimeReceita: truncate(item.regimeReceita, 60) } : {}),

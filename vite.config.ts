@@ -47,6 +47,14 @@ export function resolvePwaManualChunk(id: string): string | undefined {
     return undefined;
   }
   if (
+    id.includes("node_modules/react-dom/server") ||
+    id.includes("node_modules\\react-dom\\server") ||
+    id.includes("node_modules/react-dom/cjs/react-dom-server") ||
+    id.includes("node_modules\\react-dom\\cjs\\react-dom-server")
+  ) {
+    return "vendor-react-ssr";
+  }
+  if (
     id.includes("node_modules/react/") ||
     id.includes("node_modules\\react\\") ||
     id.includes("node_modules/react-dom/") ||
@@ -170,35 +178,6 @@ export function resolvePwaManualChunk(id: string): string | undefined {
   return undefined;
 }
 
-/**
- * Garante que dependências compartilhadas do núcleo não sejam puxadas pelo Rollup
- * para o chunk manual lazy `"ai-assistant"`, mantendo `index.html` e `index-*.js`
- * livres de imports/preloads de `ai-assistant` para boot 100% offline.
- */
-export function resolveRollupManualChunk(id: string): string | undefined {
-  const manual = resolvePwaManualChunk(id);
-  if (manual) {
-    return manual;
-  }
-  const normalized = id.replace(/\\/g, "/");
-  if (
-    normalized.includes("/src/components/Icon") ||
-    normalized.includes("/src/components/ui/AiToastSlot") ||
-    normalized.includes("/src/contexts/") ||
-    normalized.includes("/src/core/") ||
-    normalized.includes("/src/services/") ||
-    normalized.includes("/src/config/") ||
-    normalized.includes("/src/data/protocols") ||
-    normalized.includes("/src/utils/documentoClinico") ||
-    normalized.includes("/src/utils/doseCalculator") ||
-    normalized.includes("/src/utils/isSpecialControlOrAntibiotic") ||
-    normalized.includes("/src/utils/sanitizeHtml")
-  ) {
-    return "app-core";
-  }
-  return undefined;
-}
-
 export function resolveRolldownChunkName(moduleId: string): string | null {
   return resolvePwaManualChunk(moduleId) ?? null;
 }
@@ -289,7 +268,7 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
           globIgnores: [...PWA_WORKBOX_GLOB_IGNORES],
-          navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
+          navigateFallbackDenylist: [/^\/api\//, /^\/health$/, /^\/__\//],
           maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           clientsClaim: true,

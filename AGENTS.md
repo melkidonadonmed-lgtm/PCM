@@ -5,18 +5,20 @@
 ## 0. PROJECT CONTEXT & COMMANDS
 
 - **Project:** `PCM` (**PresCMed** — Digital Medical Prescription System, Pediatric Dose Calculator, Unified A–Z Protocols, SUS Forms, Hospital Module `MOD-03`, CDSS Scoreboard, and **Nüwa** Clinical AI Assistant).
-- **Active Stack:** TypeScript `7.0.2` (`strict: true`, `noUnusedLocals: true`, `noImplicitReturns: true`) / Node 24 LTS + React `19.3.1` + Vite `8.4.1` (Rolldown `codeSplitting`) + `vite-plugin-pwa 2.0.0` + Tailwind CSS `4.3.5` + Tiptap `3.35.1` + Dexie.js `4.4.7` (v4) + `html2canvas-pro 2.6.6` + Firebase `13.4.0` (optional) + Biome `2.6.9` — Offline-First SPA (`src/`, `288` files) with optional dedicated BFF API (`server/`, `22` files -> Cloud Run `prescmed-api`, see [`docs/PLAN_V2_BACKEND_AI_A2UI.md`](docs/PLAN_V2_BACKEND_AI_A2UI.md)).
+- **Active Stack:** TypeScript `7.0.2` (`strict: true`, `noUnusedLocals: true`, `noImplicitReturns: true`) / Node 24 LTS + React `19.3.1` + Vite `8.4.1` (Rolldown `codeSplitting`) + `vite-plugin-pwa 2.0.0` + Tailwind CSS `4.3.5` + Tiptap `3.35.1` + Dexie.js `4.4.7` (v4) + `html2canvas-pro 2.6.6` + Firebase `13.4.0` (optional) + Biome `2.6.9` — Offline-First SPA (`src/`) with optional dedicated BFF API (`server/`, TypeScript `~5.8.2` -> Cloud Run `prescmed-api`, see [`.context/context.md`](.context/context.md) for live counts).
 - **Executable Commands (`Command-First`):**
-  - `npm ci` — Reproducible install from `package-lock.json`
+  - `npm ci` / `npm --prefix server ci` — Reproducible installs from lockfiles
   - `npm run dev` — Vite dev server on port `3001` (`host 0.0.0.0`, proxies `/api` & `/health` to `:8080`)
   - `npm run lint` — Strict client type-check (`tsc --noEmit` v7.0.2)
   - `npm --prefix server run lint` — Strict server BFF type-check (`tsc -p ../tsconfig.server.json --noEmit`)
-  - `npm run check` / `npm run lint:biome` — Biome lint & formatting check
+  - `npm run check` / `npm run lint:biome` / `npm run lint:md` — Biome & Markdown lint/formatting checks
   - `npm run design:lint` — Validate [`DESIGN.md`](DESIGN.md) compliance
-  - `npm run test` — Full client Vitest suite (`43` suites / `361` deterministic tests)
-  - `npm --prefix server run test` — Full server BFF Vitest suite (`3` suites / `17` tests)
+  - `npm run test` — Full client Vitest suite (see [`.context/context.md`](.context/context.md) for current count)
+  - `npm --prefix server run test` — Full server BFF Vitest suite
+  - `npm run catalog:build` — Regenerate `server/src/data/generatedCatalogIndex.json`
+  - `npm run icons:subset` — Regenerate offline WOFF2 icon subset (`137` glyphs)
   - `npm run build` — Production build in `dist/` (Vite 8 / Rolldown)
-  - `npm run verify:dist` — Post-build verification of `dist/index.html`, `dist/sw.js`, and chunk graph (`scripts/verify-dist-chunks.mjs`)
+  - `npm run verify:dist` / `npm run verify` / `npm run verify:server` — Post-build chunk/SW isolation & end-to-end verification gates
 - **State Triad:** [`.context/context.md`](.context/context.md) | [`.context/spec.md`](.context/spec.md) | [`docs/CLINICAL_AND_RUNTIME_SPEC.md`](docs/CLINICAL_AND_RUNTIME_SPEC.md)
 
 ## 1. NON-NEGOTIABLE CLINICAL (YMYL) & A4 PRINT INVARIANTS
