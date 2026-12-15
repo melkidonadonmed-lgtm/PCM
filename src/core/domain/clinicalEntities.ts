@@ -1,3 +1,4 @@
+import type { A2uiCardPayload, AiGroundingCitation } from "../../../shared/contracts/ai";
 import type {
   DoctorProfile,
   ExamItem,
@@ -184,7 +185,7 @@ export interface HospitalBedScoreEntry {
 }
 
 /**
- * Mensagem do Assistente Virtual do Leito / Agente Science / Live API.
+ * Mensagem do Assistente IA do Leito / Agente Science (Gemini + Fallback Offline).
  */
 export interface HospitalBedChatMessage {
   id: string;
@@ -194,6 +195,9 @@ export interface HospitalBedChatMessage {
   createdAtIso: string;
   attachedFileName?: string;
   evidenceCitations?: string[];
+  cards?: A2uiCardPayload[];
+  citations?: AiGroundingCitation[];
+  isOfflineFallback?: boolean;
 }
 
 /**

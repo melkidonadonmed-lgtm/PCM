@@ -108,6 +108,14 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
 
   const activeBed = beds.find((b) => b.id === activeBedId) || beds[0];
 
+  // Garante sincronização limpa de `activeBed` com `ClinicalSessionContext` (App.tsx)
+  // em qualquer sub-aba hospitalar para que a Nüwa global (Alt+N) atue sobre o mesmo leito.
+  useEffect(() => {
+    if (onSelectBedId && activeBed && externalActiveBedId !== activeBed.id) {
+      onSelectBedId(activeBed.id);
+    }
+  }, [onSelectBedId, activeBed, externalActiveBedId]);
+
   const handleSelectBed = (id: string) => {
     if (onSelectBedId) {
       onSelectBedId(id);
@@ -269,29 +277,25 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
         {/* Barra de Contexto do Paciente Ativo e Troca Rápida (exibida ao entrar em um leito) */}
         {activeSubView !== "ward_map" && (
           <div className="pt-2 border-t border-[var(--hairline)] space-y-2 min-w-0 max-w-full">
-            <div aria-label="Caminho de navegação" className="min-w-0 max-w-full">
-              <ol role="list" className="breadcrumbsList">
+            <section aria-label="Caminho de navegação" className="min-w-0 max-w-full">
+              <ol className="breadcrumbsList">
                 <li>
-                  <a
-                    href="#hospital-ward-module-root"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      selectSubView("ward_map");
-                    }}
+                  <button
+                    type="button"
+                    onClick={() => selectSubView("ward_map")}
+                    className="bg-transparent border-0 p-0 text-[var(--ink-secondary)] hover:text-[var(--ink-accent)] hover:font-bold focus-visible:text-[var(--ink-accent)] focus-visible:font-bold focus-visible:outline-none whitespace-nowrap cursor-pointer"
                   >
                     Hospitalar (MOD-03)
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a
-                    href="#hospital-ward-module-root"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      selectSubView("ward_map");
-                    }}
+                  <button
+                    type="button"
+                    onClick={() => selectSubView("ward_map")}
+                    className="bg-transparent border-0 p-0 text-[var(--ink-secondary)] hover:text-[var(--ink-accent)] hover:font-bold focus-visible:text-[var(--ink-accent)] focus-visible:font-bold focus-visible:outline-none whitespace-nowrap cursor-pointer"
                   >
                     Enfermaria Clínica
-                  </a>
+                  </button>
                 </li>
                 <li>
                   <a
@@ -303,7 +307,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                   </a>
                 </li>
               </ol>
-            </div>
+            </section>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2">
@@ -415,7 +419,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
         />
       )}
 
-      {/* Visão 5: Assistente Live e Agente Science */}
+      {/* Visão 5: Assistente IA do Leito e Agente Science (Motor Gemini + Fallback Offline) */}
       {activeSubView === "science_and_chat" && (
         <HospitalBedChatAndSciencePanel
           allBeds={beds}

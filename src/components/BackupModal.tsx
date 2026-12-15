@@ -134,7 +134,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     }
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = (e: React.DragEvent<HTMLElement>) => {
     e.preventDefault();
     setIsDragOver(false);
     const file = e.dataTransfer.files?.[0];
@@ -205,12 +205,14 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="backup-modal-title"
-      onClick={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
     >
-      <div
-        className="w-full max-w-2xl tactile-modal modal-content text-[var(--text-main)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="w-full max-w-2xl tactile-modal modal-content text-[var(--text-main)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring">
         {/* Modal Header */}
         <div className="p-4 sm:p-5 border-b border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-card)]">
           <div className="flex items-center gap-3">
@@ -318,7 +320,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               className="hidden"
             />
 
-            <div
+            <button
+              type="button"
               onDragOver={(e) => {
                 e.preventDefault();
                 setIsDragOver(true);
@@ -326,16 +329,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               onDragLeave={() => setIsDragOver(false)}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  fileInputRef.current?.click();
-                }
-              }}
-              tabIndex={0}
-              role="button"
               aria-label="Selecionar arquivo de backup"
-              className={`p-6 rounded-2xl border transition-colors cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
+              className={`w-full p-6 rounded-2xl border transition-colors cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
                 isDragOver || selectedFile
                   ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] ring-1 ring-[var(--accent-focus)]/30"
                   : "border-[var(--border-control)] bg-[var(--surface-inset)] hover:bg-[var(--surface-hover)]"
@@ -359,7 +354,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   Suporta arquivos com extensão .pcm.json ou .json
                 </p>
               </div>
-            </div>
+            </button>
 
             {/* Alerta de Erro de Validação */}
             {validationError && (
@@ -423,9 +418,9 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
                 {/* Seletor de Estratégia */}
                 <div className="pt-2 space-y-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                  <p className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                     Estratégia de Restauração:
-                  </label>
+                  </p>
 
                   <div className="space-y-1.5 text-xs">
                     <label className="flex items-center gap-2 p-2 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] cursor-pointer">

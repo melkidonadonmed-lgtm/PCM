@@ -1,7 +1,6 @@
 import type React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { UNIFIED_MEDICATIONS, type UnifiedMedication } from '../data/medicationDatabase';
-import { AiToastSlot } from './ui/AiToastSlot';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
 import { type ConfirmActionState, usePrescriptionModels } from '../hooks/usePrescriptionModels';
 import type { DoctorProfile, Patient, PrescriptionItem, WorkContext } from '../types';
@@ -29,6 +28,7 @@ import {
   construirOuAtualizarItemPrescrito, inferirUnidadeDoseDoMedicamento,REGIME_INFO, 
   REGIMES, resolveMedicationKeyAction, usePrescriptionSearchHotkeys,
 } from './prescription/prescriptionComposerHelpers';
+import { AiToastSlot } from './ui/AiToastSlot';
 
 export { acionarImpressaoDiretaDaBancada, resolveMedicationKeyAction };
 
@@ -209,7 +209,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
     setSelectedQuantity(res.quantidadeTotalTexto);
   };
 
-  const handleSelectMedication = (med: UnifiedMedication) => {
+  const handleSelectMedication = useCallback((med: UnifiedMedication) => {
     setSelectedMedName(med.name);
     setSelectedCatalogMed(med);
     setSelectedRoute(med.route);
@@ -218,7 +218,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
     setDoseUnit(inferirUnidadeDoseDoMedicamento(med.name));
     setShowSuggestions(false);
     setHighlightedSuggestionIndex(-1);
-  };
+  }, []);
 
   const handleMedInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const action = resolveMedicationKeyAction(
@@ -242,7 +242,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
       handleSelectMedication(medicamentoPendente);
       onConsumirMedicamentoPendente?.();
     }
-  }, [medicamentoPendente, onConsumirMedicamentoPendente]);
+  }, [medicamentoPendente, onConsumirMedicamentoPendente, handleSelectMedication]);
 
   const resetComposerFields = () => {
     setEditingItemId(null);
@@ -374,8 +374,8 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 xl:gap-4 items-start">
-        <div className={`xl:col-span-7 flex flex-col gap-3 ${mobileSection === 'preview' ? 'hidden md:flex' : 'flex'}`}>
+      <div className="grid grid-cols-1 @[960px]/workspace:grid-cols-12 gap-3.5 @[960px]/workspace:gap-4 items-start">
+        <div className={`@[960px]/workspace:col-span-7 flex flex-col gap-3 ${mobileSection === 'preview' ? 'hidden md:flex' : 'flex'}`}>
           <PatientQuickCard
             patient={patient}
             showExtraPatientFields={showExtraPatientFields}

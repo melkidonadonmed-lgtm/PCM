@@ -92,7 +92,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
     if (activeHospitalBed?.wardAndBed) {
       setBedIdentifier(activeHospitalBed.wardAndBed);
     }
-  }, [activeHospitalBed?.id, activeHospitalBed?.wardAndBed]);
+  }, [activeHospitalBed?.wardAndBed]);
 
   const [localWeightKg, setLocalWeightKg] = useState<number>(
     Number.isFinite(patient.weightKg) && patient.weightKg > 0 ? patient.weightKg : 70,
@@ -201,31 +201,25 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                 <span>Voltar ao Leito {activeHospitalBed.wardAndBed}</span>
               </button>
             )}
-            <div aria-label="Caminho de navegação" className="hidden 2xl:block">
-              <ol role="list" className="breadcrumbsList">
+            <section aria-label="Caminho de navegação" className="hidden 2xl:block">
+              <ol className="breadcrumbsList">
                 <li>
-                  <a
-                    href="#scoreboard-catalog"
-                    className="touch-target min-h-[44px] inline-flex items-center px-1"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setTabMode("CATALOG");
-                    }}
+                  <button
+                    type="button"
+                    className="touch-target min-h-[44px] inline-flex items-center px-1 bg-transparent border-0 text-[var(--ink-secondary)] hover:text-[var(--ink-accent)] hover:font-bold focus-visible:text-[var(--ink-accent)] focus-visible:font-bold focus-visible:outline-none whitespace-nowrap cursor-pointer"
+                    onClick={() => setTabMode("CATALOG")}
                   >
                     Escores Clínicos
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a
-                    href="#scoreboard-block"
-                    className="touch-target min-h-[44px] inline-flex items-center px-1"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setTabMode("CATALOG");
-                    }}
+                  <button
+                    type="button"
+                    className="touch-target min-h-[44px] inline-flex items-center px-1 bg-transparent border-0 text-[var(--ink-secondary)] hover:text-[var(--ink-accent)] hover:font-bold focus-visible:text-[var(--ink-accent)] focus-visible:font-bold focus-visible:outline-none whitespace-nowrap cursor-pointer"
+                    onClick={() => setTabMode("CATALOG")}
                   >
                     {activeCalculator.categoryName || "Escores Clínicos"}
-                  </a>
+                  </button>
                 </li>
                 <li>
                   <a
@@ -238,7 +232,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                   </a>
                 </li>
               </ol>
-            </div>
+            </section>
           </div>
 
           {/* Navegação Segmentada da Bancada */}

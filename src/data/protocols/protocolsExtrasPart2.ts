@@ -24,7 +24,8 @@ export const PROTOCOLS_EXTRAS_PART_2: UnifiedClinicalProtocol[] = [
     pediatricRelevant: false,
     clinicalWarning:
       "Estatinas são estritamente CONTRAINDICADAS na gestação e lactação. Definir a meta de LDL-c conforme estratificação de risco cardiovascular SBC (< 50 mg/dL muito alto; < 70 mg/dL alto; < 100 mg/dL intermediário) e monitorar TGO/TGP e CPK se mialgia.",
-    reference: "Diretriz Brasileira de Dislipidemias e Prevenção da Aterosclerose — SBC (2024/2025).",
+    reference:
+      "Diretriz Brasileira de Dislipidemias e Prevenção da Aterosclerose — SBC (2024/2025).",
     guidelineYear: "2025",
     medications: [
       {

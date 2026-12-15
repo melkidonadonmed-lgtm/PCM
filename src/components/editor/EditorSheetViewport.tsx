@@ -102,9 +102,9 @@ interface EditorSheetViewportProps {
   editorDomHtml: string;
   editorHtml: string;
   activeLoadedRecipeType: RegimeReceita | null;
-  handleLogoPointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
-  handleLogoPointerMove: (e: React.PointerEvent<HTMLDivElement>) => void;
-  handleLogoPointerUp: (e: React.PointerEvent<HTMLDivElement>) => void;
+  handleLogoPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
+  handleLogoPointerMove: (e: React.PointerEvent<HTMLElement>) => void;
+  handleLogoPointerUp: (e: React.PointerEvent<HTMLElement>) => void;
   handleChangeLogoPosition: (position: DocumentLogoConfig["position"]) => void;
   handleChangeLogoSize: (size: DocumentLogoConfig["size"]) => void;
   handleChangeSecondaryLogoSize: (size: DocumentLogoConfig["size"]) => void;
@@ -160,6 +160,8 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
   const alturaFolhaEditor = alturaFolhaPx(effectiveOrientation);
 
   useEffect(() => {
+    void viaLayout;
+    void effectiveOrientation;
     setZoomMode("fit");
   }, [viaLayout, effectiveOrientation]);
 
@@ -195,9 +197,7 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
   }, [larguraFolhaEditor, offscreenForExport]);
 
   const fitZoom =
-    availableWidth > 0
-      ? Math.min(1, Number((availableWidth / larguraFolhaEditor).toFixed(4)))
-      : 1;
+    availableWidth > 0 ? Math.min(1, Number((availableWidth / larguraFolhaEditor).toFixed(4))) : 1;
   const via1Zoom =
     availableWidth > 0
       ? Math.min(1, Number((availableWidth / (larguraFolhaEditor * 0.52)).toFixed(4)))
@@ -260,144 +260,150 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
         } as React.CSSProperties
       }
     >
-        <WatermarkOverlay
-          type={docWatermark}
-          opacity={watermarkOpacity}
-          orientation={effectiveOrientation}
-        />
+      <WatermarkOverlay
+        type={docWatermark}
+        opacity={watermarkOpacity}
+        orientation={effectiveOrientation}
+      />
 
-        {/* LOGOTIPO NO MODO LIVRE (apenas 1-via) */}
-        {viaLayout === "1-via" &&
-          logoConfig.dataUrl &&
-          logoConfig.visible &&
-          logoConfig.position === "free" && (
-            <div
-              role="group"
-              aria-label="Logotipo institucional posicionável"
-              onPointerDown={handleLogoPointerDown}
-              onPointerMove={handleLogoPointerMove}
-              onPointerUp={handleLogoPointerUp}
-              onClick={(e) => {
+      {/* LOGOTIPO NO MODO LIVRE (apenas 1-via) */}
+      {viaLayout === "1-via" &&
+        logoConfig.dataUrl &&
+        logoConfig.visible &&
+        logoConfig.position === "free" && (
+          <fieldset
+            data-free-logo-container
+            aria-label="Logotipo institucional posicionável"
+            onPointerDown={handleLogoPointerDown}
+            onPointerMove={handleLogoPointerMove}
+            onPointerUp={handleLogoPointerUp}
+            onClick={(e) => {
+              e.stopPropagation();
+              setLogoSelected(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
                 e.stopPropagation();
                 setLogoSelected(true);
-              }}
-              className={`absolute select-none z-30 group touch-none cursor-move transition-shadow ${
-                logoSelected ? "ring-2 ring-[var(--accent-focus)] rounded p-1" : ""
-              }`}
-              style={{
-                left: `${logoConfig.x ?? 4}%`,
-                top: `${logoConfig.y ?? 3}%`,
-              }}
-            >
-              <img
-                src={logoConfig.dataUrl}
-                alt="Logotipo Institucional"
-                className={`${getLogoSizeClass(logoConfig.size)} object-contain pointer-events-none drop-shadow-xs`}
-              />
+              }
+            }}
+            className={`border-0 m-0 absolute select-none z-30 group touch-none cursor-move transition-shadow ${
+              logoSelected ? "ring-2 ring-[var(--accent-focus)] rounded p-1" : "p-0"
+            }`}
+            style={{
+              left: `${logoConfig.x ?? 4}%`,
+              top: `${logoConfig.y ?? 3}%`,
+            }}
+          >
+            <img
+              src={logoConfig.dataUrl}
+              alt="Logotipo Institucional"
+              className={`${getLogoSizeClass(logoConfig.size)} object-contain pointer-events-none drop-shadow-xs`}
+            />
 
-              <div className="no-print opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 left-0 bg-slate-900 text-white rounded-lg px-2 py-1 flex items-center gap-1.5 shadow-[var(--elevation-high)] text-xs whitespace-nowrap">
-                <Icon name="open_with" size={12} className="text-[var(--icon-on-navy-active)]" />
-                <span>Arraste para posicionar</span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleChangeLogoPosition("top-center");
-                  }}
-                  className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer"
-                  title="Alinhar ao centro do topo"
-                >
-                  Centralizar
-                </button>
-              </div>
-            </div>
-          )}
-
-        {/* AVISO E RESTAURAÇÃO DE CABEÇALHO OCULTADO (no-print) */}
-        {!headerConfig.showHeader && (
-          <>
-            <div className="no-print mb-4 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Icon
-                  name="visibility_off"
-                  size={16}
-                  className="text-[var(--accent-amber)] shrink-0"
-                />
-                <span>
-                  <strong className="text-[var(--ink-primary)]">Cabeçalho Ocultado:</strong> Espaço
-                  superior reservado para papel pré-timbrado.
-                </span>
-              </div>
+            <div className="no-print opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 left-0 bg-slate-900 text-white rounded-lg px-2 py-1 flex items-center gap-1.5 shadow-[var(--elevation-high)] text-xs whitespace-nowrap">
+              <Icon name="open_with" size={12} className="text-[var(--icon-on-navy-active)]" />
+              <span>Arraste para posicionar</span>
               <button
                 type="button"
-                onClick={() => handleHeaderFieldChange("showHeader", true)}
-                className="btn-tactile-secondary min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleChangeLogoPosition("top-center");
+                }}
+                className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer"
+                title="Alinhar ao centro do topo"
               >
-                <Icon name="visibility" size={14} />
-                <span>Restaurar Cabeçalho</span>
+                Centralizar
               </button>
             </div>
-            {viaLayout === "1-via" && headerSpacerMm > 0 && (
-              <div aria-hidden="true" style={{ height: `${headerSpacerMm}mm`, flexShrink: 0 }} />
-            )}
-          </>
+          </fieldset>
         )}
 
-        {viaLayout === "1-via" && (
-          <EditorSingleViaCanvas
-            editor={editor}
-            pageOrientation={effectiveOrientation}
-            headerConfig={headerConfig}
-            logoConfig={logoConfig}
-            patient={patient}
-            handleHeaderFieldChange={handleHeaderFieldChange}
-            handleResetHeaderFromProfile={handleResetHeaderFromProfile}
-            handleChangeLogoPosition={handleChangeLogoPosition}
-            handleChangeLogoSize={handleChangeLogoSize}
-            handleChangeSecondaryLogoSize={handleChangeSecondaryLogoSize}
-            readOnlyMirror={readOnlyMirror || offscreenForExport}
-            editorDomHtml={editorDomHtml}
-            editorHtml={editorHtml}
-          />
-        )}
-
-        {viaLayout === "2-vias" && (
-          <EditorTwoViasCanvas
-            editor={editor}
-            doctor={doctor}
-            activeContext={activeContext}
-            headerConfig={headerConfig}
-            logoConfig={logoConfig}
-            patient={patient}
-            editorDomHtml={editorDomHtml}
-            editorHtml={editorHtml}
-            regime={regimeDuasVias}
-            fontFamilyId={selectedFont.id}
-            baseFontSize={baseFontSize}
-            readOnlyMirror={readOnlyMirror || offscreenForExport}
-          />
-        )}
-
-        {/* AVISO E RESTAURAÇÃO DE RODAPÉ OCULTADO (no-print) */}
-        {!headerConfig.showFooter && viaLayout === "1-via" && (
-          <div className="no-print mt-4 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--border-control)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-3">
+      {/* AVISO E RESTAURAÇÃO DE CABEÇALHO OCULTADO (no-print) */}
+      {!headerConfig.showHeader && (
+        <>
+          <div className="no-print mb-4 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Icon name="visibility_off" size={14} className="text-[var(--ink-muted)] shrink-0" />
+              <Icon
+                name="visibility_off"
+                size={16}
+                className="text-[var(--accent-amber)] shrink-0"
+              />
               <span>
-                <strong className="text-[var(--ink-primary)]">Rodapé Ocultado:</strong> Carimbo e
-                assinatura não serão impressos.
+                <strong className="text-[var(--ink-primary)]">Cabeçalho Ocultado:</strong> Espaço
+                superior reservado para papel pré-timbrado.
               </span>
             </div>
             <button
               type="button"
-              onClick={() => handleHeaderFieldChange("showFooter", true)}
+              onClick={() => handleHeaderFieldChange("showHeader", true)}
               className="btn-tactile-secondary min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <Icon name="visibility" size={14} />
-              <span>Restaurar Rodapé</span>
+              <span>Restaurar Cabeçalho</span>
             </button>
           </div>
-        )}
+          {viaLayout === "1-via" && headerSpacerMm > 0 && (
+            <div aria-hidden="true" style={{ height: `${headerSpacerMm}mm`, flexShrink: 0 }} />
+          )}
+        </>
+      )}
+
+      {viaLayout === "1-via" && (
+        <EditorSingleViaCanvas
+          editor={editor}
+          pageOrientation={effectiveOrientation}
+          headerConfig={headerConfig}
+          logoConfig={logoConfig}
+          patient={patient}
+          handleHeaderFieldChange={handleHeaderFieldChange}
+          handleResetHeaderFromProfile={handleResetHeaderFromProfile}
+          handleChangeLogoPosition={handleChangeLogoPosition}
+          handleChangeLogoSize={handleChangeLogoSize}
+          handleChangeSecondaryLogoSize={handleChangeSecondaryLogoSize}
+          readOnlyMirror={readOnlyMirror || offscreenForExport}
+          editorDomHtml={editorDomHtml}
+          editorHtml={editorHtml}
+        />
+      )}
+
+      {viaLayout === "2-vias" && (
+        <EditorTwoViasCanvas
+          editor={editor}
+          doctor={doctor}
+          activeContext={activeContext}
+          headerConfig={headerConfig}
+          logoConfig={logoConfig}
+          patient={patient}
+          editorDomHtml={editorDomHtml}
+          editorHtml={editorHtml}
+          regime={regimeDuasVias}
+          fontFamilyId={selectedFont.id}
+          baseFontSize={baseFontSize}
+          readOnlyMirror={readOnlyMirror || offscreenForExport}
+        />
+      )}
+
+      {/* AVISO E RESTAURAÇÃO DE RODAPÉ OCULTADO (no-print) */}
+      {!headerConfig.showFooter && viaLayout === "1-via" && (
+        <div className="no-print mt-4 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--border-control)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Icon name="visibility_off" size={14} className="text-[var(--ink-muted)] shrink-0" />
+            <span>
+              <strong className="text-[var(--ink-primary)]">Rodapé Ocultado:</strong> Carimbo e
+              assinatura não serão impressos.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleHeaderFieldChange("showFooter", true)}
+            className="btn-tactile-secondary min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Icon name="visibility" size={14} />
+            <span>Restaurar Rodapé</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 
@@ -418,10 +424,9 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
     <div className="w-full min-w-0 flex flex-col">
       {fitZoom < 0.92 && (
         <div className="no-print mb-1.5 flex items-center justify-end gap-2">
-          <div
-            role="group"
+          <fieldset
             aria-label="Escala de visualização da folha A4"
-            className="inline-flex items-center rounded-xl bg-[var(--surface-card)] border border-[var(--hairline)] p-0.5 shadow-[var(--elevation-low)]"
+            className="m-0 inline-flex items-center rounded-xl bg-[var(--surface-card)] border border-[var(--hairline)] p-0.5 shadow-[var(--elevation-low)]"
           >
             <button
               type="button"
@@ -464,7 +469,7 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
             >
               100%
             </button>
-          </div>
+          </fieldset>
         </div>
       )}
       <div

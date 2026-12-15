@@ -104,10 +104,14 @@ export function generatePepNote(ctx: PepExportContext): string {
   );
   if (findings.length > 0) {
     lines.push("- Parâmetros Clínicos Selecionados:");
-    findings.forEach((f) => lines.push(`  * ${f}`));
+    findings.forEach((f) => {
+      lines.push(`  * ${f}`);
+    });
   }
   lines.push("- Perfil de Desvio Fisiológico (Radar Multissistêmico):");
-  deviations.forEach((d) => lines.push(`  * ${d}`));
+  deviations.forEach((d) => {
+    lines.push(`  * ${d}`);
+  });
   lines.push("");
 
   lines.push("[A] AVALIAÇÃO E ESTRATIFICAÇÃO DE RISCO:");
@@ -205,14 +209,18 @@ export function generateSbarNote(ctx: PepExportContext): string {
   lines.push(`- Objetivo Clínico: ${calculator.summary}`);
   if (findings.length > 0) {
     lines.push("- Critérios Pontuados:");
-    findings.forEach((f) => lines.push(`  * ${f}`));
+    findings.forEach((f) => {
+      lines.push(`  * ${f}`);
+    });
   }
   lines.push("");
 
   lines.push("[A] ASSESSMENT (AVALIAÇÃO E GRAVIDADE):");
   lines.push(`- Desfecho Esperado / Risco: ${tier.statisticalOutcome}`);
   lines.push("- Eixos Fisiológicos Alterados:");
-  deviations.forEach((d) => lines.push(`  * ${d}`));
+  deviations.forEach((d) => {
+    lines.push(`  * ${d}`);
+  });
   if (result.sscWarning) {
     lines.push(`- Alerta SSC 2021: ${result.sscWarning}`);
   }

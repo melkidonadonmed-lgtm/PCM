@@ -1,11 +1,11 @@
-import { Placeholder } from '@tiptap/extensions';
 import TextAlign from '@tiptap/extension-text-align';
+import { Placeholder } from '@tiptap/extensions';
 import { useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useOptionalClinicalSessionActions } from '../contexts/ClinicalSessionContext';
 import { type EditorConfirmDialogState, useDocumentLogoManager } from '../hooks/useDocumentLogoManager';
-import { AiToastSlot } from './ui/AiToastSlot';
 import { resolveDraftRecipeType, useDocumentTemplatesAndStyles } from '../hooks/useDocumentTemplatesAndStyles';
 import { db } from '../services/db';
 import { LGPD_CANCEL_AUTOSAVE_EVENT } from '../services/lgpdConsentService';
@@ -36,6 +36,7 @@ import {buildDefaultHeaderConfig,CustomUnderline,DEFAULT_PRESCRIPTION_STYLES, FO
   type PresetQuickTemplateType, REGIMES_RECEITA, 
 } from './editor/editorConfigAndFormatters';
 import { Icon } from './Icon';
+import { AiToastSlot } from './ui/AiToastSlot';
 
 export type { FontOption, PresetQuickTemplateType };
 export { DEFAULT_PRESCRIPTION_STYLES, FONT_OPTIONS };
@@ -57,6 +58,21 @@ interface DocumentEditorViewProps {
   editorInitialSyncTrigger?: number;
   returnTabLabel?: string;
   onNavigateBack?: () => void;
+}
+
+export function shouldDeselectFreeLogoOnClick(target: EventTarget | null): boolean {
+  const element =
+    typeof Element !== 'undefined' && target instanceof Element
+      ? target
+      : ((target as { parentElement?: Element | null } | null)?.parentElement ?? null);
+  if (
+    element &&
+    typeof element.closest === 'function' &&
+    element.closest('[data-free-logo-container]')
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
@@ -206,6 +222,31 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
     []
   );
 
+  const clinicalSessionActions = useOptionalClinicalSessionActions();
+  const sessionActionsRef = useRef(clinicalSessionActions);
+  sessionActionsRef.current = clinicalSessionActions;
+
+  const syncEditorSnapshot = useCallback(
+    (
+      ed: { getText?: () => string; getHTML?: () => string } | null | undefined,
+      titleOverride?: string,
+    ) => {
+      const actions = sessionActionsRef.current;
+      if (!actions) return;
+      const rawText =
+        typeof ed?.getText === 'function'
+          ? ed.getText()
+          : (ed?.getHTML?.() || '').replace(/<[^>]+>/g, ' ');
+      const title = (titleOverride ?? draftMetaRef.current.title ?? 'Documento Livre').trim();
+      actions.setActiveEditorSnapshot({
+        title: title || 'Documento Livre',
+        plainText: rawText.replace(/\s+/g, ' ').trim(),
+        updatedAt: Date.now(),
+      });
+    },
+    []
+  );
+
   useEffect(() => {
     isMountedRef.current = true;
     const cancelAutosaves = () => {
@@ -218,6 +259,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
       isMountedRef.current = false;
       window.removeEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, cancelAutosaves);
       cancelAutosaves();
+      sessionActionsRef.current?.setActiveEditorSnapshot(null);
     };
   }, []);
 
@@ -235,12 +277,14 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
         if (!isMountedRef.current || !ed || (ed as { isDestroyed?: boolean }).isDestroyed) return;
         const html = htmlDoEditorMontado(ed);
         if (html !== null) setEditorDomHtml(html);
+        syncEditorSnapshot(ed);
       });
     },
     onUpdate: ({ editor: ed }) => {
       setEditorHtml(ed.getHTML());
       const html = htmlDoEditorMontado(ed);
       if (html !== null) setEditorDomHtml(html);
+      syncEditorSnapshot(ed);
       triggerAutoSave(ed);
     },
   });
@@ -275,9 +319,21 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   };
 
   useEffect(() => {
+    void editorHtml;
     const html = htmlDoEditorMontado(editor);
     if (html !== null) setEditorDomHtml(html);
-  }, [editorHtml, editor]);
+    syncEditorSnapshot(editor, currentModel.title);
+  }, [editorHtml, editor, currentModel.title, syncEditorSnapshot]);
+
+  useEffect(() => {
+    if (!logoSelected || typeof document === 'undefined') return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (!shouldDeselectFreeLogoOnClick(event.target)) return;
+      setLogoSelected(false);
+    };
+    document.addEventListener('click', handleOutsideClick);
+    return () => document.removeEventListener('click', handleOutsideClick);
+  }, [logoSelected, setLogoSelected]);
 
   const itensPorRegime = useMemo(() => separarPorRegime(prescriptionItems || []), [prescriptionItems]);
   const regimesNaConsulta = REGIMES_RECEITA.filter((regime) => itensPorRegime[regime].length > 0);
@@ -361,7 +417,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   };
 
   return (
-    <div role="presentation" className="w-full min-w-0 max-w-7xl mx-auto flex flex-col gap-3 sm:gap-4 pb-16 transition-colors duration-150" onClick={() => setLogoSelected(false)}>
+    <div className="w-full min-w-0 max-w-7xl mx-auto flex flex-col gap-3 sm:gap-4 pb-16 transition-colors duration-150">
       {toastMessage && (
         <AiToastSlot
           role="status"

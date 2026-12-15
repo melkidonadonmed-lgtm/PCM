@@ -10,14 +10,8 @@ vi.mock("@google/genai", () => ({
 
 import { createApp } from "../src/app.js";
 import { loadEnv } from "../src/config/env.js";
-import {
-  parseChatStreamRequest,
-  validateToolCallToCard,
-} from "../src/services/chatToolSchemas.js";
-import {
-  type ChatAiService,
-  createGeminiChatService,
-} from "../src/services/geminiChatService.js";
+import { parseChatStreamRequest, validateToolCallToCard } from "../src/services/chatToolSchemas.js";
+import { type ChatAiService, createGeminiChatService } from "../src/services/geminiChatService.js";
 import { createStructuredLogger } from "../src/services/logger.js";
 import { InMemoryQuotaService } from "../src/services/quotaService.js";
 
@@ -79,10 +73,7 @@ function createChatTestContext(overrides?: {
   return { app, quotaService, logs, streamSpy };
 }
 
-function makeChatRequest(
-  body: unknown,
-  opts?: { consent?: boolean; token?: string },
-): Request {
+function makeChatRequest(body: unknown, opts?: { consent?: boolean; token?: string }): Request {
   const headers: Record<string, string> = {
     Origin: "http://localhost:3001",
     Authorization: `Bearer ${opts?.token ?? "valid-token"}`,
@@ -247,7 +238,9 @@ describe("Etapa 4 — Orquestrador SSE & 5 Tools A2UI", () => {
     expect(failRes.status).toBe(200);
     const errStream = await failRes.text();
     expect(errStream).toContain("event: error");
-    expect((await failing.quotaService.getEntitlements("doctor-chat-1")).monthlyRequestsUsed).toBe(0);
+    expect((await failing.quotaService.getEntitlements("doctor-chat-1")).monthlyRequestsUsed).toBe(
+      0,
+    );
 
     // Grounding diário estoura 429 após 10 pedidos (plano free)
     for (let i = 0; i < 9; i += 1) {
@@ -292,7 +285,8 @@ describe("Etapa 4 — Orquestrador SSE & 5 Tools A2UI", () => {
         index: 1,
         delta: {
           type: "arguments_delta",
-          arguments: '{"exams":[{"name":"Hemograma","urgency":"routine"}],"clinicalIndication":"Febre"}',
+          arguments:
+            '{"exams":[{"name":"Hemograma","urgency":"routine"}],"clinicalIndication":"Febre"}',
         },
       };
       yield { event_type: "step.stop", index: 1 };
@@ -336,7 +330,16 @@ describe("Etapa 4 — Orquestrador SSE & 5 Tools A2UI", () => {
     expect(emitted).toContainEqual({ event: "text_delta", data: { text: "Olá doutor." } });
     expect(emitted).toContainEqual({
       event: "citations",
-      data: { citations: [{ title: "Anvisa", url: "https://www.gov.br/anvisa" }] },
+      data: {
+        citations: [
+          {
+            title: "Anvisa",
+            url: "https://www.gov.br/anvisa",
+            tier: "tier1_guideline",
+            sourceLabel: "ANVISA",
+          },
+        ],
+      },
     });
     expect(emitted.some((e) => e.event === "tool_card")).toBe(true);
   });

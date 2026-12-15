@@ -1,5 +1,5 @@
-import type { ActiveTab } from "../types";
 import type { IconName } from "../components/Icon";
+import type { ActiveTab } from "../types";
 
 export type NavDocumentsSubTab = "certificate" | "referral" | "exams" | "sus";
 export type NavProtocolsSubTab = "patologias" | "urgencia";
@@ -169,9 +169,10 @@ export function parseRouteFromHash(rawHash: string): ParsedRoute | null {
   }
   if (clean.startsWith("presc_comum/") || clean.startsWith("protocols/")) {
     const [, rawSub] = clean.split("/");
-    const sub = rawSub && VALID_PROTOCOLS_SUBTABS.has(rawSub as NavProtocolsSubTab)
-      ? (rawSub as NavProtocolsSubTab)
-      : "patologias";
+    const sub =
+      rawSub && VALID_PROTOCOLS_SUBTABS.has(rawSub as NavProtocolsSubTab)
+        ? (rawSub as NavProtocolsSubTab)
+        : "patologias";
     return { tab: "presc_comum", protocolsSubTab: sub };
   }
 
@@ -220,13 +221,22 @@ export function formatHashFromRoute(opts: {
   hospitalSubView?: NavHospitalSubViewId;
   protocolsSubTab?: NavProtocolsSubTab;
 }): string {
-  const { activeTab, documentsSubTab, hospitalSubView = "ward_map", protocolsSubTab = "patologias" } =
-    opts;
+  const {
+    activeTab,
+    documentsSubTab,
+    hospitalSubView = "ward_map",
+    protocolsSubTab = "patologias",
+  } = opts;
 
   if (activeTab === "documents") {
     return `#documents/${documentsSubTab}`;
   }
-  if (activeTab === "certificate" || activeTab === "referral" || activeTab === "exams" || activeTab === "sus") {
+  if (
+    activeTab === "certificate" ||
+    activeTab === "referral" ||
+    activeTab === "exams" ||
+    activeTab === "sus"
+  ) {
     return `#documents/${activeTab}`;
   }
   if (activeTab === "hospital") {

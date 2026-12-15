@@ -2,58 +2,67 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type A2uiCardPayload,
   AI_LIMITS,
+  type AiChatSurface,
   type AiChatTurnStep,
   type AiEntitlementsResponse,
   type AiGroundingCitation,
   type AiImportDocumentResponse,
+  type AiReasoningMode,
   type AiTranscribeResponse,
 } from "../../shared/contracts/ai";
-import { useClinicalSessionActions, useClinicalSessionState } from "../contexts/ClinicalSessionContext";
+import {
+  useClinicalSessionActions,
+  useClinicalSessionState,
+} from "../contexts/ClinicalSessionContext";
 import { ApiClientError, apiClient } from "../services/api/apiClient";
 import type { LocalAiSessionRecord } from "../services/db";
 import { AI_ABORT_STREAMS_EVENT } from "../services/lgpdConsentService";
 import {
+  type AiGroundingWarningState,
+  type AiStreamStatusState,
+  createEmptyAiSession,
+  type UiChatTurn,
+  type UseClinicalAiAssistantOptions,
+} from "../utils/ai/aiAssistantHookHelpers";
+import {
   clearLocalAiSessions,
+  deleteLocalAiSession,
   getLocalAiSession,
   listLocalAiSessions,
   saveLocalAiSession,
   sliceHistoryForApi,
 } from "../utils/ai/aiSessionStorage";
 import { createClinicalAudioRecorder } from "../utils/ai/audioRecorder";
+import {
+  buildAnonymousClinicalContext,
+  redactTextWithClinicalContext,
+} from "../utils/ai/clinicalContextBuilder";
 import { createPiiRedactionSession } from "../utils/ai/piiRedactor";
 
-export interface UiChatTurn extends AiChatTurnStep {
-  citations?: AiGroundingCitation[];
-}
+export type {
+  AiGroundingWarningState,
+  AiStreamStatusState,
+  UiChatTurn,
+  UseClinicalAiAssistantOptions,
+};
 
-function createSessionId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `ai-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function createEmptySession(): LocalAiSessionRecord {
-  const now = Date.now();
-  return {
-    id: createSessionId(),
-    title: "Nova conversa clínica",
-    turns: [],
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
-export function useClinicalAiAssistant(isOpen: boolean) {
+export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiAssistantOptions) {
   const state = useClinicalSessionState();
   const actions = useClinicalSessionActions();
+  const surface: AiChatSurface = options?.surface ?? "nuwa_global";
+  const activeBedOverride = options?.activeBedOverride;
 
   const [sessions, setSessions] = useState<LocalAiSessionRecord[]>([]);
-  const [activeSession, setActiveSession] = useState<LocalAiSessionRecord>(() => createEmptySession());
+  const [activeSession, setActiveSession] = useState<LocalAiSessionRecord>(() =>
+    createEmptyAiSession(),
+  );
   const [composerText, setComposerText] = useState("");
   const [enableGrounding, setEnableGrounding] = useState(false);
+  const [reasoningMode, setReasoningMode] = useState<AiReasoningMode>("fast");
   const [piiRedactionEnabled, setPiiRedactionEnabled] = useState(true);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [streamStatus, setStreamStatus] = useState<AiStreamStatusState | null>(null);
+  const [groundingWarning, setGroundingWarning] = useState<AiGroundingWarningState | null>(null);
   const [streamingText, setStreamingText] = useState("");
   const [streamingCards, setStreamingCards] = useState<A2uiCardPayload[]>([]);
   const [streamingCitations, setStreamingCitations] = useState<AiGroundingCitation[]>([]);
@@ -85,6 +94,17 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     setRecordingSec(0);
   }, []);
 
+  const resetStreamFeedback = useCallback(() => {
+    setIsStreaming(false);
+    setStreamStatus(null);
+    setGroundingWarning(null);
+    setStreamingText("");
+    setStreamingCards([]);
+    setStreamingCitations([]);
+    setErrorMessage(null);
+    setLastFailedPrompt(null);
+  }, []);
+
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
@@ -92,16 +112,11 @@ export function useClinicalAiAssistant(isOpen: boolean) {
       streamAbortRef.current?.abort();
       recorderRef.current?.cancel();
       stopRecordingTimer();
-      setIsStreaming(false);
       setIsRecording(false);
-      setStreamingText("");
-      setStreamingCards([]);
-      setStreamingCitations([]);
+      resetStreamFeedback();
       setSessions([]);
-      setActiveSession(createEmptySession());
+      setActiveSession(createEmptyAiSession());
       setComposerText("");
-      setErrorMessage(null);
-      setLastFailedPrompt(null);
     };
 
     window.addEventListener("online", onOnline);
@@ -116,7 +131,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
       piiSessionRef.current?.dispose();
       stopRecordingTimer();
     };
-  }, [stopRecordingTimer]);
+  }, [resetStreamFeedback, stopRecordingTimer]);
 
   const refreshSessions = useCallback(async () => {
     const all = await listLocalAiSessions();
@@ -151,35 +166,48 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     const loaded = await getLocalAiSession(sessionId);
     if (loaded) {
       setActiveSession(loaded);
+      setStreamStatus(null);
+      setGroundingWarning(null);
       setLastFailedPrompt(null);
       setErrorMessage(null);
     }
   }, []);
 
+  const deleteSession = useCallback(
+    async (sessionId: string) => {
+      if (!sessionId) return;
+      if (activeSession.id === sessionId) {
+        streamAbortRef.current?.abort();
+        resetStreamFeedback();
+      }
+      await deleteLocalAiSession(sessionId);
+      const remaining = await listLocalAiSessions();
+      setSessions(remaining);
+      if (activeSession.id === sessionId) {
+        setActiveSession(remaining[0] ?? createEmptyAiSession());
+      }
+    },
+    [activeSession.id, resetStreamFeedback],
+  );
+
   const startNewSession = useCallback(() => {
     streamAbortRef.current?.abort();
-    setIsStreaming(false);
-    setStreamingText("");
-    setStreamingCards([]);
-    setErrorMessage(null);
-    setLastFailedPrompt(null);
-    setActiveSession(createEmptySession());
-  }, []);
+    resetStreamFeedback();
+    setActiveSession(createEmptyAiSession());
+  }, [resetStreamFeedback]);
 
   const handleClearAllSessions = useCallback(async () => {
     streamAbortRef.current?.abort();
     await clearLocalAiSessions();
     setSessions([]);
-    setActiveSession(createEmptySession());
-    setStreamingText("");
-    setStreamingCards([]);
-    setErrorMessage(null);
-    setLastFailedPrompt(null);
-  }, []);
+    setActiveSession(createEmptyAiSession());
+    resetStreamFeedback();
+  }, [resetStreamFeedback]);
 
   const abortActiveStream = useCallback(() => {
     streamAbortRef.current?.abort();
     setIsStreaming(false);
+    setStreamStatus(null);
   }, []);
 
   const executeChatStream = useCallback(
@@ -189,18 +217,45 @@ export function useClinicalAiAssistant(isOpen: boolean) {
       historySourceTurns: AiChatTurnStep[],
     ) => {
       const pii = piiSessionRef.current;
-      const redactionOpts = { enabled: piiRedactionEnabled, patient: state.patient };
-      const redactedPrompt = pii
-        ? pii.redact(rawPrompt, redactionOpts).redactedText
-        : rawPrompt;
+      const effectiveBed =
+        activeBedOverride !== undefined
+          ? activeBedOverride
+          : state.activeTab === "hospital"
+            ? state.activeHospitalBed
+            : null;
+      const isHospitalContext = Boolean(
+        effectiveBed && (surface === "hospital_bed" || state.activeTab === "hospital"),
+      );
+      const redactionCtx = {
+        enabled: piiRedactionEnabled,
+        patient: isHospitalContext ? null : state.patient,
+        bed: effectiveBed,
+      };
+      const redactedPrompt = redactTextWithClinicalContext(rawPrompt, pii, redactionCtx);
       const slicedHistory = sliceHistoryForApi(historySourceTurns).map((turn) => ({
         ...turn,
-        text: pii ? pii.redact(turn.text, redactionOpts).redactedText : turn.text,
+        text: redactTextWithClinicalContext(turn.text, pii, redactionCtx),
       }));
+      const clinicalContext = buildAnonymousClinicalContext({
+        activeTab: state.activeTab,
+        surface,
+        documentsSubTab: state.documentsSubTab,
+        patient: state.patient,
+        prescriptionItems: isHospitalContext ? [] : state.prescriptionItems,
+        selectedExams: isHospitalContext ? [] : state.selectedExams,
+        examIndication: isHospitalContext ? "" : state.examIndication,
+        certificate: isHospitalContext ? null : state.certificate,
+        referral: isHospitalContext ? null : state.referral,
+        activeHospitalBed: effectiveBed,
+        editorSnapshot: isHospitalContext ? null : actions.getActiveEditorSnapshot(),
+        piiSession: pii,
+      });
 
       const abortController = new AbortController();
       streamAbortRef.current = abortController;
       setIsStreaming(true);
+      setStreamStatus(null);
+      setGroundingWarning(null);
       setStreamingText("");
       setStreamingCards([]);
       setStreamingCitations([]);
@@ -217,20 +272,16 @@ export function useClinicalAiAssistant(isOpen: boolean) {
             message: redactedPrompt,
             history: slicedHistory,
             enableGrounding,
-            clinicalContext: {
-              patientAgeText: state.patient.ageText,
-              patientWeightKg:
-                state.patient.weightKg > 0 ? state.patient.weightKg : undefined,
-              patientSex: state.patient.sex,
-              patientAllergies: (state.patient.allergies ?? [])
-                .map((a) => a.trim())
-                .filter(Boolean),
-              activePrescriptionCount: state.prescriptionItems.length,
-              activeTab: state.activeTab,
-            },
+            reasoningMode,
+            surface,
+            clinicalContext,
           },
           (ev) => {
-            if (ev.event === "text_delta") {
+            if (ev.event === "status") {
+              setStreamStatus(ev.data);
+            } else if (ev.event === "grounding_warning") {
+              setGroundingWarning(ev.data);
+            } else if (ev.event === "text_delta") {
               accumulatedRawText += ev.data.text;
               const hydrated = pii ? pii.rehydrate(accumulatedRawText) : accumulatedRawText;
               setStreamingText(hydrated);
@@ -248,14 +299,14 @@ export function useClinicalAiAssistant(isOpen: boolean) {
           abortController.signal,
         );
 
-        const finalText = pii ? pii.rehydrate(accumulatedRawText).trim() : accumulatedRawText.trim();
+        const finalText = pii
+          ? pii.rehydrate(accumulatedRawText).trim()
+          : accumulatedRawText.trim();
         if (finalText || collectedCards.length > 0) {
           setLastFailedPrompt(null);
           const modelTurn: UiChatTurn = {
             role: "model",
-            text:
-              finalText ||
-              "Proposta clínica estruturada pronta para conferência abaixo.",
+            text: finalText || "Proposta clínica estruturada pronta para conferência abaixo.",
             createdAtIso: new Date().toISOString(),
             ...(collectedCards.length > 0 ? { cards: collectedCards } : {}),
             ...(collectedCitations.length > 0 ? { citations: collectedCitations } : {}),
@@ -288,19 +339,30 @@ export function useClinicalAiAssistant(isOpen: boolean) {
         }
       } finally {
         setIsStreaming(false);
+        setStreamStatus(null);
         setStreamingText("");
         setStreamingCards([]);
         streamAbortRef.current = null;
       }
     },
     [
+      actions,
+      activeBedOverride,
       enableGrounding,
       piiRedactionEnabled,
+      reasoningMode,
       refreshEntitlements,
       refreshSessions,
+      state.activeHospitalBed,
       state.activeTab,
+      state.certificate,
+      state.documentsSubTab,
+      state.examIndication,
       state.patient,
-      state.prescriptionItems.length,
+      state.prescriptionItems,
+      state.referral,
+      state.selectedExams,
+      surface,
     ],
   );
 
@@ -389,9 +451,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
         void refreshEntitlements();
       } catch (err) {
         setErrorMessage(
-          err instanceof ApiClientError
-            ? err.message
-            : "Falha ao importar o documento clínico.",
+          err instanceof ApiClientError ? err.message : "Falha ao importar o documento clínico.",
         );
       } finally {
         setIsImportingDoc(false);
@@ -416,9 +476,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
         void refreshEntitlements();
       } catch (err) {
         setErrorMessage(
-          err instanceof ApiClientError
-            ? err.message
-            : "Falha ao transcrever o áudio clínico.",
+          err instanceof ApiClientError ? err.message : "Falha ao transcrever o áudio clínico.",
         );
       } finally {
         setIsTranscribing(false);
@@ -484,9 +542,13 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     setComposerText,
     enableGrounding,
     setEnableGrounding,
+    reasoningMode,
+    setReasoningMode,
     piiRedactionEnabled,
     setPiiRedactionEnabled,
     isStreaming,
+    streamStatus,
+    groundingWarning,
     streamingText,
     streamingCards,
     streamingCitations,
@@ -500,6 +562,7 @@ export function useClinicalAiAssistant(isOpen: boolean) {
     canRetryLastMessage: lastFailedPrompt !== null,
     isOnline,
     selectSession,
+    deleteSession,
     startNewSession,
     handleClearAllSessions,
     abortActiveStream,

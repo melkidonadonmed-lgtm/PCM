@@ -492,12 +492,14 @@ describe("Busca de Medicamentos — Priorização Clínica (Monofármacos vs. As
       expect(med.name, `Separador de milhar em name de ${med.id}`).not.toMatch(
         thousandsSeparatorBeforeMg,
       );
-      expect(med.defaultPosology, `Separador de milhar em defaultPosology de ${med.id}`).not.toMatch(
-        thousandsSeparatorBeforeMg,
-      );
-      expect(med.defaultQuantity, `Separador de milhar em defaultQuantity de ${med.id}`).not.toMatch(
-        thousandsSeparatorBeforeMg,
-      );
+      expect(
+        med.defaultPosology,
+        `Separador de milhar em defaultPosology de ${med.id}`,
+      ).not.toMatch(thousandsSeparatorBeforeMg);
+      expect(
+        med.defaultQuantity,
+        `Separador de milhar em defaultQuantity de ${med.id}`,
+      ).not.toMatch(thousandsSeparatorBeforeMg);
     }
   });
 });

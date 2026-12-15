@@ -51,13 +51,24 @@ export const AI_LIMITS = {
   MAX_HISTORY_CHARS: 24_000,
 } as const;
 
+export type AiReasoningMode = "fast" | "deep";
+
+export type AiChatSurface = "nuwa_global" | "hospital_bed";
+
+export type AiCitationTier = "tier1_guideline" | "tier2_peer_reviewed";
+
+export type AiStreamStatusPhase = "catalog_lookup" | "web_search" | "reasoning" | "drafting";
+
+export type AiPrescriptionEditMode = "append" | "replace" | "update_items" | "remove_items";
+
 export interface AiGroundingSource {
-  kind: "curated_protocol" | "ai_suggestion";
+  kind: "curated_protocol" | "web_evidence" | "ai_suggestion";
   label: string;
   reference?: string;
 }
 
 export interface AiPrescriptionDraftItem {
+  targetItemId?: string;
   name: string;
   activeIngredient: string;
   presentation: string;
@@ -76,6 +87,8 @@ export interface AiPrescriptionDraftItem {
 
 export interface PrescriptionDraftCardPayload {
   cardType: "prescription_draft";
+  mode?: AiPrescriptionEditMode;
+  removeItemIds?: string[];
   items: AiPrescriptionDraftItem[];
   clinicalRationale?: string;
   groundingSource?: AiGroundingSource;
@@ -139,6 +152,7 @@ export interface FreeDocumentSection {
 
 export interface FreeDocumentA4CardPayload {
   cardType: "free_document_a4";
+  mode?: "new" | "revise_current";
   title: string;
   documentKind: "report" | "declaration" | "medical_opinion" | "other";
   sections: FreeDocumentSection[];
@@ -181,18 +195,138 @@ export interface DocumentImportCardPayload {
   verifiedExcerpts: DocumentImportVerifiedExcerpt[];
 }
 
+export type AiSusDocumentId =
+  | "apac_principal"
+  | "apac_complementar"
+  | "sisreg_guia"
+  | "lme_medicamentos"
+  | "siscan_citopatologico"
+  | "gal_lacen_geral"
+  | "siscan_histopatologico"
+  | "siscan_mamografia"
+  | "gal_trm_tb";
+
+export interface AiApacSecondaryProcedureRow {
+  sigtapCode: string;
+  procedureName: string;
+  quantity?: string;
+}
+
+export interface AiLmeMedicationRow {
+  name: string;
+  quantities: string[];
+}
+
+export interface AiSusFormFields {
+  sigtapCode?: string;
+  procedureName?: string;
+  procedureQuantity?: string;
+  cid10Code?: string;
+  cid10Description?: string;
+  cid10Secondary?: string;
+  cid10AssociatedCauses?: string;
+  clinicalJustification?: string;
+  sinanNumber?: string;
+  symptomsStartDate?: string;
+  renalCreatinine?: string;
+  renalEtfg?: string;
+  isContrastNeeded?: boolean;
+  gynecologyDum?: string;
+  gynecologyPreviousExam?: string;
+  specimenType?: string;
+  tuberculosisSymptomsDuration?: string;
+  lmeMedicationName?: string;
+  lmeMedicationPosology?: string;
+  lmeMedicationQuantityMonthly?: string;
+  lmePreviousTreatment?: "" | "nao" | "sim";
+  lmePreviousTreatmentReport?: string;
+  lmeIncapable?: "" | "nao" | "sim";
+  lmeResponsibleName?: string;
+  apacSecondaryProcedures?: AiApacSecondaryProcedureRow[];
+}
+
+export interface SusFormDraftCardPayload {
+  cardType: "sus_form_draft";
+  docId: AiSusDocumentId;
+  fields: AiSusFormFields;
+  lmeMedications?: AiLmeMedicationRow[];
+  verifiedExcerpts?: DocumentImportVerifiedExcerpt[];
+  clinicalRationale?: string;
+  groundingSource?: AiGroundingSource;
+}
+
+export interface HospitalActionCardPayload {
+  cardType: "hospital_action";
+  bedId?: string;
+  wardAndBed?: string;
+  evolutionAppendText?: string;
+  conductUpdateText?: string;
+  addPendingItems?: string[];
+  completePendingItems?: string[];
+  clinicalRationale?: string;
+  groundingSource?: AiGroundingSource;
+}
+
+export interface ClinicalScoreCardPayload {
+  cardType: "clinical_score";
+  calculatorId: string;
+  acronym: string;
+  name: string;
+  rationale: string;
+  suggestedInputs?: Record<string, string | number | boolean>;
+}
+
 export type A2uiCardPayload =
   | PrescriptionDraftCardPayload
   | ExamOrderCardPayload
   | CertificateReferralCardPayload
   | FreeDocumentA4CardPayload
-  | DocumentImportCardPayload;
+  | DocumentImportCardPayload
+  | SusFormDraftCardPayload
+  | HospitalActionCardPayload
+  | ClinicalScoreCardPayload;
 
 export interface AiChatTurnStep {
   role: "user" | "model";
   text: string;
   createdAtIso: string;
   cards?: A2uiCardPayload[];
+}
+
+export interface AiActivePrescriptionItemSummary {
+  id: string;
+  name: string;
+  presentation?: string;
+  route?: string;
+  quantity?: string;
+  doseCalculatedText?: string;
+  instructions?: string;
+  regimeReceita?: string;
+}
+
+export interface AiSelectedExamSummary {
+  name: string;
+  category?: string;
+  urgency?: string;
+}
+
+export interface AiActiveDocumentSummary {
+  kind: "certificate" | "referral" | "editor_a4" | "sus" | "hospital_bed" | "score";
+  id?: string;
+  title?: string;
+  excerpt?: string;
+}
+
+export interface AiActiveHospitalBedContext {
+  wardAndBed: string;
+  stayDays?: number;
+  specialtyTemplate?: string;
+  allergiesText?: string;
+  diagnosticHypotheses?: string[];
+  latestLabDeltas?: string[];
+  latestScores?: string[];
+  pendingItems?: string[];
+  activeConductSummary?: string;
 }
 
 export interface AiClinicalContextSummary {
@@ -202,6 +336,10 @@ export interface AiClinicalContextSummary {
   patientAllergies?: string[];
   activePrescriptionCount?: number;
   activeTab?: string;
+  activePrescriptionItems?: AiActivePrescriptionItemSummary[];
+  selectedExams?: AiSelectedExamSummary[];
+  activeDocumentSummary?: AiActiveDocumentSummary;
+  activeHospitalBedContext?: AiActiveHospitalBedContext;
 }
 
 export interface AiChatStreamRequest {
@@ -209,6 +347,8 @@ export interface AiChatStreamRequest {
   message: string;
   history: AiChatTurnStep[];
   enableGrounding?: boolean;
+  reasoningMode?: AiReasoningMode;
+  surface?: AiChatSurface;
   clinicalContext?: AiClinicalContextSummary;
 }
 
@@ -220,13 +360,18 @@ export interface AiTokenUsage {
 export interface AiGroundingCitation {
   title: string;
   url: string;
+  tier?: AiCitationTier;
+  sourceLabel?: string;
+  citedExcerpt?: string;
 }
 
 export type AiSseEvent =
   | { event: "session"; data: { sessionId: string } }
+  | { event: "status"; data: { phase: AiStreamStatusPhase; label: string } }
   | { event: "text_delta"; data: { text: string } }
   | { event: "tool_card"; data: { card: A2uiCardPayload } }
   | { event: "citations"; data: { citations: AiGroundingCitation[] } }
+  | { event: "grounding_warning"; data: { message: string; filteredOutCount: number } }
   | { event: "usage"; data: AiTokenUsage }
   | { event: "done"; data: { finishReason: string } }
   | { event: "error"; data: AiErrorResponse["error"] };

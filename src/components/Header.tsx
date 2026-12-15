@@ -320,9 +320,7 @@ export const Header: React.FC<HeaderProps> = ({
                   size={16}
                   filled={macro.isActive}
                   className={
-                    macro.isActive
-                      ? "text-[var(--icon-clinical)]"
-                      : "text-[var(--icon-secondary)]"
+                    macro.isActive ? "text-[var(--icon-clinical)]" : "text-[var(--icon-secondary)]"
                   }
                 />
                 <span>{macro.label}</span>

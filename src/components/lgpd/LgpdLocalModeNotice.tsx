@@ -45,7 +45,9 @@ export const LgpdLocalModeNotice: React.FC<LgpdLocalModeNoticeProps> = ({
       data-state="idle"
       aria-busy={false}
       className={`mb-2 rounded-2xl bg-[var(--surface-card-lit)] border px-3 py-1.5 text-xs no-print transition-colors flex flex-col md:flex-row md:items-center justify-between gap-2 text-[var(--ink-secondary)] ${
-        sharedComputerMode ? "border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)]" : "border-[var(--border-medium)]"
+        sharedComputerMode
+          ? "border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)]"
+          : "border-[var(--border-medium)]"
       }`}
     >
       <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">

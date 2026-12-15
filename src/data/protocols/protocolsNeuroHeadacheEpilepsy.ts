@@ -276,8 +276,7 @@ export const PROTOCOLS_NEURO_HEADACHE_EPILEPSY: UnifiedClinicalProtocol[] = [
     pediatricRelevant: false,
     clinicalWarning:
       "VALPROATO / DIVALPROATO CONTRAINDICADO/EVITAR EM MULHERES EM IDADE FÉRTIL (altíssimo risco de teratogenicidade e déficit neurocognitivo fetal). NUNCA suspender anticonvulsivantes abruptamente (risco de estado de mal epiléptico). Anticonvulsivantes = Lista C1 (2 vias); Diazepam/Midazolam/Clobazam = Lista B1 (Notificação B).",
-    reference:
-      "PCDT Epilepsia — Ministério da Saúde / LBE (Liga Brasileira de Epilepsia) / ILAE.",
+    reference: "PCDT Epilepsia — Ministério da Saúde / LBE (Liga Brasileira de Epilepsia) / ILAE.",
     guidelineYear: "2024",
     medications: [
       {

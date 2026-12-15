@@ -74,7 +74,9 @@ describe("Calculadora de Doses Pediátricas por Peso (YMYL / Segurança Clínica
       expect(result.calculatedMl).toBeCloseTo(4.0, 1);
       expect(result.volumeText).toContain("4 mL");
       expect(result.formattedPrescriptionText).toContain("8/8h por 7 a 10 dias.");
-      expect(result.formattedPrescriptionText).not.toMatch(/por\s+7\s+a\s+10\s+dias\s+por\s+10\s+dias/i);
+      expect(result.formattedPrescriptionText).not.toMatch(
+        /por\s+7\s+a\s+10\s+dias\s+por\s+10\s+dias/i,
+      );
     });
   });
 

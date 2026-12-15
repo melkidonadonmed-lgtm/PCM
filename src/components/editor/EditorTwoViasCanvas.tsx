@@ -12,9 +12,9 @@ import type {
 } from "../../types";
 import { resolverIdentidade } from "../../utils/documentoClinico";
 import { resolveEffectiveSheetConfig } from "../../utils/prescriptionConfig";
-import { DOMPurify } from "../../utils/sanitizeHtml";
 import { ReceitaViaShell } from "../documento/ReceitaViaShell";
 import { Icon } from "../Icon";
+import { SanitizedHtmlView } from "./SanitizedHtmlView";
 
 export interface EditorTwoViasCanvasProps {
   editor: Editor | null;
@@ -86,7 +86,7 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
 
   const nomePaciente = patient?.name?.trim() || headerConfig.patientCustomText?.trim() || "";
   const emissao = new Date();
-  const mirroredHtml = DOMPurify.sanitize(editorDomHtml || editorHtml || editor?.getHTML() || "");
+  const rawMirrorHtml = editorDomHtml || editorHtml || editor?.getHTML() || "";
   const mostrarRotuloViaSimples = regime === "simples";
 
   return (
@@ -115,9 +115,9 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
       >
         <div className="text-slate-900 py-1">
           {readOnlyMirror ? (
-            <div
+            <SanitizedHtmlView
               className="ProseMirror via-preview-content outline-none leading-relaxed text-inherit"
-              dangerouslySetInnerHTML={{ __html: mirroredHtml }}
+              html={rawMirrorHtml}
             />
           ) : (
             <EditorContent editor={editor} />
@@ -166,9 +166,9 @@ export const EditorTwoViasCanvas: React.FC<EditorTwoViasCanvasProps> = ({
         mostrarQuadroPaciente={headerConfig.showPatientBanner !== false}
       >
         <div className="text-slate-900 py-1">
-          <div
+          <SanitizedHtmlView
             className="ProseMirror via-preview-content outline-none leading-relaxed text-inherit"
-            dangerouslySetInnerHTML={{ __html: mirroredHtml }}
+            html={rawMirrorHtml}
           />
         </div>
       </ReceitaViaShell>

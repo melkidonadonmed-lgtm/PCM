@@ -6,6 +6,7 @@ import type {
   AiSseEvent,
 } from "../../../shared/contracts/ai";
 import { cloudAuthService } from "../cloud/cloudAuthService";
+import { getOptionalAppCheckToken } from "../cloud/firebaseClient";
 import { AI_ABORT_STREAMS_EVENT, lgpdConsentService } from "../lgpdConsentService";
 
 export class ApiClientError extends Error {
@@ -41,9 +42,11 @@ export interface ApiClientDependencies {
 
 const VALID_SSE_EVENT_NAMES = new Set<AiSseEvent["event"]>([
   "session",
+  "status",
   "text_delta",
   "tool_card",
   "citations",
+  "grounding_warning",
   "usage",
   "done",
   "error",
@@ -153,7 +156,11 @@ function validateBaseUrl(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return "";
   if (trimmed.startsWith("//")) {
-    throw new ApiClientError(400, "VALIDATION_ERROR", "URL base da API inválida (protocolo relativo).");
+    throw new ApiClientError(
+      400,
+      "VALIDATION_ERROR",
+      "URL base da API inválida (protocolo relativo).",
+    );
   }
   let parsed: URL;
   try {
@@ -170,7 +177,9 @@ function validateBaseUrl(raw: string): string {
   }
   const isLoopbackHttp =
     parsed.protocol === "http:" &&
-    (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "[::1]");
+    (parsed.hostname === "localhost" ||
+      parsed.hostname === "127.0.0.1" ||
+      parsed.hostname === "[::1]");
   if (parsed.protocol !== "https:" && !isLoopbackHttp) {
     throw new ApiClientError(
       400,
@@ -243,14 +252,18 @@ function linkAbortSignals(externalSignal?: AbortSignal): {
 export function createApiClient(deps: ApiClientDependencies = {}) {
   const baseUrl = validateBaseUrl(deps.baseUrl ?? resolveDefaultBaseUrl());
   const fetchFn = deps.fetchFn ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
-  const getIdToken = deps.getIdToken ?? ((forceRefresh) => cloudAuthService.getIdToken(forceRefresh));
+  const getIdToken =
+    deps.getIdToken ?? ((forceRefresh) => cloudAuthService.getIdToken(forceRefresh));
   const getAiConsentGranted =
     deps.getAiConsentGranted ?? (() => Boolean(lgpdConsentService.loadConsent().aiCloudProcessing));
   const getAppCheckToken =
-    deps.getAppCheckToken ?? (() => import.meta.env.VITE_FIREBASE_APP_CHECK_TOKEN?.trim() || null);
+    deps.getAppCheckToken ??
+    (() => {
+      const staticToken = import.meta.env.VITE_FIREBASE_APP_CHECK_TOKEN?.trim();
+      return staticToken ? staticToken : getOptionalAppCheckToken();
+    });
   const isOnline =
-    deps.isOnline ??
-    (() => (typeof navigator !== "undefined" ? navigator.onLine !== false : true));
+    deps.isOnline ?? (() => (typeof navigator !== "undefined" ? navigator.onLine !== false : true));
 
   async function requestWithAuthRetry(
     path: string,
@@ -289,7 +302,12 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
       if (init.requireAiConsent) {
         headers.set("X-Prescmed-Ai-Consent", "granted");
       }
-      const appCheck = await getAppCheckToken();
+      let appCheck: string | null = null;
+      try {
+        appCheck = await getAppCheckToken();
+      } catch {
+        appCheck = null;
+      }
       if (appCheck) {
         headers.set("X-Firebase-AppCheck", appCheck);
       }
@@ -386,7 +404,11 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
         });
 
         if (!res.body) {
-          throw new ApiClientError(502, "UPSTREAM_AI_ERROR", "Stream SSE indisponível na resposta.");
+          throw new ApiClientError(
+            502,
+            "UPSTREAM_AI_ERROR",
+            "Stream SSE indisponível na resposta.",
+          );
         }
 
         const contentType = res.headers.get("content-type")?.toLowerCase() ?? "";

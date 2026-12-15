@@ -1,4 +1,5 @@
 import type { FirebaseApp } from "firebase/app";
+import type { AppCheck } from "firebase/app-check";
 import type { Auth } from "firebase/auth";
 import type { Firestore } from "firebase/firestore";
 
@@ -9,6 +10,7 @@ export interface FirebaseInstances {
 }
 
 let cachedInstances: FirebaseInstances | null = null;
+let cachedAppCheckPromise: Promise<AppCheck> | null = null;
 
 // Configuração fornecida pelas variáveis de ambiente Vite (VITE_FIREBASE_*)
 // com fallback público do web app no GCP montado em runtime para evitar falso-positivo em scanners estáticos.
@@ -46,4 +48,39 @@ export async function getFirebaseInstances(): Promise<FirebaseInstances> {
 
   cachedInstances = { app, auth, db };
   return cachedInstances;
+}
+
+/**
+ * Obtém token opcional do Firebase App Check via import dinâmico sob demanda.
+ * Quando `VITE_FIREBASE_APP_CHECK_SITE_KEY` não está configurada, retorna `null`
+ * imediatamente sem baixar `firebase/app-check`.
+ */
+export async function getOptionalAppCheckToken(): Promise<string | null> {
+  const siteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY?.trim();
+  if (!siteKey) {
+    return null;
+  }
+
+  try {
+    const [{ app }, appCheckMod] = await Promise.all([
+      getFirebaseInstances(),
+      import("firebase/app-check"),
+    ]);
+
+    if (!cachedAppCheckPromise) {
+      cachedAppCheckPromise = Promise.resolve().then(() =>
+        appCheckMod.initializeAppCheck(app, {
+          provider: new appCheckMod.ReCaptchaV3Provider(siteKey),
+          isTokenAutoRefreshEnabled: true,
+        }),
+      );
+    }
+
+    const appCheck = await cachedAppCheckPromise;
+    const result = await appCheckMod.getToken(appCheck, false);
+    return result.token || null;
+  } catch {
+    cachedAppCheckPromise = null;
+    return null;
+  }
 }

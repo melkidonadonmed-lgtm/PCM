@@ -292,7 +292,9 @@ export function createClinicalAudioRecorder(deps: ClinicalAudioRecorderDeps = {}
             })
             .catch((err) => {
               if (!cancelled && !disposed) {
-                deps.onError?.(err instanceof Error ? err : new Error("Erro no auto-stop do áudio."));
+                deps.onError?.(
+                  err instanceof Error ? err : new Error("Erro no auto-stop do áudio."),
+                );
               }
             });
         }, maxDurationMs);

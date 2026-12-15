@@ -137,7 +137,8 @@ export const PROTOCOLS_EXTRAS_PART_5: UnifiedClinicalProtocol[] = [
       {
         id: "quadro_clinico",
         title: "Critérios Clínicos de RSBA",
-        summary: "Suspeitar de etiologia bacteriana APENAS quando presente ao menos 1 dos 3 padrões:",
+        summary:
+          "Suspeitar de etiologia bacteriana APENAS quando presente ao menos 1 dos 3 padrões:",
         bullets: [
           "Sintomas persistentes: obstrução nasal, rinorreia ou tosse diurna/noturna por >= 10 dias sem sinais de melhora.",
           "Dupla piora ('double sickening'): piora dos sintomas ou retorno da febre após melhora inicial ao redor do 5º–7º dia de uma IVAS.",

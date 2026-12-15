@@ -4,23 +4,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AiSseEvent } from "../../shared/contracts/ai";
 import {
   ClinicalSessionProvider,
+  createClinicalSessionBridgeActions,
   mergeExamItemsDedup,
   useClinicalSessionActions,
   useClinicalSessionState,
 } from "../contexts/ClinicalSessionContext";
+import {
+  createDefaultCertificate,
+  createDefaultReferral,
+  DEFAULT_DOCTOR,
+  DEFAULT_PATIENT,
+} from "../hooks/usePrescriptionSession";
 import { ApiClientError, createApiClient, parseSseChunkBuffer } from "../services/api/apiClient";
+import { getOptionalAppCheckToken } from "../services/cloud/firebaseClient";
 import { db } from "../services/db";
 import {
   AI_ABORT_STREAMS_EVENT,
   DEFAULT_LGPD_CONSENT,
   lgpdConsentService,
 } from "../services/lgpdConsentService";
-import {
-  DEFAULT_DOCTOR,
-  DEFAULT_PATIENT,
-  createDefaultCertificate,
-  createDefaultReferral,
-} from "../hooks/usePrescriptionSession";
 import type { ExamItem } from "../types";
 import {
   clearLocalAiSessions,
@@ -444,45 +446,50 @@ describe("Etapa 2 — ClinicalSessionContext, apiClient, piiRedactor & Dexie v4 
       /ClinicalSessionProvider/,
     );
 
+    const noop = () => {};
+    const bridgeParams = {
+      activeTab: "prescription" as const,
+      doctor: DEFAULT_DOCTOR,
+      patient: DEFAULT_PATIENT,
+      activeContext: null,
+      prescriptionItems: [],
+      selectedExams: [],
+      examIndication: "",
+      certificate: createDefaultCertificate(),
+      referral: createDefaultReferral(),
+      lgpdConsent: DEFAULT_LGPD_CONSENT,
+      cloudUser: null,
+      setPatient: noop,
+      setPrescriptionItems: noop,
+      addPrescriptionItems: noop,
+      setSelectedExams: noop,
+      setExamIndication: noop,
+      setCertificate: noop,
+      setReferral: noop,
+      selectTab: noop,
+      navigateToPrint: noop,
+      navigateToEditor: noop,
+      navigateToEditorWithHtml: noop,
+      openLgpdModal: noop,
+      showToast: noop,
+      startNewConsultation: noop,
+    };
+    const bridge = createClinicalSessionBridgeActions({
+      getParams: () => bridgeParams,
+      onCanUndoChange: noop,
+      onPendingSusDraftChange: noop,
+    });
     const html = renderToStaticMarkup(
       React.createElement(
         ClinicalSessionProvider,
         {
-          state: {
-            activeTab: "prescription",
-            doctor: DEFAULT_DOCTOR,
-            patient: DEFAULT_PATIENT,
-            activeContext: null,
-            prescriptionItems: [],
-            selectedExams: [],
-            examIndication: "",
-            certificate: createDefaultCertificate(),
-            referral: createDefaultReferral(),
-            lgpdConsent: DEFAULT_LGPD_CONSENT,
-            cloudUser: null,
-          },
-          actions: {
-            setPatient: () => {},
-            setPrescriptionItems: () => {},
-            addPrescriptionItems: () => {},
-            replacePrescriptionItems: () => {},
-            setSelectedExams: () => {},
-            mergeExams: () => {},
-            setExamIndication: () => {},
-            setCertificate: () => {},
-            setReferral: () => {},
-            selectTab: () => {},
-            navigateToPrint: () => {},
-            navigateToEditor: () => {},
-            navigateToEditorWithHtml: () => {},
-            openLgpdModal: () => {},
-            showToast: () => {},
-            startNewConsultation: () => {},
-          },
+          state: { ...bridgeParams, activeHospitalBed: null, pendingSusDraft: null, canUndoAiAction: false },
+          actions: bridge.actions,
         },
         React.createElement(ClinicalContextProbe),
       ),
     );
+    bridge.dispose();
     expect(html).toContain("prescription:function");
   });
 
@@ -569,5 +576,21 @@ describe("Etapa 2 — ClinicalSessionContext, apiClient, piiRedactor & Dexie v4 
     await expect(
       networkErrorClient.streamChat({ sessionId: "s-net", message: "oi", history: [] }, () => {}),
     ).rejects.toMatchObject({ status: 0, code: "UPSTREAM_AI_ERROR" });
+  });
+
+  it("App Check opcional retorna null sem site key e envia X-Firebase-AppCheck apenas com token válido", async () => {
+    expect(await getOptionalAppCheckToken()).toBeNull();
+    const captured: Headers[] = [];
+    const okFetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      captured.push(new Headers(init?.headers));
+      return new Response(JSON.stringify({ planTier: "free" }), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const baseOpts = { fetchFn: okFetch, isOnline: () => true, getIdToken: async () => "ok" };
+    await createApiClient(baseOpts).getEntitlements();
+    expect(captured[0]?.get("X-Firebase-AppCheck")).toBeNull();
+
+    await createApiClient({ ...baseOpts, getAppCheckToken: async () => "async-appcheck-jwt" }).getEntitlements();
+    expect(captured[1]?.get("X-Firebase-AppCheck")).toBe("async-appcheck-jwt");
   });
 });

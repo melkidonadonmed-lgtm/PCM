@@ -3,6 +3,7 @@ import type { AiTokenUsage } from "../../../shared/contracts/ai.js";
 import { ApiError } from "../middleware/errors.js";
 
 export const GEMINI_CLINICAL_MODEL = "gemini-4-hydrogen";
+export const GEMINI_DEEP_MODEL = "gemini-4-neon";
 export const GEMINI_TRANSCRIBE_MODEL = "gemini-3.5-transcribe";
 const GEMINI_TIMEOUT_MS = 90_000;
 const CLINICAL_ASR_VOCABULARY = [
@@ -140,7 +141,9 @@ const DOCUMENT_IMPORT_RESPONSE_SCHEMA = {
 function mapUpstreamGeminiError(err: unknown): ApiError {
   if (err instanceof ApiError) return err;
   const status =
-    err && typeof err === "object" && "status" in err ? Number((err as { status?: unknown }).status) : 0;
+    err && typeof err === "object" && "status" in err
+      ? Number((err as { status?: unknown }).status)
+      : 0;
   if (status === 429) {
     return new ApiError(
       429,
@@ -149,7 +152,11 @@ function mapUpstreamGeminiError(err: unknown): ApiError {
       15,
     );
   }
-  return new ApiError(502, "UPSTREAM_AI_ERROR", "Falha ao processar o conteúdo com o modelo de IA.");
+  return new ApiError(
+    502,
+    "UPSTREAM_AI_ERROR",
+    "Falha ao processar o conteúdo com o modelo de IA.",
+  );
 }
 
 function extractUsage(rawUsage?: {
@@ -165,12 +172,19 @@ function extractUsage(rawUsage?: {
 function parseJsonOutputText(rawText: string): unknown {
   const trimmed = rawText.trim();
   const unwrapped = trimmed.startsWith("```")
-    ? trimmed.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim()
+    ? trimmed
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/, "")
+        .trim()
     : trimmed;
   try {
     return JSON.parse(unwrapped);
   } catch {
-    throw new ApiError(502, "UPSTREAM_AI_ERROR", "Resposta estruturada inválida retornada pela IA.");
+    throw new ApiError(
+      502,
+      "UPSTREAM_AI_ERROR",
+      "Resposta estruturada inválida retornada pela IA.",
+    );
   }
 }
 
@@ -195,7 +209,9 @@ export function createGeminiMultimodalService(apiKey?: string): MultimodalAiServ
   };
 
   return {
-    async extractClinicalDocument(input: DocumentExtractionInput): Promise<DocumentExtractionResult> {
+    async extractClinicalDocument(
+      input: DocumentExtractionInput,
+    ): Promise<DocumentExtractionResult> {
       const { standard } = ensureClients();
       try {
         const instructionBlock = {
@@ -242,7 +258,11 @@ export function createGeminiMultimodalService(apiKey?: string): MultimodalAiServ
 
         const text = interaction.output_text ?? "";
         if (!text.trim()) {
-          throw new ApiError(502, "UPSTREAM_AI_ERROR", "Modelo de IA não retornou conteúdo extraído.");
+          throw new ApiError(
+            502,
+            "UPSTREAM_AI_ERROR",
+            "Modelo de IA não retornou conteúdo extraído.",
+          );
         }
 
         return {
@@ -254,7 +274,9 @@ export function createGeminiMultimodalService(apiKey?: string): MultimodalAiServ
       }
     },
 
-    async transcribeClinicalAudio(input: AudioTranscriptionInput): Promise<AudioTranscriptionResult> {
+    async transcribeClinicalAudio(
+      input: AudioTranscriptionInput,
+    ): Promise<AudioTranscriptionResult> {
       const { v1beta } = ensureClients();
       try {
         const interaction = await v1beta.interactions.create(

@@ -95,7 +95,9 @@ class CloudAuthService {
       this.currentUser = null;
       storageService.removeItem(CLOUD_AUTH_ACTIVE_KEY);
       if (options?.clearLocalSession) {
-        CLINICAL_SESSION_STORAGE_KEYS.forEach((key) => storageService.removeItem(key));
+        CLINICAL_SESSION_STORAGE_KEYS.forEach((key) => {
+          storageService.removeItem(key);
+        });
       }
       this.notifyListeners();
     }
@@ -178,7 +180,9 @@ class CloudAuthService {
   }
 
   private notifyListeners(): void {
-    this.listeners.forEach((cb) => cb(this.currentUser));
+    this.listeners.forEach((cb) => {
+      cb(this.currentUser);
+    });
   }
 }
 

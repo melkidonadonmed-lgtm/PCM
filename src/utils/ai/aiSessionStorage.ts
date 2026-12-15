@@ -77,11 +77,16 @@ export async function saveLocalAiSession(session: LocalAiSessionRecord): Promise
   memorySessions.set(normalized.id, normalized);
 }
 
-export async function deleteLocalAiSession(id: string): Promise<void> {
-  if (!id) return;
-  memorySessions.delete(id);
+export async function deleteLocalAiSession(sessionId: string): Promise<void> {
+  if (!sessionId) return;
+  ensureAbortListenerBound();
+  memorySessions.delete(sessionId);
   if (hasIndexedDb()) {
-    await db.aiSessions.delete(id);
+    try {
+      await db.aiSessions.delete(sessionId);
+    } catch {
+      // Fallback em memória para ambientes sem IndexedDB funcional
+    }
   }
 }
 

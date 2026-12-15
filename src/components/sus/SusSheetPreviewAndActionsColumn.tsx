@@ -42,20 +42,20 @@ export const SusFormHeaderBar: React.FC<SusFormHeaderBarProps> = ({
   onSelectActiveDocId,
 }) => (
   <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-3 min-w-0 flex-1">
       <button
         type="button"
         onClick={onBackToList}
-        className="touch-target btn-tactile-icon w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--text-main)] cursor-pointer"
+        className="touch-target btn-tactile-icon w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-xl flex items-center justify-center text-[var(--text-main)] cursor-pointer"
         title="Voltar para a lista de exames SUS"
       >
         <ArrowLeft className="w-4 h-4" />
       </button>
-      <div>
+      <div className="min-w-0">
         <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block">
           Folha A4 Vetorial Editável • {currentDocItem.system}
         </span>
-        <h2 className="text-sm sm:text-base font-bold text-[var(--text-main)] truncate max-w-lg">
+        <h2 className="text-sm sm:text-base font-bold text-[var(--text-main)] line-clamp-2 sm:line-clamp-1">
           {currentDocItem.title}
         </h2>
       </div>

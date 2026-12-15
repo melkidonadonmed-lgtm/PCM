@@ -7,16 +7,12 @@ import { HospitalEvolutionFormPanel } from "../components/hospital/HospitalEvolu
 import { HospitalWardModuleView } from "../components/hospital/HospitalWardModuleView";
 import { Icon } from "../components/Icon";
 import { PrescriptionsAndProtocolsView } from "../components/PrescriptionsAndProtocolsView";
-import { UNIFIED_CLINICAL_PROTOCOLS } from "../data/protocols";
-import {
-  getDefaultSelectedMedicationIds,
-  protocolMedicationKey,
-} from "../utils/protocolPrescriptionBuilder";
 import { PrescribedItemsList } from "../components/prescription/PrescribedItemsList";
 import { ScoreboardModuleView } from "../components/scores/ScoreboardModuleView";
 import { Badge, type BadgeTone } from "../components/ui/Badge";
 import { IconMedallion } from "../components/ui/IconMedallion";
 import { PRESCMED_TOKENS } from "../config/tokens";
+import { UNIFIED_CLINICAL_PROTOCOLS } from "../data/protocols";
 import type {
   DoctorProfile,
   MedicalCertificate,
@@ -25,6 +21,10 @@ import type {
   PrescriptionItem,
 } from "../types";
 import { DEFAULT_HOSPITAL_BEDS_SEED } from "../utils/hospital/hospitalMultimodalIngestor";
+import {
+  getDefaultSelectedMedicationIds,
+  protocolMedicationKey,
+} from "../utils/protocolPrescriptionBuilder";
 
 const SRC_ROOT = path.resolve(__dirname, "..");
 const REPO_ROOT = path.resolve(SRC_ROOT, "..");

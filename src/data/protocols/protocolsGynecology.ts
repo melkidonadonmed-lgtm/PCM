@@ -201,8 +201,7 @@ export const PROTOCOLS_GYNECOLOGY: UnifiedClinicalProtocol[] = [
     pediatricRelevant: false,
     clinicalWarning:
       "Checar critérios de elegibilidade da OMS antes de prescrever ACO combinado com estrogênio (CONTRAINDICADO em enxaqueca com aura, TEV/TEP prévio, tabagismo >= 35 anos e HAS descontrolada). Espironolactona exige contracepção eficaz. Rastrear DM2 e dislipidemia.",
-    reference:
-      "Diretriz Internacional Baseada em Evidências para SOP (2023) / FEBRASGO (2024).",
+    reference: "Diretriz Internacional Baseada em Evidências para SOP (2023) / FEBRASGO (2024).",
     guidelineYear: "2024",
     medications: [
       {

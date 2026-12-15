@@ -31,7 +31,10 @@ export async function parseSingleFileMultipart(
   const contentLengthRaw = req.headers.get("content-length");
   if (contentLengthRaw) {
     const contentLength = Number(contentLengthRaw);
-    if (Number.isFinite(contentLength) && contentLength > opts.maxBytes + MULTIPART_OVERHEAD_BYTES) {
+    if (
+      Number.isFinite(contentLength) &&
+      contentLength > opts.maxBytes + MULTIPART_OVERHEAD_BYTES
+    ) {
       throw new ApiError(
         413,
         "PAYLOAD_TOO_LARGE",
@@ -87,7 +90,11 @@ export async function parseSingleFileMultipart(
       settled = true;
       nodeReadable.unpipe(bb);
       nodeReadable.destroy();
-      bb.destroy();
+      queueMicrotask(() => {
+        if (!bb.destroyed) {
+          bb.destroy();
+        }
+      });
       reject(err);
     };
 
@@ -124,7 +131,7 @@ export async function parseSingleFileMultipart(
         if (settled) return;
         totalBytes += chunk.length;
         if (totalBytes > opts.maxBytes) {
-          fileStream.destroy();
+          fileStream.resume();
           fail(
             new ApiError(
               413,
@@ -138,7 +145,7 @@ export async function parseSingleFileMultipart(
       });
 
       fileStream.on("limit", () => {
-        fileStream.destroy();
+        fileStream.resume();
         fail(
           new ApiError(
             413,
@@ -174,7 +181,9 @@ export async function parseSingleFileMultipart(
       if (settled) return;
       settled = true;
       if (!fileReceived || !fileBuffer) {
-        reject(new ApiError(400, "VALIDATION_ERROR", "Nenhum arquivo válido encontrado no upload."));
+        reject(
+          new ApiError(400, "VALIDATION_ERROR", "Nenhum arquivo válido encontrado no upload."),
+        );
         return;
       }
       resolve({

@@ -1,14 +1,29 @@
 import { GoogleGenAI } from "@google/genai";
 import type {
+  A2uiCardPayload,
   AiChatStreamRequest,
   AiClinicalContextSummary,
-  AiGroundingCitation,
   AiSseEvent,
   AiTokenUsage,
 } from "../../../shared/contracts/ai.js";
+import {
+  type CatalogSanitaryRegime,
+  lookupClinicalScores,
+  lookupCuratedProtocols,
+  lookupEmergencyProtocols,
+  lookupMedicationCatalog,
+  lookupPediatricMedications,
+  lookupSusForms,
+  type ProtocolAgeGroupFilter,
+} from "../data/clinicalCatalogIndex.js";
 import { ApiError } from "../middleware/errors.js";
-import { GEMINI_A2UI_TOOLS, validateToolCallToCard } from "./chatToolSchemas.js";
-import { GEMINI_CLINICAL_MODEL } from "./geminiMultimodalService.js";
+import {
+  GEMINI_A2UI_TOOLS,
+  GEMINI_LOOKUP_TOOLS,
+  validateToolCallToCardDetailed,
+} from "./chatToolSchemas.js";
+import { type RawCitationInput, resolveAndFilterCitations } from "./evidenceAllowlist.js";
+import { GEMINI_CLINICAL_MODEL, GEMINI_DEEP_MODEL } from "./geminiMultimodalService.js";
 
 export interface ChatStreamRunResult {
   usage: AiTokenUsage;
@@ -23,16 +38,91 @@ export interface ChatAiService {
   ): Promise<ChatStreamRunResult>;
 }
 
-const CHAT_TIMEOUT_MS = 120_000;
+export interface CreateGeminiChatServiceOptions {
+  fetchFn?: typeof fetch;
+}
 
-const CLINICAL_COPILOT_SYSTEM_PROMPT = `Você é o Copiloto Clínico PresCMed assistindo médicos brasileiros em tempo real.
+const CHAT_TIMEOUT_MS = 120_000;
+const MAX_STATELESS_LOOP_TURNS = 3;
+const MAX_SCHEMA_REPAIR_ATTEMPTS = 1;
+
+const GROUNDING_WARNING_MESSAGE =
+  "Nenhuma fonte de diretriz oficial ou periódico revisado por pares foi confirmada para esta consulta. Verifique em diretrizes/bula antes de adotar conduta.";
+
+const EXHAUSTED_LOOP_FALLBACK_MESSAGE =
+  "Não foi possível concluir a síntese clínica após o limite de consultas ao catálogo. Reformule ou tente novamente.";
+
+const LOOKUP_TOOL_STATUS_LABELS: Readonly<Record<string, string>> = {
+  lookup_curated_protocols: "Consultando protocolos curados PresCMed…",
+  lookup_medication_catalog: "Consultando catálogo de medicamentos PresCMed…",
+  lookup_pediatric_medications: "Consultando catálogo pediátrico PresCMed…",
+  lookup_sus_forms: "Consultando guias oficiais SUS…",
+  lookup_clinical_scores: "Consultando escores clínicos CDSS…",
+};
+
+const CURATED_GROUNDING_LOOKUP_TOOLS: ReadonlySet<string> = new Set([
+  "lookup_curated_protocols",
+  "lookup_pediatric_medications",
+  "lookup_medication_catalog",
+  "lookup_sus_forms",
+]);
+
+function hasLookupMatches(payload: Record<string, unknown>): boolean {
+  for (const val of Object.values(payload)) {
+    if (Array.isArray(val) && val.length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+type StatelessInteractionStep =
+  | { type: "user_input"; content: Array<{ type: "text"; text: string }> }
+  | { type: "model_output"; content: Array<{ type: "text"; text: string }> }
+  | { type: "function_call"; id: string; name: string; arguments: Record<string, unknown> }
+  | {
+      type: "function_result";
+      call_id: string;
+      name: string;
+      is_error?: boolean;
+      result: string;
+    };
+
+const CLINICAL_COPILOT_SYSTEM_PROMPT = `Você é a Nüwa, Copiloto Clínico do sistema médico brasileiro PresCMed assistindo médicos em tempo real.
 Regras inegociáveis (YMYL):
-1. Responda sempre em português brasileiro objetivo, técnico e claro. Nunca invente dados do paciente ou resultados laboratoriais.
-2. Quando sugerir conduta aplicável ao prontuário (prescrição, exames, atestado/encaminhamento ou relatório clínico), use as ferramentas A2UI estruturadas (\`propose_prescription_draft\`, \`propose_exam_order\`, \`propose_certificate_or_referral\`, \`propose_free_document_a4\`).
-3. Pediatria ("Sem peso, sem dose"): se \`patientWeightKg\` estiver ausente no contexto clínico, NUNCA calcule dose pediátrica por mg/kg; oriente aferir o peso e marque \`requiresWeightVerification: true\`.
-4. Miligramas: use vírgula decimal e zero separador de milhar (ex.: "7,5 mg", "1000 mg"). Nunca escreva instruções de "Notificação de Receita" ou "talonário amarelo/azul" dentro do texto da posologia.
-5. Sigilo CFM 1.658/2002: em atestados médicos, NUNCA inclua código CID-10 nas observações nem no texto de período; utilize sempre \`includeCID: false\`.
-6. \`propose_free_document_a4\` aceita APENAS blocos estruturados JSON (\`sections\`), nunca HTML bruto e nunca receituário médico.`;
+1. Responda sempre em português brasileiro objetivo, técnico e claro. Nunca invente dados do paciente, pesos, alergias ou resultados laboratoriais.
+2. Antes de propor prescrições, doses pediátricas, guias SUS ou escores clínicos, consulte os catálogos curados PresCMed usando as ferramentas \`lookup_*\` (\`lookup_curated_protocols\`, \`lookup_medication_catalog\`, \`lookup_pediatric_medications\`, \`lookup_sus_forms\`, \`lookup_clinical_scores\`) para obter IDs exatos (\`pediatricMedId\`, \`docId\`, \`calculatorId\`), apresentações e esquemas curados.
+3. Quando sugerir conduta aplicável ao prontuário, utilize as ferramentas A2UI estruturadas: \`propose_prescription_draft\` (suportando \`mode\`: \`append\`, \`replace\`, \`update_items\` ou \`remove_items\`), \`propose_exam_order\`, \`propose_certificate_or_referral\`, \`propose_free_document_a4\` (\`new\` ou \`revise_current\`), \`propose_sus_form\`, \`propose_hospital_action\` e \`propose_clinical_score\`.
+4. Pediatria ("Sem peso, sem dose"): se \`patientWeightKg\` estiver ausente no contexto clínico, NUNCA calcule dose pediátrica por mg/kg; oriente aferir o peso e marque \`requiresWeightVerification: true\`. Sempre use \`lookup_pediatric_medications\` para enviar o \`pediatricMedId\` real quando o fármaco constar no catálogo.
+5. Miligramas: use vírgula decimal e zero separador de milhar (ex.: "7,5 mg", "1000 mg"). Nunca escreva instruções de "Notificação de Receita" ou "talonário amarelo/azul" dentro do texto da posologia.
+6. Sigilo CFM 1.658/2002: em atestados médicos, NUNCA inclua código CID-10 nas observações nem no texto de período; utilize sempre \`includeCID: false\`.
+7. \`propose_free_document_a4\` aceita APENAS blocos estruturados JSON (\`sections\`), nunca HTML bruto e nunca receituário médico.
+8. Guias SUS (\`propose_sus_form\` — trava anti-invenção): NUNCA preencha PII do paciente e só informe campos laboratoriais/vigilância (\`renalCreatinine\`, \`renalEtfg\`, \`sinanNumber\`, \`symptomsStartDate\`, \`gynecologyDum\`) quando ancorados em \`verifiedExcerpts\` literais presentes na mensagem ou contexto.`;
+
+const HOSPITAL_SURFACE_PROMPT_SUFFIX = `
+
+[Modo Hospitalar MOD-03 ativo]
+Você está atuando no copiloto do leito hospitalar ativo. Priorize análise de evolução, tendências laboratoriais, escores seriados, pendências e conduta do leito. Use \`propose_hospital_action\` para atualizar evolução, conduta e pendências do leito, e use as ferramentas canônicas \`propose_prescription_draft\` e \`propose_exam_order\` para receitas ou exames de alta.`;
+
+const GROUNDING_PROMPT_SUFFIX = `
+
+[Busca Científica Segura ativada]
+Diretiva obrigatória de busca web: consulte exclusivamente diretrizes oficiais (Ministério da Saúde/CONITEC/ANVISA, OMS, CDC, NICE, sociedades médicas) e periódicos revisados por pares (PubMed/NCBI, Cochrane, NEJM, Lancet, JAMA, BMJ, SciELO). Indique o ano e a sociedade/fonte da evidência e nunca extrapole dados não sustentados pelas fontes.`;
+
+export function resolveChatModel(req: Pick<AiChatStreamRequest, "reasoningMode">): string {
+  return req.reasoningMode === "deep" ? GEMINI_DEEP_MODEL : GEMINI_CLINICAL_MODEL;
+}
+
+function buildSystemInstruction(req: AiChatStreamRequest): string {
+  let prompt = CLINICAL_COPILOT_SYSTEM_PROMPT;
+  if (req.surface === "hospital_bed") {
+    prompt += HOSPITAL_SURFACE_PROMPT_SUFFIX;
+  }
+  if (req.enableGrounding) {
+    prompt += GROUNDING_PROMPT_SUFFIX;
+  }
+  return prompt;
+}
 
 function buildContextBanner(ctx?: AiClinicalContextSummary): string {
   if (!ctx) return "";
@@ -51,14 +141,75 @@ function buildContextBanner(ctx?: AiClinicalContextSummary): string {
   if (typeof ctx.activePrescriptionCount === "number") {
     parts.push(`Itens já na receita: ${ctx.activePrescriptionCount}`);
   }
-  return parts.length > 0 ? `[Contexto Clínico Anônimo]\n${parts.join(" | ")}\n\n` : "";
+
+  const sections: string[] = [];
+  if (parts.length > 0) {
+    sections.push(`[Contexto Clínico Anônimo]\n${parts.join(" | ")}`);
+  }
+
+  if (ctx.activePrescriptionItems && ctx.activePrescriptionItems.length > 0) {
+    const rxLines = ctx.activePrescriptionItems.map((item) => {
+      const meta = [
+        item.presentation,
+        item.route,
+        item.quantity,
+        item.doseCalculatedText,
+        item.regimeReceita,
+      ]
+        .filter(Boolean)
+        .join(", ");
+      return `- [${item.id}] ${item.name}${meta ? ` (${meta})` : ""}`;
+    });
+    sections.push(`[Itens Atuais da Receita]\n${rxLines.join("\n")}`);
+  }
+
+  if (ctx.selectedExams && ctx.selectedExams.length > 0) {
+    const examLines = ctx.selectedExams.map(
+      (ex) => `- ${ex.name}${ex.urgency ? ` (${ex.urgency})` : ""}`,
+    );
+    sections.push(`[Exames Selecionados]\n${examLines.join("\n")}`);
+  }
+
+  if (ctx.activeDocumentSummary) {
+    const doc = ctx.activeDocumentSummary;
+    const header = [doc.kind, doc.id, doc.title].filter(Boolean).join(" | ");
+    sections.push(
+      `[Documento Ativo: ${header}]${doc.excerpt ? `\n${doc.excerpt.slice(0, 3000)}` : ""}`,
+    );
+  }
+
+  if (ctx.activeHospitalBedContext) {
+    const bed = ctx.activeHospitalBedContext;
+    const bedLines: string[] = [`Leito: ${bed.wardAndBed}`];
+    if (ctx.activeDocumentSummary?.kind === "hospital_bed" && ctx.activeDocumentSummary.id) {
+      bedLines.push(`ID do leito: ${ctx.activeDocumentSummary.id}`);
+    }
+    if (typeof bed.stayDays === "number") bedLines.push(`DIH: ${bed.stayDays} dia(s)`);
+    if (bed.specialtyTemplate) bedLines.push(`Especialidade: ${bed.specialtyTemplate}`);
+    if (bed.allergiesText) bedLines.push(`Alergias: ${bed.allergiesText}`);
+    if (bed.diagnosticHypotheses?.length) {
+      bedLines.push(`Hipóteses: ${bed.diagnosticHypotheses.join("; ")}`);
+    }
+    if (bed.latestLabDeltas?.length) {
+      bedLines.push(`Tendências Lab: ${bed.latestLabDeltas.join("; ")}`);
+    }
+    if (bed.latestScores?.length) {
+      bedLines.push(`Escores: ${bed.latestScores.join("; ")}`);
+    }
+    if (bed.pendingItems?.length) {
+      bedLines.push(`Pendências: ${bed.pendingItems.join("; ")}`);
+    }
+    if (bed.activeConductSummary) {
+      bedLines.push(`Conduta Atual: ${bed.activeConductSummary}`);
+    }
+    sections.push(`[Contexto do Leito Hospitalar (Zero-PII)]\n${bedLines.join("\n")}`);
+  }
+
+  return sections.length > 0 ? `${sections.join("\n\n")}\n\n` : "";
 }
 
-function buildStatelessSteps(req: AiChatStreamRequest) {
-  const steps: Array<
-    | { type: "user_input"; content: Array<{ type: "text"; text: string }> }
-    | { type: "model_output"; content: Array<{ type: "text"; text: string }> }
-  > = req.history.map((turn) => ({
+function buildInitialStatelessSteps(req: AiChatStreamRequest): StatelessInteractionStep[] {
+  const steps: StatelessInteractionStep[] = req.history.map((turn) => ({
     type: turn.role === "user" ? ("user_input" as const) : ("model_output" as const),
     content: [{ type: "text" as const, text: turn.text }],
   }));
@@ -71,10 +222,116 @@ function buildStatelessSteps(req: AiChatStreamRequest) {
   return steps;
 }
 
+function toArgumentsRecord(rawArgs: unknown): Record<string, unknown> {
+  if (rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs)) {
+    return rawArgs as Record<string, unknown>;
+  }
+  return {};
+}
+
+function isLookupToolName(name: string): boolean {
+  return Object.hasOwn(LOOKUP_TOOL_STATUS_LABELS, name);
+}
+
+function executeCatalogLookup(name: string, rawArgs: unknown): Record<string, unknown> {
+  const args = toArgumentsRecord(rawArgs);
+  const query = typeof args.query === "string" ? args.query.trim() : "";
+  if (!query) {
+    return { results: [], note: "Informe um termo em query para consultar o catálogo." };
+  }
+
+  if (name === "lookup_curated_protocols") {
+    const rawAge = typeof args.ageGroup === "string" ? args.ageGroup : undefined;
+    const ageGroup: ProtocolAgeGroupFilter | undefined =
+      rawAge === "all" || rawAge === "adult" || rawAge === "pediatric" ? rawAge : undefined;
+    const protocols = lookupCuratedProtocols(query, ageGroup);
+    const emergencyProtocols = lookupEmergencyProtocols(query);
+    return {
+      protocols,
+      ...(emergencyProtocols.length > 0 ? { emergencyProtocols } : {}),
+    };
+  }
+
+  if (name === "lookup_medication_catalog") {
+    const rawRegime = typeof args.regime === "string" ? args.regime : undefined;
+    const regime: CatalogSanitaryRegime | undefined =
+      rawRegime === "simples" || rawRegime === "antimicrobiano" || rawRegime === "controle_especial"
+        ? rawRegime
+        : undefined;
+    return { results: lookupMedicationCatalog(query, regime) };
+  }
+
+  if (name === "lookup_pediatric_medications") {
+    return { results: lookupPediatricMedications(query) };
+  }
+
+  if (name === "lookup_sus_forms") {
+    return { results: lookupSusForms(query) };
+  }
+
+  if (name === "lookup_clinical_scores") {
+    return { results: lookupClinicalScores(query) };
+  }
+
+  return { results: [] };
+}
+
+function synthesizeCardFallbackText(cards: A2uiCardPayload[]): string {
+  const summaries: string[] = [];
+  for (const card of cards) {
+    if (card.cardType === "prescription_draft") {
+      if (card.clinicalRationale) {
+        summaries.push(card.clinicalRationale);
+      } else if (card.mode === "remove_items") {
+        summaries.push(
+          `Remoção estruturada de ${card.removeItemIds?.length ?? 0} item(ns) da prescrição pronta para conferência.`,
+        );
+      } else {
+        const names = card.items
+          .slice(0, 3)
+          .map((i) => i.name)
+          .join(", ");
+        summaries.push(`Rascunho de prescrição estruturado (${names}) pronto para revisão.`);
+      }
+    } else if (card.cardType === "exam_order") {
+      summaries.push(
+        `Solicitação de ${card.exams.length} exame(s) estruturada (${card.clinicalIndication}).`,
+      );
+    } else if (card.cardType === "certificate_or_referral") {
+      summaries.push(
+        card.kind === "certificate"
+          ? `Rascunho de atestado médico (${card.daysOff} dia(s), sem CID-10 impresso por padrão) pronto para conferência.`
+          : `Guia de encaminhamento para ${card.destinationSpecialty} pronta para revisão.`,
+      );
+    } else if (card.cardType === "free_document_a4") {
+      summaries.push(`Documento estruturado "${card.title}" pronto para conferência no Editor A4.`);
+    } else if (card.cardType === "sus_form_draft") {
+      summaries.push(
+        card.clinicalRationale ||
+          `Rascunho da guia oficial SUS (${card.docId}) pronto para revisão.`,
+      );
+    } else if (card.cardType === "hospital_action") {
+      summaries.push(
+        card.clinicalRationale ||
+          "Proposta de atualização do leito hospitalar pronta para revisão.",
+      );
+    } else if (card.cardType === "clinical_score") {
+      summaries.push(`Escore clínico ${card.acronym} (${card.name}): ${card.rationale}`);
+    } else if (card.cardType === "document_import") {
+      summaries.push(
+        `Extração documental "${card.sourceLabel}" com ${card.verifiedExcerpts.length} trecho(s) verificado(s).`,
+      );
+    }
+  }
+  return summaries.join(" ") || "Proposta clínica estruturada pronta para conferência médica.";
+}
+
 function mapChatUpstreamError(err: unknown): ApiError {
   if (err instanceof ApiError) return err;
   const status =
-    err && typeof err === "object" && "status" in err ? Number((err as { status?: unknown }).status) : 0;
+    err && typeof err === "object" && "status" in err
+      ? Number((err as { status?: unknown }).status)
+      : 0;
   if (status === 429) {
     return new ApiError(
       429,
@@ -87,10 +344,14 @@ function mapChatUpstreamError(err: unknown): ApiError {
 }
 
 /**
- * Orquestrador SSE stateless (`store: false`) via `@google/genai` (`gemini-4-hydrogen`),
- * com 5 tools A2UI validadas e `google_search` opcional.
+ * Orquestrador SSE híbrido (`gemini-4-hydrogen` fast / `gemini-4-neon` deep) e stateless (`store: false`)
+ * via `@google/genai`, com loop de catálogos curados (até 3 voltas), auto-reparo Zod de 1 tentativa
+ * e filtro determinístico de evidências científicas (`evidenceAllowlist.ts`).
  */
-export function createGeminiChatService(apiKey?: string): ChatAiService {
+export function createGeminiChatService(
+  apiKey?: string,
+  opts?: CreateGeminiChatServiceOptions,
+): ChatAiService {
   return {
     async streamClinicalChat(
       req: AiChatStreamRequest,
@@ -107,117 +368,358 @@ export function createGeminiChatService(apiKey?: string): ChatAiService {
       }
 
       const ai = new GoogleGenAI({ apiKey: cleanKey });
-      const tools = req.enableGrounding
-        ? [...GEMINI_A2UI_TOOLS, { type: "google_search" as const }]
-        : GEMINI_A2UI_TOOLS;
+      const isDeep = req.reasoningMode === "deep";
+      const model = resolveChatModel(req);
+      const thinkingLevel = isDeep ? "medium" : "low";
+      const systemInstruction = buildSystemInstruction(req);
 
-      const pendingTools = new Map<
-        number,
-        { name: string; initialArgs?: Record<string, unknown>; argsChunks: string[] }
-      >();
-      const citationsMap = new Map<string, AiGroundingCitation>();
-      let usage: AiTokenUsage = { inputTokens: 0, outputTokens: 0 };
+      const fullTools = req.enableGrounding
+        ? [...GEMINI_LOOKUP_TOOLS, ...GEMINI_A2UI_TOOLS, { type: "google_search" as const }]
+        : [...GEMINI_LOOKUP_TOOLS, ...GEMINI_A2UI_TOOLS];
+      const finalTurnTools = req.enableGrounding
+        ? [...GEMINI_A2UI_TOOLS, { type: "google_search" as const }]
+        : [...GEMINI_A2UI_TOOLS];
+
+      const steps: StatelessInteractionStep[] = buildInitialStatelessSteps(req);
+      const rawCitations: RawCitationInput[] = [];
+      const emittedCards: A2uiCardPayload[] = [];
+      const failedToolWarnings: string[] = [];
+
+      const usage: AiTokenUsage = { inputTokens: 0, outputTokens: 0 };
       let finishReason = "stop";
+      let totalEmittedTextChars = 0;
+      let repairAttemptsUsed = 0;
+      let hasCuratedCatalogMatch = false;
+
+      if (req.enableGrounding) {
+        onEvent({
+          event: "status",
+          data: {
+            phase: "web_search",
+            label: "Pesquisando diretrizes e literatura médica…",
+          },
+        });
+      } else if (isDeep) {
+        onEvent({
+          event: "status",
+          data: {
+            phase: "reasoning",
+            label: "Executando análise clínica aprofundada…",
+          },
+        });
+      }
 
       try {
-        const stream = await ai.interactions.create(
-          {
-            model: GEMINI_CLINICAL_MODEL,
-            store: false,
-            stream: true,
-            system_instruction: CLINICAL_COPILOT_SYSTEM_PROMPT,
-            input: buildStatelessSteps(req),
-            tools,
-            generation_config: {
-              max_output_tokens: 4096,
-              thinking_level: "low",
-            },
-          },
-          { timeout_ms: CHAT_TIMEOUT_MS },
-        );
+        for (let turn = 0; turn < MAX_STATELESS_LOOP_TURNS; turn += 1) {
+          if (signal?.aborted) break;
+          const isFinalTurn = turn === MAX_STATELESS_LOOP_TURNS - 1;
 
-        for await (const ev of stream) {
-          if (signal?.aborted) {
+          const stream = await ai.interactions.create(
+            {
+              model,
+              store: false,
+              stream: true,
+              system_instruction: systemInstruction,
+              input: steps,
+              tools: isFinalTurn ? finalTurnTools : fullTools,
+              generation_config: {
+                max_output_tokens: 4096,
+                thinking_level: thinkingLevel,
+              },
+            },
+            { timeout_ms: CHAT_TIMEOUT_MS },
+          );
+
+          const pendingTools = new Map<
+            number,
+            {
+              id: string;
+              name: string;
+              initialArgs?: Record<string, unknown>;
+              argsChunks: string[];
+            }
+          >();
+          const completedCalls: Array<{
+            id: string;
+            name: string;
+            rawArgs: unknown;
+            jsonParseError?: string;
+          }> = [];
+          const turnTextChunks: string[] = [];
+
+          const finalizeToolEntry = (entry: {
+            id: string;
+            name: string;
+            initialArgs?: Record<string, unknown>;
+            argsChunks: string[];
+          }) => {
+            let rawArgs: unknown = entry.initialArgs;
+            let jsonParseError: string | undefined;
+            if (entry.argsChunks.length > 0) {
+              try {
+                rawArgs = JSON.parse(entry.argsChunks.join(""));
+              } catch {
+                rawArgs = undefined;
+                jsonParseError = "Argumentos JSON malformados na chamada da ferramenta.";
+              }
+            }
+            completedCalls.push({
+              id: entry.id,
+              name: entry.name,
+              rawArgs,
+              jsonParseError,
+            });
+          };
+
+          for await (const ev of stream) {
+            if (signal?.aborted) {
+              break;
+            }
+
+            if (ev.event_type === "step.start") {
+              if (ev.step.type === "function_call") {
+                pendingTools.set(ev.index, {
+                  id: ev.step.id || `call_${turn}_${ev.index}`,
+                  name: ev.step.name,
+                  initialArgs:
+                    ev.step.arguments && Object.keys(ev.step.arguments).length > 0
+                      ? ev.step.arguments
+                      : undefined,
+                  argsChunks: [],
+                });
+              }
+              continue;
+            }
+
+            if (ev.event_type === "step.delta") {
+              if (ev.delta.type === "text" && ev.delta.text) {
+                turnTextChunks.push(ev.delta.text);
+                totalEmittedTextChars += ev.delta.text.length;
+                onEvent({ event: "text_delta", data: { text: ev.delta.text } });
+              } else if (ev.delta.type === "arguments_delta" && ev.delta.arguments) {
+                const entry = pendingTools.get(ev.index);
+                if (entry) {
+                  entry.argsChunks.push(ev.delta.arguments);
+                }
+              } else if (ev.delta.type === "text_annotation_delta" && ev.delta.annotations) {
+                for (const ann of ev.delta.annotations) {
+                  if (ann.type === "url_citation" && ann.url) {
+                    const maybeExcerpt =
+                      "cited_text" in ann && typeof ann.cited_text === "string"
+                        ? ann.cited_text
+                        : undefined;
+                    rawCitations.push({
+                      title: ann.title?.trim() || undefined,
+                      url: ann.url,
+                      ...(maybeExcerpt ? { citedExcerpt: maybeExcerpt } : {}),
+                    });
+                  }
+                }
+              }
+              continue;
+            }
+
+            if (ev.event_type === "step.stop") {
+              const pending = pendingTools.get(ev.index);
+              if (pending) {
+                pendingTools.delete(ev.index);
+                finalizeToolEntry(pending);
+              }
+              continue;
+            }
+
+            if (ev.event_type === "interaction.completed") {
+              if (ev.interaction.usage) {
+                usage.inputTokens += Math.max(
+                  0,
+                  Number(ev.interaction.usage.total_input_tokens ?? 0) || 0,
+                );
+                usage.outputTokens += Math.max(
+                  0,
+                  Number(ev.interaction.usage.total_output_tokens ?? 0) || 0,
+                );
+              }
+              if (ev.interaction.status) {
+                finishReason = ev.interaction.status;
+              }
+            }
+          }
+
+          if (signal?.aborted) break;
+
+          for (const dangling of pendingTools.values()) {
+            finalizeToolEntry(dangling);
+          }
+
+          if (turnTextChunks.length > 0) {
+            steps.push({
+              type: "model_output",
+              content: [{ type: "text", text: turnTextChunks.join("") }],
+            });
+          }
+
+          if (completedCalls.length === 0) {
             break;
           }
 
-          if (ev.event_type === "step.start") {
-            if (ev.step.type === "function_call") {
-              pendingTools.set(ev.index, {
-                name: ev.step.name,
-                initialArgs:
-                  ev.step.arguments && Object.keys(ev.step.arguments).length > 0
-                    ? ev.step.arguments
-                    : undefined,
-                argsChunks: [],
+          let needsNextTurn = false;
+          const nextCallSteps: StatelessInteractionStep[] = [];
+          const nextResultSteps: StatelessInteractionStep[] = [];
+
+          for (const call of completedCalls) {
+            if (isLookupToolName(call.name)) {
+              if (isFinalTurn) {
+                continue;
+              }
+              const label =
+                LOOKUP_TOOL_STATUS_LABELS[call.name] ?? "Consultando catálogos PresCMed…";
+              onEvent({
+                event: "status",
+                data: { phase: "catalog_lookup", label },
+              });
+              const lookupPayload = executeCatalogLookup(call.name, call.rawArgs);
+              if (
+                CURATED_GROUNDING_LOOKUP_TOOLS.has(call.name) &&
+                hasLookupMatches(lookupPayload)
+              ) {
+                hasCuratedCatalogMatch = true;
+              }
+              nextCallSteps.push({
+                type: "function_call",
+                id: call.id,
+                name: call.name,
+                arguments: toArgumentsRecord(call.rawArgs),
+              });
+              nextResultSteps.push({
+                type: "function_result",
+                call_id: call.id,
+                name: call.name,
+                result: JSON.stringify(lookupPayload),
+              });
+              needsNextTurn = true;
+              continue;
+            }
+
+            const validation = call.jsonParseError
+              ? ({ ok: false, errorSummary: call.jsonParseError } as const)
+              : validateToolCallToCardDetailed(call.name, call.rawArgs, {
+                  enableGrounding: Boolean(req.enableGrounding),
+                  hasCuratedCatalogMatch,
+                });
+
+            if (validation.ok) {
+              emittedCards.push(validation.card);
+              onEvent({ event: "tool_card", data: { card: validation.card } });
+              nextCallSteps.push({
+                type: "function_call",
+                id: call.id,
+                name: call.name,
+                arguments: toArgumentsRecord(call.rawArgs),
+              });
+              nextResultSteps.push({
+                type: "function_result",
+                call_id: call.id,
+                name: call.name,
+                result: JSON.stringify({
+                  ok: true,
+                  cardType: validation.card.cardType,
+                  ...(validation.strippedFields
+                    ? { strippedFields: validation.strippedFields }
+                    : {}),
+                }),
+              });
+            } else if (
+              repairAttemptsUsed < MAX_SCHEMA_REPAIR_ATTEMPTS &&
+              turn + 1 < MAX_STATELESS_LOOP_TURNS
+            ) {
+              repairAttemptsUsed += 1;
+              needsNextTurn = true;
+              onEvent({
+                event: "status",
+                data: {
+                  phase: "drafting",
+                  label: "Corrigindo estrutura do cartão clínico…",
+                },
+              });
+              nextCallSteps.push({
+                type: "function_call",
+                id: call.id,
+                name: call.name,
+                arguments: toArgumentsRecord(call.rawArgs),
+              });
+              nextResultSteps.push({
+                type: "function_result",
+                call_id: call.id,
+                name: call.name,
+                is_error: true,
+                result: JSON.stringify({
+                  error: validation.errorSummary,
+                  instruction:
+                    "Corrija os campos inválidos conforme o schema da ferramenta e reenvie a chamada.",
+                }),
+              });
+            } else {
+              failedToolWarnings.push(
+                `Não foi possível validar o cartão "${call.name}": ${validation.errorSummary}`,
+              );
+            }
+          }
+
+          if (!needsNextTurn) {
+            break;
+          }
+
+          steps.push(...nextCallSteps, ...nextResultSteps);
+        }
+
+        if (!signal?.aborted) {
+          if (totalEmittedTextChars === 0 && emittedCards.length > 0) {
+            const fallbackSummary = synthesizeCardFallbackText(emittedCards);
+            totalEmittedTextChars += fallbackSummary.length;
+            onEvent({ event: "text_delta", data: { text: fallbackSummary } });
+          }
+
+          if (failedToolWarnings.length > 0) {
+            const warningText = `${totalEmittedTextChars > 0 ? "\n\n" : ""}Aviso de validação clínica: ${failedToolWarnings.join(" ")}`;
+            totalEmittedTextChars += warningText.length;
+            onEvent({ event: "text_delta", data: { text: warningText } });
+          }
+
+          if (totalEmittedTextChars === 0 && emittedCards.length === 0) {
+            totalEmittedTextChars += EXHAUSTED_LOOP_FALLBACK_MESSAGE.length;
+            onEvent({ event: "text_delta", data: { text: EXHAUSTED_LOOP_FALLBACK_MESSAGE } });
+            if (finishReason === "requires_action") {
+              finishReason = "stop";
+            }
+          }
+
+          if (req.enableGrounding) {
+            const { citations, filteredOutCount } = await resolveAndFilterCitations(rawCitations, {
+              fetchFn: opts?.fetchFn,
+            });
+            if (citations.length > 0) {
+              onEvent({ event: "citations", data: { citations } });
+            } else {
+              onEvent({
+                event: "grounding_warning",
+                data: {
+                  message: GROUNDING_WARNING_MESSAGE,
+                  filteredOutCount,
+                },
               });
             }
-            continue;
+          } else if (rawCitations.length > 0) {
+            const { citations } = await resolveAndFilterCitations(rawCitations, {
+              fetchFn: opts?.fetchFn,
+            });
+            if (citations.length > 0) {
+              onEvent({ event: "citations", data: { citations } });
+            }
           }
 
-          if (ev.event_type === "step.delta") {
-            if (ev.delta.type === "text" && ev.delta.text) {
-              onEvent({ event: "text_delta", data: { text: ev.delta.text } });
-            } else if (ev.delta.type === "arguments_delta" && ev.delta.arguments) {
-              const entry = pendingTools.get(ev.index);
-              if (entry) {
-                entry.argsChunks.push(ev.delta.arguments);
-              }
-            } else if (ev.delta.type === "text_annotation_delta" && ev.delta.annotations) {
-              for (const ann of ev.delta.annotations) {
-                if (
-                  ann.type === "url_citation" &&
-                  ann.url &&
-                  ann.url.startsWith("https://")
-                ) {
-                  citationsMap.set(ann.url, {
-                    title: ann.title?.trim() || ann.url,
-                    url: ann.url,
-                  });
-                }
-              }
-            }
-            continue;
-          }
-
-          if (ev.event_type === "step.stop") {
-            const pending = pendingTools.get(ev.index);
-            if (pending) {
-              pendingTools.delete(ev.index);
-              let rawArgs: unknown = pending.initialArgs;
-              if (pending.argsChunks.length > 0) {
-                try {
-                  rawArgs = JSON.parse(pending.argsChunks.join(""));
-                } catch {
-                  rawArgs = undefined;
-                }
-              }
-              const card = rawArgs ? validateToolCallToCard(pending.name, rawArgs) : null;
-              if (card) {
-                onEvent({ event: "tool_card", data: { card } });
-              }
-            }
-            continue;
-          }
-
-          if (ev.event_type === "interaction.completed") {
-            if (ev.interaction.usage) {
-              usage = {
-                inputTokens: Math.max(0, Number(ev.interaction.usage.total_input_tokens ?? 0) || 0),
-                outputTokens: Math.max(0, Number(ev.interaction.usage.total_output_tokens ?? 0) || 0),
-              };
-            }
-            if (ev.interaction.status) {
-              finishReason = ev.interaction.status;
-            }
-          }
+          onEvent({ event: "usage", data: usage });
         }
 
-        const citations = Array.from(citationsMap.values());
-        if (citations.length > 0) {
-          onEvent({ event: "citations", data: { citations } });
-        }
-        onEvent({ event: "usage", data: usage });
         return { usage, finishReason };
       } catch (err) {
         throw mapChatUpstreamError(err);

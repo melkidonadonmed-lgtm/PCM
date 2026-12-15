@@ -135,8 +135,7 @@ const EXPLICIT_NO_ALLERGY_RE =
 const PEDIATRIC_CONTEXT_RE =
   /(?:\/kg|mg\/kg|gotas|xarope|suspens[aã]o|solu[cç][aã]o\s+oral|pedi[aá]tric|lactente|rec[eé]m-?nascido|\brn\b|\bmeses\b)/i;
 
-const CLINICAL_UNIT_RE =
-  /(?<![a-z\u00C0-\u024F])(mcg|ug|µg|mg|g|ml|ui|kg|meq)(?=$|[\s/,.;:)])/gi;
+const CLINICAL_UNIT_RE = /(?<![a-z\u00C0-\u024F])(mcg|ug|µg|mg|g|ml|ui|kg|meq)(?=$|[\s/,.;:)])/gi;
 
 const EXAM_NAME_ALIASES: Record<string, string[]> = {
   potassio: ["potassio", "k+"],
@@ -174,9 +173,7 @@ export function normalizeClinicalDosageText(text: string): string {
     /\b([1-9]\d{0,2}(?:\.\d{3})+)(?!\d)\s*(mg|mcg|g|ui|ml)\b/gi,
     (_m, num: string, unit: string) => `${num.replace(/\./g, "")} ${unit}`,
   );
-  return withoutThousands
-    .replace(/\b(\d+)\.(\d+)\s*(mg|mcg|g|ui|ml)\b/gi, "$1,$2 $3")
-    .trim();
+  return withoutThousands.replace(/\b(\d+)\.(\d+)\s*(mg|mcg|g|ui|ml)\b/gi, "$1,$2 $3").trim();
 }
 
 function extractNumbersFromText(text: string): number[] {
@@ -349,7 +346,8 @@ function sanitizeVerifiedPatient(
   }
   if (
     rawPatient.birthDate &&
-    findMatchingExcerpts(excerpts, ["birthdate", "nascimento", "dn"], rawPatient.birthDate).length > 0
+    findMatchingExcerpts(excerpts, ["birthdate", "nascimento", "dn"], rawPatient.birthDate).length >
+      0
   ) {
     out.birthDate = rawPatient.birthDate;
   }
@@ -390,12 +388,16 @@ function sanitizeVerifiedPatient(
   ) {
     out.documentNumber = rawPatient.documentNumber;
   }
-  if (rawPatient.cns && findMatchingExcerpts(excerpts, ["cns", "cartao"], rawPatient.cns).length > 0) {
+  if (
+    rawPatient.cns &&
+    findMatchingExcerpts(excerpts, ["cns", "cartao"], rawPatient.cns).length > 0
+  ) {
     out.cns = rawPatient.cns;
   }
   if (
     rawPatient.phone &&
-    findMatchingExcerpts(excerpts, ["phone", "telefone", "celular", "tel"], rawPatient.phone).length > 0
+    findMatchingExcerpts(excerpts, ["phone", "telefone", "celular", "tel"], rawPatient.phone)
+      .length > 0
   ) {
     out.phone = rawPatient.phone;
   }
@@ -430,7 +432,8 @@ function isSummaryGrounded(
     return false;
   }
   if (normalizedPlainSource !== null) {
-    const clinicalTokens = stripBrazilianThousands(summary).match(/\d+(?:[.,]\d+)?\s*(?:mg|mcg|kg|ml|ui|meq|%)/gi) ?? [];
+    const clinicalTokens =
+      stripBrazilianThousands(summary).match(/\d+(?:[.,]\d+)?\s*(?:mg|mcg|kg|ml|ui|meq|%)/gi) ?? [];
     for (const token of clinicalTokens) {
       const nums = extractNumbersFromText(token);
       const sourceNums = extractNumbersFromText(normalizedPlainSource);
@@ -440,6 +443,48 @@ function isSummaryGrounded(
     }
   }
   return true;
+}
+
+function computeAgeYearsFromBirthDate(birthDate?: string): number | null {
+  if (!birthDate?.trim()) return null;
+  const trimmed = birthDate.trim();
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  const brMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(trimmed);
+  let y = 0;
+  let m = 0;
+  let d = 0;
+  if (isoMatch) {
+    y = Number(isoMatch[1]);
+    m = Number(isoMatch[2]);
+    d = Number(isoMatch[3]);
+  } else if (brMatch) {
+    d = Number(brMatch[1]);
+    m = Number(brMatch[2]);
+    y = Number(brMatch[3]);
+  } else {
+    return null;
+  }
+  const now = new Date();
+  const ty = now.getFullYear();
+  const tm = now.getMonth() + 1;
+  const td = now.getDate();
+  let age = ty - y;
+  if (tm < m || (tm === m && td < d)) age -= 1;
+  return age;
+}
+
+function isExtractedPatientPediatric(patient: DocumentImportPatientData | undefined): boolean {
+  if (!patient) return false;
+  const birthAge = computeAgeYearsFromBirthDate(patient.birthDate);
+  if (birthAge !== null && birthAge < 12) return true;
+  if (patient.ageText?.trim()) {
+    const nAge = normalizeForMatch(patient.ageText);
+    if (PEDIATRIC_CONTEXT_RE.test(nAge)) return true;
+    if (/\b(?:mes|meses|dia|dias|rn|recem-?nascido|lactente)\b/.test(nAge)) return true;
+    const yearsMatch = /\b(\d{1,3})\s*(?:anos?|a)\b/.exec(nAge);
+    if (yearsMatch && Number(yearsMatch[1]) < 12) return true;
+  }
+  return false;
 }
 
 /**
@@ -479,9 +524,7 @@ export function validateDocumentImportResult(
 
   const extractedPatient = sanitizeVerifiedPatient(parsed.extractedPatient, survivingExcerpts);
   const weightMissing = extractedPatient?.weightKg === undefined;
-  const patientLooksPediatric = Boolean(
-    extractedPatient?.ageText && PEDIATRIC_CONTEXT_RE.test(normalizeForMatch(extractedPatient.ageText)),
-  );
+  const patientLooksPediatric = isExtractedPatientPediatric(extractedPatient);
 
   const extractedMedications: AiPrescriptionDraftItem[] = [];
   for (const med of parsed.extractedMedications ?? []) {
@@ -501,10 +544,16 @@ export function validateDocumentImportResult(
     if (normalizedDose && hasDecimalFactorMismatch(normalizedDose, combinedQuotes)) {
       continue;
     }
-    if (normalizedPresentation && hasDecimalFactorMismatch(normalizedPresentation, combinedQuotes)) {
+    if (
+      normalizedPresentation &&
+      hasDecimalFactorMismatch(normalizedPresentation, combinedQuotes)
+    ) {
       continue;
     }
-    if (normalizedInstructions && hasDecimalFactorMismatch(normalizedInstructions, combinedQuotes)) {
+    if (
+      normalizedInstructions &&
+      hasDecimalFactorMismatch(normalizedInstructions, combinedQuotes)
+    ) {
       continue;
     }
 

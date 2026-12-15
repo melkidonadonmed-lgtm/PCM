@@ -168,7 +168,8 @@ export const PROTOCOLS_DIABETES: UnifiedClinicalProtocol[] = [
     pediatricRelevant: true,
     clinicalWarning:
       "Insulinoterapia Basal-Bolus é OBRIGATÓRIA desde o diagnóstico: NUNCA substituir por hipoglicemiante oral isolado (risco iminente de Cetoacidose Diabética). Escolher APENAS UM esquema basal-bolus (Análogos OU Humanas SUS) e NUNCA suspender a insulina basal em dias de doença.",
-    reference: "Sociedade Brasileira de Diabetes (SBD 2024/2025/2026) e PCDT de Diabetes Mellitus Tipo 1 — MS.",
+    reference:
+      "Sociedade Brasileira de Diabetes (SBD 2024/2025/2026) e PCDT de Diabetes Mellitus Tipo 1 — MS.",
     guidelineYear: "2025",
     medications: [
       {

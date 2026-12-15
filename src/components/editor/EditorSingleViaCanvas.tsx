@@ -7,9 +7,9 @@ import type {
   LogoPosition,
   Patient,
 } from "../../types";
-import { DOMPurify } from "../../utils/sanitizeHtml";
 import { EyeOff, Move, Pencil, RotateCcw, Scissors } from "../Icon";
 import { getLogoSizeClass } from "./editorConfigAndFormatters";
+import { SanitizedHtmlView } from "./SanitizedHtmlView";
 
 export interface EditorSingleViaCanvasProps {
   editor: Editor | null;
@@ -313,11 +313,9 @@ export const EditorSingleViaCanvas: React.FC<EditorSingleViaCanvasProps> = ({
       {/* ÁREA PRINCIPAL DO EDITOR (Tiptap WYSIWYG em Tempo Real ou Espelho Sanitizado Offscreen) */}
       <div className="flex-1 w-full text-slate-900 relative z-10 py-1">
         {readOnlyMirror ? (
-          <div
+          <SanitizedHtmlView
             className="ProseMirror via-preview-content outline-none leading-relaxed text-inherit"
-            dangerouslySetInnerHTML={{
-              __html: DOMPurify.sanitize(editorDomHtml || editorHtml || editor?.getHTML() || ""),
-            }}
+            html={editorDomHtml || editorHtml || editor?.getHTML() || ""}
           />
         ) : (
           <EditorContent editor={editor} />

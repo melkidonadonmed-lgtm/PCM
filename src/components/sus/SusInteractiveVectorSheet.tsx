@@ -35,6 +35,19 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
   const logoSus = timbre?.logoSus;
   const todayFormatted = new Date().toLocaleDateString("pt-BR");
   const isLme = docItem.id === "lme_medicamentos";
+  const hasProgramBlock =
+    docItem.id === "apac_complementar" ||
+    docItem.id.startsWith("gal_") ||
+    docItem.id.startsWith("siscan_");
+  const justificationSectionNumber = hasProgramBlock ? 5 : 4;
+  const professionalSectionNumber = justificationSectionNumber + 1;
+  const justificationFieldNumber = isLme
+    ? 22
+    : docItem.id === "apac_complementar" || docItem.id.startsWith("gal_")
+      ? 24
+      : docItem.id.startsWith("siscan_")
+        ? 23
+        : 21;
 
   return (
     <div className="sus-document-rendered w-full text-slate-950 font-sans select-text">
@@ -299,9 +312,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
         )}
 
         {/* BLOCO 4: DADOS ESPECÍFICOS DO PROGRAMA (SINAN / FUNÇÃO RENAL / SISCAN) */}
-        {(docItem.id === "apac_complementar" ||
-          docItem.id.startsWith("gal_") ||
-          docItem.id.startsWith("siscan_")) && (
+        {hasProgramBlock && (
           <>
             <div className="col-span-12 bg-[#0F172A] text-white text-[0.5625rem] font-extrabold uppercase tracking-wider px-2 py-1 border-r border-b border-[#0F172A]">
               4. Parâmetros Técnicos e Vigilância do Programa ({docItem.system})
@@ -419,13 +430,14 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           </>
         )}
 
-        {/* BLOCO 5: JUSTIFICATIVA CLÍNICA */}
+        {/* BLOCO DE JUSTIFICATIVA CLÍNICA */}
         <div className="col-span-12 bg-[#0F172A] text-white text-[0.5625rem] font-extrabold uppercase tracking-wider px-2 py-1 border-r border-b border-[#0F172A]">
-          5. Justificativa Clínica, Anamnese, Exame Físico e Exames Complementares
+          {justificationSectionNumber}. Justificativa Clínica, Anamnese, Exame Físico e Exames
+          Complementares
         </div>
         <VectorCell
           colSpan={12}
-          label="24 - Relato Clínico Detalhado e Justificativa do Procedimento / Exame"
+          label={`${justificationFieldNumber} - Relato Clínico Detalhado e Justificativa do Procedimento / Exame`}
           fieldKey="clinicalJustification"
           value={formData.clinicalJustification || ""}
           placeholder="Clique para redigir ou editar a justificativa clínica, tempo de evolução, sinais de alarme e exames prévios..."
@@ -435,13 +447,13 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
           onFieldChange={onFieldChange}
         />
 
-        {/* BLOCO 6: MÉDICO SOLICITANTE E ASSINATURA */}
+        {/* BLOCO DE MÉDICO SOLICITANTE E ASSINATURA */}
         <div className="col-span-12 bg-[#0F172A] text-white text-[0.5625rem] font-extrabold uppercase tracking-wider px-2 py-1 border-r border-b border-[#0F172A]">
-          6. Identificação do Profissional Solicitante e Assinatura
+          {professionalSectionNumber}. Identificação do Profissional Solicitante e Assinatura
         </div>
         <VectorCell
           colSpan={4}
-          label="25 - Nome do Profissional Solicitante"
+          label={`${justificationFieldNumber + 1} - Nome do Profissional Solicitante`}
           fieldKey="doctorName"
           value={formData.doctorName || ""}
           placeholder="Dr(a)..."
@@ -450,7 +462,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
         />
         <VectorCell
           colSpan={2}
-          label="26 - CRM"
+          label={`${justificationFieldNumber + 2} - CRM`}
           fieldKey="doctorCrm"
           value={formData.doctorCrm || ""}
           mono
@@ -459,7 +471,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
         />
         <VectorCell
           colSpan={1}
-          label="27 - UF"
+          label={`${justificationFieldNumber + 3} - UF`}
           fieldKey="doctorCrmState"
           value={formData.doctorCrmState || ""}
           mono
@@ -468,7 +480,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
         />
         <VectorCell
           colSpan={2}
-          label="28 - CPF do Médico"
+          label={`${justificationFieldNumber + 4} - CPF do Médico`}
           fieldKey="doctorCpf"
           value={formData.doctorCpf || ""}
           placeholder="000.000.000-00"
@@ -478,7 +490,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
         />
         <VectorCell
           colSpan={3}
-          label="29 - CNS do Médico"
+          label={`${justificationFieldNumber + 5} - CNS do Médico`}
           fieldKey="doctorCns"
           value={formData.doctorCns || ""}
           placeholder="700.0000.0000.0000"
@@ -489,7 +501,7 @@ export const SusInteractiveVectorSheet: React.FC<SusInteractiveVectorSheetProps>
 
         <div className="col-span-4 border-r border-b border-[#0F172A] p-2 flex flex-col justify-between bg-white min-h-[64px]">
           <span className="text-[0.5rem] font-bold uppercase tracking-tight text-slate-800 leading-none">
-            30 - Data da Solicitação
+            {justificationFieldNumber + 6} - Data da Solicitação
           </span>
           <span className="text-xs font-mono font-bold text-slate-950 clinical-tabular-nums">
             {todayFormatted}

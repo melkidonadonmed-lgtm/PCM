@@ -116,6 +116,7 @@ export const LogoSvgCanvas: React.FC<LogoSvgCanvasProps> = ({
           className="w-full h-full select-none"
           style={{ overflow: "visible" }}
         >
+          <title>Prévia do logotipo institucional</title>
           <defs>
             {/* Gradientes da Paleta */}
             <linearGradient id={primaryGradId} x1="0%" y1="0%" x2="100%" y2="100%">

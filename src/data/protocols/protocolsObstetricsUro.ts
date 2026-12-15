@@ -23,8 +23,7 @@ export const PROTOCOLS_OBSTETRICS_URO: UnifiedClinicalProtocol[] = [
     pediatricRelevant: false,
     clinicalWarning:
       "Descartar ITU e resíduo pós-miccional elevado antes de iniciar farmacoterapia. Antimuscarínicos são contraindicados em glaucoma de ângulo fechado não tratado e retenção urinária; evitar Oxibutinina em idosos pelo risco de carga anticolinérgica, quedas e delirium.",
-    reference:
-      "FEBRASGO / SBU / ICS — Diretrizes de Incontinência Urinária e Bexiga Hiperativa.",
+    reference: "FEBRASGO / SBU / ICS — Diretrizes de Incontinência Urinária e Bexiga Hiperativa.",
     guidelineYear: "2024",
     medications: [
       {

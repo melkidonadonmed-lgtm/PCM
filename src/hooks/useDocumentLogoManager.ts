@@ -73,16 +73,29 @@ export function useDocumentLogoManager({
   const [isDraggingLogo, setIsDraggingLogo] = useState(false);
   const [logoSelected, setLogoSelected] = useState(false);
 
+  const ctxId = activeContext?.id;
+  const ctxLogoDataUrl = activeContext?.logoDataUrl;
+  const ctxSecondaryLogoDataUrl = activeContext?.secondaryLogoDataUrl;
+  const ctxLogoAlignment = activeContext?.logoAlignment;
+  const ctxSphere = activeContext?.sphere;
+  const hasContext = Boolean(activeContext);
+
   // Atualiza automaticamente quando o médico troca de Local de Atuação ou edita o timbre no modal
   useEffect(() => {
-    setLogoConfig(buildLogoConfigFromContext(activeContext));
-  }, [
-    activeContext?.id,
-    activeContext?.logoDataUrl,
-    activeContext?.secondaryLogoDataUrl,
-    activeContext?.logoAlignment,
-    activeContext?.sphere,
-  ]);
+    void ctxId;
+    setLogoConfig(
+      buildLogoConfigFromContext(
+        hasContext
+          ? ({
+              logoDataUrl: ctxLogoDataUrl,
+              secondaryLogoDataUrl: ctxSecondaryLogoDataUrl,
+              logoAlignment: ctxLogoAlignment,
+              sphere: ctxSphere,
+            } as WorkContext)
+          : null,
+      ),
+    );
+  }, [ctxId, hasContext, ctxLogoDataUrl, ctxSecondaryLogoDataUrl, ctxLogoAlignment, ctxSphere]);
 
   const handleChangeLogoPosition = (position: LogoPosition) => {
     const updated: DocumentLogoConfig = {

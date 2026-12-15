@@ -12,10 +12,11 @@ import {
   useAppThemeAndSidebarViewport,
 } from './components/layout/AppWorkspaceAndModals';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import type { ProtocolNavigationRequest, ProtocolsSubTab } from './components/PrescriptionsAndProtocolsView';
 import { PuxarParaAtualizar } from './components/PuxarParaAtualizar';
 import { Sidebar } from './components/Sidebar';
+import { NuwaDockedWorkspaceContainer } from './contexts/AiAssistantUiContext';
 import { ClinicalSessionProvider, useClinicalSessionBridge } from './contexts/ClinicalSessionContext';
-import type { ProtocolNavigationRequest, ProtocolsSubTab } from './components/PrescriptionsAndProtocolsView';
 import type { UnifiedMedication } from './data/medicationDatabase';
 import { useHospitalWardSession } from './hooks/useHospitalWardSession';
 import { useModalAccessibility } from './hooks/useModalAccessibility';
@@ -99,8 +100,16 @@ export default function App() {
   const [editorCustomDoc, setEditorCustomDoc] = useState<{ html: string; title: string; type?: 'prescription' | 'referral' | 'certificate' | 'sus' | 'custom' } | null>(null);
   const [selectedScoreboardId, setSelectedScoreboardId] = useState<string | null>(null);
 
-  // Toast de notificação de kit aplicado
-  const [kitToast, setKitToast] = useState<string | null>(null);
+  // Toast de notificação e limpeza coordenada de estado transiente da ponte IA
+  const [kitToastState, setKitToastState] = useState<{ message: string; undoable: boolean } | null>(null);
+  const clearBridgeStateRef = useRef<() => void>(() => {});
+  const showAppToast = useCallback((message: string, opts?: { undoable?: boolean }) => {
+    setKitToastState({ message, undoable: Boolean(opts?.undoable) });
+  }, []);
+  const handleStartNewConsultation = useCallback(() => {
+    clearBridgeStateRef.current();
+    startNewConsultation();
+  }, [startNewConsultation]);
 
   const {
     hospitalBeds,
@@ -120,7 +129,7 @@ export default function App() {
   } = useHospitalWardSession({
     setActiveTab,
     setSelectedScoreboardId,
-    onShowToast: setKitToast,
+    onShowToast: showAppToast,
     initialSubView: initialRoute?.hospitalSubView,
   });
 
@@ -128,7 +137,7 @@ export default function App() {
     lgpdConsent, cloudUser, handleAcceptEssentialCookies, handleAcceptAllCookies,
     handleSaveLgpdPreferences, handleSanitizeShiftData, handleEraseAllLocalData, handleDismissNoLoginNotice,
   } = useAppLgpdAndCloudGovernance({
-    startNewConsultation, setDoctor, loadContexts, reloadHospitalBedsFromStorage, onShowToast: setKitToast,
+    startNewConsultation: handleStartNewConsultation, setDoctor, loadContexts, reloadHospitalBedsFromStorage, onShowToast: showAppToast,
   });
 
   const handleBackupRestored = React.useCallback(async () => {
@@ -157,18 +166,18 @@ export default function App() {
   };
 
   const handleClearPatient = () => {
-    startNewConsultation();
+    handleStartNewConsultation();
   };
 
   const handleResetAll = () => {
-    startNewConsultation();
+    handleStartNewConsultation();
     setActiveTab('prescription');
   };
 
   const handleSelectScoreFromPalette = React.useCallback((calculatorId: string) => {
     setSelectedScoreboardId(calculatorId);
     setActiveTab('scores');
-  }, [setActiveTab]);
+  }, []);
 
   const handleAddExamFromScoreboard = React.useCallback((examId: string) => {
     const nextExam = buildOncologyScreeningExamItem(examId);
@@ -177,8 +186,8 @@ export default function App() {
       if (prev.some(ex => ex.id === nextExam.id)) return prev;
       return [...prev, nextExam];
     });
-    setKitToast('Exame de rastreio adicionado à Solicitação de Exames.');
-  }, [setSelectedExams]);
+    showAppToast('Exame de rastreio adicionado à Solicitação de Exames.');
+  }, [setSelectedExams, showAppToast]);
 
   const handleDocumentsSubTabChange = React.useCallback((subTab: DocumentsSubTab) => {
     setDocumentsSubTab(subTab);
@@ -257,7 +266,7 @@ export default function App() {
 
   // Rolagem para o topo ao trocar de módulo respeitando preferência vestibular
   useEffect(() => {
-    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    if (activeTab && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
       const reducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
     }
@@ -316,13 +325,6 @@ export default function App() {
   });
 
   const documentsBadgeCount = selectedExams.length;
-  useEffect(() => {
-    if (!kitToast) return;
-    const timer = setTimeout(() => {
-      setKitToast(null);
-    }, 2500);
-    return () => clearTimeout(timer);
-  }, [kitToast]);
 
   const handleGoHome = () => {
     setActiveTab('prescription');
@@ -340,7 +342,7 @@ export default function App() {
   const handleAddPrescriptionItems = (items: PrescriptionItem[], sourceLabel: string) => {
     if (items.length === 0) return;
     setPrescriptionItems(prev => [...prev, ...items]);
-    setKitToast(
+    showAppToast(
       `${items.length} ${items.length === 1 ? 'item' : 'itens'} de ${sourceLabel} ${
         items.length === 1 ? 'adicionado' : 'adicionados'
       } à receita.`,
@@ -356,11 +358,20 @@ export default function App() {
   };
 
   const clinicalBridge = useClinicalSessionBridge({
-    activeTab, doctor, patient, activeContext, prescriptionItems, selectedExams, examIndication, certificate, referral, lgpdConsent, cloudUser,
+    activeTab, documentsSubTab, doctor, patient, activeContext, prescriptionItems, selectedExams, examIndication, certificate, referral, lgpdConsent, cloudUser,
+    hospitalBeds, activeHospitalBedId, updateHospitalBed: handleUpdateHospitalBed,
+    selectSusDoc: handleSelectSusDocFromPalette, openScoreCalculator: handleSelectScoreFromPalette,
     setPatient, setPrescriptionItems, addPrescriptionItems: handleAddPrescriptionItems, setSelectedExams, setExamIndication, setCertificate, setReferral,
     selectTab: handleSelectTab, navigateToPrint: handleNavigateToPrint, navigateToEditor: handleNavigateToEditor,
-    navigateToEditorWithHtml: handleNavigateToEditorWithHtml, openLgpdModal: handleOpenLgpdModal, showToast: setKitToast, startNewConsultation,
+    navigateToEditorWithHtml: handleNavigateToEditorWithHtml, openLgpdModal: handleOpenLgpdModal, showToast: showAppToast, startNewConsultation,
   });
+  clearBridgeStateRef.current = clinicalBridge.clearTransientState;
+
+  useEffect(() => {
+    if (!kitToastState) return;
+    const timer = setTimeout(() => setKitToastState(null), kitToastState.undoable ? 10_000 : 2500);
+    return () => clearTimeout(timer);
+  }, [kitToastState]);
 
   return (
     <ClinicalSessionProvider state={clinicalBridge.state} actions={clinicalBridge.actions}>
@@ -407,7 +418,10 @@ export default function App() {
         onOpenLgpdModal={handleOpenLgpdModal}
       />
 
-      <div className="flex-1 w-full max-w-screen-2xl container mx-auto px-2.5 sm:px-4 lg:px-4 xl:px-6 py-2.5 sm:py-3 flex gap-3 lg:gap-4 xl:gap-5 relative min-h-0">
+      <NuwaDockedWorkspaceContainer
+        className="flex-1 w-full max-w-screen-2xl container mx-auto px-2.5 sm:px-4 lg:px-4 xl:px-6 py-2.5 sm:py-3 flex gap-3 lg:gap-4 xl:gap-5 relative min-h-0"
+        dockedClassName="lg:pr-[436px] xl:pr-[436px]"
+      >
         <Sidebar
           darkMode={darkMode}
           onToggleDarkMode={() => setDarkMode(!darkMode)}
@@ -511,9 +525,9 @@ export default function App() {
           handleRecordScoreToHospitalBed={handleRecordScoreToHospitalBed}
           handleNavigateToHospitalDashboardFromScore={handleNavigateToHospitalDashboardFromScore}
           handleOpenScoreboardForBed={handleOpenScoreboardForBed}
-          onShowToast={setKitToast}
+          onShowToast={showAppToast}
         />
-      </div>
+      </NuwaDockedWorkspaceContainer>
 
       <MobileBottomNav
         activeTab={activeTab}
@@ -573,7 +587,8 @@ export default function App() {
         showInstallHelp={showInstallHelp}
         closeInstallHelp={closeInstallHelp}
         installHelpModalRef={installHelpModalRef}
-        kitToast={kitToast}
+        kitToast={kitToastState?.message ?? null}
+        isKitToastUndoable={kitToastState?.undoable ?? false}
       />
     </div>
     </ClinicalSessionProvider>

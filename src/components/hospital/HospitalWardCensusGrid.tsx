@@ -103,10 +103,9 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
           )}
         </div>
 
-        <div
-          role="group"
+        <fieldset
           aria-label="Filtrar leitos por setor ou especialidade"
-          className="flex items-center gap-1.5 min-w-0 max-w-full overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 sm:pb-0 scrollbar-none"
+          className="border-0 p-0 m-0 flex items-center gap-1.5 min-w-0 max-w-full overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 sm:pb-0 scrollbar-none"
         >
           <button
             type="button"
@@ -136,7 +135,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
               </button>
             );
           })}
-        </div>
+        </fieldset>
       </div>
 
       {/* Grade de Cards de Leitos + Card de Nova Admissão */}

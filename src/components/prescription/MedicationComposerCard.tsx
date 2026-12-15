@@ -202,6 +202,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
                         key={med.id}
                         id={`med-suggestion-${idx}`}
                         role="option"
+                        tabIndex={-1}
                         aria-selected={isHighlighted}
                         onMouseDown={(e) => {
                           e.preventDefault();
@@ -282,9 +283,9 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
       </div>
 
       {/* Row 2: Compact Side-by-Side Posology Grid */}
-      <div className="posology-cq-grid grid grid-cols-12 sm:grid-cols-[minmax(44px,0.5fr)_minmax(108px,1.35fr)_minmax(82px,0.95fr)_minmax(86px,0.95fr)_minmax(96px,1.1fr)] gap-1.5 sm:gap-2">
+      <div className="posology-cq-grid grid grid-cols-12 @[34rem]:grid-cols-[minmax(44px,0.5fr)_minmax(108px,1.35fr)_minmax(82px,0.95fr)_minmax(86px,0.95fr)_minmax(96px,1.1fr)] gap-1.5 @[34rem]:gap-2">
         {/* 1. Dose */}
-        <div className="col-span-3 sm:col-span-1">
+        <div className="col-span-3 @[34rem]:col-span-1 min-w-0">
           <label
             htmlFor="presc-dose-input"
             className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"
@@ -306,7 +307,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
         </div>
 
         {/* 2. Presentation */}
-        <div className="col-span-5 sm:col-span-1">
+        <div className="col-span-5 @[34rem]:col-span-1 min-w-0">
           <label
             htmlFor="presc-unit-select"
             className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"
@@ -341,7 +342,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
         </div>
 
         {/* 3. Frequency */}
-        <div className="col-span-4 sm:col-span-1">
+        <div className="col-span-4 @[34rem]:col-span-1 min-w-0">
           <label
             htmlFor="presc-frequency-select"
             className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"
@@ -381,7 +382,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
         </div>
 
         {/* 4. Duration (days) */}
-        <div className="col-span-4 sm:col-span-1">
+        <div className="col-span-4 @[34rem]:col-span-1 min-w-0">
           <label
             htmlFor="presc-duration-input"
             className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"
@@ -409,7 +410,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
         </div>
 
         {/* 5. Administration Route */}
-        <div className="col-span-8 sm:col-span-1">
+        <div className="col-span-8 @[34rem]:col-span-1 min-w-0">
           <label
             htmlFor="presc-route-select"
             className="block text-xs font-medium text-[var(--ink-muted)] mb-1 truncate"

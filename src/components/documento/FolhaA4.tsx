@@ -19,6 +19,10 @@ interface FolhaA4Props {
   ajustarALargura?: boolean;
   /** Liga a impressão fiel (Ctrl+P / window.print) desta folha. Use em uma única folha por tela. */
   imprimivel?: boolean;
+  /** Escala inicial opcional (usado em testes determinísticos SSR). */
+  initialZoom?: number;
+  /** Estado inicial opcional do modo de inspeção 100%. */
+  initialInspecaoReal?: boolean;
   id?: string;
   className?: string;
   children: React.ReactNode;
@@ -37,6 +41,8 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
   orientacao = "portrait",
   ajustarALargura = true,
   imprimivel = false,
+  initialZoom = 1,
+  initialInspecaoReal = false,
   id,
   className = "",
   children,
@@ -44,9 +50,9 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
 }) => {
   const molduraRef = useRef<HTMLDivElement>(null);
   const folhaRef = useRef<HTMLDivElement | null>(null);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(initialZoom);
   const [alturaNatural, setAlturaNatural] = useState<number>(0);
-  const [inspecaoReal, setInspecaoReal] = useState(false);
+  const [inspecaoReal, setInspecaoReal] = useState(initialInspecaoReal);
 
   const largura = larguraFolhaPx(orientacao);
   const altura = alturaFolhaPx(orientacao);
@@ -111,7 +117,16 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
     else if (ref) ref.current = no;
   };
 
-  const escalaEfetiva = inspecaoReal ? 1 : zoom;
+  const precisaAjusteZoom = ajustarALargura && zoom < 0.92;
+  const inspecaoAtiva = inspecaoReal && precisaAjusteZoom;
+
+  useEffect(() => {
+    if (!precisaAjusteZoom && inspecaoReal) {
+      setInspecaoReal(false);
+    }
+  }, [precisaAjusteZoom, inspecaoReal]);
+
+  const escalaEfetiva = inspecaoAtiva ? 1 : zoom;
   const usandoEscalaReduzida = ajustarALargura && escalaEfetiva < 1;
   const alturaMoldura = usandoEscalaReduzida
     ? Math.ceil((alturaNatural || altura) * escalaEfetiva)
@@ -119,7 +134,7 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
 
   return (
     <div className="relative w-full group/folha">
-      {ajustarALargura && zoom < 0.92 && (
+      {precisaAjusteZoom && (
         <div className="no-print mb-2 flex justify-end">
           <div className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)] pl-2.5 pr-1 py-0.5 text-xs font-semibold text-[var(--text-main)] shadow-tactile-sm">
             <span className="clinical-tabular-nums text-[var(--text-secondary)] pr-1.5 border-r border-[var(--border-subtle)]">
@@ -127,22 +142,29 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
             </span>
             <button
               type="button"
+              aria-pressed={inspecaoAtiva}
               onClick={() => setInspecaoReal((v) => !v)}
               className="touch-target btn-tactile-secondary min-w-[44px] min-h-[44px] px-2.5 text-xs text-[var(--ink-clinical)] font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               title={
-                inspecaoReal
+                inspecaoAtiva
                   ? "Ajustar folha à largura do painel"
                   : "Inspecionar folha em tamanho real (100%)"
               }
             >
-              {inspecaoReal ? "Ajustar" : "100%"}
+              {inspecaoAtiva ? "Ajustar" : "100%"}
             </button>
           </div>
         </div>
       )}
       <div
         ref={molduraRef}
-        className={`w-full ${ajustarALargura && !inspecaoReal ? "overflow-hidden" : "overflow-x-auto custom-scrollbar"}`}
+        className={`w-full ${
+          inspecaoAtiva
+            ? "max-h-[72dvh] overflow-auto custom-scrollbar"
+            : ajustarALargura
+              ? "overflow-hidden"
+              : "overflow-x-auto custom-scrollbar"
+        }`}
         style={alturaMoldura ? { height: `${alturaMoldura}px` } : undefined}
       >
         <div

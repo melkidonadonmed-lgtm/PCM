@@ -75,7 +75,7 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
       <div
         data-state="idle"
         aria-busy={false}
-        className={`xl:col-span-5 xl:sticky xl:top-20 card-surface rounded-2xl p-3.5 sm:p-4 space-y-3 ${mobileSection === "composer" ? "hidden md:block" : "block"}`}
+        className={`@[960px]/workspace:col-span-5 @[960px]/workspace:sticky @[960px]/workspace:top-20 card-surface rounded-2xl p-3.5 sm:p-4 space-y-3 ${mobileSection === "composer" ? "hidden md:block" : "block"}`}
       >
         <div className="flex items-center justify-between gap-2 px-0.5">
           <h3 className="text-xs font-semibold text-[var(--text-main)] flex items-center gap-2">
@@ -89,9 +89,9 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
           )}
         </div>
 
-        {/* Controlados que exigem Notificação de Receita: no desktop (xl) fica aqui; abaixo disso, junto das ações */}
+        {/* Controlados que exigem Notificação de Receita: em @[960px]/workspace fica aqui; abaixo disso, junto das ações */}
         {porRegime.controle_especial.some((it) => notificacaoExigida(it)) && (
-          <div className="hidden xl:block">
+          <div className="hidden @[960px]/workspace:block">
             <AvisoNotificacaoReceita items={porRegime.controle_especial} />
           </div>
         )}
@@ -141,8 +141,8 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
           </FolhaA4>
         </div>
 
-        {/* Action Buttons: visível no desktop (xl), nunca duplicado com o cartão */}
-        <div className="hidden xl:block">
+        {/* Action Buttons: visível em @[960px]/workspace, nunca duplicado com o cartão */}
+        <div className="hidden @[960px]/workspace:block">
           <AcoesDaReceita
             itemsCount={itemsCount}
             isMedicoConfigurado={isDoctorConfigured}
@@ -164,12 +164,14 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
           aria-modal="true"
           aria-label="Calculadora pediátrica por peso"
           className="fixed inset-0 z-50 flex justify-end bg-[var(--modal-scrim-bg)] animate-backdrop-fade"
-          onClick={onClosePediatricDrawer}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClosePediatricDrawer();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") onClosePediatricDrawer();
+          }}
         >
-          <div
-            className="w-full max-w-3xl h-full bg-[var(--surface-card)] shadow-[var(--elevation-high)] border-l border-[var(--border-subtle)] flex flex-col animate-drawer-right overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="w-full max-w-3xl h-full bg-[var(--surface-card)] shadow-[var(--elevation-high)] border-l border-[var(--border-subtle)] flex flex-col animate-drawer-right overflow-hidden">
             {/* Header do Drawer */}
             <div className="p-4 border-b border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-elevated)] shrink-0">
               <div className="flex items-center gap-2.5">

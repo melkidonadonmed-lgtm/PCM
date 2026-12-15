@@ -98,16 +98,22 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
           role="dialog"
           aria-modal="true"
           aria-labelledby="editor-models-drawer-title"
-          className="fixed inset-0 z-[60] overflow-hidden flex justify-end no-print"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsModelsDrawerOpen(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setIsModelsDrawerOpen(false);
+          }}
+          className="fixed inset-0 z-[60] overflow-hidden flex justify-end no-print cursor-pointer"
         >
           <div
-            className="fixed inset-0 bg-[oklch(0.14_0.02_252/0.56)] transition-opacity cursor-pointer"
-            onClick={() => setIsModelsDrawerOpen(false)}
+            aria-hidden="true"
+            className="fixed inset-0 bg-[oklch(0.14_0.02_252/0.56)] transition-opacity pointer-events-none"
           />
 
           <div
             ref={drawerRef}
-            className="relative w-full max-w-md bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--elevation-high)] border-l border-[var(--hairline)] flex flex-col h-full z-10 animate-tab-fade"
+            className="relative w-full max-w-md bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--elevation-high)] border-l border-[var(--hairline)] flex flex-col h-full z-10 animate-tab-fade cursor-default"
           >
             <div className="p-3.5 sm:p-4 border-b border-[var(--hairline)] flex items-center justify-between">
               <div>
@@ -136,7 +142,11 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
               role="tablist"
               aria-label="Categorias de modelos e estilos"
               onKeyDown={(e) => {
-                const order: Array<"padrao" | "salvos" | "estilos"> = ["padrao", "salvos", "estilos"];
+                const order: Array<"padrao" | "salvos" | "estilos"> = [
+                  "padrao",
+                  "salvos",
+                  "estilos",
+                ];
                 const currentIdx = order.indexOf(drawerTab);
                 if (e.key === "ArrowRight") {
                   e.preventDefault();
@@ -182,7 +192,9 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
               >
                 <Save className="w-3.5 h-3.5 shrink-0" />
                 <span className="sm:hidden">Salvos ({savedTemplates.length})</span>
-                <span className="hidden sm:inline truncate">Meus Modelos ({savedTemplates.length})</span>
+                <span className="hidden sm:inline truncate">
+                  Meus Modelos ({savedTemplates.length})
+                </span>
               </button>
               <button
                 type="button"
@@ -317,7 +329,6 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                                 onChange={(e) => setEditingTemplateTitle(e.target.value)}
                                 aria-label="Editar título do modelo"
                                 className="flex-1 min-h-[44px] px-2.5 py-1 text-xs rounded-lg border border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
-                                autoFocus
                               />
                               <button
                                 type="button"

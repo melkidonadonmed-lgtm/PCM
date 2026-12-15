@@ -126,12 +126,14 @@ export const PatientModal: React.FC<PatientModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="patient-modal-title"
-      onClick={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
     >
-      <div
-        className="w-full max-w-md rounded-2xl tactile-modal modal-content overflow-hidden isolate transition modal-surface-spring"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="w-full max-w-md rounded-2xl tactile-modal modal-content overflow-hidden isolate transition modal-surface-spring">
         {/* Header */}
         <div className="p-4 border-b border-[var(--hairline)] bg-[var(--surface-card)] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -209,9 +211,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
               <span
                 aria-hidden="true"
                 className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                  formData.weightCalcEnabled
-                    ? "bg-[var(--clinical)]"
-                    : "bg-[var(--border-control)]"
+                  formData.weightCalcEnabled ? "bg-[var(--clinical)]" : "bg-[var(--border-control)]"
                 }`}
               >
                 <span

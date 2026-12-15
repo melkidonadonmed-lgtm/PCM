@@ -4,7 +4,15 @@ export const PROTOCOLS_E_TO_L: UnifiedClinicalProtocol[] = [
   {
     id: "geca",
     name: "Gastroenterocolite Aguda (GECA)",
-    searchAliases: ["geca", "diarreia", "gastroenterite", "vomitos", "desidratacao", "sro", "zinco"],
+    searchAliases: [
+      "geca",
+      "diarreia",
+      "gastroenterite",
+      "vomitos",
+      "desidratacao",
+      "sro",
+      "zinco",
+    ],
     cid10: "A09",
     category: "Gastrointestinal",
     firstLineSummary:
@@ -42,7 +50,8 @@ export const PROTOCOLS_E_TO_L: UnifiedClinicalProtocol[] = [
         presentation: "8 mg comprimido orodispersível",
         route: "Oral",
         quantity: "10 comprimidos",
-        posology: "Dissolver 1 comprimido sob a língua de 8/8h se náuseas ou vômitos (evitar na gestação)",
+        posology:
+          "Dissolver 1 comprimido sob a língua de 8/8h se náuseas ou vômitos (evitar na gestação)",
         frequencyText: "de 8 em 8 horas se náuseas ou vômitos",
         scheduleInterval: "S.O.S",
         durationDays: 2,
@@ -86,7 +95,8 @@ export const PROTOCOLS_E_TO_L: UnifiedClinicalProtocol[] = [
         presentation: "4 mg de Zn elementar/mL (frasco 100 mL)",
         route: "Oral",
         quantity: "1 frasco",
-        posology: "10 mg/dia (<= 6 meses) ou 20 mg/dia (> 6 meses a 5 anos) 1x/dia por 10 a 14 dias",
+        posology:
+          "10 mg/dia (<= 6 meses) ou 20 mg/dia (> 6 meses a 5 anos) 1x/dia por 10 a 14 dias",
         frequencyText: "1x ao dia por 10 a 14 dias",
         scheduleInterval: "24/24h",
         durationDays: 14,
@@ -187,7 +197,8 @@ export const PROTOCOLS_E_TO_L: UnifiedClinicalProtocol[] = [
         presentation: "50 mg comprimido",
         route: "Oral",
         quantity: "30 comprimidos",
-        posology: "50 mg 1x ao dia pela manhã (titular até 100 mg/dia se necessário; nunca associar a IECA)",
+        posology:
+          "50 mg 1x ao dia pela manhã (titular até 100 mg/dia se necessário; nunca associar a IECA)",
         frequencyText: "1x ao dia pela manhã",
         scheduleInterval: "Uso Contínuo",
         isContinuous: true,
@@ -207,8 +218,7 @@ export const PROTOCOLS_E_TO_L: UnifiedClinicalProtocol[] = [
         frequencyText: "de 12 em 12 horas",
         scheduleInterval: "Uso Contínuo",
         isContinuous: true,
-        instructions:
-          "Tomar 1 comprimido (10 mg) por via oral de 12 em 12 horas. Uso contínuo.",
+        instructions: "Tomar 1 comprimido (10 mg) por via oral de 12 em 12 horas. Uso contínuo.",
       },
       {
         id: "anlodipino-5",
@@ -219,12 +229,12 @@ export const PROTOCOLS_E_TO_L: UnifiedClinicalProtocol[] = [
         presentation: "5 mg comprimido",
         route: "Oral",
         quantity: "30 comprimidos",
-        posology: "5 mg 1x ao dia (titular até 10 mg/dia conforme controle pressórico e edema maleolar)",
+        posology:
+          "5 mg 1x ao dia (titular até 10 mg/dia conforme controle pressórico e edema maleolar)",
         frequencyText: "1x ao dia",
         scheduleInterval: "Uso Contínuo",
         isContinuous: true,
-        instructions:
-          "Tomar 1 comprimido (5 mg) por via oral uma vez ao dia. Uso contínuo.",
+        instructions: "Tomar 1 comprimido (5 mg) por via oral uma vez ao dia. Uso contínuo.",
       },
       {
         id: "losartana-hctz",
@@ -376,7 +386,8 @@ export const PROTOCOLS_E_TO_L: UnifiedClinicalProtocol[] = [
       {
         id: "conduta",
         title: "Conduta Terapêutica",
-        summary: "Escalonamento em passos — Diretriz Brasileira de HAS 2025 (meta geral < 130/80 mmHg):",
+        summary:
+          "Escalonamento em passos — Diretriz Brasileira de HAS 2025 (meta geral < 130/80 mmHg):",
         bullets: [
           "Medidas não farmacológicas obrigatórias em todos os passos: restrição de sódio, dieta DASH, controle ponderal, exercício físico regular e cessação do tabagismo.",
           "Passo 1 (Monoterapia — apenas estágio 1 baixo RCV, idosos frágeis ou PA 130–139/80–89 mmHg com alto RCV): IECA (Enalapril), BRA (Losartana/Olmesartana), BCC (Anlodipino) ou Tiazídico/similar (HCTZ, Clortalidona, Indapamida SR).",
@@ -460,7 +471,8 @@ export const PROTOCOLS_E_TO_L: UnifiedClinicalProtocol[] = [
         presentation: "3 g sachê granulado",
         route: "Oral",
         quantity: "1 envelope (3 g)",
-        posology: "3 g em dose única à noite após esvaziar a bexiga (segura em cistite e bacteriúria assintomática da gestante)",
+        posology:
+          "3 g em dose única à noite após esvaziar a bexiga (segura em cistite e bacteriúria assintomática da gestante)",
         frequencyText: "dose única",
         scheduleInterval: "Dose Única",
         durationDays: 1,

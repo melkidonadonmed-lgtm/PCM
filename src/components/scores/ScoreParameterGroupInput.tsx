@@ -72,18 +72,21 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                 : "";
 
             return (
-              <button
+              <label
                 key={opt.id}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => onChange(group.id, opt.id)}
-                className={`group flex w-full min-h-[44px] items-center justify-between gap-3 rounded-[10px] border px-3 py-2 text-left text-xs transition cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                className={`group flex w-full min-h-[44px] items-center justify-between gap-3 rounded-[10px] border px-3 py-2 text-left text-xs transition cursor-pointer focus-within:ring-2 focus-within:ring-[var(--accent-focus)] ${
                   isSelected
                     ? "nav-segmented-pill-active text-[var(--ink-primary)]"
                     : "border-[var(--hairline)] bg-[var(--surface-card-lit)] text-[var(--ink-secondary)] hover:border-[var(--border-control)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
                 }`}
               >
+                <input
+                  type="radio"
+                  name={group.id}
+                  checked={isSelected}
+                  onChange={() => onChange(group.id, opt.id)}
+                  className="sr-only"
+                />
                 <div className="flex items-start gap-2.5">
                   <span
                     className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
@@ -118,7 +121,7 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                   {pointPrefix}
                   {opt.pointValue} pt{Math.abs(opt.pointValue) !== 1 ? "s" : ""}
                 </span>
-              </button>
+              </label>
             );
           })}
         </div>

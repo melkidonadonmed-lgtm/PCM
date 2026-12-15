@@ -77,7 +77,9 @@ export function separarPorRegime(
     antimicrobiano: [],
     controle_especial: [],
   };
-  items.forEach((item) => grupos[classificarReceita(item)].push(item));
+  items.forEach((item) => {
+    grupos[classificarReceita(item)].push(item);
+  });
   return grupos;
 }
 

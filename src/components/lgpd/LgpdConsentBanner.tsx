@@ -24,9 +24,8 @@ export const LgpdConsentBanner: React.FC<LgpdConsentBannerProps> = ({
   if (!isOpen) return null;
 
   return (
-    <aside
+    <section
       id="prescmed-lgpd-consent-banner"
-      role="region"
       aria-label="Aviso de Privacidade, Seleção de Cookies e Conformidade LGPD"
       data-state="idle"
       aria-busy={false}
@@ -97,6 +96,6 @@ export const LgpdConsentBanner: React.FC<LgpdConsentBannerProps> = ({
           </button>
         </div>
       </div>
-    </aside>
+    </section>
   );
 };

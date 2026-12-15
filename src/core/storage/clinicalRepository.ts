@@ -1,5 +1,5 @@
-import { db } from "../../services/db";
 import { ensureBootMigration } from "../../services/configMigrationService";
+import { db } from "../../services/db";
 import { storageService } from "../../services/storageService";
 import type {
   DoctorProfile,

@@ -209,7 +209,10 @@ function adicionarCanvasAoPdf(
   }
 
   // Estourou uma página: fatia em páginas A4 consecutivas, cortando em linhas em branco.
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) {
+    throw new Error("Contexto 2D indisponível ao paginar a folha A4 para PDF.");
+  }
   let y = 0;
   let indice = 0;
   while (y < canvas.height) {
@@ -221,7 +224,10 @@ function adicionarCanvasAoPdf(
     const fatia = document.createElement("canvas");
     fatia.width = canvas.width;
     fatia.height = fim - y;
-    const fatiaCtx = fatia.getContext("2d")!;
+    const fatiaCtx = fatia.getContext("2d");
+    if (!fatiaCtx) {
+      throw new Error("Contexto 2D indisponível ao renderizar página fatiada do PDF.");
+    }
     fatiaCtx.fillStyle = "#FFFFFF";
     fatiaCtx.fillRect(0, 0, fatia.width, fatia.height);
     fatiaCtx.drawImage(canvas, 0, y, canvas.width, fatia.height, 0, 0, canvas.width, fatia.height);

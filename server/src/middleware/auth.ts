@@ -20,12 +20,7 @@ function extractErrorCode(err: unknown): string {
  * Valida Firebase ID Token (`checkRevoked: true`), `email_verified`, App Check e opt-in LGPD IA.
  */
 export function authMiddleware(options: AuthMiddlewareOptions): MiddlewareHandler<AppEnv> {
-  const {
-    authVerifier,
-    appCheckVerifier,
-    appCheckEnforce,
-    requireAiConsent = false,
-  } = options;
+  const { authVerifier, appCheckVerifier, appCheckEnforce, requireAiConsent = false } = options;
 
   return async (c, next) => {
     const authHeader = c.req.header("Authorization") ?? "";
@@ -40,11 +35,7 @@ export function authMiddleware(options: AuthMiddlewareOptions): MiddlewareHandle
     } catch (error) {
       const code = extractErrorCode(error);
       if (code === "auth/id-token-revoked") {
-        throw new ApiError(
-          401,
-          "TOKEN_REVOKED",
-          "Sua sessão foi encerrada. Faça login novamente.",
-        );
+        throw new ApiError(401, "TOKEN_REVOKED", "Sua sessão foi encerrada. Faça login novamente.");
       }
       throw new ApiError(401, "UNAUTHENTICATED", "Token de autenticação inválido ou expirado.");
     }

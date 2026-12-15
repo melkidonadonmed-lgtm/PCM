@@ -1,6 +1,9 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AiToastSlot } from "./ui/AiToastSlot";
+import {
+  useOptionalClinicalSessionActions,
+  useOptionalClinicalSessionState,
+} from "../contexts/ClinicalSessionContext";
 import {
   buildSusDocumentHtml,
   buildSusDocumentMarkdown,
@@ -18,6 +21,7 @@ import type {
 import {
   clearSusSessionDraft,
   loadSusSessionDraft,
+  mergeSusDraftIntoSpecificData,
   resolveSusCommonData,
   routeSusFieldUpdate,
   type SusClinicOverride,
@@ -32,6 +36,7 @@ import {
   SusFormHeaderBar,
   SusSheetPreviewAndActionsColumn,
 } from "./sus/SusSheetPreviewAndActionsColumn";
+import { AiToastSlot } from "./ui/AiToastSlot";
 
 const makeIcon =
   (name: IconName) =>
@@ -102,31 +107,33 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
   catalogResetTrigger = 0,
   onNavigateToEditorWithHtml,
 }) => {
-  const restoredDraft = useMemo(
-    () =>
-      loadSusSessionDraft(
-        patient?.id || "",
-        Boolean(patient?.name?.trim() || patient?.documentNumber?.trim()),
-      ),
-    // Executa apenas na montagem do preenchedor SUS para reidratar a sessão após alternância de abas
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+  const clinicalSessionState = useOptionalClinicalSessionState();
+  const clinicalSessionActions = useOptionalClinicalSessionActions();
+  const pendingSusDraft = clinicalSessionState?.pendingSusDraft ?? null;
+
+  const [restoredDraft] = useState(() =>
+    loadSusSessionDraft(
+      patient?.id || "",
+      Boolean(patient?.name?.trim() || patient?.documentNumber?.trim()),
+    ),
   );
 
   const [viewMode, setViewMode] = useState<"list" | "form">(() =>
-    initialDocId ? "form" : restoredDraft?.viewMode || "list",
+    pendingSusDraft || initialDocId ? "form" : restoredDraft?.viewMode || "list",
   );
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("todos");
   const [selectedDocIds, setSelectedDocIds] = useState<SusDocumentId[]>(() => {
-    if (initialDocId) {
+    const target = pendingSusDraft?.docId || initialDocId;
+    if (target) {
       const prev = restoredDraft?.selectedDocIds || [];
-      return prev.includes(initialDocId) ? prev : [...prev, initialDocId];
+      return prev.includes(target) ? prev : [...prev, target];
     }
     return restoredDraft?.selectedDocIds || [];
   });
   const [activeFormDocId, setActiveFormDocId] = useState<SusDocumentId>(
-    () => initialDocId || restoredDraft?.activeFormDocId || "apac_principal",
+    () =>
+      pendingSusDraft?.docId || initialDocId || restoredDraft?.activeFormDocId || "apac_principal",
   );
 
   const [localDoctor, setLocalDoctor] = useState<DoctorProfile>(doctor);
@@ -162,15 +169,18 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     () => restoredDraft?.clinicOverride || {},
   );
 
+  const clinicSyncKey = [
+    activeContext?.id ?? "",
+    activeContext?.clinicName ?? "",
+    activeContext?.cnes ?? "",
+    doctor?.clinicName ?? "",
+    doctor?.cnes ?? "",
+  ].join("|");
+
   useEffect(() => {
+    void clinicSyncKey;
     setClinicOverride({});
-  }, [
-    activeContext?.id,
-    activeContext?.clinicName,
-    activeContext?.cnes,
-    doctor?.clinicName,
-    doctor?.cnes,
-  ]);
+  }, [clinicSyncKey]);
 
   const lastResetTriggerRef = useRef(catalogResetTrigger);
   useEffect(() => {
@@ -190,18 +200,54 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
 
   const getDocDefaultFields = useCallback(camposIniciaisDoDocumento, []);
 
+  const touchedSpecificFieldsRef = useRef<Record<string, Set<keyof SusFilledFormData>>>({});
+  const appliedPendingDraftTsRef = useRef<number | null>(
+    pendingSusDraft ? pendingSusDraft.createdAt : null,
+  );
   const [docsSpecificData, setDocsSpecificData] = useState<
     Record<string, Partial<SusFilledFormData>>
   >(() => {
     const map: Record<string, Partial<SusFilledFormData>> = {};
     SUS_DOCUMENTS_CATALOG.forEach((d) => {
-      map[d.id] = {
+      const base = {
         ...camposIniciaisDoDocumento(d),
         ...(restoredDraft?.docsSpecificData?.[d.id] || {}),
       };
+      map[d.id] =
+        pendingSusDraft && pendingSusDraft.docId === d.id
+          ? mergeSusDraftIntoSpecificData(
+              base,
+              pendingSusDraft.fields,
+              pendingSusDraft.lmeMedications,
+              pendingSusDraft.overwriteExisting,
+              touchedSpecificFieldsRef.current[d.id],
+            )
+          : base;
     });
     return map;
   });
+
+  useEffect(() => {
+    if (!pendingSusDraft) return;
+    const targetDoc = SUS_DOCUMENTS_CATALOG.find((d) => d.id === pendingSusDraft.docId);
+    if (targetDoc && appliedPendingDraftTsRef.current !== pendingSusDraft.createdAt) {
+      appliedPendingDraftTsRef.current = pendingSusDraft.createdAt;
+      setSelectedDocIds((prev) => (prev.includes(targetDoc.id) ? prev : [...prev, targetDoc.id]));
+      setActiveFormDocId(targetDoc.id);
+      setViewMode("form");
+      setDocsSpecificData((prev) => ({
+        ...prev,
+        [targetDoc.id]: mergeSusDraftIntoSpecificData(
+          prev[targetDoc.id] || camposIniciaisDoDocumento(targetDoc),
+          pendingSusDraft.fields,
+          pendingSusDraft.lmeMedications,
+          pendingSusDraft.overwriteExisting,
+          touchedSpecificFieldsRef.current[targetDoc.id],
+        ),
+      }));
+    }
+    clinicalSessionActions?.consumePendingSusDraft();
+  }, [pendingSusDraft, clinicalSessionActions]);
 
   const lastPatientIdRef = useRef(effectivePatient?.id || "");
   useEffect(() => {
@@ -213,6 +259,7 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     lastPatientIdRef.current = currentId;
 
     if (isNewConsultationReset) {
+      touchedSpecificFieldsRef.current = {};
       clearSusSessionDraft();
       setViewMode("list");
       setSelectedDocIds([]);
@@ -375,6 +422,11 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
       return;
     }
 
+    const touchedSet =
+      touchedSpecificFieldsRef.current[activeFormDocId] ?? new Set<keyof SusFilledFormData>();
+    touchedSet.add(field);
+    touchedSpecificFieldsRef.current[activeFormDocId] = touchedSet;
+
     setDocsSpecificData((prev) => ({
       ...prev,
       [activeFormDocId]: { ...(prev[activeFormDocId] || {}), [field]: value },
@@ -382,6 +434,7 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
   };
 
   const handleResetActiveDoc = () => {
+    delete touchedSpecificFieldsRef.current[activeFormDocId];
     setDocsSpecificData((prev) => ({
       ...prev,
       [activeFormDocId]: camposIniciaisDoDocumento(currentDocItem),

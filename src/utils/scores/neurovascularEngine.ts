@@ -372,19 +372,21 @@ export function calculateVasograde(
     categoryChoice = "red";
 
   const rawWfns = inputs.wfns ?? inputs.wfnsGrade ?? inputs.wfns_grade ?? inputs.grp_wfns;
+  const wfnsMatch = typeof rawWfns === "string" ? rawWfns.match(/[1-5]/) : null;
   const wfnsVal =
     typeof rawWfns === "number"
       ? Math.round(rawWfns)
-      : typeof rawWfns === "string" && /[1-5]/.test(rawWfns)
-        ? parseInt(rawWfns.match(/[1-5]/)![0], 10)
+      : wfnsMatch
+        ? Number.parseInt(wfnsMatch[0], 10)
         : undefined;
   const rawFisher =
     inputs.modified_fisher ?? inputs.modifiedFisher ?? inputs.fisher ?? inputs.grp_modified_fisher;
+  const fisherMatch = typeof rawFisher === "string" ? rawFisher.match(/[0-4]/) : null;
   const fisherVal =
     typeof rawFisher === "number"
       ? Math.round(rawFisher)
-      : typeof rawFisher === "string" && /[0-4]/.test(rawFisher)
-        ? parseInt(rawFisher.match(/[0-4]/)![0], 10)
+      : fisherMatch
+        ? Number.parseInt(fisherMatch[0], 10)
         : undefined;
 
   if (!categoryChoice && (wfnsVal !== undefined || fisherVal !== undefined)) {

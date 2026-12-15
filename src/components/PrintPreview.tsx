@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   DoctorProfile,
   ExamItem,
@@ -83,20 +83,29 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   // Cada regime sanitário sai em um documento próprio: receita simples, antimicrobiano
   // (2 vias, RDC 471/2021) e controle especial (2 vias, Portaria 344/98).
   const porRegime = useMemo(() => separarPorRegime(prescriptionItems), [prescriptionItems]);
-  const itensDoTipo = (tipo: TipoDocumento): PrescriptionItem[] | null => {
-    if (tipo === "prescription") return porRegime.simples;
-    if (tipo === "antimicrobial_prescription") return porRegime.antimicrobiano;
-    if (tipo === "special_prescription") return porRegime.controle_especial;
-    return null;
-  };
-  const receitasComItens = REGIMES.filter((regime) => porRegime[regime].length > 0);
+  const itensDoTipo = useCallback(
+    (tipo: TipoDocumento): PrescriptionItem[] | null => {
+      if (tipo === "prescription") return porRegime.simples;
+      if (tipo === "antimicrobial_prescription") return porRegime.antimicrobiano;
+      if (tipo === "special_prescription") return porRegime.controle_especial;
+      return null;
+    },
+    [porRegime],
+  );
+  const receitasComItens = useMemo(
+    () => REGIMES.filter((regime) => porRegime[regime].length > 0),
+    [porRegime],
+  );
 
   // Se a receita pedida não tem itens, abre a primeira receita que tiver
-  const resolverTipoInicial = (tipo: TipoDocumento): TipoDocumento => {
-    const itens = itensDoTipo(tipo);
-    if (itens === null || itens.length > 0 || receitasComItens.length === 0) return tipo;
-    return DOCUMENTO_DO_REGIME[receitasComItens[0]];
-  };
+  const resolverTipoInicial = useCallback(
+    (tipo: TipoDocumento): TipoDocumento => {
+      const itens = itensDoTipo(tipo);
+      if (itens === null || itens.length > 0 || receitasComItens.length === 0) return tipo;
+      return DOCUMENTO_DO_REGIME[receitasComItens[0]];
+    },
+    [itensDoTipo, receitasComItens],
+  );
 
   const [docType, setDocType] = useState<TipoDocumento>(() => resolverTipoInicial(initialDocType));
   const [textoCopiado, setTextoCopiado] = useState(false);
@@ -113,8 +122,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
 
   useEffect(() => {
     setDocType(resolverTipoInicial(initialDocType));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialDocType, receitasComItens.join(",")]);
+  }, [initialDocType, resolverTipoInicial]);
 
   useEffect(() => {
     if (activeContext?.watermarkType !== undefined) {

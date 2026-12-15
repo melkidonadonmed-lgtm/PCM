@@ -126,7 +126,9 @@ class CloudSyncManager {
   constructor() {
     this.loadPendingDeletesFromStorage();
     registerMigrationTombstoneRecorder((ids) => {
-      ids.forEach((id) => this.recordPendingDelete("prescription_models", id));
+      ids.forEach((id) => {
+        this.recordPendingDelete("prescription_models", id);
+      });
     });
     this.initListeners();
     this.registerDexieHooks();
@@ -139,12 +141,14 @@ class CloudSyncManager {
     );
     if (!parsed) return;
     if (Array.isArray(parsed.work_contexts)) {
-      parsed.work_contexts.forEach((id) => this.pendingDeletedIds.work_contexts.add(String(id)));
+      parsed.work_contexts.forEach((id) => {
+        this.pendingDeletedIds.work_contexts.add(String(id));
+      });
     }
     if (Array.isArray(parsed.prescription_models)) {
-      parsed.prescription_models.forEach((id) =>
-        this.pendingDeletedIds.prescription_models.add(String(id)),
-      );
+      parsed.prescription_models.forEach((id) => {
+        this.pendingDeletedIds.prescription_models.add(String(id));
+      });
     }
     this.recalculatePendingCount();
   }
@@ -519,7 +523,9 @@ class CloudSyncManager {
     }
 
     if (idsDeletedInThisRun.length > 0) {
-      idsDeletedInThisRun.forEach((id) => pendingDeletesSet.delete(id));
+      idsDeletedInThisRun.forEach((id) => {
+        pendingDeletesSet.delete(id);
+      });
       this.persistPendingDeletesToStorage();
     }
 
@@ -562,7 +568,9 @@ class CloudSyncManager {
 
   private setStatus(status: SyncStatus): void {
     this.currentStatus = status;
-    this.listeners.forEach((listener) => listener(status, this.pendingChangesCount));
+    this.listeners.forEach((listener) => {
+      listener(status, this.pendingChangesCount);
+    });
   }
 
   public getStatus(): SyncStatus {

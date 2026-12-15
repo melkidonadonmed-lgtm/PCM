@@ -10,10 +10,10 @@ import { AiToastSlot } from "../components/ui/AiToastSlot";
 import { AI_BRAND } from "../config/aiBrand";
 import { ClinicalSessionProvider } from "../contexts/ClinicalSessionContext";
 import {
-  DEFAULT_DOCTOR,
-  DEFAULT_PATIENT,
   createDefaultCertificate,
   createDefaultReferral,
+  DEFAULT_DOCTOR,
+  DEFAULT_PATIENT,
 } from "../hooks/usePrescriptionSession";
 import { DEFAULT_LGPD_CONSENT } from "../services/lgpdConsentService";
 
@@ -64,10 +64,7 @@ describe("Fase 2 — Contexto Nüwa, Gatilho na Topbar, Acrílico Lazy & Toasts 
   });
 
   it("ai-acrylic.css usa tokens OKLCH puros com fallbacks de acessibilidade e fica fora de src/index.css", () => {
-    const acrylicCss = fs.readFileSync(
-      path.resolve(__dirname, "../styles/ai-acrylic.css"),
-      "utf8",
-    );
+    const acrylicCss = fs.readFileSync(path.resolve(__dirname, "../styles/ai-acrylic.css"), "utf8");
     const indexCss = fs.readFileSync(path.resolve(__dirname, "../index.css"), "utf8");
 
     expect(indexCss).not.toContain("ai-acrylic");
@@ -134,10 +131,7 @@ describe("Fase 2 — Contexto Nüwa, Gatilho na Topbar, Acrílico Lazy & Toasts 
     // Apenas <textarea> usa surface-ai-recessed
     expect(panelSrc.match(/surface-ai-recessed/g)?.length).toBe(1);
 
-    const headerSrc = fs.readFileSync(
-      path.resolve(__dirname, "../components/Header.tsx"),
-      "utf8",
-    );
+    const headerSrc = fs.readFileSync(path.resolve(__dirname, "../components/Header.tsx"), "utf8");
     expect(headerSrc).toContain("bg-none bg-[var(--surface-clinical-subtle)]");
   });
 
@@ -158,17 +152,29 @@ describe("Fase 2 — Contexto Nüwa, Gatilho na Topbar, Acrílico Lazy & Toasts 
             referral: createDefaultReferral(),
             lgpdConsent: { ...DEFAULT_LGPD_CONSENT, aiCloudProcessing: false },
             cloudUser: null,
+            activeHospitalBed: null,
+            pendingSusDraft: null,
+            canUndoAiAction: false,
           },
           actions: {
             setPatient: () => {},
             setPrescriptionItems: () => {},
             addPrescriptionItems: () => {},
             replacePrescriptionItems: () => {},
+            updatePrescriptionItems: () => {},
+            removePrescriptionItems: () => {},
             setSelectedExams: () => {},
             mergeExams: () => {},
             setExamIndication: () => {},
             setCertificate: () => {},
             setReferral: () => {},
+            applySusFormDraft: () => {},
+            consumePendingSusDraft: () => {},
+            applyHospitalBedAction: () => {},
+            openScoreCalculator: () => {},
+            setActiveEditorSnapshot: () => {},
+            getActiveEditorSnapshot: () => null,
+            undoLastAiAction: () => {},
             selectTab: () => {},
             navigateToPrint: () => {},
             navigateToEditor: () => {},

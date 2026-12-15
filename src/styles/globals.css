@@ -192,6 +192,10 @@
     .posology-cq-grid {
       grid-template-columns: minmax(44px, 0.5fr) minmax(108px, 1.35fr) minmax(82px, 0.95fr) minmax(86px, 0.95fr) minmax(96px, 1.1fr);
     }
+
+    .posology-cq-grid > * {
+      grid-column: span 1 / span 1;
+    }
   }
 
   .prose > * + * {
@@ -224,11 +228,7 @@
     scrollbar-width: none;
   }
 
-  .breadcrumbsList li {
-    display: inline-flex;
-    align-items: center;
-    min-width: 0;
-  }
+  .breadcrumbsList li { display: inline-flex; align-items: center; flex: 0 0 auto; white-space: nowrap; }
 
   .breadcrumbsList li + li::before {
     content: "/";

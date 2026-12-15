@@ -120,12 +120,14 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
       data-state={isErasingAll ? "loading" : "idle"}
       aria-busy={isErasingAll}
       className="fixed inset-0 z-[1100] flex items-center justify-center p-3 sm:p-5 bg-[var(--modal-scrim-bg)] isolate animate-backdrop-fade no-print"
-      onClick={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
     >
-      <div
-        className="w-full max-w-2xl tactile-modal modal-content text-[var(--text-main)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="w-full max-w-2xl tactile-modal modal-content text-[var(--text-main)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-card)]">
           <div className="flex items-center gap-3">
@@ -248,9 +250,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                   <span
                     aria-hidden="true"
                     className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                      cloudCookiesEnabled
-                        ? "bg-[var(--clinical)]"
-                        : "bg-[var(--border-control)]"
+                      cloudCookiesEnabled ? "bg-[var(--clinical)]" : "bg-[var(--border-control)]"
                     }`}
                   >
                     <span
@@ -299,9 +299,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                   <span
                     aria-hidden="true"
                     className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                      aiProcessingEnabled
-                        ? "bg-[var(--clinical)]"
-                        : "bg-[var(--border-control)]"
+                      aiProcessingEnabled ? "bg-[var(--clinical)]" : "bg-[var(--border-control)]"
                     }`}
                   >
                     <span
@@ -348,9 +346,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
                   <span
                     aria-hidden="true"
                     className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                      sharedPcEnabled
-                        ? "bg-[var(--accent-amber)]"
-                        : "bg-[var(--border-control)]"
+                      sharedPcEnabled ? "bg-[var(--accent-amber)]" : "bg-[var(--border-control)]"
                     }`}
                   >
                     <span

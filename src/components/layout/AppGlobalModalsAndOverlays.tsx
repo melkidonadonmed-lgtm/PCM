@@ -1,7 +1,10 @@
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
-import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import { useAiAssistantUi } from "../../contexts/AiAssistantUiContext";
-import type { ProtocolsSubTab } from "../PrescriptionsAndProtocolsView";
+import {
+  useClinicalSessionActions,
+  useClinicalSessionState,
+} from "../../contexts/ClinicalSessionContext";
+import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import { cloudAuthService, type DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import { lgpdConsentService } from "../../services/lgpdConsentService";
@@ -17,6 +20,7 @@ import type {
 import type { HospitalSubViewId } from "../hospital/HospitalWardModuleView";
 import { Icon } from "../Icon";
 import { LgpdConsentBanner } from "../lgpd/LgpdConsentBanner";
+import type { ProtocolsSubTab } from "../PrescriptionsAndProtocolsView";
 
 import type { PrescriptionConfigTab } from "../settings/PrescriptionConfigModal";
 
@@ -303,6 +307,7 @@ export interface AppGlobalModalsAndOverlaysProps {
   closeInstallHelp: () => void;
   installHelpModalRef: React.RefObject<HTMLDivElement | null>;
   kitToast: string | null;
+  isKitToastUndoable?: boolean;
 }
 
 export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProps> = ({
@@ -354,8 +359,11 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   closeInstallHelp,
   installHelpModalRef,
   kitToast,
+  isKitToastUndoable,
 }) => {
   const { isAiOpen, closeAi } = useAiAssistantUi();
+  const { canUndoAiAction } = useClinicalSessionState();
+  const clinicalActions = useClinicalSessionActions();
   const [hasOpenedAi, setHasOpenedAi] = useState(isAiOpen);
 
   useEffect(() => {
@@ -465,12 +473,16 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
           aria-busy={false}
           aria-labelledby="install-help-modal-title"
           className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[var(--modal-scrim-bg)] animate-backdrop-fade"
-          onClick={closeInstallHelp}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeInstallHelp();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") closeInstallHelp();
+          }}
         >
           <div
             ref={installHelpModalRef}
             className="w-full max-w-md rounded-2xl tactile-modal modal-content p-5 space-y-4 text-[var(--text-main)] modal-surface-spring"
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <h3 id="install-help-modal-title" className="text-sm font-bold">
@@ -537,10 +549,21 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
           role="status"
           aria-live="polite"
           data-ai-open={isAiOpen ? "true" : "false"}
-          className="ai-toast no-print flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-xs font-semibold shadow-tactile-lg border border-[var(--surface-panel-border)]"
+          className="ai-toast no-print flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-xs font-semibold shadow-tactile-lg border border-[var(--surface-panel-border)]"
         >
           <span className="w-2 h-2 rounded-full bg-[var(--status-dot-clinical)] shrink-0" />
           <span>{kitToast}</span>
+          {canUndoAiAction && (isKitToastUndoable ?? true) && (
+            <button
+              type="button"
+              onClick={clinicalActions.undoLastAiAction}
+              aria-label="Desfazer última alteração do assistente"
+              className="ml-1 inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] text-xs font-semibold cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+            >
+              <Icon name="undo" size={15} />
+              <span>Desfazer</span>
+            </button>
+          )}
         </div>
       )}
     </>

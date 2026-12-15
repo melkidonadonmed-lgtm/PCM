@@ -49,6 +49,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
   }, [initialMetricSource]);
 
   useEffect(() => {
+    void bedRecord.id;
     if (initialScoreAcronym) {
       setSelectedScoreAcronym(initialScoreAcronym);
       setMetricSource("scores");
@@ -58,7 +59,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
     ) {
       setSelectedScoreAcronym(scoreDeltas[0].acronym);
     }
-  }, [initialScoreAcronym, bedRecord.id, scoreDeltas.length]);
+  }, [initialScoreAcronym, bedRecord.id, scoreDeltas, selectedScoreAcronym]);
 
   const trendPoints = sortedLabs
     .map((p) => {
@@ -146,10 +147,9 @@ export const HospitalAnalyticsDashboardSection: React.FC<
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-            <div
-              role="group"
+            <fieldset
               aria-label="Fonte de métrica do Dashboard Hospitalar"
-              className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full"
+              className="border-0 p-0 m-0 flex flex-wrap items-center gap-1.5 min-w-0 max-w-full"
             >
               <button
                 type="button"
@@ -171,7 +171,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                 <Icon name="monitor_heart" size={14} />
                 <span>Escores Clínicos CDSS ({scoreDeltas.length})</span>
               </button>
-            </div>
+            </fieldset>
 
             {onOpenScoreboardForBed && (
               <button
@@ -227,7 +227,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                         : null;
                     const nextY = nextPt ? 115 - ((nextPt.value - minVal) / range) * 80 : null;
                     return (
-                      <g key={`${pt.dateBr}-${idx}`}>
+                      <g key={`${selectedTrendKey}-${pt.dateBr}-${pt.value}-${x}`}>
                         {nextX !== null && nextY !== null && (
                           <line
                             x1={x}
@@ -301,67 +301,62 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                     return (
                       <div
                         key={sd.acronym}
-                        onClick={() => setSelectedScoreAcronym(sd.acronym)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            setSelectedScoreAcronym(sd.acronym);
-                          }
-                        }}
-                        className={`p-3 rounded-xl border text-left transition cursor-pointer space-y-1.5 ${
+                        className={`p-3 rounded-xl border text-left transition space-y-1.5 ${
                           isSelected
                             ? "border-[var(--border-control)] ring-1 ring-inset ring-[var(--border-control)] bg-[var(--surface-card-lit)] shadow-elevation-medium"
                             : "border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-control)]"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-[var(--ink-clinical)] font-mono">
-                            {sd.acronym}
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-primary)] clinical-tabular-nums">
-                            <span
-                              aria-hidden="true"
-                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                sd.clinicalTrendStatus === "favorable"
-                                  ? "bg-[var(--ink-clinical)]"
-                                  : sd.clinicalTrendStatus === "attention"
-                                    ? "bg-[var(--status-danger)]"
-                                    : "bg-[var(--ink-muted)]"
-                              }`}
-                            />
-                            {deltaText}
-                          </span>
-                        </div>
-                        <div className="flex items-baseline justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedScoreAcronym(sd.acronym)}
+                          aria-pressed={isSelected}
+                          className="w-full text-left cursor-pointer space-y-1.5 rounded focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-[var(--ink-clinical)] font-mono">
+                              {sd.acronym}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-primary)] clinical-tabular-nums">
+                              <span
+                                aria-hidden="true"
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                  sd.clinicalTrendStatus === "favorable"
+                                    ? "bg-[var(--ink-clinical)]"
+                                    : sd.clinicalTrendStatus === "attention"
+                                      ? "bg-[var(--status-danger)]"
+                                      : "bg-[var(--ink-muted)]"
+                                }`}
+                              />
+                              {deltaText}
+                            </span>
+                          </div>
                           <p className="text-base font-extrabold text-[var(--text-main)] clinical-tabular-nums">
                             {sd.latestScoreFormatted}{" "}
                             <span className="text-[11px] font-normal text-[var(--text-muted)]">
                               pts (Escala {sd.minPossibleScore}..{sd.maxPossibleScore})
                             </span>
                           </p>
+                          <p className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
+                            {sd.latestRiskLabel}
+                          </p>
+                        </button>
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <p className="text-[11px] text-[var(--text-muted)] clinical-tabular-nums truncate">
+                            {sd.previousValue !== null
+                              ? `Ant: ${String(sd.previousValue).replace(".", ",")} pts (${sd.previousDateBr}) -> Atual: ${sd.latestDateBr}`
+                              : `Avaliado em ${sd.latestDateBr} (${sd.pointsCount} registro)`}
+                          </p>
                           {onOpenScoreboardForBed && (
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenScoreboardForBed(sd.calculatorId);
-                              }}
-                              className="text-[11px] font-bold text-[var(--ink-accent)] hover:underline cursor-pointer"
+                              onClick={() => onOpenScoreboardForBed(sd.calculatorId)}
+                              className="text-[11px] font-bold text-[var(--ink-accent)] hover:underline cursor-pointer shrink-0"
                             >
                               Recalcular
                             </button>
                           )}
                         </div>
-                        <p className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
-                          {sd.latestRiskLabel}
-                        </p>
-                        <p className="text-[11px] text-[var(--text-muted)] clinical-tabular-nums">
-                          {sd.previousValue !== null
-                            ? `Ant: ${String(sd.previousValue).replace(".", ",")} pts (${sd.previousDateBr}) -> Atual: ${sd.latestDateBr}`
-                            : `Avaliado em ${sd.latestDateBr} (${sd.pointsCount} registro)`}
-                        </p>
                       </div>
                     );
                   })}

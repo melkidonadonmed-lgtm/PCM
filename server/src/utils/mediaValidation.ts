@@ -15,7 +15,17 @@ export interface ValidatedAudioMedia {
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
 const HEIC_BRANDS = new Set(["heic", "heix", "hevc", "hevx"]);
 const HEIF_BRANDS = new Set(["mif1", "msf1", "heif"]);
-const MP4_AUDIO_BRANDS = new Set(["M4A ", "M4B ", "mp41", "mp42", "isom", "iso2", "iso5", "dash", "qt  "]);
+const MP4_AUDIO_BRANDS = new Set([
+  "M4A ",
+  "M4B ",
+  "mp41",
+  "mp42",
+  "isom",
+  "iso2",
+  "iso5",
+  "dash",
+  "qt  ",
+]);
 
 function normalizeMime(rawMime: string): string {
   return rawMime.split(";")[0]?.trim().toLowerCase() ?? "";

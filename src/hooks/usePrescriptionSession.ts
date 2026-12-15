@@ -289,7 +289,7 @@ export function usePrescriptionSession() {
     if (typeof indexedDB !== "undefined") {
       db.savedDocuments.delete("draft-current").catch(() => {});
     }
-  }, [doctor.cityState]);
+  }, [doctor.cityState, setPatient]);
 
   return {
     doctor,

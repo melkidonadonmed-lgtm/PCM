@@ -2,13 +2,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ConsultationReadinessBar } from "../components/bento/ConsultationReadinessBar";
 import { ClinicalDocumentsHub } from "../components/ClinicalDocumentsHub";
-import { PrescriptionsAndProtocolsView } from "../components/PrescriptionsAndProtocolsView";
 import { buildExamRequestHtmlForA4, ExamRequester } from "../components/ExamRequester";
 import { Header } from "../components/Header";
 import { CommandPaletteModal } from "../components/layout/CommandPaletteModal";
 import { MobileBottomNav } from "../components/MobileBottomNav";
 import { PediatricCalculator } from "../components/PediatricCalculator";
 import { PrescriptionBuilder, resolveMedicationKeyAction } from "../components/PrescriptionBuilder";
+import { PrescriptionsAndProtocolsView } from "../components/PrescriptionsAndProtocolsView";
 import { Sidebar } from "../components/Sidebar";
 import { SusInteractiveVectorSheet } from "../components/sus/SusInteractiveVectorSheet";
 import { ActionButton } from "../components/ui/ActionButton";
@@ -327,8 +327,8 @@ describe("UI/UX Minimalista, Organização e Navegação Fluida", () => {
     expect(html).toContain("Cadastro completo");
     expect(html).not.toContain("Atalhos de documentos do paciente");
 
-    // Bancada A4 sticky no desktop e superfície padronizada
-    expect(html).toContain("xl:sticky xl:top-20");
+    // Bancada A4 sticky em container >= 960px e superfície padronizada
+    expect(html).toContain("@[960px]/workspace:sticky @[960px]/workspace:top-20");
     expect(html).toContain("card-surface");
 
     // Formulário limpo: sem seletor manual de tipo de receita, sem pílulas de quantidade quebrada e sem dropdown de posologia padrão
