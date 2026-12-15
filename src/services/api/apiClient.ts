@@ -302,7 +302,12 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
       if (init.requireAiConsent) {
         headers.set("X-Prescmed-Ai-Consent", "granted");
       }
-      const appCheck = await getAppCheckToken();
+      let appCheck: string | null = null;
+      try {
+        appCheck = await getAppCheckToken();
+      } catch {
+        appCheck = null;
+      }
       if (appCheck) {
         headers.set("X-Firebase-AppCheck", appCheck);
       }

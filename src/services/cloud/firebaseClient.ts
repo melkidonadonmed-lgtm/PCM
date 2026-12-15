@@ -61,21 +61,26 @@ export async function getOptionalAppCheckToken(): Promise<string | null> {
     return null;
   }
 
-  const [{ app }, appCheckMod] = await Promise.all([
-    getFirebaseInstances(),
-    import("firebase/app-check"),
-  ]);
+  try {
+    const [{ app }, appCheckMod] = await Promise.all([
+      getFirebaseInstances(),
+      import("firebase/app-check"),
+    ]);
 
-  if (!cachedAppCheckPromise) {
-    cachedAppCheckPromise = Promise.resolve(
-      appCheckMod.initializeAppCheck(app, {
-        provider: new appCheckMod.ReCaptchaV3Provider(siteKey),
-        isTokenAutoRefreshEnabled: true,
-      }),
-    );
+    if (!cachedAppCheckPromise) {
+      cachedAppCheckPromise = Promise.resolve().then(() =>
+        appCheckMod.initializeAppCheck(app, {
+          provider: new appCheckMod.ReCaptchaV3Provider(siteKey),
+          isTokenAutoRefreshEnabled: true,
+        }),
+      );
+    }
+
+    const appCheck = await cachedAppCheckPromise;
+    const result = await appCheckMod.getToken(appCheck, false);
+    return result.token || null;
+  } catch {
+    cachedAppCheckPromise = null;
+    return null;
   }
-
-  const appCheck = await cachedAppCheckPromise;
-  const result = await appCheckMod.getToken(appCheck, false);
-  return result.token || null;
 }

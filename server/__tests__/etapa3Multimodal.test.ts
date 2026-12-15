@@ -678,4 +678,90 @@ describe("Etapa 3 — Pipeline Multimodal (busboy, magic bytes, ZIP bomb, valida
       { timeout_ms: 90_000 },
     );
   });
+
+  it("C1 — validateDocumentImportResult marca requiresWeightVerification para criança 1-11 anos (ageText ou birthDate) sem palavra líquida e sem peso", () => {
+    const childByAge = validateDocumentImportResult(
+      {
+        extractedPatient: { name: "Pedro", ageText: "4 anos" },
+        extractedMedications: [
+          {
+            name: "Prednisolona 20 mg",
+            activeIngredient: "prednisolona",
+            presentation: "Comprimido 20 mg",
+            doseCalculatedText: "20 mg",
+            instructions: "Tomar 1 comprimido ao dia",
+          },
+        ],
+        verifiedExcerpts: [
+          { field: "patient.name", value: "Pedro", sourceQuote: "Paciente Pedro, 4 anos" },
+          { field: "patient.ageText", value: "4 anos", sourceQuote: "Paciente Pedro, 4 anos" },
+          {
+            field: "medication.Prednisolona",
+            value: "Prednisolona 20 mg",
+            sourceQuote: "Prednisolona 20 mg — tomar 1 comprimido ao dia",
+          },
+        ],
+      },
+      { sourceLabel: "receita-ped.pdf" },
+    );
+    expect(childByAge.extractedMedications).toHaveLength(1);
+    expect(childByAge.extractedMedications?.[0]?.requiresWeightVerification).toBe(true);
+
+    const recentBirthYear = new Date().getFullYear() - 5;
+    const childByBirthDate = validateDocumentImportResult(
+      {
+        extractedPatient: { name: "Sofia", birthDate: `10/05/${recentBirthYear}` },
+        extractedMedications: [
+          {
+            name: "Azitromicina 500 mg",
+            activeIngredient: "azitromicina",
+            presentation: "Comprimido 500 mg",
+            doseCalculatedText: "500 mg",
+            instructions: "Tomar 1 comprimido ao dia",
+          },
+        ],
+        verifiedExcerpts: [
+          {
+            field: "patient.birthDate",
+            value: `10/05/${recentBirthYear}`,
+            sourceQuote: `DN: 10/05/${recentBirthYear}`,
+          },
+          {
+            field: "medication.Azitromicina",
+            value: "Azitromicina 500 mg",
+            sourceQuote: "Azitromicina 500 mg — tomar 1 comprimido ao dia",
+          },
+        ],
+      },
+      { sourceLabel: "laudo-ped.pdf" },
+    );
+    expect(childByBirthDate.extractedMedications).toHaveLength(1);
+    expect(childByBirthDate.extractedMedications?.[0]?.requiresWeightVerification).toBe(true);
+
+    const adultWithoutWeight = validateDocumentImportResult(
+      {
+        extractedPatient: { name: "Carlos", ageText: "45 anos" },
+        extractedMedications: [
+          {
+            name: "Losartana 50 mg",
+            activeIngredient: "losartana",
+            presentation: "Comprimido 50 mg",
+            doseCalculatedText: "50 mg",
+            instructions: "Tomar 1 comprimido ao dia",
+          },
+        ],
+        verifiedExcerpts: [
+          { field: "patient.ageText", value: "45 anos", sourceQuote: "Idade: 45 anos" },
+          {
+            field: "medication.Losartana",
+            value: "Losartana 50 mg",
+            sourceQuote: "Losartana 50 mg — tomar 1 comprimido ao dia",
+          },
+        ],
+      },
+      { sourceLabel: "receita-adulto.pdf" },
+    );
+    expect(adultWithoutWeight.extractedMedications).toHaveLength(1);
+    expect(adultWithoutWeight.extractedMedications?.[0]?.requiresWeightVerification).toBe(false);
+  });
 });

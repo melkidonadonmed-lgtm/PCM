@@ -17,6 +17,14 @@ import type {
 } from "../../types";
 import type { ManifestItem } from "../scores/scoreTypes";
 import { normalizeMgText } from "./a2uiClinicalValidator";
+import {
+  findMatchingSusObjectiveExcerpt,
+  normalizeMatchText,
+  SUS_OBJECTIVE_LAB_KEYS,
+  type SusObjectiveLabFieldKey,
+  sanitizeSusVerifiedExcerpts,
+  stripHtmlTags,
+} from "./susObjectiveMatcher";
 
 export interface ValidatedSusFormDraftResult {
   docId: SusDocumentId;
@@ -71,217 +79,11 @@ const SUS_REGULATORY_STRING_KEYS = new Set<string>([
   "lmePreviousTreatmentReport",
 ]);
 
-const SUS_OBJECTIVE_LAB_FIELD_ALIASES = {
-  renalCreatinine: ["renalcreatinine", "creatinina", "cr"],
-  renalEtfg: ["renaletfg", "etfg", "tfg", "clcr", "filtracao"],
-  sinanNumber: ["sinannumber", "sinan", "notificacao"],
-  symptomsStartDate: ["symptomsstartdate", "inicio", "sintomas"],
-  gynecologyDum: ["gynecologydum", "dum", "menstruacao"],
-} as const;
-
-type SusObjectiveLabFieldKey = keyof typeof SUS_OBJECTIVE_LAB_FIELD_ALIASES;
-
-const SUS_OBJECTIVE_LAB_KEYS = new Set<string>(Object.keys(SUS_OBJECTIVE_LAB_FIELD_ALIASES));
-
-const INVALID_SUS_QUOTES = new Set<string>([
-  "n/a",
-  "na",
-  "nao informado",
-  "não informado",
-  "nao consta",
-  "não consta",
-  "ausente",
-  "desconhecido",
-  "sem dados",
-  "nenhum",
-  "null",
-  "undefined",
-  "...",
-  "---",
-]);
-
-const UNIT_GROUPS: ReadonlyArray<readonly string[]> = [
-  ["mg", "mcg", "ug", "g", "kg"],
-  ["ml", "l", "gotas", "gota"],
-  ["mg/dl", "mmol/l", "ui/l", "meq/l", "ml/min"],
-];
-
-function stripHtmlTags(text: string): string {
-  let prev = "";
-  let cur = text;
-  while (cur !== prev) {
-    prev = cur;
-    let out = "";
-    let inTag = false;
-    for (let i = 0; i < cur.length; i += 1) {
-      const ch = cur[i];
-      if (!inTag && ch === "<") {
-        const next = cur[i + 1] ?? "";
-        if (next === "/" || next === "!" || next === "?" || /[a-z]/i.test(next)) {
-          inTag = true;
-          continue;
-        }
-      }
-      if (inTag) {
-        if (ch === ">") inTag = false;
-        continue;
-      }
-      out += ch;
-    }
-    cur = out;
-  }
-  return cur.replace(/\s+/g, " ").trim();
-}
-
-function normalizeMatchText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
+function normalizeWardAndBed(value: string): string {
+  return normalizeMatchText(value)
+    .replace(/^(?:ef\/lt|leito)\s+/i, "")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-function stripBrazilianThousands(text: string): string {
-  return text.replace(/\b([1-9]\d{0,2}(?:\.\d{3})+)(?!\d)/g, (m) => m.replace(/\./g, ""));
-}
-
-function extractNormalizedNumbers(text: string): number[] {
-  const withoutThousands = stripBrazilianThousands(text);
-  const matches = withoutThousands.match(/\d+(?:[.,]\d+)?/g) ?? [];
-  const nums: number[] = [];
-  for (const token of matches) {
-    const parsed = Number(token.replace(",", "."));
-    if (Number.isFinite(parsed)) nums.push(parsed);
-  }
-  return nums;
-}
-
-const EXACT_DIGIT_OBJECTIVE_KEYS = new Set<SusObjectiveLabFieldKey>([
-  "sinanNumber",
-  "symptomsStartDate",
-  "gynecologyDum",
-]);
-
-function numbersMatch(a: number, b: number, exact: boolean): boolean {
-  if (exact) {
-    return Math.abs(a - b) <= 1e-6;
-  }
-  const tol = Math.max(1e-6, Math.abs(b) * 0.005);
-  return Math.abs(a - b) <= tol;
-}
-
-function isExactDigitExcerptField(rawField: string): boolean {
-  const normExField = normalizeMatchText(rawField).replace(/[^a-z0-9]/g, "");
-  for (const key of EXACT_DIGIT_OBJECTIVE_KEYS) {
-    if (matchesSusObjectiveAlias(normExField, SUS_OBJECTIVE_LAB_FIELD_ALIASES[key])) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function extractClinicalUnits(text: string): Set<string> {
-  const norm = normalizeMatchText(text);
-  const found = new Set<string>();
-  const matches = norm.match(
-    /\b(?:mg\/dl|mmol\/l|ui\/l|meq\/l|ml\/min|mcg|mg|ug|kg|ml|gotas|gota|g|l)\b/g,
-  );
-  if (matches) {
-    for (const m of matches) found.add(m);
-  }
-  return found;
-}
-
-function hasClinicalUnitMismatch(value: string, sourceQuote: string): boolean {
-  const valUnits = extractClinicalUnits(value);
-  const quoteUnits = extractClinicalUnits(sourceQuote);
-  if (valUnits.size === 0 || quoteUnits.size === 0) return false;
-  for (const group of UNIT_GROUPS) {
-    const vInGroup = group.filter((u) => valUnits.has(u));
-    const qInGroup = group.filter((u) => quoteUnits.has(u));
-    if (vInGroup.length > 0 && qInGroup.length > 0) {
-      if (!vInGroup.some((u) => qInGroup.includes(u))) return true;
-    }
-  }
-  return false;
-}
-
-function hasDecimalFactorMismatch(value: string, sourceQuote: string, exact = false): boolean {
-  if (hasClinicalUnitMismatch(value, sourceQuote)) return true;
-  const quoteNums = extractNormalizedNumbers(sourceQuote);
-  const valueNums = extractNormalizedNumbers(value);
-  if (quoteNums.length === 0 || valueNums.length === 0) return false;
-  return valueNums.some((vNum) => !quoteNums.some((qNum) => numbersMatch(vNum, qNum, exact)));
-}
-
-function sanitizeSusVerifiedExcerpts(
-  rawExcerpts?: readonly DocumentImportVerifiedExcerpt[],
-): DocumentImportVerifiedExcerpt[] {
-  if (!rawExcerpts || rawExcerpts.length === 0) return [];
-  const valid: DocumentImportVerifiedExcerpt[] = [];
-  for (const ex of rawExcerpts) {
-    const cleanField = stripHtmlTags(ex.field ?? "");
-    const cleanValue = normalizeMgText(stripHtmlTags(ex.value ?? ""));
-    const cleanQuote = stripHtmlTags(ex.sourceQuote ?? "");
-    const normQuote = normalizeMatchText(cleanQuote);
-    if (!cleanField || normQuote.length < 2 || INVALID_SUS_QUOTES.has(normQuote)) {
-      continue;
-    }
-    const requireExact = isExactDigitExcerptField(cleanField);
-    if (hasDecimalFactorMismatch(cleanValue, cleanQuote, requireExact)) {
-      continue;
-    }
-    valid.push({
-      field: cleanField,
-      value: cleanValue,
-      sourceQuote: cleanQuote,
-      isCriticalNumeric:
-        ex.isCriticalNumeric === true ||
-        /\d+[.,]\d+/.test(stripBrazilianThousands(`${cleanValue} ${cleanQuote}`)),
-    });
-  }
-  return valid;
-}
-
-function matchesSusObjectiveAlias(normExField: string, aliases: readonly string[]): boolean {
-  if (normExField.length < 2) return false;
-  if (normExField.length < 3) {
-    return aliases.some((alias) => normExField === alias);
-  }
-  return aliases.some(
-    (alias) => normExField === alias || (alias.length >= 3 && normExField.includes(alias)),
-  );
-}
-
-function findMatchingSusObjectiveExcerpt(
-  fieldKey: SusObjectiveLabFieldKey,
-  fieldValue: string,
-  excerpts: readonly DocumentImportVerifiedExcerpt[],
-): DocumentImportVerifiedExcerpt | undefined {
-  if (excerpts.length === 0) return undefined;
-  const aliases = SUS_OBJECTIVE_LAB_FIELD_ALIASES[fieldKey];
-  const requireExact = EXACT_DIGIT_OBJECTIVE_KEYS.has(fieldKey);
-  const normVal = normalizeMatchText(fieldValue);
-  const valNums = extractNormalizedNumbers(fieldValue);
-
-  return excerpts.find((ex) => {
-    const normExField = normalizeMatchText(ex.field).replace(/[^a-z0-9]/g, "");
-    if (!matchesSusObjectiveAlias(normExField, aliases)) return false;
-    if (hasDecimalFactorMismatch(fieldValue, ex.sourceQuote, requireExact)) return false;
-
-    // Ancoragem estrita exclusivamente contra ex.sourceQuote (nunca permitir auto-atesto via ex.value)
-    const normQuote = normalizeMatchText(ex.sourceQuote);
-    if (valNums.length > 0) {
-      const quoteNums = extractNormalizedNumbers(ex.sourceQuote);
-      if (quoteNums.length === 0) return false;
-      return valNums.every((vNum) =>
-        quoteNums.some((qNum) => numbersMatch(vNum, qNum, requireExact)),
-      );
-    }
-
-    return normVal.length >= 2 && normQuote.includes(normVal);
-  });
 }
 
 function normalizeLmeQuantities(raw: readonly string[] | undefined): string[] {
@@ -550,15 +352,26 @@ export function validateHospitalActionCard(
       (patch.completePendingItems && patch.completePendingItems.length > 0),
   );
 
-  const bedMismatch = Boolean(requestedBedId && activeBedId && requestedBedId !== activeBedId);
+  const requestedWardAndBed = stripHtmlTags(card.wardAndBed ?? "");
+  const bedIdMismatch = Boolean(requestedBedId && activeBedId && requestedBedId !== activeBedId);
+  const wardMismatch = Boolean(
+    requestedWardAndBed &&
+      activeBed?.wardAndBed &&
+      normalizeWardAndBed(requestedWardAndBed) !== normalizeWardAndBed(activeBed.wardAndBed),
+  );
+  const bedMismatch = bedIdMismatch || wardMismatch;
   const targetBedId = activeBedId;
-  const targetWardAndBed = activeBed?.wardAndBed || stripHtmlTags(card.wardAndBed ?? "");
+  const targetWardAndBed = activeBed?.wardAndBed || requestedWardAndBed;
 
   let blockReason: string | undefined;
   if (!activeBedId) {
     blockReason = "Nenhum leito hospitalar ativo selecionado para aplicar esta atualização.";
   } else if (bedMismatch) {
-    blockReason = `Ação direcionada a outro leito (${requestedBedId}); selecione o leito correspondente antes de aplicar.`;
+    const requestedRef =
+      requestedWardAndBed && requestedBedId
+        ? `${requestedWardAndBed} (${requestedBedId})`
+        : requestedWardAndBed || requestedBedId;
+    blockReason = `Ação direcionada a outro leito (${requestedRef}); selecione o leito correspondente antes de aplicar.`;
   } else if (!hasAction) {
     blockReason = "Nenhuma alteração válida de evolução, conduta ou pendência foi proposta.";
   }

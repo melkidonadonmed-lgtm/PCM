@@ -272,7 +272,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
     <main
       id="conteudo-principal"
       tabIndex={-1}
-      className="flex-1 min-w-0 pb-28 lg:pb-6 focus:outline-none"
+      className="@container/workspace flex-1 min-w-0 pb-28 lg:pb-6 focus:outline-none"
     >
       <LgpdLocalModeNotice
         isCloudAuthenticated={Boolean(cloudUser)}

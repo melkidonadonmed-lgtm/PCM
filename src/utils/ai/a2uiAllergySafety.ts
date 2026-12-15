@@ -175,9 +175,16 @@ export function detectAllergyConflicts(
     const medText = normText(`${item.name} ${item.activeIngredient}`);
     for (const rawAllergy of cleanAllergies) {
       const allergyNorm = normText(rawAllergy);
+      const allergyCore = allergyNorm
+        .replace(/\([^)]*\)/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
       let matched = false;
 
-      if (allergyNorm.length >= 4 && medText.includes(allergyNorm)) {
+      if (
+        (allergyNorm.length >= 4 && medText.includes(allergyNorm)) ||
+        (allergyCore.length >= 4 && medText.includes(allergyCore))
+      ) {
         alerts.push({
           medicationName: item.name,
           matchedAllergy: rawAllergy,

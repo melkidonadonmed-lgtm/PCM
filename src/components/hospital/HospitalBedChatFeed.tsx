@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from "react";
+import React, { lazy, Suspense, useMemo } from "react";
 import type { A2uiCardPayload, AiGroundingCitation } from "../../../shared/contracts/ai";
 import type {
   HospitalBedChatMessage,
@@ -8,6 +8,7 @@ import type {
   HospitalBedGroundingWarning,
   HospitalBedStreamStatus,
 } from "../../utils/hospital/hospitalBedAiController";
+import { buildPatientFromHospitalBed } from "../../utils/hospital/hospitalBedPatientAdapter";
 import { Icon } from "../Icon";
 import { Badge } from "../ui/Badge";
 
@@ -89,6 +90,8 @@ export const HospitalBedChatFeed: React.FC<HospitalBedChatFeedProps> = ({
   onAbortStream,
   onDismissError,
 }) => {
+  const bedPatient = useMemo(() => buildPatientFromHospitalBed(activeBed), [activeBed]);
+
   return (
     <div
       ref={feedRef}
@@ -154,6 +157,7 @@ export const HospitalBedChatFeed: React.FC<HospitalBedChatFeedProps> = ({
                     <LazyAiAssistantCardRenderer
                       key={`${msg.id}:${card.cardType}:${JSON.stringify(card).slice(0, 48)}`}
                       card={card}
+                      patientOverride={bedPatient}
                     />
                   ))}
                 </LazyAiSlot>
@@ -206,6 +210,7 @@ export const HospitalBedChatFeed: React.FC<HospitalBedChatFeedProps> = ({
                 <LazyAiAssistantCardRenderer
                   key={`stream:${card.cardType}:${JSON.stringify(card).slice(0, 48)}`}
                   card={card}
+                  patientOverride={bedPatient}
                 />
               ))}
             </LazyAiSlot>

@@ -207,9 +207,12 @@ const FreeDocumentCardView: React.FC<{ card: FreeDocumentA4CardPayload }> = ({ c
   );
 };
 
-export const AiAssistantCardRenderer: React.FC<{ card: A2uiCardPayload }> = ({ card }) => {
+export const AiAssistantCardRenderer: React.FC<{
+  card: A2uiCardPayload;
+  patientOverride?: import("../../types").Patient;
+}> = ({ card, patientOverride }) => {
   if (card.cardType === "prescription_draft") {
-    return <AiPrescriptionCard card={card} />;
+    return <AiPrescriptionCard card={card} patientOverride={patientOverride} />;
   }
   if (card.cardType === "exam_order") {
     return <ExamOrderCardView card={card} />;

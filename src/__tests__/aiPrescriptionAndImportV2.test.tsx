@@ -471,12 +471,20 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
     expect(bypassHtml).toContain("Losartana 50 mg");
     expect(
       buildEffectiveImportPatient(
-        { ...DEFAULT_PATIENT, weightKg: 18 },
+        { ...DEFAULT_PATIENT, weightKg: 75 },
         { ageText: "4 anos", weightKg: 0 },
         [],
         { applyPatient: true, numericConfirmed: true },
       ).weightKg,
-    ).toBe(18);
+    ).toBe(0);
+    expect(
+      buildEffectiveImportPatient(
+        { ...DEFAULT_PATIENT, weightKg: 75 },
+        { ageText: "30 anos", weightKg: 0 },
+        [],
+        { applyPatient: true, numericConfirmed: true },
+      ).weightKg,
+    ).toBe(75);
     expect(
       mergeImportedPatient({ ...DEFAULT_PATIENT, weightKg: 18 }, { weightKg: -5 }, []).weightKg,
     ).toBe(18);

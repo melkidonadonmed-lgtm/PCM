@@ -181,6 +181,9 @@ function buildContextBanner(ctx?: AiClinicalContextSummary): string {
   if (ctx.activeHospitalBedContext) {
     const bed = ctx.activeHospitalBedContext;
     const bedLines: string[] = [`Leito: ${bed.wardAndBed}`];
+    if (ctx.activeDocumentSummary?.kind === "hospital_bed" && ctx.activeDocumentSummary.id) {
+      bedLines.push(`ID do leito: ${ctx.activeDocumentSummary.id}`);
+    }
     if (typeof bed.stayDays === "number") bedLines.push(`DIH: ${bed.stayDays} dia(s)`);
     if (bed.specialtyTemplate) bedLines.push(`Especialidade: ${bed.specialtyTemplate}`);
     if (bed.allergiesText) bedLines.push(`Alergias: ${bed.allergiesText}`);
@@ -560,7 +563,8 @@ export function createGeminiChatService(
           }
 
           let needsNextTurn = false;
-          const nextTurnSteps: StatelessInteractionStep[] = [];
+          const nextCallSteps: StatelessInteractionStep[] = [];
+          const nextResultSteps: StatelessInteractionStep[] = [];
 
           for (const call of completedCalls) {
             if (isLookupToolName(call.name)) {
@@ -580,20 +584,18 @@ export function createGeminiChatService(
               ) {
                 hasCuratedCatalogMatch = true;
               }
-              nextTurnSteps.push(
-                {
-                  type: "function_call",
-                  id: call.id,
-                  name: call.name,
-                  arguments: toArgumentsRecord(call.rawArgs),
-                },
-                {
-                  type: "function_result",
-                  call_id: call.id,
-                  name: call.name,
-                  result: JSON.stringify(lookupPayload),
-                },
-              );
+              nextCallSteps.push({
+                type: "function_call",
+                id: call.id,
+                name: call.name,
+                arguments: toArgumentsRecord(call.rawArgs),
+              });
+              nextResultSteps.push({
+                type: "function_result",
+                call_id: call.id,
+                name: call.name,
+                result: JSON.stringify(lookupPayload),
+              });
               needsNextTurn = true;
               continue;
             }
@@ -608,26 +610,24 @@ export function createGeminiChatService(
             if (validation.ok) {
               emittedCards.push(validation.card);
               onEvent({ event: "tool_card", data: { card: validation.card } });
-              nextTurnSteps.push(
-                {
-                  type: "function_call",
-                  id: call.id,
-                  name: call.name,
-                  arguments: toArgumentsRecord(call.rawArgs),
-                },
-                {
-                  type: "function_result",
-                  call_id: call.id,
-                  name: call.name,
-                  result: JSON.stringify({
-                    ok: true,
-                    cardType: validation.card.cardType,
-                    ...(validation.strippedFields
-                      ? { strippedFields: validation.strippedFields }
-                      : {}),
-                  }),
-                },
-              );
+              nextCallSteps.push({
+                type: "function_call",
+                id: call.id,
+                name: call.name,
+                arguments: toArgumentsRecord(call.rawArgs),
+              });
+              nextResultSteps.push({
+                type: "function_result",
+                call_id: call.id,
+                name: call.name,
+                result: JSON.stringify({
+                  ok: true,
+                  cardType: validation.card.cardType,
+                  ...(validation.strippedFields
+                    ? { strippedFields: validation.strippedFields }
+                    : {}),
+                }),
+              });
             } else if (
               repairAttemptsUsed < MAX_SCHEMA_REPAIR_ATTEMPTS &&
               turn + 1 < MAX_STATELESS_LOOP_TURNS
@@ -641,25 +641,23 @@ export function createGeminiChatService(
                   label: "Corrigindo estrutura do cartão clínico…",
                 },
               });
-              nextTurnSteps.push(
-                {
-                  type: "function_call",
-                  id: call.id,
-                  name: call.name,
-                  arguments: toArgumentsRecord(call.rawArgs),
-                },
-                {
-                  type: "function_result",
-                  call_id: call.id,
-                  name: call.name,
-                  is_error: true,
-                  result: JSON.stringify({
-                    error: validation.errorSummary,
-                    instruction:
-                      "Corrija os campos inválidos conforme o schema da ferramenta e reenvie a chamada.",
-                  }),
-                },
-              );
+              nextCallSteps.push({
+                type: "function_call",
+                id: call.id,
+                name: call.name,
+                arguments: toArgumentsRecord(call.rawArgs),
+              });
+              nextResultSteps.push({
+                type: "function_result",
+                call_id: call.id,
+                name: call.name,
+                is_error: true,
+                result: JSON.stringify({
+                  error: validation.errorSummary,
+                  instruction:
+                    "Corrija os campos inválidos conforme o schema da ferramenta e reenvie a chamada.",
+                }),
+              });
             } else {
               failedToolWarnings.push(
                 `Não foi possível validar o cartão "${call.name}": ${validation.errorSummary}`,
@@ -671,7 +669,7 @@ export function createGeminiChatService(
             break;
           }
 
-          steps.push(...nextTurnSteps);
+          steps.push(...nextCallSteps, ...nextResultSteps);
         }
 
         if (!signal?.aborted) {

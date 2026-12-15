@@ -418,16 +418,26 @@ function applyWebGroundingSource(
   current: AiGroundingSource | undefined,
   opts?: ValidateToolCallOptions,
 ): AiGroundingSource | undefined {
+  if (current?.kind === "curated_protocol" && opts?.hasCuratedCatalogMatch !== true) {
+    if (opts?.enableGrounding) {
+      return {
+        kind: "web_evidence",
+        label: "Baseado em busca web — conferir bula/protocolo",
+        ...(current.reference ? { reference: current.reference } : {}),
+      };
+    }
+    return {
+      kind: "ai_suggestion",
+      label: "Sugestão IA (Revisão Médica)",
+    };
+  }
   if (!opts?.enableGrounding) return current;
   if (current?.kind === "curated_protocol" && opts.hasCuratedCatalogMatch === true) {
     return current;
   }
   return {
     kind: "web_evidence",
-    label:
-      current?.kind === "curated_protocol"
-        ? "Baseado em busca web — conferir bula/protocolo"
-        : current?.label || "Baseado em busca web — conferir bula/protocolo",
+    label: current?.label || "Baseado em busca web — conferir bula/protocolo",
     ...(current?.reference ? { reference: current.reference } : {}),
   };
 }
@@ -447,9 +457,101 @@ function extractNormalizedNumbers(text: string): number[] {
   return nums;
 }
 
-function numbersMatchWithinTolerance(a: number, b: number): boolean {
+const EXACT_DATE_OBJECTIVE_KEYS = new Set<SusObjectiveLabFieldKey>([
+  "symptomsStartDate",
+  "gynecologyDum",
+]);
+
+const EXACT_DIGIT_OBJECTIVE_KEYS = new Set<SusObjectiveLabFieldKey>([
+  "sinanNumber",
+  "symptomsStartDate",
+  "gynecologyDum",
+]);
+
+function numbersMatchWithinTolerance(a: number, b: number, exact = false): boolean {
+  if (exact) {
+    return Math.abs(a - b) <= 1e-6;
+  }
   const tol = Math.max(1e-6, Math.abs(b) * 0.005);
   return Math.abs(a - b) <= tol;
+}
+
+function extractCanonicalDates(text: string): Array<[number, number, number]> {
+  const dates: Array<[number, number, number]> = [];
+  for (const m of text.matchAll(/\b(\d{4})[/-](\d{1,2})[/-](\d{1,2})\b/g)) {
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      dates.push([y, mo, d]);
+    }
+  }
+  for (const m of text.matchAll(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b/g)) {
+    const d = Number(m[1]);
+    const mo = Number(m[2]);
+    const y = Number(m[3]);
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      dates.push([y, mo, d]);
+    }
+  }
+  return dates;
+}
+
+function hasOrderedContiguousIntSubsequence(
+  needle: readonly number[],
+  haystack: readonly number[],
+): boolean {
+  if (needle.length === 0 || needle.length > haystack.length) return false;
+  for (let start = 0; start <= haystack.length - needle.length; start += 1) {
+    let ok = true;
+    for (let i = 0; i < needle.length; i += 1) {
+      if (haystack[start + i] !== needle[i]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+
+function matchesExactDateInQuote(fieldValue: string, sourceQuote: string): boolean {
+  const valDates = extractCanonicalDates(fieldValue);
+  if (valDates.length > 0) {
+    const quoteDates = extractCanonicalDates(sourceQuote);
+    if (quoteDates.length === 0) return false;
+    return valDates.every(([vy, vm, vd]) =>
+      quoteDates.some(([qy, qm, qd]) => vy === qy && vm === qm && vd === qd),
+    );
+  }
+  const valParts = (fieldValue.match(/\d+/g) ?? []).map(Number);
+  const quoteParts = (sourceQuote.match(/\d+/g) ?? []).map(Number);
+  return hasOrderedContiguousIntSubsequence(valParts, quoteParts);
+}
+
+function extractContiguousDigitIds(text: string): string[] {
+  const matches = text.match(/\d+(?:[.-]\d+)*/g) ?? [];
+  return matches.map((token) => token.replace(/[.-]/g, "")).filter((digits) => digits.length > 0);
+}
+
+function matchesExactSinanInQuote(fieldValue: string, sourceQuote: string): boolean {
+  const valIds = extractContiguousDigitIds(fieldValue);
+  const quoteIds = extractContiguousDigitIds(sourceQuote);
+  if (valIds.length === 0 || quoteIds.length === 0) return false;
+  return valIds.every((id) => quoteIds.includes(id));
+}
+
+function detectExactObjectiveKind(rawField: string): "date" | "sinan" | null {
+  const normExField = normalizeMatchText(rawField).replace(/[^a-z0-9]/g, "");
+  for (const key of EXACT_DATE_OBJECTIVE_KEYS) {
+    if (matchesSusObjectiveAlias(normExField, SUS_OBJECTIVE_LAB_FIELD_ALIASES[key])) {
+      return "date";
+    }
+  }
+  if (matchesSusObjectiveAlias(normExField, SUS_OBJECTIVE_LAB_FIELD_ALIASES.sinanNumber)) {
+    return "sinan";
+  }
+  return null;
 }
 
 function sanitizeSusVerifiedExcerpts(
@@ -463,7 +565,12 @@ function sanitizeSusVerifiedExcerpts(
       continue;
     }
     const normalizedValue = normalizeClinicalDosageText(ex.value);
-    if (hasDecimalFactorMismatch(normalizedValue, ex.sourceQuote)) {
+    const exactKind = detectExactObjectiveKind(ex.field);
+    if (exactKind === "date") {
+      if (!matchesExactDateInQuote(normalizedValue, ex.sourceQuote)) continue;
+    } else if (exactKind === "sinan") {
+      if (!matchesExactSinanInQuote(normalizedValue, ex.sourceQuote)) continue;
+    } else if (hasDecimalFactorMismatch(normalizedValue, ex.sourceQuote)) {
       continue;
     }
     valid.push({
@@ -494,21 +601,30 @@ function isSusObjectiveFieldVerified(
 ): boolean {
   if (excerpts.length === 0) return false;
   const aliases = SUS_OBJECTIVE_LAB_FIELD_ALIASES[fieldKey];
+  const isDateKey = EXACT_DATE_OBJECTIVE_KEYS.has(fieldKey);
+  const isExactKey = EXACT_DIGIT_OBJECTIVE_KEYS.has(fieldKey);
   const normVal = normalizeMatchText(fieldValue);
   const valNums = extractNormalizedNumbers(fieldValue);
 
   return excerpts.some((ex) => {
     const normExField = normalizeMatchText(ex.field).replace(/[^a-z0-9]/g, "");
     if (!matchesSusObjectiveAlias(normExField, aliases)) return false;
-    if (hasDecimalFactorMismatch(fieldValue, ex.sourceQuote)) return false;
 
     // Ancoragem estrita exclusivamente contra ex.sourceQuote (nunca permitir auto-atesto via ex.value)
+    if (isDateKey) {
+      return matchesExactDateInQuote(fieldValue, ex.sourceQuote);
+    }
+    if (fieldKey === "sinanNumber") {
+      return matchesExactSinanInQuote(fieldValue, ex.sourceQuote);
+    }
+    if (hasDecimalFactorMismatch(fieldValue, ex.sourceQuote)) return false;
+
     const normQuote = normalizeMatchText(ex.sourceQuote);
     if (valNums.length > 0) {
       const quoteNums = extractNormalizedNumbers(ex.sourceQuote);
       if (quoteNums.length === 0) return false;
       return valNums.every((vNum) =>
-        quoteNums.some((qNum) => numbersMatchWithinTolerance(vNum, qNum)),
+        quoteNums.some((qNum) => numbersMatchWithinTolerance(vNum, qNum, isExactKey)),
       );
     }
 

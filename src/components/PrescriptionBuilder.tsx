@@ -374,8 +374,8 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 xl:gap-4 items-start">
-        <div className={`xl:col-span-7 flex flex-col gap-3 ${mobileSection === 'preview' ? 'hidden md:flex' : 'flex'}`}>
+      <div className="grid grid-cols-1 @[960px]/workspace:grid-cols-12 gap-3.5 @[960px]/workspace:gap-4 items-start">
+        <div className={`@[960px]/workspace:col-span-7 flex flex-col gap-3 ${mobileSection === 'preview' ? 'hidden md:flex' : 'flex'}`}>
           <PatientQuickCard
             patient={patient}
             showExtraPatientFields={showExtraPatientFields}

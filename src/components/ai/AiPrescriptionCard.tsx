@@ -7,6 +7,7 @@ import {
   useClinicalSessionActions,
   useClinicalSessionState,
 } from "../../contexts/ClinicalSessionContext";
+import type { Patient } from "../../types";
 import {
   detectAllergyConflicts,
   type PrescriptionInlineEdit,
@@ -14,6 +15,7 @@ import {
   validatePrescriptionDraftCard,
 } from "../../utils/ai/a2uiClinicalValidator";
 import { Icon } from "../Icon";
+import { AiPrescriptionRemoveSection } from "./AiPrescriptionRemoveSection";
 import {
   AI_CARD_FOCUS_RING,
   AiAllergyConflictAlert,
@@ -25,8 +27,12 @@ import {
   AiUnmappedPediatricInput,
 } from "./AiPrescriptionSafetyBanners";
 
-export const AiPrescriptionCard: React.FC<{ card: PrescriptionDraftCardPayload }> = ({ card }) => {
-  const { patient, prescriptionItems } = useClinicalSessionState();
+export const AiPrescriptionCard: React.FC<{
+  card: PrescriptionDraftCardPayload;
+  patientOverride?: Patient;
+}> = ({ card, patientOverride }) => {
+  const { patient: sessionPatient, prescriptionItems } = useClinicalSessionState();
+  const patient = patientOverride ?? sessionPatient;
   const actions = useClinicalSessionActions();
   const [manualDoses, setManualDoses] = useState<Record<number, string>>({});
   const [inlineEdits, setInlineEdits] = useState<Record<number, PrescriptionInlineEdit>>({});
@@ -50,9 +56,17 @@ export const AiPrescriptionCard: React.FC<{ card: PrescriptionDraftCardPayload }
     () => validation.entries.filter((_, idx) => selectedMap[idx] ?? true),
     [validation.entries, selectedMap],
   );
+  const existingItemIds = useMemo(
+    () => new Set(prescriptionItems.map((it) => it.id)),
+    [prescriptionItems],
+  );
   const activeRemoveIds = useMemo(
     () => validation.removeItemIds.filter((id) => selectedRemoveMap[id] ?? true),
     [validation.removeItemIds, selectedRemoveMap],
+  );
+  const matchedRemoveIds = useMemo(
+    () => activeRemoveIds.filter((id) => existingItemIds.has(id)),
+    [activeRemoveIds, existingItemIds],
   );
   const selectedAllergyConflicts = useMemo(
     () =>
@@ -71,9 +85,17 @@ export const AiPrescriptionCard: React.FC<{ card: PrescriptionDraftCardPayload }
   const showAppendReplaceToggle = !isRemoveMode && !isUpdateMode && prescriptionItems.length > 0;
   const hasSelectedUnmapped = selectedEntries.some((e) => e.unmappedPediatricItem);
   const missingSelectedManual = selectedEntries.some((e) => e.requiresManualDoseEntry);
+  const hasUnmatchedRemoveBlock =
+    isRemoveMode && activeRemoveIds.length > 0 && matchedRemoveIds.length === 0;
+  const selectedHasControleEspecial = selectedEntries.some(
+    (e) => e.item.regimeReceita === "controle_especial",
+  );
+  const selectedHasAntimicrobiano = selectedEntries.some(
+    (e) => e.item.regimeReceita === "antimicrobiano",
+  );
 
   const canConfirmApply = isRemoveMode
-    ? !applied && validation.canApply && activeRemoveIds.length > 0
+    ? !applied && validation.canApply && matchedRemoveIds.length > 0
     : !applied &&
       !validation.missingWeightBlock &&
       selectedEntries.length > 0 &&
@@ -92,14 +114,13 @@ export const AiPrescriptionCard: React.FC<{ card: PrescriptionDraftCardPayload }
   const handleApply = (openA4: boolean) => {
     if (!canConfirmApply) return;
     if (isRemoveMode) {
-      actions.removePrescriptionItems(activeRemoveIds, AI_BRAND.name);
+      actions.removePrescriptionItems(matchedRemoveIds, AI_BRAND.name);
     } else if (isUpdateMode) {
-      const existingIds = new Set(prescriptionItems.map((it) => it.id));
       const updates: PrescriptionItemUpdate[] = [];
       const fallbackAdds = [];
       for (const entry of selectedEntries) {
         const tid = entry.draft.targetItemId?.trim();
-        if (tid && existingIds.has(tid)) updates.push({ ...entry.item, id: tid });
+        if (tid && existingItemIds.has(tid)) updates.push({ ...entry.item, id: tid });
         else fallbackAdds.push(entry.item);
       }
       if (updates.length > 0) actions.updatePrescriptionItems(updates, AI_BRAND.name);
@@ -136,13 +157,6 @@ export const AiPrescriptionCard: React.FC<{ card: PrescriptionDraftCardPayload }
         </div>
       )}
 
-      {isRemoveMode && (
-        <div className="rounded-lg border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] px-2.5 py-2 text-xs text-[var(--status-danger)] flex items-center gap-1.5 font-medium">
-          <Icon name="delete" size={14} />
-          <span>Remoção de itens da receita (sem cálculo de dose).</span>
-        </div>
-      )}
-
       {showAppendReplaceToggle && (
         <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[var(--surface-sunken)] p-1 border border-[var(--border-subtle)]">
           {(["append", "replace"] as const).map((m) => (
@@ -164,8 +178,8 @@ export const AiPrescriptionCard: React.FC<{ card: PrescriptionDraftCardPayload }
       )}
 
       <AiSanitaryRegimeBadges
-        hasControleEspecial={validation.hasControleEspecial}
-        hasAntimicrobiano={validation.hasAntimicrobiano}
+        hasControleEspecial={selectedHasControleEspecial}
+        hasAntimicrobiano={selectedHasAntimicrobiano}
       />
       <AiMissingWeightAlert
         show={validation.missingWeightBlock}
@@ -178,29 +192,15 @@ export const AiPrescriptionCard: React.FC<{ card: PrescriptionDraftCardPayload }
       />
 
       {isRemoveMode ? (
-        <ul className="space-y-1.5">
-          {validation.removeItemIds.map((id) => {
-            const existing = prescriptionItems.find((it) => it.id === id);
-            return (
-              <li
-                key={id}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-2.5 text-xs"
-              >
-                <label className="min-h-[44px] flex items-center gap-2 cursor-pointer text-[var(--ink-primary)]">
-                  <input
-                    type="checkbox"
-                    checked={selectedRemoveMap[id] ?? true}
-                    onChange={(e) =>
-                      setSelectedRemoveMap((prev) => ({ ...prev, [id]: e.target.checked }))
-                    }
-                    className="h-4 w-4 accent-[var(--status-danger)]"
-                  />
-                  <span className="font-semibold">{existing?.name ?? id}</span>
-                </label>
-              </li>
-            );
-          })}
-        </ul>
+        <AiPrescriptionRemoveSection
+          removeItemIds={validation.removeItemIds}
+          prescriptionItems={prescriptionItems}
+          selectedRemoveMap={selectedRemoveMap}
+          hasUnmatchedRemoveBlock={hasUnmatchedRemoveBlock}
+          onToggleRemoveId={(id, checked) =>
+            setSelectedRemoveMap((prev) => ({ ...prev, [id]: checked }))
+          }
+        />
       ) : (
         <ul className="space-y-2">
           {validation.entries.map((entry, idx) => {

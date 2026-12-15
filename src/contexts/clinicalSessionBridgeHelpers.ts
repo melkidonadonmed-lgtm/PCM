@@ -365,7 +365,7 @@ export function createClinicalSessionBridgeActions(options: ClinicalBridgeContro
       if (items.length === 0) return;
       const params = options.getParams();
       registerUndo({ kind: "prescription", previousItems: [...params.prescriptionItems] });
-      params.addPrescriptionItems(items, label);
+      params.setPrescriptionItems((prev) => [...prev, ...items]);
       params.showToast(
         `${items.length} ${items.length === 1 ? "item" : "itens"} de ${label} ${
           items.length === 1 ? "adicionado" : "adicionados"

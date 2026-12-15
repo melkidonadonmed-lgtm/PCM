@@ -1326,4 +1326,184 @@ describe("Task 5 — Motor Gemini Híbrido, Loop Multi-Step Stateless, Auto-Repa
     expect(fullText).toContain("Aviso de validação clínica");
     expect(fullText).toContain("propose_clinical_score");
   });
+
+  it("11. Final Fix Wave — C3 SUS data/SINAN ordenados exatos, I1 downgrade de curated_protocol sem grounding, I2 ID do leito e Item 9 agrupamento paralelo de function_call", async () => {
+    // C3 (server): rejeita transposição DD/MM, repetição de dígitos, ano +1 e SINAN adulterado; aceita equivalência ISO/BR e SINAN exato
+    const susAdversarial = validateToolCallToCardDetailed("propose_sus_form", {
+      docId: "siscan_citopatologico",
+      fields: {
+        cid10Code: "N87.0",
+        gynecologyDum: "10/03/2025",
+        symptomsStartDate: "05/05/2025",
+        sinanNumber: "1239999",
+      },
+      verifiedExcerpts: [
+        { field: "gynecologyDum", value: "10/03/2025", sourceQuote: "DUM 03/10/2025" },
+        { field: "symptomsStartDate", value: "05/05/2025", sourceQuote: "Início 05/03/2025" },
+        { field: "sinanNumber", value: "1239999", sourceQuote: "SINAN 1234567" },
+      ],
+    });
+    expect(susAdversarial.ok).toBe(true);
+    if (susAdversarial.ok && susAdversarial.card.cardType === "sus_form_draft") {
+      expect(susAdversarial.card.fields.gynecologyDum).toBeUndefined();
+      expect(susAdversarial.card.fields.symptomsStartDate).toBeUndefined();
+      expect(susAdversarial.card.fields.sinanNumber).toBeUndefined();
+      expect(susAdversarial.strippedFields).toEqual(
+        expect.arrayContaining(["gynecologyDum", "symptomsStartDate", "sinanNumber"]),
+      );
+    }
+
+    const susOffByOne = validateToolCallToCardDetailed("propose_sus_form", {
+      docId: "gal_lacen_geral",
+      fields: {
+        cid10Code: "A90",
+        symptomsStartDate: "10/03/2026",
+        sinanNumber: "1234568",
+      },
+      verifiedExcerpts: [
+        { field: "symptomsStartDate", value: "10/03/2026", sourceQuote: "Início 10/03/2025" },
+        { field: "sinanNumber", value: "1234568", sourceQuote: "SINAN 1234567" },
+      ],
+    });
+    expect(susOffByOne.ok).toBe(true);
+    if (susOffByOne.ok && susOffByOne.card.cardType === "sus_form_draft") {
+      expect(susOffByOne.card.fields.symptomsStartDate).toBeUndefined();
+      expect(susOffByOne.card.fields.sinanNumber).toBeUndefined();
+    }
+
+    const susValidIsoAndExact = validateToolCallToCardDetailed("propose_sus_form", {
+      docId: "gal_lacen_geral",
+      fields: {
+        cid10Code: "A90",
+        symptomsStartDate: "2025-03-10",
+        gynecologyDum: "2025-02-14",
+        sinanNumber: "1234567",
+      },
+      verifiedExcerpts: [
+        { field: "symptomsStartDate", value: "2025-03-10", sourceQuote: "Início 10/03/2025" },
+        { field: "gynecologyDum", value: "2025-02-14", sourceQuote: "DUM 14/02/2025" },
+        { field: "sinanNumber", value: "1234567", sourceQuote: "Notificação SINAN 1234567" },
+      ],
+    });
+    expect(susValidIsoAndExact.ok).toBe(true);
+    if (susValidIsoAndExact.ok && susValidIsoAndExact.card.cardType === "sus_form_draft") {
+      expect(susValidIsoAndExact.card.fields.symptomsStartDate).toBe("2025-03-10");
+      expect(susValidIsoAndExact.card.fields.gynecologyDum).toBe("2025-02-14");
+      expect(susValidIsoAndExact.card.fields.sinanNumber).toBe("1234567");
+    }
+
+    // I1 (server): enableGrounding=false + hasCuratedCatalogMatch=false rebaixa curated_protocol fabricado para ai_suggestion
+    const fabricatedDefault = validateToolCallToCardDetailed(
+      "propose_prescription_draft",
+      {
+        items: [
+          { name: "Dipirona 500 mg", activeIngredient: "dipirona", instructions: "Tomar 1 comp" },
+        ],
+        groundingSource: { kind: "curated_protocol", label: "Protocolo Inventado" },
+      },
+      { enableGrounding: false, hasCuratedCatalogMatch: false },
+    );
+    expect(fabricatedDefault.ok).toBe(true);
+    if (fabricatedDefault.ok && fabricatedDefault.card.cardType === "prescription_draft") {
+      expect(fabricatedDefault.card.groundingSource?.kind).toBe("ai_suggestion");
+      expect(fabricatedDefault.card.groundingSource?.label).toBe("Sugestão IA (Revisão Médica)");
+    }
+
+    // I2 + Item 9: banner do leito inclui ID anônimo e chamadas paralelas agrupam function_call antes de function_result
+    let capturedTurn1Prompt = "";
+    let capturedTurn2Steps: Array<{ type: string; id?: string; call_id?: string }> = [];
+
+    async function* parallelLookupTurn1() {
+      yield {
+        event_type: "step.start",
+        index: 0,
+        step: {
+          type: "function_call",
+          id: "fc-par-1",
+          name: "lookup_curated_protocols",
+          arguments: { query: "pneumonia" },
+        },
+      };
+      yield { event_type: "step.stop", index: 0 };
+      yield {
+        event_type: "step.start",
+        index: 1,
+        step: {
+          type: "function_call",
+          id: "fc-par-2",
+          name: "lookup_pediatric_medications",
+          arguments: { query: "amoxicilina" },
+        },
+      };
+      yield { event_type: "step.stop", index: 1 };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-par-1",
+          status: "requires_action",
+          usage: { total_input_tokens: 70, total_output_tokens: 30 },
+        },
+      };
+    }
+
+    async function* parallelDoneTurn2() {
+      yield { event_type: "step.start", index: 0, step: { type: "model_output" } };
+      yield {
+        event_type: "step.delta",
+        index: 0,
+        delta: { type: "text", text: "Leito revisado." },
+      };
+      yield {
+        event_type: "interaction.completed",
+        interaction: {
+          id: "int-par-2",
+          status: "completed",
+          usage: { total_input_tokens: 120, total_output_tokens: 15 },
+        },
+      };
+    }
+
+    mockInteractionsCreate
+      .mockImplementationOnce(
+        async (params: { input: Array<{ content?: Array<{ text?: string }> }> }) => {
+          capturedTurn1Prompt = params.input[0]?.content?.[0]?.text ?? "";
+          return parallelLookupTurn1();
+        },
+      )
+      .mockImplementationOnce(
+        async (params: { input: Array<{ type: string; id?: string; call_id?: string }> }) => {
+          capturedTurn2Steps = [...params.input];
+          return parallelDoneTurn2();
+        },
+      );
+
+    const service = createGeminiChatService("key-final-wave");
+    await service.streamClinicalChat(
+      {
+        sessionId: "s-bed-parallel",
+        message: "Revisar conduta antibiótica",
+        history: [],
+        surface: "hospital_bed",
+        clinicalContext: {
+          activeTab: "hospital",
+          activeDocumentSummary: { kind: "hospital_bed", id: "bed-110-15", title: "Leito 110-15" },
+          activeHospitalBedContext: { wardAndBed: "110-15", allergiesText: "Dipirona" },
+        },
+      },
+      () => {},
+    );
+
+    expect(capturedTurn1Prompt).toContain("ID do leito: bed-110-15");
+    expect(capturedTurn2Steps.map((s) => s.type)).toEqual([
+      "user_input",
+      "function_call",
+      "function_call",
+      "function_result",
+      "function_result",
+    ]);
+    expect(capturedTurn2Steps[1]?.id).toBe("fc-par-1");
+    expect(capturedTurn2Steps[2]?.id).toBe("fc-par-2");
+    expect(capturedTurn2Steps[3]?.call_id).toBe("fc-par-1");
+    expect(capturedTurn2Steps[4]?.call_id).toBe("fc-par-2");
+  });
 });

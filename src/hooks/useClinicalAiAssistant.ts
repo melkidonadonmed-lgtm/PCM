@@ -8,17 +8,22 @@ import {
   type AiGroundingCitation,
   type AiImportDocumentResponse,
   type AiReasoningMode,
-  type AiStreamStatusPhase,
   type AiTranscribeResponse,
 } from "../../shared/contracts/ai";
 import {
   useClinicalSessionActions,
   useClinicalSessionState,
 } from "../contexts/ClinicalSessionContext";
-import type { HospitalBedPatientRecord } from "../core/domain/clinicalEntities";
 import { ApiClientError, apiClient } from "../services/api/apiClient";
 import type { LocalAiSessionRecord } from "../services/db";
 import { AI_ABORT_STREAMS_EVENT } from "../services/lgpdConsentService";
+import {
+  type AiGroundingWarningState,
+  type AiStreamStatusState,
+  createEmptyAiSession,
+  type UiChatTurn,
+  type UseClinicalAiAssistantOptions,
+} from "../utils/ai/aiAssistantHookHelpers";
 import {
   clearLocalAiSessions,
   deleteLocalAiSession,
@@ -34,42 +39,12 @@ import {
 } from "../utils/ai/clinicalContextBuilder";
 import { createPiiRedactionSession } from "../utils/ai/piiRedactor";
 
-export interface UiChatTurn extends AiChatTurnStep {
-  citations?: AiGroundingCitation[];
-}
-
-export interface UseClinicalAiAssistantOptions {
-  surface?: AiChatSurface;
-  activeBedOverride?: HospitalBedPatientRecord | null;
-}
-
-export interface AiStreamStatusState {
-  phase: AiStreamStatusPhase;
-  label: string;
-}
-
-export interface AiGroundingWarningState {
-  message: string;
-  filteredOutCount: number;
-}
-
-function createSessionId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `ai-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function createEmptySession(): LocalAiSessionRecord {
-  const now = Date.now();
-  return {
-    id: createSessionId(),
-    title: "Nova conversa clínica",
-    turns: [],
-    createdAt: now,
-    updatedAt: now,
-  };
-}
+export type {
+  AiGroundingWarningState,
+  AiStreamStatusState,
+  UiChatTurn,
+  UseClinicalAiAssistantOptions,
+};
 
 export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiAssistantOptions) {
   const state = useClinicalSessionState();
@@ -79,7 +54,7 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
 
   const [sessions, setSessions] = useState<LocalAiSessionRecord[]>([]);
   const [activeSession, setActiveSession] = useState<LocalAiSessionRecord>(() =>
-    createEmptySession(),
+    createEmptyAiSession(),
   );
   const [composerText, setComposerText] = useState("");
   const [enableGrounding, setEnableGrounding] = useState(false);
@@ -140,7 +115,7 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
       setIsRecording(false);
       resetStreamFeedback();
       setSessions([]);
-      setActiveSession(createEmptySession());
+      setActiveSession(createEmptyAiSession());
       setComposerText("");
     };
 
@@ -209,7 +184,7 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
       const remaining = await listLocalAiSessions();
       setSessions(remaining);
       if (activeSession.id === sessionId) {
-        setActiveSession(remaining[0] ?? createEmptySession());
+        setActiveSession(remaining[0] ?? createEmptyAiSession());
       }
     },
     [activeSession.id, resetStreamFeedback],
@@ -218,14 +193,14 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
   const startNewSession = useCallback(() => {
     streamAbortRef.current?.abort();
     resetStreamFeedback();
-    setActiveSession(createEmptySession());
+    setActiveSession(createEmptyAiSession());
   }, [resetStreamFeedback]);
 
   const handleClearAllSessions = useCallback(async () => {
     streamAbortRef.current?.abort();
     await clearLocalAiSessions();
     setSessions([]);
-    setActiveSession(createEmptySession());
+    setActiveSession(createEmptyAiSession());
     resetStreamFeedback();
   }, [resetStreamFeedback]);
 
@@ -248,9 +223,12 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
           : state.activeTab === "hospital"
             ? state.activeHospitalBed
             : null;
+      const isHospitalContext = Boolean(
+        effectiveBed && (surface === "hospital_bed" || state.activeTab === "hospital"),
+      );
       const redactionCtx = {
         enabled: piiRedactionEnabled,
-        patient: state.patient,
+        patient: isHospitalContext ? null : state.patient,
         bed: effectiveBed,
       };
       const redactedPrompt = redactTextWithClinicalContext(rawPrompt, pii, redactionCtx);
@@ -260,15 +238,16 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
       }));
       const clinicalContext = buildAnonymousClinicalContext({
         activeTab: state.activeTab,
+        surface,
         documentsSubTab: state.documentsSubTab,
         patient: state.patient,
-        prescriptionItems: state.prescriptionItems,
-        selectedExams: state.selectedExams,
-        examIndication: state.examIndication,
-        certificate: state.certificate,
-        referral: state.referral,
+        prescriptionItems: isHospitalContext ? [] : state.prescriptionItems,
+        selectedExams: isHospitalContext ? [] : state.selectedExams,
+        examIndication: isHospitalContext ? "" : state.examIndication,
+        certificate: isHospitalContext ? null : state.certificate,
+        referral: isHospitalContext ? null : state.referral,
         activeHospitalBed: effectiveBed,
-        editorSnapshot: actions.getActiveEditorSnapshot(),
+        editorSnapshot: isHospitalContext ? null : actions.getActiveEditorSnapshot(),
         piiSession: pii,
       });
 

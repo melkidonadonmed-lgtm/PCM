@@ -445,6 +445,48 @@ function isSummaryGrounded(
   return true;
 }
 
+function computeAgeYearsFromBirthDate(birthDate?: string): number | null {
+  if (!birthDate?.trim()) return null;
+  const trimmed = birthDate.trim();
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  const brMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(trimmed);
+  let y = 0;
+  let m = 0;
+  let d = 0;
+  if (isoMatch) {
+    y = Number(isoMatch[1]);
+    m = Number(isoMatch[2]);
+    d = Number(isoMatch[3]);
+  } else if (brMatch) {
+    d = Number(brMatch[1]);
+    m = Number(brMatch[2]);
+    y = Number(brMatch[3]);
+  } else {
+    return null;
+  }
+  const now = new Date();
+  const ty = now.getFullYear();
+  const tm = now.getMonth() + 1;
+  const td = now.getDate();
+  let age = ty - y;
+  if (tm < m || (tm === m && td < d)) age -= 1;
+  return age;
+}
+
+function isExtractedPatientPediatric(patient: DocumentImportPatientData | undefined): boolean {
+  if (!patient) return false;
+  const birthAge = computeAgeYearsFromBirthDate(patient.birthDate);
+  if (birthAge !== null && birthAge < 12) return true;
+  if (patient.ageText?.trim()) {
+    const nAge = normalizeForMatch(patient.ageText);
+    if (PEDIATRIC_CONTEXT_RE.test(nAge)) return true;
+    if (/\b(?:mes|meses|dia|dias|rn|recem-?nascido|lactente)\b/.test(nAge)) return true;
+    const yearsMatch = /\b(\d{1,3})\s*(?:anos?|a)\b/.exec(nAge);
+    if (yearsMatch && Number(yearsMatch[1]) < 12) return true;
+  }
+  return false;
+}
+
 /**
  * Valida e sanitiza deterministicamente o JSON retornado pelo Gemini antes de enviar ao SPA:
  * descarta campos sem `sourceQuote` verificável, bloqueia erros decimais/unidades e protege pediatria e alergias.
@@ -482,10 +524,7 @@ export function validateDocumentImportResult(
 
   const extractedPatient = sanitizeVerifiedPatient(parsed.extractedPatient, survivingExcerpts);
   const weightMissing = extractedPatient?.weightKg === undefined;
-  const patientLooksPediatric = Boolean(
-    extractedPatient?.ageText &&
-      PEDIATRIC_CONTEXT_RE.test(normalizeForMatch(extractedPatient.ageText)),
-  );
+  const patientLooksPediatric = isExtractedPatientPediatric(extractedPatient);
 
   const extractedMedications: AiPrescriptionDraftItem[] = [];
   for (const med of parsed.extractedMedications ?? []) {

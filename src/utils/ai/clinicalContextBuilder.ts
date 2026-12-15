@@ -2,6 +2,7 @@ import type {
   AiActiveDocumentSummary,
   AiActiveHospitalBedContext,
   AiActivePrescriptionItemSummary,
+  AiChatSurface,
   AiClinicalContextSummary,
   AiSelectedExamSummary,
 } from "../../../shared/contracts/ai";
@@ -16,10 +17,12 @@ import type {
   Patient,
   PrescriptionItem,
 } from "../../types";
+import { parseBedAllergiesList } from "../hospital/hospitalBedPatientAdapter";
 import { createPiiRedactionSession, type PiiRedactionSession } from "./piiRedactor";
 
 export interface BuildAnonymousClinicalContextInput {
   activeTab: ActiveTab;
+  surface?: AiChatSurface;
   documentsSubTab?: DocumentsSubTab;
   patient: Patient;
   prescriptionItems: readonly PrescriptionItem[];
@@ -347,8 +350,48 @@ export function buildAnonymousClinicalContext(
   const ownsSession = !input.piiSession;
   const session = input.piiSession ?? createPiiRedactionSession();
   try {
-    const redact = createTextRedactor(session, input.patient, input.activeHospitalBed);
     const effectiveTab = resolveEffectiveActiveTab(input.activeTab, input.documentsSubTab);
+    const isHospitalBedScope = Boolean(
+      input.activeHospitalBed && (input.surface === "hospital_bed" || effectiveTab === "hospital"),
+    );
+    const redact = createTextRedactor(
+      session,
+      isHospitalBedScope ? null : input.patient,
+      input.activeHospitalBed,
+    );
+
+    if (isHospitalBedScope && input.activeHospitalBed) {
+      const bed = input.activeHospitalBed;
+      const bedAgeText = bed.ageYearsText?.trim() ? truncate(bed.ageYearsText, 40) : undefined;
+      const rawBedWeight = bed.vitalSignsLatest?.weightKg;
+      const bedWeightKg =
+        typeof rawBedWeight === "number" &&
+        Number.isFinite(rawBedWeight) &&
+        rawBedWeight > 0 &&
+        rawBedWeight <= 400
+          ? rawBedWeight
+          : undefined;
+      const bedSexRaw = (bed as HospitalBedPatientRecord & { sex?: "" | "M" | "F" }).sex;
+      const bedSex = bedSexRaw === "M" || bedSexRaw === "F" ? bedSexRaw : undefined;
+      const bedAllergies = parseBedAllergiesList(bed.allergiesText)
+        .map((a) => redact(a, 80))
+        .filter(Boolean)
+        .slice(0, MAX_ALLERGIES);
+
+      const activeDocumentSummary = buildActiveDocumentSummary(input, "hospital", redact);
+      const activeHospitalBedContext = buildAnonymousHospitalBedContext(bed, session, null);
+
+      return {
+        ...(bedAgeText ? { patientAgeText: bedAgeText } : {}),
+        ...(bedWeightKg !== undefined ? { patientWeightKg: bedWeightKg } : {}),
+        ...(bedSex !== undefined ? { patientSex: bedSex } : {}),
+        patientAllergies: bedAllergies,
+        activePrescriptionCount: 0,
+        activeTab: "hospital",
+        ...(activeDocumentSummary ? { activeDocumentSummary } : {}),
+        activeHospitalBedContext,
+      };
+    }
 
     const patientAgeText = input.patient.ageText?.trim()
       ? truncate(input.patient.ageText, 40)

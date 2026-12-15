@@ -214,4 +214,103 @@ describe("Task 10 Fix Round 1 — Regressões de Ciclo de Vida (StrictMode) e Di
     expect(recStates[recStates.length - 1]).toBe(false);
     ctrl.dispose();
   });
+
+  it("4. Corrida cross-bed de ditado: falha tardia de start() no Leito A jamais descarta o gravador ativo nem zera isStartingRecording do Leito B", async () => {
+    let activeBed = BED_A;
+    let rejectBedAStart!: (err: Error) => void;
+    let resolveBedBStart!: () => void;
+
+    const disposeA = vi.fn();
+    const cancelA = vi.fn();
+    const disposeB = vi.fn();
+    const stopB = vi.fn(
+      async (): Promise<RecordedClinicalAudio> => ({
+        blob: new Blob(["bed-b-audio"], { type: "audio/webm" }),
+        mimeType: "audio/webm",
+        filename: "bed-b.webm",
+        sizeBytes: 11,
+        durationSec: 3.1,
+      }),
+    );
+
+    let callIndex = 0;
+    const createAudioRecorder = vi.fn(() => {
+      callIndex += 1;
+      if (callIndex === 1) {
+        return {
+          isRecording: () => false,
+          start: () =>
+            new Promise<void>((_res, rej) => {
+              rejectBedAStart = rej;
+            }),
+          stop: vi.fn(),
+          cancel: cancelA,
+          dispose: disposeA,
+        };
+      }
+      return {
+        isRecording: () => true,
+        start: () =>
+          new Promise<void>((res) => {
+            resolveBedBStart = res;
+          }),
+        stop: stopB,
+        cancel: vi.fn(),
+        dispose: disposeB,
+      };
+    });
+
+    const postMultipart = vi.fn(async () => ({
+      text: "Evolução ditada no Leito B",
+      durationSec: 3.1,
+      languageCode: "pt-BR",
+    }));
+    const errors: string[] = [];
+    const transcripts: string[] = [];
+    const recStates: boolean[] = [];
+
+    const ctrl = createHospitalBedAiController({
+      getActiveBed: () => activeBed,
+      getSessionContext: () => ONLINE_CTX,
+      onUpdateBed: vi.fn(),
+      onRecordingStateChange: (s) => recStates.push(s.isRecording),
+      onTranscriptReady: (text) => transcripts.push(text),
+      onError: (msg) => {
+        if (msg) errors.push(msg);
+      },
+      runtimeDeps: { streamChat: vi.fn(), postMultipart, createAudioRecorder },
+    });
+
+    // Inicia ditado no Leito A (start() pendente)
+    const pStartA = ctrl.toggleDictation();
+    await vi.waitFor(() => expect(createAudioRecorder).toHaveBeenCalledTimes(1));
+
+    // Troca para Leito B e inicia ditado no Leito B (start() pendente)
+    activeBed = BED_B;
+    ctrl.handleBedChanged(BED_B.id);
+    const pStartB = ctrl.toggleDictation();
+    await vi.waitFor(() => expect(createAudioRecorder).toHaveBeenCalledTimes(2));
+
+    // Enquanto Leito B ainda está em start(), Leito A rejeita tardiamente
+    rejectBedAStart(new Error("Microfone falhou no Leito A"));
+    await pStartA;
+
+    // isStartingRecording do Leito B NÃO foi zerado: segundo clique em B ainda é ignorado
+    await ctrl.toggleDictation();
+    expect(createAudioRecorder).toHaveBeenCalledTimes(2);
+    expect(disposeB).not.toHaveBeenCalled();
+    expect(errors).toEqual([]);
+
+    // Leito B conclui start(), grava e finaliza transcrição normalmente
+    resolveBedBStart();
+    await pStartB;
+    expect(recStates[recStates.length - 1]).toBe(true);
+
+    await ctrl.toggleDictation();
+    expect(stopB).toHaveBeenCalledTimes(1);
+    expect(disposeB).toHaveBeenCalledTimes(1);
+    expect(postMultipart).toHaveBeenCalledTimes(1);
+    expect(transcripts).toEqual(["Evolução ditada no Leito B"]);
+    ctrl.dispose();
+  });
 });

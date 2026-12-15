@@ -294,11 +294,39 @@ function isExistingSpecificValuePopulated(
   return false;
 }
 
+const SUS_MERGEABLE_CLINICAL_KEYS = new Set<keyof SusFilledFormData>([
+  "sigtapCode",
+  "procedureName",
+  "procedureQuantity",
+  "cid10Code",
+  "cid10Description",
+  "cid10Secondary",
+  "cid10AssociatedCauses",
+  "clinicalJustification",
+  "sinanNumber",
+  "symptomsStartDate",
+  "renalCreatinine",
+  "renalEtfg",
+  "isContrastNeeded",
+  "gynecologyDum",
+  "gynecologyPreviousExam",
+  "specimenType",
+  "tuberculosisSymptomsDuration",
+  "lmeMedicationName",
+  "lmeMedicationPosology",
+  "lmeMedicationQuantityMonthly",
+  "lmeMedications",
+  "lmePreviousTreatment",
+  "lmePreviousTreatmentReport",
+  "lmeIncapable",
+  "apacSecondaryProcedures",
+]);
+
 /**
  * Mescla campos regulatórios/clínicos de um rascunho SUS no estado específico da guia.
  * Por padrão (`overwriteExisting = false`), preserva qualquer campo já digitado manualmente pelo médico
  * (e permite atualizar `isContrastNeeded` quando ainda está no default não-editado `true`).
- * Por defesa em profundidade, ignora qualquer chave de identificação pessoal (PII).
+ * Por defesa em profundidade, aplica allowlist explícita de chaves clínicas/regulatórias (zero PII).
  */
 export function mergeSusDraftIntoSpecificData(
   current: Partial<SusFilledFormData>,
@@ -312,7 +340,7 @@ export function mergeSusDraftIntoSpecificData(
   for (const [rawKey, rawValue] of Object.entries(incomingFields)) {
     if (rawValue === undefined || rawValue === null) continue;
     const key = rawKey as keyof SusFilledFormData;
-    if (key === "lmeResponsibleName") continue;
+    if (!SUS_MERGEABLE_CLINICAL_KEYS.has(key)) continue;
     if (routeSusFieldUpdate(key, rawValue as SusFilledFormData[typeof key]).kind !== "specific") {
       continue;
     }

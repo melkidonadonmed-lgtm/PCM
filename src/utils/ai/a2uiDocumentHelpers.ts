@@ -119,6 +119,62 @@ function isValidPositiveWeight(weightKg: number | undefined): weightKg is number
   );
 }
 
+function normIdentity(value?: string): string {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function computeImportAgeYears(birthDate?: string): number | null {
+  if (!birthDate?.trim()) return null;
+  const trimmed = birthDate.trim();
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  const brMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(trimmed);
+  let y = 0;
+  let m = 0;
+  let d = 0;
+  if (isoMatch) {
+    y = Number(isoMatch[1]);
+    m = Number(isoMatch[2]);
+    d = Number(isoMatch[3]);
+  } else if (brMatch) {
+    d = Number(brMatch[1]);
+    m = Number(brMatch[2]);
+    y = Number(brMatch[3]);
+  } else {
+    return null;
+  }
+  const [ty, tm, td] = dataLocalISO().split("-").map(Number);
+  let age = ty - y;
+  if (tm < m || (tm === m && td < d)) age -= 1;
+  return age;
+}
+
+function isExtractedPatientPediatric(ext: DocumentImportPatientData | undefined): boolean {
+  if (!ext) return false;
+  const birthAge = computeImportAgeYears(ext.birthDate);
+  if (birthAge !== null && birthAge < 12) return true;
+  if (ext.ageText?.trim()) {
+    const nAge = normIdentity(ext.ageText);
+    if (/\b(?:mes|meses|dia|dias|rn|recem-?nascido|lactente)\b/.test(nAge)) return true;
+    const yearsMatch = /\b(\d{1,3})\s*(?:anos?|a)\b/.exec(nAge);
+    if (yearsMatch && Number(yearsMatch[1]) < 12) return true;
+  }
+  return false;
+}
+
+function isDifferentPatientIdentity(
+  base: Pick<Patient, "name">,
+  ext: DocumentImportPatientData | undefined,
+): boolean {
+  const baseName = normIdentity(base.name);
+  const extName = normIdentity(ext?.name);
+  return Boolean(baseName && extName && baseName !== extName);
+}
+
 export function buildEffectiveImportPatient(
   patient: Patient,
   ext: DocumentImportPatientData | undefined,
@@ -126,14 +182,42 @@ export function buildEffectiveImportPatient(
   opts: { applyPatient: boolean; numericConfirmed: boolean },
 ): Patient {
   const base: Patient = { ...patient, allergies: mergedAllergies };
-  if (!opts.applyPatient || !ext) return base;
+  if (!ext) return base;
+
+  const extIsPediatric = isExtractedPatientPediatric(ext);
+  const differentPatient = isDifferentPatientIdentity(base, ext);
+  const hasValidExtWeight = isValidPositiveWeight(ext.weightKg);
+
+  // Sinais de idade pediátrica do documento sempre prevalecem para a trava "Sem peso, sem dose"
+  const pediatricAgePatch: Partial<Patient> = extIsPediatric
+    ? {
+        ...(ext.birthDate?.trim() ? { birthDate: ext.birthDate.trim() } : {}),
+        ...(ext.ageText?.trim() ? { ageText: ext.ageText.trim() } : {}),
+      }
+    : {};
+
+  // Bloqueia herança de peso obsoleto (ex.: 75 kg de adulto anterior) em importação pediátrica ou de outro paciente
+  const shouldZeroInheritedWeight =
+    (extIsPediatric || differentPatient) &&
+    (!opts.applyPatient || !opts.numericConfirmed || !hasValidExtWeight);
+
+  if (!opts.applyPatient) {
+    return {
+      ...base,
+      ...pediatricAgePatch,
+      ...(shouldZeroInheritedWeight ? { weightKg: 0 } : {}),
+    };
+  }
+
   return {
     ...base,
     ...(ext.birthDate?.trim() ? { birthDate: ext.birthDate.trim() } : {}),
     ...(ext.ageText?.trim() ? { ageText: ext.ageText.trim() } : {}),
-    ...(opts.numericConfirmed && isValidPositiveWeight(ext.weightKg)
+    ...(opts.numericConfirmed && hasValidExtWeight
       ? { weightKg: ext.weightKg }
-      : {}),
+      : shouldZeroInheritedWeight
+        ? { weightKg: 0 }
+        : {}),
   };
 }
 
@@ -142,12 +226,21 @@ export function mergeImportedPatient(
   ext: DocumentImportPatientData,
   mergedAllergies: string[],
 ): Patient {
+  const extIsPediatric = isExtractedPatientPediatric(ext);
+  const differentPatient = isDifferentPatientIdentity(patient, ext);
+  const hasValidExtWeight = isValidPositiveWeight(ext.weightKg);
+  const shouldZeroInheritedWeight = (extIsPediatric || differentPatient) && !hasValidExtWeight;
+
   return {
     ...patient,
     ...(ext.name ? { name: ext.name } : {}),
     ...(ext.birthDate ? { birthDate: ext.birthDate } : {}),
     ...(ext.ageText ? { ageText: ext.ageText } : {}),
-    ...(isValidPositiveWeight(ext.weightKg) ? { weightKg: ext.weightKg } : {}),
+    ...(hasValidExtWeight
+      ? { weightKg: ext.weightKg }
+      : shouldZeroInheritedWeight
+        ? { weightKg: 0 }
+        : {}),
     ...(ext.sex ? { sex: ext.sex } : {}),
     ...(ext.documentNumber ? { documentNumber: ext.documentNumber } : {}),
     ...(ext.cns ? { cns: ext.cns } : {}),

@@ -290,7 +290,7 @@ export const PrescribedItemsList: React.FC<PrescribedItemsListProps> = ({
         </div>
       )}
 
-      <div className="block xl:hidden pt-3 border-t border-[var(--hairline)] space-y-3">
+      <div className="block @[960px]/workspace:hidden pt-3 border-t border-[var(--hairline)] space-y-3">
         <AvisoNotificacaoReceita items={porRegime.controle_especial} />
         <AcoesDaReceita
           itemsCount={items.length}

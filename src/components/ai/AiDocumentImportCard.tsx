@@ -141,7 +141,9 @@ export const AiDocumentImportCard: React.FC<{ card: DocumentImportCardPayload }>
       }
     }
     setApplied(true);
-    actions.showToast("Importação verificada aplicada ao prontuário.");
+    actions.showToast("Importação verificada aplicada ao prontuário.", {
+      undoable: Boolean(medsValidation && applyMeds),
+    });
   };
 
   return (

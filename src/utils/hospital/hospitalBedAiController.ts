@@ -1,173 +1,47 @@
 import {
   type A2uiCardPayload,
   AI_LIMITS,
-  type AiChatStreamRequest,
-  type AiChatTurnStep,
   type AiGroundingCitation,
-  type AiReasoningMode,
-  type AiSseEvent,
-  type AiStreamStatusPhase,
   type AiTranscribeResponse,
 } from "../../../shared/contracts/ai";
 import type {
   HospitalBedChatMessage,
   HospitalBedPatientRecord,
 } from "../../core/domain/clinicalEntities";
-import type { DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import { AI_ABORT_STREAMS_EVENT } from "../../services/lgpdConsentService";
-import type { ExamItem, LgpdConsentPreferences, Patient, PrescriptionItem } from "../../types";
-import type {
-  ClinicalAudioRecorderDeps,
-  createClinicalAudioRecorder,
-  RecordedClinicalAudio,
-} from "../ai/audioRecorder";
+import type { createClinicalAudioRecorder, RecordedClinicalAudio } from "../ai/audioRecorder";
 import type { PiiRedactionSession } from "../ai/piiRedactor";
 import { generateBedCopilotResponse } from "./hospitalAiAssistantService";
+import {
+  type CreateHospitalBedAiControllerOptions,
+  type HospitalAiAvailability,
+  type HospitalAiOfflineReason,
+  type HospitalBedAiRuntimeDeps,
+  type HospitalBedGroundingWarning,
+  type HospitalBedSessionContext,
+  type HospitalBedStreamStatus,
+  type HospitalChatChannel,
+  resolveHospitalAiAvailability,
+  type SendHospitalBedMessageInput,
+  sliceHospitalHistory,
+} from "./hospitalBedAiHelpers";
+import { buildPatientFromHospitalBed } from "./hospitalBedPatientAdapter";
 
-export type HospitalChatChannel = "bed_copilot" | "science_protocol";
-export type HospitalAiOfflineReason = "offline" | "unauthenticated" | "lgpd_consent_required";
+export type {
+  CreateHospitalBedAiControllerOptions,
+  HospitalAiAvailability,
+  HospitalAiOfflineReason,
+  HospitalBedAiRuntimeDeps,
+  HospitalBedGroundingWarning,
+  HospitalBedSessionContext,
+  HospitalBedStreamStatus,
+  HospitalChatChannel,
+  SendHospitalBedMessageInput,
+};
+export { resolveHospitalAiAvailability };
 
-export interface HospitalAiAvailability {
-  canUseCloudAi: boolean;
-  offlineReason: HospitalAiOfflineReason | null;
-  bannerTitle: string;
-  bannerDetail: string;
-}
-
-export interface HospitalBedStreamStatus {
-  phase: AiStreamStatusPhase;
-  label: string;
-}
-
-export interface HospitalBedGroundingWarning {
-  message: string;
-  filteredOutCount: number;
-}
-
-export interface HospitalBedSessionContext {
-  isOnline: boolean;
-  cloudUser: DoctorUserProfile | null;
-  lgpdConsent: LgpdConsentPreferences;
-  patient: Patient;
-  prescriptionItems: readonly PrescriptionItem[];
-  selectedExams: readonly ExamItem[];
-}
-
-export interface HospitalBedAiRuntimeDeps {
-  streamChat: (
-    payload: AiChatStreamRequest,
-    onEvent: (ev: AiSseEvent) => void,
-    signal?: AbortSignal,
-  ) => Promise<void>;
-  postMultipart: (
-    path: string,
-    formData: FormData,
-    signal?: AbortSignal,
-  ) => Promise<AiTranscribeResponse>;
-  createAudioRecorder: (
-    deps?: ClinicalAudioRecorderDeps,
-  ) => ReturnType<typeof createClinicalAudioRecorder>;
-}
-
-export interface CreateHospitalBedAiControllerOptions {
-  getActiveBed: () => HospitalBedPatientRecord;
-  getSessionContext: () => HospitalBedSessionContext;
-  onUpdateBed: (updated: HospitalBedPatientRecord) => void;
-  onStreamingChange?: (streaming: boolean) => void;
-  onStreamStatusChange?: (status: HospitalBedStreamStatus | null) => void;
-  onStreamingTextChange?: (text: string) => void;
-  onStreamingCardsChange?: (cards: A2uiCardPayload[]) => void;
-  onStreamingCitationsChange?: (citations: AiGroundingCitation[]) => void;
-  onGroundingWarning?: (warning: HospitalBedGroundingWarning | null) => void;
-  onRecordingStateChange?: (state: {
-    isRecording: boolean;
-    recordingSec: number;
-    isTranscribing: boolean;
-  }) => void;
-  onTranscriptReady?: (text: string) => void;
-  onError?: (message: string | null) => void;
-  runtimeDeps?: Partial<HospitalBedAiRuntimeDeps>;
-}
-
-export interface SendHospitalBedMessageInput {
-  prompt: string;
-  channel: HospitalChatChannel;
-  reasoningMode: AiReasoningMode;
-  attachedFileName?: string | null;
-}
-
-const OFFLINE_BANNER_TITLE = "Modo Offline / Local — resumo estruturado do prontuário";
-
-/**
- * Avalia se o motor Gemini em nuvem pode ser acionado em `#hospital/ia`.
- * Caso qualquer pré-condição falhe, o módulo opera em fallback local transparente.
- */
-export function resolveHospitalAiAvailability(input: {
-  isOnline: boolean;
-  cloudUser: DoctorUserProfile | null;
-  lgpdConsent: LgpdConsentPreferences;
-}): HospitalAiAvailability {
-  if (!input.isOnline) {
-    return {
-      canUseCloudAi: false,
-      offlineReason: "offline",
-      bannerTitle: OFFLINE_BANNER_TITLE,
-      bannerDetail:
-        "Sem conexão com a internet. As respostas usam o resumo estruturado local do prontuário e a biblioteca offline de diretrizes.",
-    };
-  }
-  if (!input.cloudUser) {
-    return {
-      canUseCloudAi: false,
-      offlineReason: "unauthenticated",
-      bannerTitle: OFFLINE_BANNER_TITLE,
-      bannerDetail:
-        "Sem login Google ativo. Entre com sua conta Google para usar o motor Gemini e ditado por voz; até lá, o chat opera em modo local.",
-    };
-  }
-  if (!input.lgpdConsent.aiCloudProcessing) {
-    return {
-      canUseCloudAi: false,
-      offlineReason: "lgpd_consent_required",
-      bannerTitle: OFFLINE_BANNER_TITLE,
-      bannerDetail:
-        "Consentimento LGPD para Assistente IA (Art. 11) desativado. Ative na central LGPD para usar o motor Gemini; até lá, o chat opera em modo local.",
-    };
-  }
-  return { canUseCloudAi: true, offlineReason: null, bannerTitle: "", bannerDetail: "" };
-}
-
-function sliceHospitalHistory(
-  messages: readonly HospitalBedChatMessage[],
-  redactText: (raw: string) => string,
-): AiChatTurnStep[] {
-  const recent = messages.slice(-AI_LIMITS.MAX_HISTORY_TURNS);
-  const turns: AiChatTurnStep[] = [];
-  let charBudget = AI_LIMITS.MAX_HISTORY_CHARS;
-
-  for (let i = recent.length - 1; i >= 0; i -= 1) {
-    const msg = recent[i];
-    const cleanText = redactText(msg.content);
-    if (!cleanText.trim()) continue;
-    if (cleanText.length > charBudget) {
-      if (turns.length === 0 && charBudget > 200) {
-        turns.unshift({
-          role: msg.role === "user" ? "user" : "model",
-          text: cleanText.slice(0, charBudget),
-          createdAtIso: msg.createdAtIso,
-        });
-      }
-      break;
-    }
-    charBudget -= cleanText.length;
-    turns.unshift({
-      role: msg.role === "user" ? "user" : "model",
-      text: cleanText,
-      createdAtIso: msg.createdAtIso,
-    });
-  }
-  return turns;
-}
+const DICTATION_OFFLINE_ERROR =
+  "Ditado clínico por voz requer conexão ativa, login Google e consentimento LGPD para IA (Modo Offline / Local ativo).";
 
 /**
  * Controlador isolado para o chat unificado de `#hospital/ia`.
@@ -177,6 +51,7 @@ function sliceHospitalHistory(
  */
 export function createHospitalBedAiController(options: CreateHospitalBedAiControllerOptions) {
   let requestSeq = 0;
+  let dictationStartSeq = 0;
   let activeStreamAbort: AbortController | null = null;
   let activeTranscribeAbort: AbortController | null = null;
   let activeRecorder: ReturnType<typeof createClinicalAudioRecorder> | null = null;
@@ -216,6 +91,7 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
   };
 
   const cancelDictation = () => {
+    dictationStartSeq += 1;
     activeTranscribeAbort?.abort();
     activeTranscribeAbort = null;
     if (activeRecorder) {
@@ -278,9 +154,11 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
         );
       }
     } finally {
-      if (activeTranscribeAbort === transcribeAbort) activeTranscribeAbort = null;
-      isTranscribing = false;
-      emitRecordingState();
+      if (activeTranscribeAbort === transcribeAbort) {
+        activeTranscribeAbort = null;
+        isTranscribing = false;
+        emitRecordingState();
+      }
     }
   };
 
@@ -354,18 +232,20 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
 
       if (!piiSession) piiSession = piiMod.createPiiRedactionSession();
       const pii = piiSession;
+      const bedPatient = buildPatientFromHospitalBed(requestBed);
       const redactLine = (raw: string) =>
         contextMod.redactTextWithClinicalContext(raw, pii, {
           enabled: true,
-          patient: sessionCtx.patient,
+          patient: bedPatient,
           bed: requestBed,
         });
 
       const clinicalContext = contextMod.buildAnonymousClinicalContext({
         activeTab: "hospital",
-        patient: sessionCtx.patient,
-        prescriptionItems: sessionCtx.prescriptionItems,
-        selectedExams: sessionCtx.selectedExams,
+        surface: "hospital_bed",
+        patient: bedPatient,
+        prescriptionItems: [],
+        selectedExams: [],
         activeHospitalBed: requestBed,
         piiSession: pii,
       });
@@ -445,9 +325,6 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
     }
   };
 
-  const DICTATION_OFFLINE_ERROR =
-    "Ditado clínico por voz requer conexão ativa, login Google e consentimento LGPD para IA (Modo Offline / Local ativo).";
-
   const toggleDictation = async (): Promise<void> => {
     if (disposed) return;
 
@@ -493,16 +370,20 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
       return;
     }
 
+    const myStartSeq = ++dictationStartSeq;
+    let localRecorder: ReturnType<typeof createClinicalAudioRecorder> | null = null;
     isStartingRecording = true;
     options.onError?.(null);
+
     try {
       const createRecorderFn =
         options.runtimeDeps?.createAudioRecorder ??
         (await import("../ai/audioRecorder")).createClinicalAudioRecorder;
-      if (isStale()) return;
+      if (isStale() || dictationStartSeq !== myStartSeq) return;
 
       const recorder = createRecorderFn({
         onAutoStop: (audio) => {
+          if (activeRecorder !== recorder) return;
           activeRecorder = null;
           stopRecordingTimer();
           isRecording = false;
@@ -514,6 +395,7 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
           void transcribeCapturedAudio(audio, expectedBedId, expectedSeq);
         },
         onError: (err) => {
+          if (activeRecorder !== recorder) return;
           activeRecorder = null;
           stopRecordingTimer();
           isRecording = false;
@@ -521,9 +403,10 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
           if (!isStale()) options.onError?.(err.message);
         },
       });
+      localRecorder = recorder;
       activeRecorder = recorder;
       await recorder.start();
-      if (isStale()) {
+      if (isStale() || dictationStartSeq !== myStartSeq || activeRecorder !== recorder) {
         recorder.cancel();
         recorder.dispose();
         if (activeRecorder === recorder) activeRecorder = null;
@@ -538,18 +421,26 @@ export function createHospitalBedAiController(options: CreateHospitalBedAiContro
         emitRecordingState();
       }, 1000);
     } catch (err) {
-      activeRecorder?.dispose();
-      activeRecorder = null;
-      stopRecordingTimer();
-      isRecording = false;
-      emitRecordingState();
-      if (!isStale()) {
+      localRecorder?.dispose();
+      const ownsCurrentRecorder =
+        localRecorder !== null
+          ? activeRecorder === localRecorder
+          : dictationStartSeq === myStartSeq;
+      if (ownsCurrentRecorder) {
+        activeRecorder = null;
+        stopRecordingTimer();
+        isRecording = false;
+        emitRecordingState();
+      }
+      if (!isStale() && dictationStartSeq === myStartSeq) {
         options.onError?.(
           err instanceof Error && err.message ? err.message : "Permissão de microfone negada.",
         );
       }
     } finally {
-      isStartingRecording = false;
+      if (dictationStartSeq === myStartSeq) {
+        isStartingRecording = false;
+      }
     }
   };
 

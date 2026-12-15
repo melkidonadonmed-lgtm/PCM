@@ -11,7 +11,7 @@ import { PEDIATRIC_MEDICATIONS } from "../../data/pediatricMeds";
 import { UNIFIED_CLINICAL_PROTOCOLS } from "../../data/protocols";
 import type { Patient, PediatricMedication, PrescriptionItem } from "../../types";
 import { dataLocalISO } from "../documentoClinico";
-import { calculatePediatricDose } from "../doseCalculator";
+import { buildDosePrescriptionText, calculatePediatricDose } from "../doseCalculator";
 import { classificarReceita, escalarRegimeItem } from "../isSpecialControlOrAntibiotic";
 import {
   type AllergyConflictAlert,
@@ -293,8 +293,8 @@ export function validatePrescriptionDraftCard(
 
     let baseItem: PrescriptionItem;
     if (curatedPed && hasValidWeight) {
-      // Trava YMYL: em pediatria mapeada, doseCalculatedText e instructions vêm exclusivamente
-      // de calculatePediatricDose — inlineEdits só pode alterar quantity e durationDays.
+      // Trava YMYL: em pediatria mapeada, doseCalculatedText vem exclusivamente de calculatePediatricDose;
+      // inlineEdits pode alterar apenas quantity e durationDays (refletido nas instruções A4).
       const calc = calculatePediatricDose(curatedPed, patient.weightKg);
       const calculatedText =
         curatedPed.unitType === "drops" && calc.calculatedDrops !== undefined
@@ -302,6 +302,16 @@ export function validatePrescriptionDraftCard(
           : calc.volumeText !== "-"
             ? `${calc.volumeText} (${calc.rawDoseText})`
             : calc.rawDoseText;
+      const resolvedDuration = resolveDurationDays(
+        edit?.durationDays,
+        curatedPed.defaultDays ?? draft.durationDays,
+      );
+      const formattedInstructions = buildDosePrescriptionText({
+        dosePhrase: calc.dosePhrase,
+        route: curatedPed.route,
+        frequencyText: curatedPed.frequency,
+        durationDays: resolvedDuration,
+      });
 
       baseItem = {
         id: createUniqueAiItemId("ai-rx", idx),
@@ -313,11 +323,8 @@ export function validatePrescriptionDraftCard(
         frequencyText: curatedPed.frequency,
         scheduleInterval: curatedPed.frequency,
         scheduleTimes: [],
-        durationDays: resolveDurationDays(
-          edit?.durationDays,
-          curatedPed.defaultDays ?? draft.durationDays,
-        ),
-        instructions: calc.formattedPrescriptionText,
+        durationDays: resolvedDuration,
+        instructions: formattedInstructions,
         isContinuous: Boolean(draft.isContinuous),
         isSpecialControl: curatedPed.isSpecialControl,
         calculatedFromWeight: patient.weightKg,
@@ -441,13 +448,12 @@ export function resolveCardGroundingLabel(
       label: "Baseado em busca web — conferir bula/protocolo",
     };
   }
-  const searchSpace =
-    card.cardType === "prescription_draft"
-      ? card.items.map((i) => norm(i.name)).join(" ")
-      : norm(card.clinicalIndication);
-  const curated = UNIFIED_CLINICAL_PROTOCOLS.find((p) => searchSpace.includes(norm(p.name)));
-  if (curated) {
-    return { kind: "curated_protocol", label: `Protocolo Curado: ${curated.name}` };
+  if (card.cardType === "prescription_draft") {
+    const searchSpace = card.items.map((i) => norm(i.name)).join(" ");
+    const curated = UNIFIED_CLINICAL_PROTOCOLS.find((p) => searchSpace.includes(norm(p.name)));
+    if (curated) {
+      return { kind: "curated_protocol", label: `Protocolo Curado: ${curated.name}` };
+    }
   }
   return {
     kind: "ai_suggestion",
