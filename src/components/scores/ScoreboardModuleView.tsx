@@ -1,5 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useOptionalPatientsWorkspace } from "../../contexts/PatientsWorkspaceContext";
 import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
@@ -16,8 +17,13 @@ import {
   SCOREBOARD_TOTAL_COUNT,
   searchScoreboardCatalog,
 } from "../../data/scores/scoreboardManifest";
+import { PATIENT_CONTEXT_SWITCH_EVENT } from "../../hooks/patientEncounterEventBus";
 import { storageService } from "../../services/storageService";
 import type { Patient, PrescriptionItem } from "../../types";
+import {
+  computeAgeDaysFromBirthOrText,
+  computeAgeYearsFromBirthDate,
+} from "../../utils/clinical/pediatricAndIdGuards";
 import {
   DOBUTAMINE_PROTOCOL,
   NITROGLYCERIN_PROTOCOL,
@@ -35,6 +41,18 @@ import { ScoreCatalogTabSection } from "./ScoreCatalogTabSection";
 const FAVORITES_STORAGE_KEY = "prescmed_scoreboard_favorites_v1";
 
 export type ScoreboardTabMode = "CALCULATOR" | "CATALOG" | "BIC_DVA" | "EPARADA_ONCO";
+
+export function resolveScoreboardAgeYears(
+  patient: Pick<Patient, "birthDate" | "ageText">,
+): number | null {
+  const byBirth = computeAgeYearsFromBirthDate(patient.birthDate);
+  if (byBirth !== null && byBirth >= 0) return byBirth;
+  const byTextDays = computeAgeDaysFromBirthOrText(undefined, patient.ageText);
+  if (byTextDays !== null && byTextDays >= 0) {
+    return Math.floor(byTextDays / 365.25);
+  }
+  return null;
+}
 
 interface ScoreboardModuleViewProps {
   patient: Patient;
@@ -94,12 +112,29 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
     }
   }, [activeHospitalBed?.wardAndBed]);
 
-  const [localWeightKg, setLocalWeightKg] = useState<number>(
-    Number.isFinite(patient.weightKg) && patient.weightKg > 0 ? patient.weightKg : 70,
+  const patientsWs = useOptionalPatientsWorkspace();
+  const encounterRevision = patientsWs?.encounterRevision ?? 0;
+  const activeWeightGuard = patientsWs?.activeWeightGuard ?? null;
+  const isWeightStale = Boolean(activeWeightGuard?.requiresConfirmation);
+  const [patientResetNonce, setPatientResetNonce] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onSwitch = () => setPatientResetNonce((n) => n + 1);
+    window.addEventListener(PATIENT_CONTEXT_SWITCH_EVENT, onSwitch);
+    return () => window.removeEventListener(PATIENT_CONTEXT_SWITCH_EVENT, onSwitch);
+  }, []);
+
+  const [localWeightKg, setLocalWeightKg] = useState<number>(() =>
+    !isWeightStale && Number.isFinite(patient.weightKg) && patient.weightKg > 0
+      ? patient.weightKg
+      : 0,
   );
 
-  const parsedAge = parseInt(patient.ageText || "", 10);
-  const patientAgeYears = Number.isFinite(parsedAge) && parsedAge > 0 ? parsedAge : 54;
+  const patientAgeYears = useMemo<number | null>(
+    () => resolveScoreboardAgeYears(patient),
+    [patient],
+  );
 
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
     const saved = storageService.loadItem<string[] | null>(FAVORITES_STORAGE_KEY, null);
@@ -140,10 +175,15 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
   }, [selectedBlockId]);
 
   useEffect(() => {
-    if (Number.isFinite(patient.weightKg) && patient.weightKg > 0) {
-      setLocalWeightKg(patient.weightKg);
-    }
-  }, [patient.weightKg]);
+    void patient.id;
+    void encounterRevision;
+    void patientResetNonce;
+    const nextWeight =
+      !isWeightStale && Number.isFinite(patient.weightKg) && patient.weightKg > 0
+        ? patient.weightKg
+        : 0;
+    setLocalWeightKg(nextWeight);
+  }, [patient.weightKg, patient.id, encounterRevision, patientResetNonce, isWeightStale]);
 
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
@@ -156,9 +196,13 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
   };
 
   const handleWeightUpdate = (newWeight: number) => {
-    setLocalWeightKg(newWeight);
-    if (onUpdatePatientWeight && newWeight > 0) {
-      onUpdatePatientWeight(newWeight);
+    const safeWeight = Number.isFinite(newWeight) && newWeight > 0 ? newWeight : 0;
+    setLocalWeightKg(safeWeight);
+    if (onUpdatePatientWeight) {
+      onUpdatePatientWeight(safeWeight);
+    }
+    if (safeWeight > 0 && patientsWs?.confirmActivePediatricWeight) {
+      void patientsWs.confirmActivePediatricWeight(safeWeight);
     }
   };
 
@@ -363,7 +407,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
       {/* ABA 1: Calculadora Ativa */}
       {tabMode === "CALCULATOR" ? (
         <ScoreCalculatorDetailView
-          key={activeCalculator.id}
+          key={`${activeCalculator.id}:${patient.id}:${encounterRevision}:${patientResetNonce}`}
           calculator={activeCalculator}
           isFavorite={favoriteSet.has(activeCalculator.id)}
           onToggleFavorite={handleToggleFavorite}
@@ -427,11 +471,14 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
               <input
                 id="global-bic-weight"
                 type="number"
-                min={1}
+                min={0}
                 max={300}
-                placeholder="Ex.: 70"
-                value={localWeightKg}
-                onChange={(e) => handleWeightUpdate(Math.max(1, parseFloat(e.target.value) || 70))}
+                placeholder="Informe peso"
+                value={localWeightKg > 0 ? localWeightKg : ""}
+                onChange={(e) => {
+                  const v = parseFloat(e.target.value);
+                  handleWeightUpdate(Number.isFinite(v) && v > 0 ? Math.min(300, v) : 0);
+                }}
                 className="w-24 h-11 min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--text-main)] clinical-tabular-nums"
               />
               <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">kg</span>
@@ -446,9 +493,11 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
               NITROGLYCERIN_PROTOCOL,
             ].map((proto) => (
               <ScoreBicInfusionCard
-                key={proto.drugId ?? proto.drugName}
+                key={`${proto.drugId ?? proto.drugName}:${patient.id}:${encounterRevision}:${patientResetNonce}`}
                 protocol={proto}
                 patientWeightKg={localWeightKg}
+                isWeightStale={isWeightStale}
+                weightStaleReason={activeWeightGuard?.reason}
                 onWeightChange={handleWeightUpdate}
                 onAddPrescriptionItem={onAddPrescriptionItem}
                 onSendToA4Editor={onSendToA4Editor}
@@ -461,8 +510,11 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
       {/* ABA 4: Painel EPARADA (PCR ACLS/PALS) & Rastreio Oncológico Rápido */}
       {tabMode === "EPARADA_ONCO" ? (
         <EparadaAndScreeningPanel
+          key={`${patient.id}:${encounterRevision}:${patientResetNonce}`}
           patientWeightKg={localWeightKg}
           patientAgeYears={patientAgeYears}
+          isWeightStale={isWeightStale}
+          weightStaleReason={activeWeightGuard?.reason}
           onWeightChange={handleWeightUpdate}
           onAddExamById={onAddExamById}
           onSendToA4Editor={onSendToA4Editor}

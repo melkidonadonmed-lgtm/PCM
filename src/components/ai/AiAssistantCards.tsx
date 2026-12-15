@@ -11,6 +11,8 @@ import {
   useClinicalSessionActions,
   useClinicalSessionState,
 } from "../../contexts/ClinicalSessionContext";
+import { useOptionalPatientsWorkspace } from "../../contexts/PatientsWorkspaceContext";
+import { type AiCardOriginToken, isCardOriginMismatched } from "../../utils/ai/a2uiCardOrigin";
 import {
   resolveCardGroundingLabel,
   validateCertificateOrReferralCard,
@@ -26,13 +28,28 @@ import {
 } from "./AiExtendedCards";
 import { AiPrescriptionCard } from "./AiPrescriptionCard";
 
-const ExamOrderCardView: React.FC<{ card: ExamOrderCardPayload }> = ({ card }) => {
+const ExamOrderCardView: React.FC<{
+  card: ExamOrderCardPayload;
+  originToken?: AiCardOriginToken;
+}> = ({ card, originToken }) => {
+  const { patient } = useClinicalSessionState();
   const actions = useClinicalSessionActions();
+  const patientsWs = useOptionalPatientsWorkspace();
   const [applied, setApplied] = useState(false);
   const grounding = useMemo(() => resolveCardGroundingLabel(card), [card]);
+  const originMismatch = isCardOriginMismatched(originToken, {
+    encounterId: patientsWs?.activeEncounterId ?? null,
+    revision: patientsWs?.encounterRevision ?? 0,
+    patientId: patient.id || "",
+  });
 
   const handleApply = () => {
-    if (applied) return;
+    if (applied || originMismatch) {
+      if (originMismatch) {
+        actions.showToast("Paciente alterado: gere nova sugestão para o atendimento ativo.");
+      }
+      return;
+    }
     const exams = validateExamOrderCard(card);
     actions.mergeExams(exams, card.clinicalIndication);
     setApplied(true);
@@ -70,9 +87,17 @@ const ExamOrderCardView: React.FC<{ card: ExamOrderCardPayload }> = ({ card }) =
           </li>
         ))}
       </ul>
+      {originMismatch && (
+        <div
+          role="alert"
+          className="rounded-lg border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] p-2 text-xs text-[var(--status-danger)] font-medium"
+        >
+          Atendimento/paciente alterado: sugestão bloqueada para evitar aplicação cruzada.
+        </div>
+      )}
       <button
         type="button"
-        disabled={applied}
+        disabled={applied || originMismatch}
         onClick={handleApply}
         className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
       >
@@ -83,24 +108,41 @@ const ExamOrderCardView: React.FC<{ card: ExamOrderCardPayload }> = ({ card }) =
   );
 };
 
-const CertificateReferralCardView: React.FC<{ card: CertificateReferralCardPayload }> = ({
-  card,
-}) => {
+const CertificateReferralCardView: React.FC<{
+  card: CertificateReferralCardPayload;
+  originToken?: AiCardOriginToken;
+}> = ({ card, originToken }) => {
   const { patient } = useClinicalSessionState();
   const actions = useClinicalSessionActions();
+  const patientsWs = useOptionalPatientsWorkspace();
+  const validated = useMemo(
+    () => validateCertificateOrReferralCard(card, patient),
+    [card, patient],
+  );
+  const originMismatch = isCardOriginMismatched(originToken, {
+    encounterId: patientsWs?.activeEncounterId ?? null,
+    revision: patientsWs?.encounterRevision ?? 0,
+    patientId: patient.id || "",
+  });
 
   const handleApply = () => {
-    const validated = validateCertificateOrReferralCard(card, patient);
+    if (originMismatch) {
+      actions.showToast("Paciente alterado: ação bloqueada para evitar troca indevida.");
+      return;
+    }
     if (validated.kind === "certificate") {
       actions.setCertificate(validated.certificate);
       actions.selectTab("certificate");
-      actions.showToast("Atestado aplicado sem CID-10 (CFM 1.658/2002).");
+      actions.showToast("Atestado aplicado sem CID-10 (Resolução CFM 2.381/2024).");
     } else {
       actions.setReferral(validated.referral);
       actions.selectTab("referral");
       actions.showToast("Encaminhamento aplicado na aba Encaminhamentos.");
     }
   };
+
+  const safePreviewObservations =
+    validated.kind === "certificate" ? validated.certificate.observations : "";
 
   return (
     <div className="rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
@@ -122,9 +164,9 @@ const CertificateReferralCardView: React.FC<{ card: CertificateReferralCardPaylo
           <p>
             <strong>Afastamento:</strong> {card.daysOff} dia(s) — {card.periodText}
           </p>
-          {card.observations && (
+          {safePreviewObservations && (
             <p>
-              <strong>Observações:</strong> {card.observations}
+              <strong>Observações:</strong> {safePreviewObservations}
             </p>
           )}
         </div>
@@ -138,10 +180,19 @@ const CertificateReferralCardView: React.FC<{ card: CertificateReferralCardPaylo
           </p>
         </div>
       )}
+      {originMismatch && (
+        <div
+          role="alert"
+          className="rounded-lg border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] p-2 text-xs text-[var(--status-danger)] font-medium"
+        >
+          Atendimento/paciente alterado: ação bloqueada para evitar aplicação cruzada.
+        </div>
+      )}
       <button
         type="button"
+        disabled={originMismatch}
         onClick={handleApply}
-        className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+        className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
       >
         <Icon name="fact_check" size={16} />
         <span>
@@ -152,10 +203,20 @@ const CertificateReferralCardView: React.FC<{ card: CertificateReferralCardPaylo
   );
 };
 
-const FreeDocumentCardView: React.FC<{ card: FreeDocumentA4CardPayload }> = ({ card }) => {
+const FreeDocumentCardView: React.FC<{
+  card: FreeDocumentA4CardPayload;
+  originToken?: AiCardOriginToken;
+}> = ({ card, originToken }) => {
+  const { patient } = useClinicalSessionState();
   const actions = useClinicalSessionActions();
+  const patientsWs = useOptionalPatientsWorkspace();
   const validated = useMemo(() => validateFreeDocumentA4Card(card), [card]);
   const isRevision = card.mode === "revise_current";
+  const originMismatch = isCardOriginMismatched(originToken, {
+    encounterId: patientsWs?.activeEncounterId ?? null,
+    revision: patientsWs?.encounterRevision ?? 0,
+    patientId: patient.id || "",
+  });
 
   return (
     <div className="rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
@@ -191,12 +252,25 @@ const FreeDocumentCardView: React.FC<{ card: FreeDocumentA4CardPayload }> = ({ c
               </p>
             ))}
           </div>
+          {originMismatch && (
+            <div
+              role="alert"
+              className="rounded-lg border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] p-2 text-xs text-[var(--status-danger)] font-medium"
+            >
+              Atendimento/paciente alterado: gere o documento no atendimento ativo.
+            </div>
+          )}
           <button
             type="button"
-            onClick={() =>
-              actions.navigateToEditorWithHtml(validated.safeHtml, validated.title, "custom")
-            }
-            className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+            disabled={originMismatch}
+            onClick={() => {
+              if (originMismatch) {
+                actions.showToast("Paciente alterado: gere o documento no atendimento atual.");
+                return;
+              }
+              actions.navigateToEditorWithHtml(validated.safeHtml, validated.title, "custom");
+            }}
+            className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
           >
             <Icon name="edit_document" size={16} />
             <span>{isRevision ? "Aplicar Revisão no Editor A4" : "Abrir no Editor A4"}</span>
@@ -210,27 +284,54 @@ const FreeDocumentCardView: React.FC<{ card: FreeDocumentA4CardPayload }> = ({ c
 export const AiAssistantCardRenderer: React.FC<{
   card: A2uiCardPayload;
   patientOverride?: import("../../types").Patient;
-}> = ({ card, patientOverride }) => {
+  originToken?: AiCardOriginToken;
+}> = ({ card, patientOverride, originToken }) => {
+  const { patient: sessionPatient, activeHospitalBed } = useClinicalSessionState();
+  const patientsWs = useOptionalPatientsWorkspace();
+  const [fallbackOrigin] = useState<AiCardOriginToken>(() => ({
+    encounterId: patientsWs?.activeEncounterId ?? null,
+    revision: patientsWs?.encounterRevision ?? 0,
+    patientId: patientOverride?.id ?? sessionPatient.id ?? "",
+    ...(patientOverride
+      ? { bedId: patientOverride.id }
+      : activeHospitalBed && card.cardType === "hospital_action"
+        ? { bedId: activeHospitalBed.id }
+        : {}),
+  }));
+  const resolvedOrigin = originToken ?? fallbackOrigin;
+
   if (card.cardType === "prescription_draft") {
-    return <AiPrescriptionCard card={card} patientOverride={patientOverride} />;
+    return (
+      <AiPrescriptionCard
+        card={card}
+        patientOverride={patientOverride}
+        originToken={resolvedOrigin}
+      />
+    );
   }
   if (card.cardType === "exam_order") {
-    return <ExamOrderCardView card={card} />;
+    return <ExamOrderCardView card={card} originToken={resolvedOrigin} />;
   }
   if (card.cardType === "certificate_or_referral") {
-    return <CertificateReferralCardView card={card} />;
+    return <CertificateReferralCardView card={card} originToken={resolvedOrigin} />;
   }
   if (card.cardType === "free_document_a4") {
-    return <FreeDocumentCardView card={card} />;
+    return <FreeDocumentCardView card={card} originToken={resolvedOrigin} />;
   }
   if (card.cardType === "document_import") {
-    return <AiDocumentImportCard card={card} />;
+    return (
+      <AiDocumentImportCard
+        card={card}
+        originToken={resolvedOrigin}
+        inHospitalScope={Boolean(patientOverride)}
+      />
+    );
   }
   if (card.cardType === "sus_form_draft") {
-    return <SusFormDraftCardView card={card} />;
+    return <SusFormDraftCardView card={card} originToken={resolvedOrigin} />;
   }
   if (card.cardType === "hospital_action") {
-    return <HospitalActionCardView card={card} />;
+    return <HospitalActionCardView card={card} originToken={resolvedOrigin} />;
   }
   if (card.cardType === "clinical_score") {
     return <ClinicalScoreCardView card={card} />;

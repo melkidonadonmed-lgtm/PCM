@@ -1,13 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useOptionalPatientsWorkspace } from "../contexts/PatientsWorkspaceContext";
+import {
+  filterTemplatesByClinicScope,
+  resolveDefaultTemplateScope,
+  resolveTemplateContextIdForSave,
+  type TemplateScopeFilter,
+} from "../core/domain/templateScopeHelpers";
 import { UNIFIED_MEDICATIONS, type UnifiedMedication } from "../data/medicationDatabase";
 import { PRESCRIPTION_MODELS_SYNCED_EVENT } from "../services/cloud/cloudSyncManager";
 import { ensureBootMigration } from "../services/configMigrationService";
 import { db, type SavedDocument } from "../services/db";
-import type { PrescriptionItem } from "../types";
+import type { Patient, PrescriptionItem, WorkContext } from "../types";
 import { searchUnifiedMedicationsFuzzy } from "../utils/fuzzySearch";
 import { classificarReceita } from "../utils/isSpecialControlOrAntibiotic";
 import { parsePrescriptionHtmlToItems } from "../utils/parsePrescriptionHtml";
 import { inferSavedDocumentKind } from "../utils/prescriptionConfig";
+import { clonePrescriptionModelItems, generateFreshItemId } from "../utils/prescriptionItemCloner";
+
+export { clonePrescriptionModelItems };
 
 export interface ConfirmActionState {
   title: string;
@@ -20,39 +30,28 @@ interface UsePrescriptionModelsParams {
   items: PrescriptionItem[];
   onUpdateItems: (items: PrescriptionItem[]) => void;
   setConfirmAction: React.Dispatch<React.SetStateAction<ConfirmActionState | null>>;
-}
-
-function generateFreshItemId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `rx-${crypto.randomUUID()}`;
-  }
-  return `rx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-/**
- * Clona itens de um modelo gerando IDs únicos e reclassificando o regime sanitário
- * para evitar colisão de keys no React ou rebaixamento acidental ao aplicar/anexar.
- */
-export function clonePrescriptionModelItems(sourceItems: PrescriptionItem[]): PrescriptionItem[] {
-  return sourceItems.map((item) => {
-    const regimeReceita = classificarReceita(item);
-    return {
-      ...item,
-      id: generateFreshItemId(),
-      regimeReceita,
-      isSpecialControl: regimeReceita !== "simples",
-    };
-  });
+  activeContext?: WorkContext | null;
+  patient?: Patient;
 }
 
 export function usePrescriptionModels({
   items,
   onUpdateItems,
   setConfirmAction,
+  activeContext = null,
+  patient,
 }: UsePrescriptionModelsParams) {
+  const patientsWorkspace = useOptionalPatientsWorkspace();
+  const [fallbackContexts, setFallbackContexts] = useState<WorkContext[]>([]);
+  const workContexts = patientsWorkspace?.workContexts ?? fallbackContexts;
+
   const [isSaveModelModalOpen, setIsSaveModelModalOpen] = useState(false);
   const [isLoadModelModalOpen, setIsLoadModelModalOpen] = useState(false);
   const [newModelName, setNewModelName] = useState("");
+  const [saveScope, setSaveScope] = useState<"global" | "clinic">(() =>
+    resolveDefaultTemplateScope(activeContext),
+  );
+  const [scopeFilter, setScopeFilter] = useState<TemplateScopeFilter>("all");
   const [savedPrescriptionModels, setSavedPrescriptionModels] = useState<SavedDocument[]>([]);
   const [prescriptionModelToast, setPrescriptionModelToast] = useState<string | null>(null);
 
@@ -62,6 +61,14 @@ export function usePrescriptionModels({
   }, []);
 
   const [isCreatingCustomModel, setIsCreatingCustomModel] = useState(false);
+
+  useEffect(() => {
+    if (isSaveModelModalOpen || isCreatingCustomModel) {
+      setSaveScope(resolveDefaultTemplateScope(activeContext));
+      return;
+    }
+    setSaveScope(resolveDefaultTemplateScope(activeContext));
+  }, [activeContext, isSaveModelModalOpen, isCreatingCustomModel]);
   const [customModelDraftTitle, setCustomModelDraftTitle] = useState("");
   const [customModelDraftItems, setCustomModelDraftItems] = useState<PrescriptionItem[]>([]);
   const [customModelSearchTerm, setCustomModelSearchTerm] = useState("");
@@ -117,7 +124,13 @@ export function usePrescriptionModels({
   const loadPrescriptionModels = useCallback(async () => {
     try {
       await ensureBootMigration();
-      const allDocs = await db.savedDocuments.toArray();
+      const [allDocs, contexts] = await Promise.all([
+        db.savedDocuments.toArray(),
+        patientsWorkspace?.workContexts ? Promise.resolve(null) : db.workContexts.toArray(),
+      ]);
+      if (contexts) {
+        setFallbackContexts(contexts);
+      }
       const models = allDocs.filter((d) => {
         if (!d.isTemplate) return false;
         const kind = inferSavedDocumentKind(d);
@@ -139,7 +152,7 @@ export function usePrescriptionModels({
     } catch (err) {
       console.error("Erro ao carregar modelos de receita:", err);
     }
-  }, []);
+  }, [patientsWorkspace?.workContexts]);
 
   useEffect(() => {
     loadPrescriptionModels();
@@ -160,7 +173,7 @@ export function usePrescriptionModels({
       title: customModelDraftTitle.trim(),
       contentJson: null,
       contentHtml: "",
-      contextId: "global",
+      contextId: resolveTemplateContextIdForSave(saveScope, activeContext),
       isTemplate: true,
       documentKind: "prescription_model",
       prescriptionItems: clonePrescriptionModelItems(customModelDraftItems),
@@ -189,7 +202,7 @@ export function usePrescriptionModels({
       title: newModelName.trim(),
       contentJson: null,
       contentHtml: "",
-      contextId: "global",
+      contextId: resolveTemplateContextIdForSave(saveScope, activeContext),
       isTemplate: true,
       documentKind: "prescription_model",
       prescriptionItems: clonePrescriptionModelItems(items),
@@ -205,13 +218,26 @@ export function usePrescriptionModels({
 
   const handleApplyPrescriptionModel = (model: SavedDocument, mode: "replace" | "append") => {
     if (!model.prescriptionItems || model.prescriptionItems.length === 0) return;
-    const cloned = clonePrescriptionModelItems(model.prescriptionItems);
+    const cloned = clonePrescriptionModelItems(model.prescriptionItems, patient);
+    const clearedPedCount = cloned.filter(
+      (item, idx) =>
+        item.doseCalculatedText === "" &&
+        Boolean(model.prescriptionItems?.[idx]?.doseCalculatedText),
+    ).length;
     if (mode === "replace") {
       onUpdateItems(cloned);
-      showNotice(`Modelo "${model.title}" aplicado na receita!`);
+      showNotice(
+        clearedPedCount > 0
+          ? `Modelo "${model.title}" aplicado — recalcule ${clearedPedCount} dose(s) pediátrica(s) para o peso atual.`
+          : `Modelo "${model.title}" aplicado na receita!`,
+      );
     } else {
       onUpdateItems([...items, ...cloned]);
-      showNotice(`Medicamentos do modelo "${model.title}" adicionados à receita!`);
+      showNotice(
+        clearedPedCount > 0
+          ? `Medicamentos do modelo "${model.title}" adicionados — recalcule ${clearedPedCount} dose(s) pediátrica(s).`
+          : `Medicamentos do modelo "${model.title}" adicionados à receita!`,
+      );
     }
     setIsLoadModelModalOpen(false);
   };
@@ -230,6 +256,53 @@ export function usePrescriptionModels({
     });
   };
 
+  const filteredPrescriptionModels = useMemo(
+    () => filterTemplatesByClinicScope(savedPrescriptionModels, activeContext?.id, scopeFilter),
+    [savedPrescriptionModels, activeContext?.id, scopeFilter],
+  );
+
+  const modelsModalProps = {
+    isSaveModelModalOpen,
+    isLoadModelModalOpen,
+    isCreatingCustomModel,
+    items,
+    newModelName,
+    savedPrescriptionModels: filteredPrescriptionModels,
+    customModelDraftTitle,
+    customModelDraftItems,
+    customModelSearchTerm,
+    customModelSuggestions,
+    activeContext,
+    workContexts,
+    saveScope,
+    scopeFilter,
+    onChangeSaveScope: setSaveScope,
+    onChangeScopeFilter: setScopeFilter,
+    onChangeNewModelName: setNewModelName,
+    onSavePrescriptionModel: handleSavePrescriptionModel,
+    onCloseSaveModelModal: () => setIsSaveModelModalOpen(false),
+    onCloseLoadModelModal: () => {
+      setIsLoadModelModalOpen(false);
+      setIsCreatingCustomModel(false);
+    },
+    onStartCreateCustomModel: () => {
+      setSaveScope(resolveDefaultTemplateScope(activeContext));
+      setIsCreatingCustomModel(true);
+      setCustomModelDraftTitle("");
+      setCustomModelDraftItems([]);
+      setCustomModelSearchTerm("");
+    },
+    onExitCreateCustomModel: () => setIsCreatingCustomModel(false),
+    onChangeCustomModelDraftTitle: setCustomModelDraftTitle,
+    onCustomModelSearchChange: handleCustomModelSearchChange,
+    onAddCustomModelItem: handleAddCustomModelItem,
+    onRemoveCustomModelItem: handleRemoveCustomModelItem,
+    onUpdateCustomModelItem: handleUpdateCustomModelItem,
+    onSaveCustomCreatedModel: handleSaveCustomCreatedModel,
+    onApplyPrescriptionModel: handleApplyPrescriptionModel,
+    onDeletePrescriptionModel: handleDeletePrescriptionModel,
+  };
+
   return {
     isSaveModelModalOpen,
     setIsSaveModelModalOpen,
@@ -238,6 +311,12 @@ export function usePrescriptionModels({
     newModelName,
     setNewModelName,
     savedPrescriptionModels,
+    filteredPrescriptionModels,
+    saveScope,
+    setSaveScope,
+    scopeFilter,
+    setScopeFilter,
+    modelsModalProps,
     prescriptionModelToast,
     showNotice,
     isCreatingCustomModel,

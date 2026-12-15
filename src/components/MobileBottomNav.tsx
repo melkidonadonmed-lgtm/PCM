@@ -51,7 +51,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     activeTab === "presc_comum" ||
     activeTab === "protocols" ||
     activeTab === "scores" ||
-    activeTab === "print_preview";
+    activeTab === "print_preview" ||
+    activeTab === "patients";
 
   return (
     <nav

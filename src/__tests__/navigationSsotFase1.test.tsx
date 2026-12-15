@@ -15,7 +15,7 @@ import {
 import { computeHistorySyncAction } from "../hooks/useNavigationSync";
 
 describe("Fase 1 — SSOT de Navegação, Histórico Real e Login Mobile", () => {
-  it("PRIMARY_NAV_ITEMS e NAV_SHORTCUT_MAP alinham Alt+1..7 em ordem vertical única", () => {
+  it("PRIMARY_NAV_ITEMS e NAV_SHORTCUT_MAP alinham Alt+1..8 em ordem vertical única", () => {
     expect(PRIMARY_NAV_ITEMS.map((item) => item.shortcut)).toEqual([
       "Alt+1",
       "Alt+2",
@@ -24,6 +24,7 @@ describe("Fase 1 — SSOT de Navegação, Histórico Real e Login Mobile", () =>
       "Alt+5",
       "Alt+6",
       "Alt+7",
+      "Alt+8",
     ]);
     expect(PRIMARY_NAV_ITEMS.map((item) => item.label)).toEqual([
       "Receitas",
@@ -33,6 +34,7 @@ describe("Fase 1 — SSOT de Navegação, Histórico Real e Login Mobile", () =>
       "Pediatria",
       "Escores",
       "Hospitalar",
+      "Pacientes",
     ]);
     expect(NAV_SHORTCUT_MAP).toEqual({
       "1": "prescription",
@@ -42,9 +44,11 @@ describe("Fase 1 — SSOT de Navegação, Histórico Real e Login Mobile", () =>
       "5": "pediatric_calc",
       "6": "scores",
       "7": "hospital",
+      "8": "patients",
     });
     expect(getNavigationLabel("presc_comum")).toBe("Protocolos");
     expect(getNavigationLabel("sus")).toBe("Documentos");
+    expect(getNavigationLabel("patients")).toBe("Pacientes");
   });
 
   it("parseRouteFromHash e formatHashFromRoute cobrem todas as 5 sub-rotas hospitalares e 2 de protocolos sem colisão", () => {
@@ -95,6 +99,17 @@ describe("Fase 1 — SSOT de Navegação, Histórico Real e Login Mobile", () =>
         protocolsSubTab: "urgencia",
       }),
     ).toBe("#presc_comum/urgencia");
+    expect(parseRouteFromHash("#patients/directory")).toEqual({
+      tab: "patients",
+      patientsSubTab: "directory",
+    });
+    expect(
+      formatHashFromRoute({
+        activeTab: "patients",
+        documentsSubTab: "certificate",
+        patientsSubTab: "queue",
+      }),
+    ).toBe("#patients/queue");
   });
 
   it("MobileBottomNav e CommandPaletteModal refletem rótulos do SSOT e SidebarCloudAuthCard não usa hidden sm:flex", () => {
@@ -135,11 +150,10 @@ describe("Fase 1 — SSOT de Navegação, Histórico Real e Login Mobile", () =>
         onOpenDoctorModal={vi.fn()}
       />,
     );
-    expect(paletteHtml).toContain("Atalhos: Alt+1..7");
-    expect(paletteHtml).not.toContain("Alt+8");
+    expect(paletteHtml).toContain("Atalhos: Alt+1..8");
 
-    // Garante ordem estritamente crescente Alt+1..7 no HTML do CommandPaletteModal
-    const shortcuts = ["Alt+1", "Alt+2", "Alt+3", "Alt+4", "Alt+5", "Alt+6", "Alt+7"];
+    // Garante ordem estritamente crescente Alt+1..8 no HTML do CommandPaletteModal
+    const shortcuts = ["Alt+1", "Alt+2", "Alt+3", "Alt+4", "Alt+5", "Alt+6", "Alt+7", "Alt+8"];
     const indexes = shortcuts.map((shortcut) => paletteHtml.indexOf(shortcut));
     indexes.forEach((idx, i) => {
       expect(idx).toBeGreaterThan(-1);

@@ -5,6 +5,7 @@ import { useAiAssistantUi } from "../../contexts/AiAssistantUiContext";
 import { type UiChatTurn, useClinicalAiAssistant } from "../../hooks/useClinicalAiAssistant";
 import { cloudAuthService, isBenignPopupAuthError } from "../../services/cloud/cloudAuthService";
 import "../../styles/ai-acrylic.css";
+import type { AiCardOriginToken } from "../../utils/ai/a2uiCardOrigin";
 import { SafeClinicalMarkdown } from "../../utils/ai/safeMarkdown";
 import { Icon } from "../Icon";
 import { AiAssistantCardRenderer } from "./AiAssistantCards";
@@ -16,12 +17,11 @@ export interface ClinicalAiAssistantPanelProps {
   onClose: (opts?: { restoreFocus?: boolean }) => void;
 }
 
-const PANEL_ICON_BTN_CLASS =
-  "touch-target btn-tactile-icon min-h-[44px] min-w-[44px] text-[var(--ink-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]";
-const SUBBAR_CHIP_CLASS =
-  "chip-neutral min-h-[44px] px-2 font-medium flex items-center gap-1 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]";
-const FOOTER_ACTION_BTN_CLASS =
-  "btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]";
+const FOCUS_RING =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]";
+const PANEL_ICON_BTN_CLASS = `touch-target btn-tactile-icon min-h-[44px] min-w-[44px] text-[var(--ink-secondary)] ${FOCUS_RING}`;
+const SUBBAR_CHIP_CLASS = `chip-neutral min-h-[44px] px-2 font-medium flex items-center gap-1 cursor-pointer whitespace-nowrap ${FOCUS_RING}`;
+const FOOTER_ACTION_BTN_CLASS = `btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 ${FOCUS_RING}`;
 
 export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> = ({
   isOpen,
@@ -55,14 +55,13 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (
-          typeof document !== "undefined" &&
-          document.querySelector('[role="dialog"][aria-modal="true"]')
-        )
-          return;
-        onClose({ restoreFocus: true });
-      }
+      if (e.key !== "Escape") return;
+      if (
+        typeof document !== "undefined" &&
+        document.querySelector('[role="dialog"][aria-modal="true"]')
+      )
+        return;
+      onClose({ restoreFocus: true });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -70,32 +69,22 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
 
   useEffect(() => {
     if (!isOpen || layoutMode !== "drawer" || typeof document === "undefined") return;
-    if (typeof window !== "undefined" && window.innerWidth >= 1024) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [isOpen, layoutMode]);
-
-  useEffect(() => {
-    if (!isOpen || layoutMode !== "drawer" || typeof document === "undefined") return;
+    const lockBody = typeof window !== "undefined" && window.innerWidth < 1024;
+    const prevOverflow = lockBody ? document.body.style.overflow : null;
+    if (lockBody) document.body.style.overflow = "hidden";
     const onPointerDown = (e: PointerEvent) => {
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
-        return;
-      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const target = e.target;
       if (!(target instanceof Node)) return;
-      if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) {
-        return;
-      }
-      if (target instanceof Element && target.closest(".ai-toast")) {
-        return;
-      }
+      if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      if (target instanceof Element && target.closest(".ai-toast")) return;
       onClose({ restoreFocus: false });
     };
     document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      if (prevOverflow !== null) document.body.style.overflow = prevOverflow;
+    };
   }, [isOpen, layoutMode, onClose, triggerRef]);
 
   useEffect(() => {
@@ -369,7 +358,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
           {ai.activeSession.turns.length === 0 && !ai.isStreaming && (
             <div className="rounded-xl border border-[var(--border-subtle)] surface-ai-acrylic-card p-3 text-xs text-[var(--ink-secondary)] space-y-1.5">
               <p className="font-semibold text-[var(--ink-primary)]">
-                Histórico salvo apenas neste navegador (Dexie v4)
+                Histórico salvo apenas neste navegador (Dexie v5)
               </p>
               <p>
                 Solicite rascunhos de prescrição, exames, atestados (sem CID-10 por padrão),
@@ -399,6 +388,9 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                   <AiAssistantCardRenderer
                     key={`${turn.createdAtIso}:${card.cardType}:${JSON.stringify(card).slice(0, 48)}`}
                     card={card}
+                    originToken={
+                      (uiTurn as UiChatTurn & { originToken?: AiCardOriginToken }).originToken
+                    }
                   />
                 ))}
                 <AiCitationsBar citations={uiTurn.citations} />
@@ -430,6 +422,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                 <AiAssistantCardRenderer
                   key={`stream:${card.cardType}:${JSON.stringify(card).slice(0, 48)}`}
                   card={card}
+                  originToken={ai.streamingOriginToken}
                 />
               ))}
               <AiCitationsBar citations={ai.streamingCitations} />

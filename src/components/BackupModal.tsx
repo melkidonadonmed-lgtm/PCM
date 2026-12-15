@@ -8,22 +8,22 @@ import { useModalAccessibility } from "../hooks/useModalAccessibility";
  */
 import {
   type BackupStats,
+  ENCRYPTED_BACKUP_PASSPHRASE_REQUIRED,
   exportCompleteBackup,
+  exportEncryptedBackup,
   getLocalDatabaseStats,
   importBackupData,
   type PresCMedBackup,
   parseAndValidateBackup,
 } from "../services/backupService";
 import type { DoctorProfile } from "../types";
+import { BackupEncryptedExportCard } from "./backup/BackupEncryptedExportCard";
 import { ConfirmationModal } from "./ConfirmationModal";
 import {
   AlertTriangle,
-  Building2,
   Check,
   Database,
-  Download,
   FileCheck,
-  FileText,
   HardDrive,
   RefreshCw,
   ShieldCheck,
@@ -57,12 +57,15 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     documentsCount: 0,
     templatesCount: 0,
     hospitalBedsCount: 0,
+    patientsCount: 0,
+    encountersCount: 0,
   });
   const [isExporting, setIsExporting] = useState(false);
   const [exportFeedback, setExportFeedback] = useState<string | null>(null);
-
-  // Estados de importação
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [needsImportPassphrase, setNeedsImportPassphrase] = useState(false);
+  const [importPassphrase, setImportPassphrase] = useState("");
+  const [isDecrypting, setIsDecrypting] = useState(false);
   const [parsedBackup, setParsedBackup] = useState<PresCMedBackup | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [importStrategy, setImportStrategy] = useState<"merge" | "replace">("merge");
@@ -71,9 +74,14 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   const [isDragOver, setIsDragOver] = useState(false);
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
 
+  const handleOuterClose = () => {
+    if (confirmReplaceOpen) return;
+    onClose();
+  };
+
   useModalAccessibility({
     isOpen,
-    onClose,
+    onClose: handleOuterClose,
     containerRef: modalRef,
   });
 
@@ -89,13 +97,15 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       setValidationError(null);
       setImportSuccess(null);
       setConfirmReplaceOpen(false);
+      setNeedsImportPassphrase(false);
+      setImportPassphrase("");
+      setIsDecrypting(false);
     }
   }, [isOpen]);
 
   if (!isOpen) return null;
 
-  // Ação: Exportar Backup
-  const handleExport = async () => {
+  const handleExportPlain = async () => {
     setIsExporting(true);
     setExportFeedback(null);
     setValidationError(null);
@@ -112,25 +122,58 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     }
   };
 
-  // Processa arquivo selecionado
-  const handleProcessFile = async (file: File) => {
+  const handleExportEncrypted = async (passphrase: string) => {
+    setIsExporting(true);
+    setExportFeedback(null);
+    setValidationError(null);
+    try {
+      const result = await exportEncryptedBackup(passphrase, doctor);
+      setExportFeedback(
+        `Backup E2EE gerado: ${result.filename} (${(result.sizeBytes / 1024).toFixed(1)} kB)`,
+      );
+    } catch (err) {
+      setValidationError(
+        err instanceof Error ? err.message : "Erro ao gerar backup criptografado.",
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleProcessFile = async (file: File, pass?: string) => {
     setSelectedFile(file);
     setValidationError(null);
     setParsedBackup(null);
     setImportSuccess(null);
+    if (pass === undefined) {
+      setImportPassphrase("");
+      setNeedsImportPassphrase(false);
+    } else {
+      setIsDecrypting(true);
+    }
 
     try {
-      const validated = await parseAndValidateBackup(file);
+      const validated = await parseAndValidateBackup(file, pass);
+      setNeedsImportPassphrase(false);
+      setImportPassphrase("");
       setParsedBackup(validated);
     } catch (err: unknown) {
+      if (err instanceof Error && err.message === ENCRYPTED_BACKUP_PASSPHRASE_REQUIRED) {
+        setNeedsImportPassphrase(true);
+        setValidationError(null);
+        return;
+      }
       setValidationError(err instanceof Error ? err.message : "Arquivo inválido.");
+    } finally {
+      setIsDecrypting(false);
     }
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (file) {
-      handleProcessFile(file);
+      void handleProcessFile(file);
     }
   };
 
@@ -139,7 +182,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     setIsDragOver(false);
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      handleProcessFile(file);
+      void handleProcessFile(file);
     }
   };
 
@@ -157,7 +200,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       }
 
       setImportSuccess(
-        `Restauração concluída: ${result.importedContexts} locais, ${result.importedDocs} documentos/modelos e ${result.importedBeds} leitos hospitalares importados com sucesso!`,
+        `Restauração concluída: ${result.importedContexts} locais, ${result.importedDocs} documentos/modelos, ${result.importedPatients} pacientes, ${result.importedEncounters} atendimentos e ${result.importedBeds} leitos hospitalares importados com sucesso!`,
       );
 
       // Notifica o aplicativo pai para atualizar contextos na tela
@@ -199,17 +242,17 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   return (
     <div
       ref={modalRef}
-      data-state={isExporting || isImporting ? "loading" : "idle"}
-      aria-busy={isExporting || isImporting}
+      data-state={isExporting || isImporting || isDecrypting ? "loading" : "idle"}
+      aria-busy={isExporting || isImporting || isDecrypting}
       className="fixed inset-0 z-[1100] flex items-center justify-center p-3 sm:p-5 bg-[var(--modal-scrim-bg)] isolate animate-backdrop-fade surface-raised"
       role="dialog"
       aria-modal="true"
       aria-labelledby="backup-modal-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !confirmReplaceOpen) onClose();
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
+        if (e.key === "Escape" && !confirmReplaceOpen) onClose();
       }}
     >
       <div className="w-full max-w-2xl tactile-modal modal-content text-[var(--text-main)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring">
@@ -224,7 +267,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 Portabilidade & Backup de Plantão
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
-                Exporte ou restaure seus timbrados, logos e modelos em arquivo único (.pcm.json)
+                Exporte ou restaure seus timbrados, modelos, pacientes, atendimentos e leitos
+                (.pcm.enc.json / .pcm.json)
               </p>
             </div>
           </div>
@@ -240,60 +284,17 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 custom-scrollbar">
-          {/* CARD 1: EXPORTAR BASE COMPLETA */}
-          <div className="p-4 sm:p-5 rounded-2xl border border-[var(--hairline)] bg-[var(--bg-app)] shadow-tactile-sm space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold flex items-center gap-2">
-                  <Download className="w-4 h-4 text-[var(--ink-clinical)]" />
-                  <span>1. Exportar Base Completa (.pcm.json)</span>
-                </h3>
-                <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-                  Gera um arquivo com todos os seus locais de atuação, timbrados em SVG, credenciais
-                  e modelos de laudo para levar no pendrive.
-                </p>
-              </div>
-
-              {/* Badges de Contagem */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className="px-2 py-1 rounded-lg bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] text-xs font-bold flex items-center gap-1.5 clinical-tabular-nums">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
-                    aria-hidden="true"
-                  />
-                  <Building2 className="w-3 h-3 text-[var(--ink-clinical)]" />
-                  <span>{stats.contextsCount} locais</span>
-                </span>
-                <span className="px-2 py-1 rounded-lg bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border border-[var(--hairline)] text-xs font-bold flex items-center gap-1 clinical-tabular-nums">
-                  <FileText className="w-3 h-3" />
-                  <span>{stats.templatesCount} modelos</span>
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleExport}
-                disabled={isExporting}
-                className="btn-tactile-primary w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-tactile-btn cursor-pointer transition active:scale-95 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
-              >
-                {isExporting ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Download className="w-4 h-4" />
-                )}
-                <span>Baixar Backup Completo (.pcm.json)</span>
-              </button>
-
-              {exportFeedback && (
-                <div className="text-xs text-[var(--ink-clinical)] font-semibold flex items-center gap-1.5 animate-tab-fade">
-                  <Check className="w-4 h-4 shrink-0" />
-                  <span>{exportFeedback}</span>
-                </div>
-              )}
-            </div>
-          </div>
+          {/* CARD 1: EXPORTAR BASE COMPLETA (v3 Criptografado + Sem Senha) */}
+          <BackupEncryptedExportCard
+            contextsCount={stats.contextsCount}
+            templatesCount={stats.templatesCount}
+            patientsCount={stats.patientsCount}
+            encountersCount={stats.encountersCount}
+            isExporting={isExporting}
+            onExportEncrypted={handleExportEncrypted}
+            onExportPlain={handleExportPlain}
+            exportFeedback={exportFeedback}
+          />
 
           {/* CARD 2: RESTAURAR BACKUP */}
           <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-app)] shadow-tactile-sm space-y-4">
@@ -303,8 +304,11 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 <span>2. Restaurar Base no Navegador</span>
               </h3>
               <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-                Carregue o arquivo{" "}
-                <code className="font-mono text-[var(--ink-clinical)] font-bold">.pcm.json</code>{" "}
+                Carregue um arquivo{" "}
+                <code className="font-mono text-[var(--ink-clinical)] font-bold">
+                  .pcm.enc.json
+                </code>{" "}
+                ou <code className="font-mono text-[var(--ink-clinical)] font-bold">.pcm.json</code>{" "}
                 gerado em outro computador para recuperar imediatamente seu ambiente.
               </p>
             </div>
@@ -316,7 +320,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               type="file"
               ref={fileInputRef}
               onChange={handleFileInputChange}
-              accept=".json,.pcm.json"
+              accept=".json,.pcm.json,.pcm.enc.json"
               className="hidden"
             />
 
@@ -351,10 +355,48 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                     : "Clique para selecionar ou arraste o arquivo aqui"}
                 </p>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Suporta arquivos com extensão .pcm.json ou .json
+                  Suporta <code className="font-mono">.pcm.enc.json</code> (v3 E2EE) e{" "}
+                  <code className="font-mono">.pcm.json</code>
                 </p>
               </div>
             </button>
+
+            {needsImportPassphrase && selectedFile && !parsedBackup && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleProcessFile(selectedFile, importPassphrase);
+                }}
+                className="p-3 rounded-xl border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] space-y-2"
+              >
+                <label
+                  htmlFor="backup-decrypt-passphrase"
+                  className="block text-xs font-bold text-[var(--ink-primary)]"
+                >
+                  Senha do backup criptografado (.pcm.enc.json)
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    id="backup-decrypt-passphrase"
+                    type="password"
+                    required
+                    disabled={isDecrypting}
+                    value={importPassphrase}
+                    onChange={(e) => setImportPassphrase(e.target.value)}
+                    placeholder="Ex.: senha definida ao exportar"
+                    aria-label="Senha do arquivo de backup criptografado"
+                    className="tactile-input flex-1 min-h-[44px] px-3 rounded-xl text-xs disabled:opacity-50"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isDecrypting}
+                    className="btn-tactile-primary min-h-[44px] px-4 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {isDecrypting ? "Decifrando..." : "Decifrar Backup"}
+                  </button>
+                </div>
+              </form>
+            )}
 
             {/* Alerta de Erro de Validação */}
             {validationError && (
@@ -389,7 +431,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
                   <div className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--hairline)]">
                     <span className="text-xs text-[var(--text-muted)] uppercase font-semibold block">
                       Locais de Atendimento
@@ -412,6 +454,22 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                     </span>
                     <strong className="text-sm font-bold text-[var(--text-main)] clinical-tabular-nums">
                       {parsedBackup.data.hospitalBeds?.length || 0}
+                    </strong>
+                  </div>
+                  <div className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--hairline)]">
+                    <span className="text-xs text-[var(--text-muted)] uppercase font-semibold block">
+                      Pacientes
+                    </span>
+                    <strong className="text-sm font-bold text-[var(--text-main)] clinical-tabular-nums">
+                      {parsedBackup.data.patients?.length || 0}
+                    </strong>
+                  </div>
+                  <div className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--hairline)]">
+                    <span className="text-xs text-[var(--text-muted)] uppercase font-semibold block">
+                      Atendimentos
+                    </span>
+                    <strong className="text-sm font-bold text-[var(--text-main)] clinical-tabular-nums">
+                      {parsedBackup.data.encounters?.length || 0}
                     </strong>
                   </div>
                 </div>

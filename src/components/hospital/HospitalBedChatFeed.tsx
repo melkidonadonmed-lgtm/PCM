@@ -163,6 +163,12 @@ export const HospitalBedChatFeed: React.FC<HospitalBedChatFeedProps> = ({
                       key={`${msg.id}:${card.cardType}:${JSON.stringify(card).slice(0, 48)}`}
                       card={card}
                       patientOverride={bedPatient}
+                      originToken={{
+                        encounterId: null,
+                        revision: 0,
+                        patientId: bedPatient.id,
+                        bedId: activeBed.id,
+                      }}
                     />
                   ))}
                 </LazyAiSlot>
@@ -216,6 +222,12 @@ export const HospitalBedChatFeed: React.FC<HospitalBedChatFeedProps> = ({
                   key={`stream:${card.cardType}:${JSON.stringify(card).slice(0, 48)}`}
                   card={card}
                   patientOverride={bedPatient}
+                  originToken={{
+                    encounterId: null,
+                    revision: 0,
+                    patientId: bedPatient.id,
+                    bedId: activeBed.id,
+                  }}
                 />
               ))}
             </LazyAiSlot>

@@ -1,9 +1,10 @@
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
 } from "../../core/domain/clinicalEntities";
+import { PATIENT_CONTEXT_SWITCH_EVENT } from "../../hooks/patientEncounterEventBus";
 import type { PrescriptionItem } from "../../types";
 import { calculateScore } from "../../utils/scores/calculationEngine";
 import { calculateInfusionRate } from "../../utils/scores/infusionEngine";
@@ -74,14 +75,14 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
   onRecordScoreToBed,
   onNavigateToHospitalDashboard,
 }) => {
-  const buildBaselineInputs = (): ScoreInputRecord => {
+  const buildBaselineInputs = useCallback((): ScoreInputRecord => {
     const initial: ScoreInputRecord = {};
     for (const group of calculator.parameterGroups) {
       const baseline = group.options.find((o) => o.isNormalBaseline) ?? group.options[0];
       initial[group.id] = baseline ? baseline.id : group.normalBaselineValue;
     }
     return initial;
-  };
+  }, [calculator]);
 
   const [inputs, setInputs] = useState<ScoreInputRecord>(buildBaselineInputs);
   const [openBicDrugId, setOpenBicDrugId] = useState<string | null>(null);
@@ -90,6 +91,17 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
   );
   const [appendConductToBed, setAppendConductToBed] = useState<boolean>(true);
   const [prescribedIds, setPrescribedIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const handlePatientSwitch = () => {
+      setInputs(buildBaselineInputs());
+      setPrescribedIds({});
+      setOpenBicDrugId(null);
+    };
+    window.addEventListener(PATIENT_CONTEXT_SWITCH_EVENT, handlePatientSwitch);
+    return () => window.removeEventListener(PATIENT_CONTEXT_SWITCH_EVENT, handlePatientSwitch);
+  }, [buildBaselineInputs]);
 
   const selectedHospitalBed = useMemo(
     () => hospitalBeds.find((b) => b.id === activeHospitalBedId) ?? hospitalBeds[0],
@@ -110,24 +122,29 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
   const handleResetBaseline = () => setInputs(buildBaselineInputs());
 
   const buildExportContext = () => {
-    const activeInfusions = activeTier.pharmacologicalActions
-      .filter((rx) => rx.infusionProtocol)
-      .map((rx) => {
-        const proto = rx.infusionProtocol!;
-        const calc = calculateInfusionRate({
-          protocol: proto,
-          weightKg: patientWeightKg > 0 ? patientWeightKg : 70,
-          dose: proto.defaultDose,
-        });
-        return { protocol: proto, calculation: calc };
-      });
+    const validWeightKg =
+      Number.isFinite(patientWeightKg) && patientWeightKg > 0 ? patientWeightKg : 0;
+    const activeInfusions =
+      validWeightKg > 0
+        ? activeTier.pharmacologicalActions
+            .filter((rx) => rx.infusionProtocol)
+            .map((rx) => {
+              const proto = rx.infusionProtocol!;
+              const calc = calculateInfusionRate({
+                protocol: proto,
+                weightKg: validWeightKg,
+                dose: proto.defaultDose,
+              });
+              return { protocol: proto, calculation: calc };
+            })
+        : [];
 
     return {
       calculator,
       result,
       inputs,
       bedIdentifier,
-      patientWeightKg: patientWeightKg > 0 ? patientWeightKg : 70,
+      patientWeightKg: validWeightKg,
       activeInfusions,
     };
   };

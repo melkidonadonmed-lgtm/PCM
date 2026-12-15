@@ -10,7 +10,9 @@ import {
   useClinicalSessionActions,
   useClinicalSessionState,
 } from "../../contexts/ClinicalSessionContext";
+import { useOptionalPatientsWorkspace } from "../../contexts/PatientsWorkspaceContext";
 import type { SusFilledFormData } from "../../types";
+import { type AiCardOriginToken, isCardOriginMismatched } from "../../utils/ai/a2uiCardOrigin";
 import {
   validateClinicalScoreCard,
   validateHospitalActionCard,
@@ -58,13 +60,23 @@ function formatSusFieldPreview(key: string, value: unknown): string {
   return "";
 }
 
-export const SusFormDraftCardView: React.FC<{ card: SusFormDraftCardPayload }> = ({ card }) => {
+export const SusFormDraftCardView: React.FC<{
+  card: SusFormDraftCardPayload;
+  originToken?: AiCardOriginToken;
+}> = ({ card, originToken }) => {
+  const { patient } = useClinicalSessionState();
+  const patientsWs = useOptionalPatientsWorkspace();
   const actions = useClinicalSessionActions();
   const [numericAck, setNumericAck] = useState(false);
   const [overwriteExisting, setOverwriteExisting] = useState(false);
   const [applied, setApplied] = useState(false);
 
   const validated = useMemo(() => validateSusFormDraftCard(card), [card]);
+  const originMismatch = isCardOriginMismatched(originToken, {
+    encounterId: patientsWs?.activeEncounterId ?? null,
+    revision: patientsWs?.encounterRevision ?? 0,
+    patientId: patient.id || "",
+  });
 
   const previewRows = useMemo(() => {
     const rows: Array<{ key: string; label: string; value: string }> = [];
@@ -82,10 +94,13 @@ export const SusFormDraftCardView: React.FC<{ card: SusFormDraftCardPayload }> =
   }, [validated.safeFields]);
 
   const canConfirm =
-    !applied && validated.canApply && (!validated.requiresNumericAck || numericAck);
+    !applied &&
+    !originMismatch &&
+    validated.canApply &&
+    (!validated.requiresNumericAck || numericAck);
 
   const handleApply = () => {
-    if (!canConfirm) return;
+    if (!canConfirm || originMismatch) return;
     actions.applySusFormDraft(
       {
         docId: validated.docId,
@@ -202,6 +217,16 @@ export const SusFormDraftCardView: React.FC<{ card: SusFormDraftCardPayload }> =
             <span>Sobrescrever campos já preenchidos</span>
           </label>
 
+          {originMismatch && (
+            <div
+              role="alert"
+              className="rounded-lg border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] p-2.5 text-xs text-[var(--status-danger)] font-medium"
+            >
+              Paciente/atendimento alterado: aplicação na guia SUS bloqueada para evitar mistura de
+              dados.
+            </div>
+          )}
+
           <button
             type="button"
             disabled={!canConfirm}
@@ -293,18 +318,30 @@ export const ClinicalScoreCardView: React.FC<{ card: ClinicalScoreCardPayload }>
   );
 };
 
-export const HospitalActionCardView: React.FC<{ card: HospitalActionCardPayload }> = ({ card }) => {
+export const HospitalActionCardView: React.FC<{
+  card: HospitalActionCardPayload;
+  originToken?: AiCardOriginToken;
+}> = ({ card, originToken }) => {
   const { activeHospitalBed, canUndoAiAction } = useClinicalSessionState();
   const actions = useClinicalSessionActions();
   const [applied, setApplied] = useState(false);
+  const [bedBindingAck, setBedBindingAck] = useState(false);
 
   const validated = useMemo(
     () => validateHospitalActionCard(card, activeHospitalBed),
     [card, activeHospitalBed],
   );
+  const originMismatch = Boolean(
+    originToken?.bedId && activeHospitalBed?.id && originToken.bedId !== activeHospitalBed.id,
+  );
+  const canConfirmBedApply =
+    validated.canApply &&
+    !originMismatch &&
+    !applied &&
+    (!validated.requiresBedBindingConfirmation || bedBindingAck);
 
   const handleApply = () => {
-    if (!validated.canApply || applied) return;
+    if (!canConfirmBedApply) return;
     actions.applyHospitalBedAction(validated.targetBedId, validated.patch, AI_BRAND.name);
     setApplied(true);
   };
@@ -391,10 +428,34 @@ export const HospitalActionCardView: React.FC<{ card: HospitalActionCardPayload 
               )}
           </div>
 
+          {originMismatch && (
+            <div
+              role="alert"
+              className="rounded-lg border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] p-2.5 text-xs text-[var(--status-danger)] font-medium"
+            >
+              Leito alterado desde a geração desta sugestão: aplicação bloqueada.
+            </div>
+          )}
+
+          {validated.requiresBedBindingConfirmation && validated.targetBindingWarning && (
+            <div className="rounded-lg border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] p-2.5 text-xs text-[var(--ink-primary)] space-y-2">
+              <p className="font-medium">{validated.targetBindingWarning}</p>
+              <label className="min-h-[44px] flex items-center gap-2 font-semibold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bedBindingAck}
+                  onChange={(e) => setBedBindingAck(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--accent-clinical)]"
+                />
+                <span>Confirmo aplicar no Leito {validated.targetWardAndBed}</span>
+              </label>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={applied}
+              disabled={!canConfirmBedApply}
               onClick={handleApply}
               className={`flex-1 min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${AI_CARD_FOCUS_RING}`}
             >

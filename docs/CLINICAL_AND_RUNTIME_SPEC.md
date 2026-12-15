@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Árvore Completa de Código (`src/` — 322 Arquivos + `server/` — 29 Arquivos)
+## 1. Árvore Completa de Código (`src/` — 348 Arquivos TS/TSX + `server/` — 29 Arquivos)
 
 ```text
 index.html                     # Entry HTML com script inline de tema e fontes
@@ -27,11 +27,12 @@ src/
       material-symbols-outlined.subset.woff2 # Subset determinístico offline dos 137 glifos canônicos (39.952 B)
   config/
     aiBrand.ts                 # Identidade da assistente clínica Nüwa (panelId, titleId, rótulos)
-    navigation.ts              # SSOT de navegação (Alt+1..7 + Alt+N, rótulos, shortLabel mobile e sub-rotas)
+    navigation.ts              # SSOT de navegação (Alt+1..8 + Alt+N, rótulos, shortLabel mobile e sub-rotas)
     tokens.ts                  # Registro canônico de tokens semânticos, propósito e densidade
   contexts/
     AiAssistantUiContext.tsx   # Estado aberto/fechado da Nüwa isolado (zero re-render em FolhaA4)
     ClinicalSessionContext.tsx # Contexto particionado State + Actions da sessão clínica ativa
+    PatientsWorkspaceContext.tsx # Contexto v3 de Fila do Dia, Pacientes, Multi-Clínica e Modal do Cofre E2EE
   styles/
     globals.css                # Tokens semânticos CSS (:root), escala clamp(), .ai-toast, .clinical-unit e .touch-target
     dark-theme.css             # Tokens de contraste Dark Mode AAA e superfícies minerais
@@ -203,13 +204,15 @@ src/
     useDocumentTemplatesAndStyles.ts # Gerenciamento de modelos personalizados, estilos visuais e sincronização com a receita
     useHospitalWardSession.ts  # Estado e persistência do censo hospitalar (MOD-03)
     useModalAccessibility.ts   # Focus trap, restauração de foco e fechamento por Escape em modais
-    useNavigationSync.ts       # Sincronização de rotas/sub-rotas com pushState/popstate e atalhos Alt+1..7 / Alt+N / Ctrl+K
+    useNavigationSync.ts       # Sincronização de rotas/sub-rotas com pushState/popstate e atalhos Alt+1..8 / Alt+N / Ctrl+K
     usePrescriptionModels.ts   # Persistência local de modelos reutilizáveis de prescrição
     usePrescriptionSession.ts  # Gerenciamento de sessão, rascunhos e ciclo de vida da receita
     usePwaInstall.ts           # Detecção de suporte e acionamento de instalação como Progressive Web App
     useWorkContext.ts          # Controle de posto de trabalho ativo e alternância de contexto
   services/
-    db.ts                      # Banco IndexedDB local via Dexie.js (esquema v4: workContexts, savedDocuments, hospitalBeds, aiSessions)
+    db.ts                      # Banco IndexedDB local via Dexie.js (esquema v5: patients, encounters, vaultOutbox, workContexts, savedDocuments, hospitalBeds, aiSessions)
+    backupCrypto.ts            # Criptografia AES-GCM-256 + PBKDF2-SHA-256 (600k) do Backup v3 (.pcm.enc.json)
+    vault/                     # Cofre E2EE Zero-Knowledge (vaultCrypto, vaultMergeHelpers, vaultSessionManager, vaultSyncService, vaultAutoSyncController)
     storageService.ts          # Camada de persistência segura com fallback tipado para localStorage
     lgpdConsentService.ts      # Governança de consentimento LGPD (incl. aiCloudProcessing), seleção de cookies e higienização de plantão
     backupService.ts           # Geração e importação de backups integrais em formato .pcm.json
@@ -272,7 +275,7 @@ src/
 
 ## 2. Estado em Tempo de Execução e Chaves `localStorage`
 
-- **SPA com SSOT de Navegação e Histórico Real (`src/config/navigation.ts` + `useNavigationSync.ts`):** 7 módulos principais (`Alt+1..7`: `prescription`, `presc_comum`, `documents`, `editor`, `pediatric_calc`, `scores`, `hospital`) + assistente Nüwa (`Alt+N`), rotas legadas compatíveis (`exams`, `certificate`, `referral`, `sus`, `protocols`, `print_preview`) e sub-rotas em hash (`#documents/{certificate,referral,exams,sus}`, `#presc_comum/{patologias,urgencia}`, `#hospital/{leitos,evolution,labs,conduta,ia}`).
+- **SPA com SSOT de Navegação e Histórico Real (`src/config/navigation.ts` + `useNavigationSync.ts`):** 8 módulos principais (`Alt+1..8`: `prescription`, `presc_comum`, `documents`, `editor`, `pediatric_calc`, `scores`, `hospital`, `patients`) + assistente Nüwa (`Alt+N`), rotas legadas compatíveis (`exams`, `certificate`, `referral`, `sus`, `protocols`, `print_preview`) e sub-rotas em hash (`#documents/{certificate,referral,exams,sus}`, `#presc_comum/{patologias,urgencia}`, `#hospital/{leitos,evolution,labs,conduta,ia}`, `#patients/{queue,directory}`).
   - `'documents'`, `'certificate'`, `'referral'`, `'exams'` e `'sus'` abrem a Central de Documentos (`ClinicalDocumentsHub.tsx`) na aba correspondente; documentos SUS são a 4ª aba (`#documents/sus`).
 - **Chaves Oficiais de `localStorage` (`storageService` / `lgpdConsentService`):**
   1. `prescmed_theme`: `'light'` ou `'dark'`.
@@ -290,8 +293,11 @@ src/
   13. `prescmed_cloud_auth_active`: Flag de sessão ativa para carregamento lazy do Firebase Auth.
   14. `prescmed_cloud_last_uid`: Último UID sincronizado (proteção contra contaminação entre contas).
   15. `prescmed_cloud_pending_deletes`: Fila local de tombstones `_deleted: true` para sync multi-dispositivo.
-  16. `prescmed_lgpd_consent`: Preferências de cookies, consentimento IA (Art. 11), modo computador compartilhado e LGPD (`LgpdConsentPreferences`).
-  - Prefixo de backups: `prescmed_backup_` (`.pcm.json`). Chaves legadas migradas (`pcm_active_context_id`, `prescmed_hospital_beds_v3`, `prescmed_draft_referral`, `prescmed_draft_certificate`, `prescmed_prescription_models`, `prescmed_show_kits`, `prescmed_custom_styles`, `prescmed_logo_left`, `prescmed_logo_right`) permanecem apenas na lista de limpeza LGPD.
+  16. `prescmed_lgpd_consent`: Preferências de cookies, consentimento IA (Art. 11), Cofre E2EE (`vaultE2eeSync`, `vaultAutoSync`, `keepLocalPhiOnTrustedDevice`), modo computador compartilhado e LGPD (`LgpdConsentPreferences`).
+  17. `prescmed_vault_state`: Vínculo local de `vaultOwnerUid` do Cofre E2EE (proteção contra contaminação entre contas).
+  18. `prescmed_vault_cursor_<uid>`: Cursor exato `{ seconds, nanoseconds, lastDocId }` do Pull incremental do Cofre E2EE (higienizado ao encerrar plantão/logout).
+  19. `sessionStorage["prescmed_active_encounter_id_v3"]`: Ponteiro resiliente ao F5 do encontro aberto em tela.
+  - Prefixo de backups: `prescmed_backup_` (`.pcm.enc.json` criptografado v3 e `.pcm.json`). Chaves legadas migradas (`pcm_active_context_id`, `prescmed_hospital_beds_v3`, `prescmed_draft_referral`, `prescmed_draft_certificate`, `prescmed_prescription_models`, `prescmed_show_kits`, `prescmed_custom_styles`, `prescmed_logo_left`, `prescmed_logo_right`) permanecem apenas na lista de limpeza LGPD.
 
 ---
 

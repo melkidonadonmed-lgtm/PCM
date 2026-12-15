@@ -157,7 +157,7 @@ PCM/
 ├── src/
 │   ├── core/                     # FUNDAÇÃO MULTI-MÓDULO (MOD-01, MOD-02, MOD-03)
 │   │   ├── domain/               # Entidades clínicas canônicas (clinicalEntities.ts)
-│   │   └── storage/              # Persistência Dexie.js v4 IndexedDB (clinicalRepository.ts)
+│   │   └── storage/              # Persistência Dexie.js v5 IndexedDB (clinicalRepository.ts, patientEncounterStore.ts)
 │   ├── components/               # BIBLIOTECA DE COMPONENTES & DOMÍNIOS VISUAIS
 │   │   ├── ai/                   # Assistente Clínica Nüwa (Alt+N, superfície .surface-ai-acrylic)
 │   │   ├── ui/                   # Primitivas atômicas com FSM (SurfaceCard, ActionButton, Badge)
@@ -172,7 +172,7 @@ PCM/
 │   ├── hooks/                    # Hooks de sessão, navegação, editor, leitos e IA
 │   ├── config/                   # Contratos tipados de navegação e tokens (navigation.ts, tokens.ts)
 │   ├── data/                     # Catálogos determinísticos (medicationDatabase, pediatricMeds, protocols/, scores/)
-│   ├── services/                 # Backup portátil .pcm.json, Dexie v4 e sincronização opcional Firebase 13.4
+│   ├── services/                 # Backup portátil .pcm.enc.json/.pcm.json, Dexie v5, Cofre E2EE e sync opcional Firebase 13.4
 │   ├── styles/                   # TOKENS EM 3 CAMADAS E REGRAS DE BASE
 │   │   ├── globals.css           # Camadas semânticas OKLCH, clamp(), @container e trilhos táteis
 │   │   ├── satin-surface.css     # Acabamento acetinado mineral e modo plantão noturno
@@ -329,7 +329,7 @@ A tipografia do PresCMed combina **3 famílias tipográficas especializadas**, *
      - `--step-2` / `--text-xl`: `clamp(1.375rem, 1.20rem + 0.45vw, 1.5625rem)` (`22–25px`)
      - `--step-3` / `--text-2xl`: `clamp(1.625rem, 1.45rem + 0.75vw, 2rem)` (`26–32px`)
 2. **JetBrains Mono / IBM Plex Mono (`--font-mono` — Precision Tabular Engine)**:
-   - Obrigatória com `font-variant-numeric: tabular-nums` em todas as doses (`mg`, `mL`, `gotas`), pesos (`kg`), escores CDSS, vazões de bomba de infusão (`mL/h`, `mcg/kg/min`), códigos `CID-10`/`SIGTAP`, `CNS`/`CNES` e atalhos (`Alt+1..7`, `Ctrl+K`).
+   - Obrigatória com `font-variant-numeric: tabular-nums` em todas as doses (`mg`, `mL`, `gotas`), pesos (`kg`), escores CDSS, vazões de bomba de infusão (`mL/h`, `mcg/kg/min`), códigos `CID-10`/`SIGTAP`, `CNS`/`CNES` e atalhos (`Alt+1..8`, `Ctrl+K`).
    - **Blindagem de Unidades (`.clinical-unit`)**: Unidades clínicas usam `white-space: nowrap; flex-shrink: 0` para jamais quebrar linha separadas do algarismo.
 3. **Cormorant Garamond (`--font-serif-doc` — A4 Document Engine)**:
    - Exclusiva do interior editorial da folha A4 de receituários, atestados e encaminhamentos.
@@ -528,7 +528,7 @@ Todos os componentes interativos seguem **Engenharia Real-State (Máquina de Est
 
 1. **Camada 1 — Navegação Global (Perímetro da Aplicação)**:
    - `Header.tsx` (`h-16` / `64px`): Gatilho da Sidebar (`lg+`), botão Início, **Segmented Workspace Track** estável (3 Macro-Contextos: `Ambulatorial & SUS`, `Escores CDSS`, `Hospitalar`) e **Command & Context Cluster** (`Ctrl+K`, Nuvem, LGPD, Tema).
-   - `Sidebar.tsx` (Deep Navy `.panel-navy`, `256px` expandida / `64px` recolhida, com os 7 módulos `Alt+1..7` + `SidebarCloudAuthCard` para acesso mobile) e `MobileBottomNav.tsx` (5 destinos abaixo de `1024px`, gatilho único `Mais`).
+   - `Sidebar.tsx` (Deep Navy `.panel-navy`, `256px` expandida / `64px` recolhida, com os 8 módulos `Alt+1..8`, `SidebarDailyQueuePopover` e `SidebarCloudAuthCard` para acesso mobile) e `MobileBottomNav.tsx` (5 destinos abaixo de `1024px`, gatilho único `Mais`).
 2. **Camada 2 — Navegação Local / In-Page (Trilhos de Domínio)**:
    - Trilhos segmentados côncavos (`.nav-segmented-track` + `.nav-segmented-pill-active`) com `role="tablist"` e `role="tab"` (`aria-selected`, `aria-controls`) na Central de Documentos (`Atestado`, `Encaminhamento`, `Exames`, `Guias SUS`), nos 9 blocos de especialidade do `ScoreboardView` e nas sub-abas do paciente internado (`MOD-03`).
 3. **Camada 3 — Navegação Estrutural e Breadcrumbs Silenciosos**:

@@ -19,6 +19,7 @@ interface ReceitaDuasViasProps {
   nomePaciente: string;
   items: PrescriptionItem[];
   emissao: Date;
+  sheetTopBanner?: React.ReactNode;
 }
 
 const TINTA = "#0F172A";
@@ -152,6 +153,7 @@ export const ReceitaDuasVias: React.FC<ReceitaDuasViasProps> = ({
   nomePaciente,
   items,
   emissao,
+  sheetTopBanner,
 }) => {
   const folha = identidade.folha ?? resolveEffectiveSheetConfig(null, regime);
   const simples = regime === "simples";
@@ -177,6 +179,7 @@ export const ReceitaDuasVias: React.FC<ReceitaDuasViasProps> = ({
           nomePaciente={nomePaciente}
           emissao={emissao}
           compacto={false}
+          sheetTopBanner={sheetTopBanner}
         >
           <CorpoPrescricao
             items={items}
@@ -212,6 +215,7 @@ export const ReceitaDuasVias: React.FC<ReceitaDuasViasProps> = ({
         emissao={emissao}
         compacto
         mostrarRotuloViaSimples={mostrarRotuloViaSimples}
+        sheetTopBanner={sheetTopBanner}
       >
         <CorpoPrescricao items={items} compacto effectiveFontSizePt={folha.effectiveFontSizePt} />
       </ReceitaViaShell>
@@ -253,6 +257,7 @@ export const ReceitaDuasVias: React.FC<ReceitaDuasViasProps> = ({
           emissao={emissao}
           compacto
           mostrarRotuloViaSimples={mostrarRotuloViaSimples}
+          sheetTopBanner={sheetTopBanner}
         >
           <CorpoPrescricao items={items} compacto effectiveFontSizePt={folha.effectiveFontSizePt} />
         </ReceitaViaShell>

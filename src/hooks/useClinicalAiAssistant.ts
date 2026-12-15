@@ -8,19 +8,21 @@ import {
   type AiGroundingCitation,
   type AiImportDocumentResponse,
   type AiReasoningMode,
-  type AiTranscribeResponse,
 } from "../../shared/contracts/ai";
 import {
   useClinicalSessionActions,
   useClinicalSessionState,
 } from "../contexts/ClinicalSessionContext";
+import { useOptionalPatientsWorkspace } from "../contexts/PatientsWorkspaceContext";
 import { ApiClientError, apiClient } from "../services/api/apiClient";
 import type { LocalAiSessionRecord } from "../services/db";
 import { AI_ABORT_STREAMS_EVENT } from "../services/lgpdConsentService";
+import type { AiCardOriginToken } from "../utils/ai/a2uiCardOrigin";
 import {
   type AiGroundingWarningState,
   type AiStreamStatusState,
   createEmptyAiSession,
+  resolveRefreshedActiveSession,
   type UiChatTurn,
   type UseClinicalAiAssistantOptions,
 } from "../utils/ai/aiAssistantHookHelpers";
@@ -32,12 +34,13 @@ import {
   saveLocalAiSession,
   sliceHistoryForApi,
 } from "../utils/ai/aiSessionStorage";
-import { createClinicalAudioRecorder } from "../utils/ai/audioRecorder";
 import {
   buildAnonymousClinicalContext,
   redactTextWithClinicalContext,
 } from "../utils/ai/clinicalContextBuilder";
 import { createPiiRedactionSession } from "../utils/ai/piiRedactor";
+import { useAiAudioDictation } from "../utils/ai/useAiAudioDictation";
+import { PATIENT_CONTEXT_SWITCH_EVENT } from "./patientEncounterEventBus";
 
 export type {
   AiGroundingWarningState,
@@ -49,8 +52,20 @@ export type {
 export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiAssistantOptions) {
   const state = useClinicalSessionState();
   const actions = useClinicalSessionActions();
+  const patientsWs = useOptionalPatientsWorkspace();
   const surface: AiChatSurface = options?.surface ?? "nuwa_global";
   const activeBedOverride = options?.activeBedOverride;
+  const effectiveBedId =
+    activeBedOverride?.id ??
+    (state.activeTab === "hospital" ? state.activeHospitalBed?.id : undefined);
+  const currentOriginToken: AiCardOriginToken = {
+    encounterId: patientsWs?.activeEncounterId ?? null,
+    revision: patientsWs?.encounterRevision ?? 0,
+    patientId: state.patient.id || "",
+    ...(effectiveBedId ? { bedId: effectiveBedId } : {}),
+  };
+  const currentOriginRef = useRef<AiCardOriginToken>(currentOriginToken);
+  currentOriginRef.current = currentOriginToken;
 
   const [sessions, setSessions] = useState<LocalAiSessionRecord[]>([]);
   const [activeSession, setActiveSession] = useState<LocalAiSessionRecord>(() =>
@@ -67,9 +82,6 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
   const [streamingCards, setStreamingCards] = useState<A2uiCardPayload[]>([]);
   const [streamingCitations, setStreamingCitations] = useState<AiGroundingCitation[]>([]);
   const [isImportingDoc, setIsImportingDoc] = useState(false);
-  const [isTranscribing, setIsTranscribing] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingSec, setRecordingSec] = useState(0);
   const [entitlements, setEntitlements] = useState<AiEntitlementsResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
@@ -79,20 +91,46 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
 
   const piiSessionRef = useRef<ReturnType<typeof createPiiRedactionSession> | null>(null);
   const streamAbortRef = useRef<AbortController | null>(null);
-  const recorderRef = useRef<ReturnType<typeof createClinicalAudioRecorder> | null>(null);
-  const recordingTickRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const auxAbortControllersRef = useRef<Set<AbortController>>(new Set());
+  const [streamingOriginToken, setStreamingOriginToken] = useState<AiCardOriginToken | undefined>(
+    undefined,
+  );
+
+  const refreshEntitlements = useCallback(async () => {
+    if (!isOnline || !state.cloudUser) return;
+    try {
+      const next = await apiClient.getEntitlements();
+      setEntitlements(next);
+    } catch {
+      // Silencioso se não autenticado ou rede instável
+    }
+  }, [isOnline, state.cloudUser]);
+
+  const {
+    isTranscribing,
+    isRecording,
+    recordingSec,
+    toggleRecording,
+    cancelRecording,
+    resetAudioOnAbort,
+    disposeAudio,
+  } = useAiAudioDictation({
+    auxAbortControllersRef,
+    setComposerText,
+    setErrorMessage,
+    refreshEntitlements,
+  });
+
+  const abortAllAuxRequests = useCallback(() => {
+    for (const ctrl of auxAbortControllersRef.current) ctrl.abort();
+    auxAbortControllersRef.current.clear();
+    setIsImportingDoc(false);
+    resetAudioOnAbort();
+  }, [resetAudioOnAbort]);
 
   if (!piiSessionRef.current) {
     piiSessionRef.current = createPiiRedactionSession();
   }
-
-  const stopRecordingTimer = useCallback(() => {
-    if (recordingTickRef.current !== null) {
-      clearInterval(recordingTickRef.current);
-      recordingTickRef.current = null;
-    }
-    setRecordingSec(0);
-  }, []);
 
   const resetStreamFeedback = useCallback(() => {
     setIsStreaming(false);
@@ -110,34 +148,43 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
     const onOffline = () => setIsOnline(false);
     const onLgpdAbort = () => {
       streamAbortRef.current?.abort();
-      recorderRef.current?.cancel();
-      stopRecordingTimer();
-      setIsRecording(false);
+      abortAllAuxRequests();
       resetStreamFeedback();
       setSessions([]);
       setActiveSession(createEmptyAiSession());
       setComposerText("");
     };
+    const onPatientSwitch = () => {
+      streamAbortRef.current?.abort();
+      abortAllAuxRequests();
+      resetStreamFeedback();
+      setComposerText("");
+      setActiveSession(createEmptyAiSession());
+      piiSessionRef.current?.dispose();
+      piiSessionRef.current = createPiiRedactionSession();
+    };
 
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     window.addEventListener(AI_ABORT_STREAMS_EVENT, onLgpdAbort);
+    window.addEventListener(PATIENT_CONTEXT_SWITCH_EVENT, onPatientSwitch);
     return () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener(AI_ABORT_STREAMS_EVENT, onLgpdAbort);
+      window.removeEventListener(PATIENT_CONTEXT_SWITCH_EVENT, onPatientSwitch);
       streamAbortRef.current?.abort();
-      recorderRef.current?.dispose();
+      abortAllAuxRequests();
+      disposeAudio();
       piiSessionRef.current?.dispose();
-      stopRecordingTimer();
     };
-  }, [resetStreamFeedback, stopRecordingTimer]);
+  }, [abortAllAuxRequests, disposeAudio, resetStreamFeedback]);
 
   const refreshSessions = useCallback(async () => {
     const all = await listLocalAiSessions();
     setSessions(all);
     if (all.length > 0) {
-      setActiveSession((prev) => all.find((s) => s.id === prev.id) ?? all[0]);
+      setActiveSession((prev) => resolveRefreshedActiveSession(all, prev));
     }
   }, []);
 
@@ -145,16 +192,6 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
     if (!isOpen) return;
     void refreshSessions();
   }, [isOpen, refreshSessions]);
-
-  const refreshEntitlements = useCallback(async () => {
-    if (!isOnline || !state.cloudUser) return;
-    try {
-      const next = await apiClient.getEntitlements();
-      setEntitlements(next);
-    } catch {
-      // Silencioso se não autenticado ou rede instável
-    }
-  }, [isOnline, state.cloudUser]);
 
   useEffect(() => {
     if (isOpen && state.cloudUser && state.lgpdConsent.aiCloudProcessing && isOnline) {
@@ -251,8 +288,10 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
         piiSession: pii,
       });
 
+      const originSnapshot: AiCardOriginToken = { ...currentOriginRef.current };
       const abortController = new AbortController();
       streamAbortRef.current = abortController;
+      setStreamingOriginToken(originSnapshot);
       setIsStreaming(true);
       setStreamStatus(null);
       setGroundingWarning(null);
@@ -303,11 +342,13 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
           ? pii.rehydrate(accumulatedRawText).trim()
           : accumulatedRawText.trim();
         if (finalText || collectedCards.length > 0) {
+          if (abortController.signal.aborted) return;
           setLastFailedPrompt(null);
-          const modelTurn: UiChatTurn = {
+          const modelTurn: UiChatTurn & { originToken?: AiCardOriginToken } = {
             role: "model",
             text: finalText || "Proposta clínica estruturada pronta para conferência abaixo.",
             createdAtIso: new Date().toISOString(),
+            originToken: originSnapshot,
             ...(collectedCards.length > 0 ? { cards: collectedCards } : {}),
             ...(collectedCitations.length > 0 ? { citations: collectedCitations } : {}),
           };
@@ -415,6 +456,9 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
         setErrorMessage("Arquivo excede o limite máximo de 15 MB.");
         return;
       }
+      const originSnapshot: AiCardOriginToken = { ...currentOriginRef.current };
+      const ctrl = new AbortController();
+      auxAbortControllersRef.current.add(ctrl);
       setErrorMessage(null);
       setIsImportingDoc(true);
       try {
@@ -423,17 +467,20 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
         const res = await apiClient.postMultipart<AiImportDocumentResponse>(
           "/api/v1/ai/import-document",
           formData,
+          ctrl.signal,
         );
+        if (ctrl.signal.aborted) return;
 
         const userTurn: AiChatTurnStep = {
           role: "user",
           text: `Documento enviado para extração clínica: ${file.name}`,
           createdAtIso: new Date().toISOString(),
         };
-        const modelTurn: AiChatTurnStep = {
+        const modelTurn: AiChatTurnStep & { originToken?: AiCardOriginToken } = {
           role: "model",
           text: "Extração concluída com excertos literais verificáveis. Confira os valores antes de aplicar.",
           createdAtIso: new Date().toISOString(),
+          originToken: originSnapshot,
           cards: [res.card],
         };
         const updated: LocalAiSessionRecord = {
@@ -450,88 +497,18 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
         await refreshSessions();
         void refreshEntitlements();
       } catch (err) {
-        setErrorMessage(
-          err instanceof ApiClientError ? err.message : "Falha ao importar o documento clínico.",
-        );
+        if (!ctrl.signal.aborted) {
+          setErrorMessage(
+            err instanceof ApiClientError ? err.message : "Falha ao importar o documento clínico.",
+          );
+        }
       } finally {
-        setIsImportingDoc(false);
+        auxAbortControllersRef.current.delete(ctrl);
+        if (!ctrl.signal.aborted) setIsImportingDoc(false);
       }
     },
     [activeSession, refreshEntitlements, refreshSessions],
   );
-
-  const transcribeAudioBlob = useCallback(
-    async (blob: Blob, filename: string, durationSec: number) => {
-      setIsTranscribing(true);
-      setErrorMessage(null);
-      try {
-        const formData = new FormData();
-        formData.append("file", blob, filename);
-        formData.append("durationSec", String(durationSec));
-        const res = await apiClient.postMultipart<AiTranscribeResponse>(
-          "/api/v1/ai/transcribe",
-          formData,
-        );
-        setComposerText((prev) => (prev.trim() ? `${prev.trim()} ${res.text}` : res.text));
-        void refreshEntitlements();
-      } catch (err) {
-        setErrorMessage(
-          err instanceof ApiClientError ? err.message : "Falha ao transcrever o áudio clínico.",
-        );
-      } finally {
-        setIsTranscribing(false);
-      }
-    },
-    [refreshEntitlements],
-  );
-
-  const toggleRecording = useCallback(async () => {
-    if (isRecording && recorderRef.current) {
-      stopRecordingTimer();
-      setIsRecording(false);
-      try {
-        const audio = await recorderRef.current.stop();
-        await transcribeAudioBlob(audio.blob, audio.filename, audio.durationSec);
-      } catch (err) {
-        setErrorMessage(err instanceof Error ? err.message : "Erro ao finalizar gravação.");
-      }
-      return;
-    }
-
-    setErrorMessage(null);
-    const recorder = createClinicalAudioRecorder({
-      onAutoStop: (audio) => {
-        stopRecordingTimer();
-        setIsRecording(false);
-        void transcribeAudioBlob(audio.blob, audio.filename, audio.durationSec);
-      },
-      onError: (err) => {
-        stopRecordingTimer();
-        setIsRecording(false);
-        setErrorMessage(err.message);
-      },
-    });
-    recorderRef.current = recorder;
-
-    try {
-      await recorder.start();
-      setIsRecording(true);
-      setRecordingSec(0);
-      recordingTickRef.current = setInterval(() => {
-        setRecordingSec((s) => Math.min(AI_LIMITS.MAX_AUDIO_SECONDS, s + 1));
-      }, 1000);
-    } catch (err) {
-      stopRecordingTimer();
-      setIsRecording(false);
-      setErrorMessage(err instanceof Error ? err.message : "Permissão de microfone negada.");
-    }
-  }, [isRecording, stopRecordingTimer, transcribeAudioBlob]);
-
-  const cancelRecording = useCallback(() => {
-    recorderRef.current?.cancel();
-    stopRecordingTimer();
-    setIsRecording(false);
-  }, [stopRecordingTimer]);
 
   return {
     state,
@@ -551,6 +528,7 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
     groundingWarning,
     streamingText,
     streamingCards,
+    streamingOriginToken,
     streamingCitations,
     isImportingDoc,
     isTranscribing,

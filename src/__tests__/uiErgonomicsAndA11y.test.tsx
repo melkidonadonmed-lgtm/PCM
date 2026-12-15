@@ -484,7 +484,7 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
         onOpenDoctorModal={vi.fn()}
       />
     );
-    expect(paletteHtml).toContain('Atestado Médico (Res. CFM 1.658/2002)');
+    expect(paletteHtml).toContain('Atestado Médico (Res. CFM 2.381/2024)');
   });
 
   it('garante zero atributos ARIA proibidos (role="region"/role="img"), sincronia bidirecional de hash (parseTabFromHash) e redirecionamento de #protocols para Prescrições e Protocolos', () => {

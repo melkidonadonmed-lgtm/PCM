@@ -4,6 +4,8 @@ import type {
   HospitalImagingExamEntry,
   HospitalLabPanelEntry,
 } from "../../core/domain/clinicalEntities";
+import { diffLocalCalendarDays } from "../clinical/pediatricAndIdGuards";
+import { dataLocalISO } from "../documentoClinico";
 import { escapeHtml } from "../sanitizeHtml";
 
 export const CANONICAL_LAB_MARKERS: ReadonlyArray<{
@@ -91,7 +93,7 @@ export function parseDateBrOrIsoToIso(raw: string): string {
 
 export function calculatePatientAgeYearsFromDate(
   birthDateStr: string,
-  refDateIso = "2026-10-24",
+  refDateIso: string = dataLocalISO(),
 ): string {
   const birthIso = parseDateBrOrIsoToIso(birthDateStr);
   if (!birthIso) return "";
@@ -103,10 +105,23 @@ export function calculatePatientAgeYearsFromDate(
     years -= 1;
   }
   if (years < 0 || years > 130) return "";
+  if (years === 0) {
+    const totalDays = diffLocalCalendarDays(birthIso, refDateIso);
+    if (totalDays === null || totalDays < 0) return "";
+    let months = (ry - by) * 12 + (rm - bm);
+    if (rd < bd) months -= 1;
+    if (months >= 1) {
+      return `${months} ${months === 1 ? "mês" : "meses"}`;
+    }
+    return `${totalDays} ${totalDays === 1 ? "dia" : "dias"}`;
+  }
   return `${years} A`;
 }
 
-export function calculateHospitalStayDays(dihDateStr: string, refDateIso = "2026-10-24"): number {
+export function calculateHospitalStayDays(
+  dihDateStr: string,
+  refDateIso: string = dataLocalISO(),
+): number {
   const dihIso = parseDateBrOrIsoToIso(dihDateStr);
   if (!dihIso) return 0;
   const startMs = Date.parse(`${dihIso}T00:00:00Z`);

@@ -228,7 +228,7 @@ describe("Folha única do documento clínico (prévia = impressão = PDF)", () =
     });
     expect(comConsentimento).toContain("J00");
     expect(comConsentimento).toContain(
-      "expressamente solicitada e autorizada pelo(a) paciente (Resolução CFM nº 1.658/2002)",
+      "expressamente solicitada e autorizada pelo(a) paciente (Resolução CFM nº 2.381/2024)",
     );
   });
 

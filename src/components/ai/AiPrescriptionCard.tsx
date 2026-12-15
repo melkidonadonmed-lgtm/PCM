@@ -3,11 +3,17 @@ import { useMemo, useState } from "react";
 import type { PrescriptionDraftCardPayload } from "../../../shared/contracts/ai";
 import { AI_BRAND } from "../../config/aiBrand";
 import {
-  type PrescriptionItemUpdate,
   useClinicalSessionActions,
   useClinicalSessionState,
 } from "../../contexts/ClinicalSessionContext";
+import { useOptionalPatientsWorkspace } from "../../contexts/PatientsWorkspaceContext";
 import type { Patient } from "../../types";
+import {
+  type AiCardOriginToken,
+  applyValidatedPrescriptionEntries,
+  isCardOriginMismatched,
+  resolveCurrentCardBedId,
+} from "../../utils/ai/a2uiCardOrigin";
 import {
   detectAllergyConflicts,
   type PrescriptionInlineEdit,
@@ -21,6 +27,7 @@ import {
   AiAllergyConflictAlert,
   AiGroundingBadge,
   AiMissingWeightAlert,
+  AiOriginMismatchAlert,
   AiPrescriptionInlineEditor,
   AiSanitaryRegimeBadges,
   AiUnmappedPediatricAckCheckbox,
@@ -30,10 +37,23 @@ import {
 export const AiPrescriptionCard: React.FC<{
   card: PrescriptionDraftCardPayload;
   patientOverride?: Patient;
-}> = ({ card, patientOverride }) => {
-  const { patient: sessionPatient, prescriptionItems } = useClinicalSessionState();
+  originToken?: AiCardOriginToken;
+}> = ({ card, patientOverride, originToken }) => {
+  const {
+    activeTab,
+    patient: sessionPatient,
+    prescriptionItems,
+    activeHospitalBed,
+  } = useClinicalSessionState();
+  const patientsWs = useOptionalPatientsWorkspace();
   const patient = patientOverride ?? sessionPatient;
   const actions = useClinicalSessionActions();
+  const originMismatch = isCardOriginMismatched(originToken, {
+    encounterId: patientsWs?.activeEncounterId ?? null,
+    revision: patientsWs?.encounterRevision ?? 0,
+    patientId: patient.id || "",
+    bedId: resolveCurrentCardBedId(activeTab, activeHospitalBed?.id, patientOverride),
+  });
   const [manualDoses, setManualDoses] = useState<Record<number, string>>({});
   const [inlineEdits, setInlineEdits] = useState<Record<number, PrescriptionInlineEdit>>({});
   const [selectedMap, setSelectedMap] = useState<Record<number, boolean>>({});
@@ -50,8 +70,7 @@ export const AiPrescriptionCard: React.FC<{
     () => validatePrescriptionDraftCard(card, patient, manualDoses, inlineEdits),
     [card, patient, manualDoses, inlineEdits],
   );
-  const grounding = useMemo(() => resolveCardGroundingLabel(card), [card]);
-
+  const grounding = resolveCardGroundingLabel(card);
   const selectedEntries = useMemo(
     () => validation.entries.filter((_, idx) => selectedMap[idx] ?? true),
     [validation.entries, selectedMap],
@@ -60,14 +79,8 @@ export const AiPrescriptionCard: React.FC<{
     () => new Set(prescriptionItems.map((it) => it.id)),
     [prescriptionItems],
   );
-  const activeRemoveIds = useMemo(
-    () => validation.removeItemIds.filter((id) => selectedRemoveMap[id] ?? true),
-    [validation.removeItemIds, selectedRemoveMap],
-  );
-  const matchedRemoveIds = useMemo(
-    () => activeRemoveIds.filter((id) => existingItemIds.has(id)),
-    [activeRemoveIds, existingItemIds],
-  );
+  const activeRemoveIds = validation.removeItemIds.filter((id) => selectedRemoveMap[id] ?? true);
+  const matchedRemoveIds = activeRemoveIds.filter((id) => existingItemIds.has(id));
   const selectedAllergyConflicts = useMemo(
     () =>
       detectAllergyConflicts(
@@ -87,49 +100,35 @@ export const AiPrescriptionCard: React.FC<{
   const missingSelectedManual = selectedEntries.some((e) => e.requiresManualDoseEntry);
   const hasUnmatchedRemoveBlock =
     isRemoveMode && activeRemoveIds.length > 0 && matchedRemoveIds.length === 0;
-
-  const canConfirmApply = isRemoveMode
-    ? !applied && validation.canApply && matchedRemoveIds.length > 0
-    : !applied &&
-      !validation.missingWeightBlock &&
-      selectedEntries.length > 0 &&
-      !missingSelectedManual &&
-      (selectedAllergyConflicts.length === 0 || allergyAck) &&
-      (!hasSelectedUnmapped || unmappedAck);
+  const canConfirmApply =
+    !originMismatch &&
+    !applied &&
+    (isRemoveMode
+      ? validation.canApply && matchedRemoveIds.length > 0
+      : !validation.missingWeightBlock &&
+        selectedEntries.length > 0 &&
+        !missingSelectedManual &&
+        (selectedAllergyConflicts.length === 0 || allergyAck) &&
+        (!hasSelectedUnmapped || unmappedAck));
 
   const updateInlineField = <K extends keyof PrescriptionInlineEdit>(
     idx: number,
     field: K,
     value: PrescriptionInlineEdit[K],
-  ) => {
-    setInlineEdits((prev) => ({ ...prev, [idx]: { ...prev[idx], [field]: value } }));
-  };
+  ) => setInlineEdits((prev) => ({ ...prev, [idx]: { ...prev[idx], [field]: value } }));
 
   const handleApply = (openA4: boolean) => {
     if (!canConfirmApply) return;
-    if (isRemoveMode) {
-      actions.removePrescriptionItems(matchedRemoveIds, AI_BRAND.name);
-    } else if (isUpdateMode) {
-      const updates: PrescriptionItemUpdate[] = [];
-      const fallbackAdds = [];
-      for (const entry of selectedEntries) {
-        const tid = entry.draft.targetItemId?.trim();
-        if (tid && existingItemIds.has(tid)) updates.push({ ...entry.item, id: tid });
-        else fallbackAdds.push(entry.item);
-      }
-      if (updates.length > 0) actions.updatePrescriptionItems(updates, AI_BRAND.name);
-      if (fallbackAdds.length > 0) actions.addPrescriptionItems(fallbackAdds, AI_BRAND.name);
-    } else if (applyMode === "replace") {
-      actions.replacePrescriptionItems(
-        selectedEntries.map((e) => e.item),
-        AI_BRAND.name,
-      );
-    } else {
-      actions.addPrescriptionItems(
-        selectedEntries.map((e) => e.item),
-        AI_BRAND.name,
-      );
-    }
+    applyValidatedPrescriptionEntries({
+      isRemoveMode,
+      isUpdateMode,
+      applyMode,
+      matchedRemoveIds,
+      existingItemIds,
+      selectedEntries,
+      brandName: AI_BRAND.name,
+      actions,
+    });
     setApplied(true);
     if (openA4) actions.navigateToPrint("prescription");
   };
@@ -170,6 +169,11 @@ export const AiPrescriptionCard: React.FC<{
           ))}
         </div>
       )}
+
+      <AiOriginMismatchAlert
+        show={originMismatch}
+        message="Paciente/atendimento alterado: aplicação bloqueada para evitar prescrição cruzada."
+      />
 
       <AiSanitaryRegimeBadges entries={selectedEntries} />
       <AiMissingWeightAlert

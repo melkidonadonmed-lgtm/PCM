@@ -1,12 +1,5 @@
 import type { Auth, User } from "firebase/auth";
-import { clinicalRepository } from "../../core/storage/clinicalRepository";
-import { db } from "../db";
-import {
-  AI_ABORT_STREAMS_EVENT,
-  CLINICAL_SESSION_STORAGE_KEYS,
-  LGPD_CANCEL_AUTOSAVE_EVENT,
-  lgpdConsentService,
-} from "../lgpdConsentService";
+import { invokeVaultLockCallback, lgpdConsentService } from "../lgpdConsentService";
 import { storageService } from "../storageService";
 import {
   type FirebaseAuthModule,
@@ -25,6 +18,7 @@ type AuthCallback = (user: DoctorUserProfile | null) => void;
 
 const CLOUD_AUTH_ACTIVE_KEY = "prescmed_cloud_auth_active";
 const CLOUD_PENDING_DELETES_KEY = "prescmed_cloud_pending_deletes";
+const CLOUD_LAST_UID_KEY = "prescmed_cloud_last_uid";
 
 /**
  * Identifica cancelamentos benignos de popup de login (quando o médico fecha a janela
@@ -71,6 +65,15 @@ class CloudAuthService {
     };
   }
 
+  private async guardCrossAccountTransition(nextUid: string): Promise<void> {
+    const previousUid =
+      this.currentUser?.uid || storageService.loadRawString(CLOUD_LAST_UID_KEY, null);
+    if (previousUid && previousUid !== nextUid) {
+      invokeVaultLockCallback();
+      await lgpdConsentService.sanitizeSharedShiftClinicalData();
+    }
+  }
+
   /**
    * Pré-carrega o SDK Firebase sob demanda (ex.: hover/focus no botão Conectar Google)
    * para permitir `signInWithPopup` síncrono dentro do gesto de clique do usuário.
@@ -98,6 +101,7 @@ class CloudAuthService {
           const redirectRes = await getRedirectResult(auth);
           redirectUser = redirectRes?.user ?? null;
           if (redirectUser) {
+            await this.guardCrossAccountTransition(redirectUser.uid);
             this.currentUser = this.mapFirebaseUser(redirectUser);
             storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
             this.notifyListeners();
@@ -107,6 +111,7 @@ class CloudAuthService {
           }
           if (!redirectUser && auth.currentUser) {
             redirectUser = auth.currentUser;
+            await this.guardCrossAccountTransition(auth.currentUser.uid);
             this.currentUser = this.mapFirebaseUser(auth.currentUser);
             storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
             this.notifyListeners();
@@ -124,9 +129,23 @@ class CloudAuthService {
 
         onAuthStateChanged(auth, (user: User | null) => {
           if (user) {
+            const prevUid =
+              this.currentUser?.uid || storageService.loadRawString(CLOUD_LAST_UID_KEY, null);
+            const isCrossAccount = Boolean(prevUid && prevUid !== user.uid);
+            if (isCrossAccount) {
+              invokeVaultLockCallback();
+              void lgpdConsentService.sanitizeSharedShiftClinicalData().finally(() => {
+                this.currentUser = this.mapFirebaseUser(user);
+                storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
+                redirectUser = null;
+                this.notifyListeners();
+              });
+              return;
+            }
             this.currentUser = this.mapFirebaseUser(user);
             storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
           } else if (redirectSettled && !redirectUser) {
+            invokeVaultLockCallback();
             this.currentUser = null;
             storageService.removeItem(CLOUD_AUTH_ACTIVE_KEY);
           }
@@ -165,6 +184,7 @@ class CloudAuthService {
       provider.setCustomParameters({ prompt: "select_account" });
       try {
         const result = await authModule.signInWithPopup(auth, provider);
+        await this.guardCrossAccountTransition(result.user.uid);
         this.currentUser = this.mapFirebaseUser(result.user);
         storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
         this.notifyListeners();
@@ -195,12 +215,23 @@ class CloudAuthService {
 
   /**
    * Encerra a sessão ativa no Firebase.
-   * Quando `options.clearLocalSession` for verdadeiro (ou `sharedComputerMode` estiver ativo na LGPD),
-   * higieniza também os dados clínicos locais, rascunho A4, sessões IA, leitos e tombstones de sync.
+   * Sempre tranca o Cofre E2EE em RAM; limpa os dados clínicos locais quando `clearLocalSession`,
+   * `sharedComputerMode` ou `vaultE2eeSync` estiver ativo (salvo `keepLocalPhiOnTrustedDevice: true`).
    */
-  async logout(options?: { clearLocalSession?: boolean }): Promise<void> {
+  async logout(options?: {
+    clearLocalSession?: boolean;
+    keepLocalPhiOnTrustedDevice?: boolean;
+  }): Promise<void> {
     const consent = lgpdConsentService.loadConsent();
-    const shouldClearLocal = Boolean(options?.clearLocalSession || consent.sharedComputerMode);
+    const keepTrusted =
+      !consent.sharedComputerMode &&
+      Boolean(options?.keepLocalPhiOnTrustedDevice ?? consent.keepLocalPhiOnTrustedDevice);
+    const shouldClearLocal = Boolean(
+      options?.clearLocalSession ||
+        consent.sharedComputerMode ||
+        (consent.vaultE2eeSync && !keepTrusted),
+    );
+    invokeVaultLockCallback();
 
     try {
       const { auth } = await getFirebaseInstances();
@@ -213,19 +244,7 @@ class CloudAuthService {
       storageService.removeItem(CLOUD_AUTH_ACTIVE_KEY);
       storageService.removeItem(CLOUD_PENDING_DELETES_KEY);
       if (shouldClearLocal) {
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event(LGPD_CANCEL_AUTOSAVE_EVENT));
-          window.dispatchEvent(new Event(AI_ABORT_STREAMS_EVENT));
-        }
-        CLINICAL_SESSION_STORAGE_KEYS.forEach((key) => {
-          storageService.removeItem(key);
-        });
-        await Promise.allSettled([
-          db.savedDocuments.delete("draft-current"),
-          db.hospitalBeds.clear(),
-          db.aiSessions.clear(),
-        ]);
-        clinicalRepository.clearHospitalBedsSessionCache?.();
+        await lgpdConsentService.sanitizeSharedShiftClinicalData();
       }
       this.notifyListeners();
     }

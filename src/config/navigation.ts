@@ -3,6 +3,7 @@ import type { ActiveTab } from "../types";
 
 export type NavDocumentsSubTab = "certificate" | "referral" | "exams" | "sus";
 export type NavProtocolsSubTab = "patologias" | "urgencia";
+export type NavPatientsSubTab = "queue" | "directory";
 export type NavHospitalSubViewId =
   | "ward_map"
   | "evolution_form"
@@ -25,7 +26,7 @@ export interface PrimaryNavItemConfig {
 }
 
 /**
- * Fonte Única de Verdade (SSOT) das 7 rotas clínicas principais (Alt+1..7)
+ * Fonte Única de Verdade (SSOT) das 8 rotas clínicas principais (Alt+1..8)
  * e sub-rotas suportadas na URL.
  */
 export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItemConfig[] = [
@@ -106,6 +107,17 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItemConfig[] = [
     group: "tools",
     hash: "#hospital",
   },
+  {
+    id: "patients",
+    label: "Pacientes",
+    fullLabel: "Pacientes do Dia, Cadastro e Histórico Longitudinal",
+    shortLabel: "Pacientes",
+    iconName: "groups",
+    shortcut: "Alt+8",
+    shortcutKey: "8",
+    group: "core",
+    hash: "#patients",
+  },
 ] as const;
 
 export const NAV_SHORTCUT_MAP: Record<string, ActiveTab> = PRIMARY_NAV_ITEMS.reduce<
@@ -132,6 +144,7 @@ export const HOSPITAL_SLUG_TO_SUBVIEW: Record<NavHospitalSlug, NavHospitalSubVie
 };
 
 const VALID_PROTOCOLS_SUBTABS = new Set<NavProtocolsSubTab>(["patologias", "urgencia"]);
+const VALID_PATIENTS_SUBTABS = new Set<NavPatientsSubTab>(["queue", "directory"]);
 
 export const VALID_DIRECT_TABS = new Set<ActiveTab>([
   "prescription",
@@ -147,6 +160,7 @@ export const VALID_DIRECT_TABS = new Set<ActiveTab>([
   "hospital",
   "scores",
   "print_preview",
+  "patients",
 ]);
 
 export interface ParsedRoute {
@@ -154,6 +168,7 @@ export interface ParsedRoute {
   documentsSubTab?: NavDocumentsSubTab;
   hospitalSubView?: NavHospitalSubViewId;
   protocolsSubTab?: NavProtocolsSubTab;
+  patientsSubTab?: NavPatientsSubTab;
 }
 
 /**
@@ -198,6 +213,15 @@ export function parseRouteFromHash(rawHash: string): ParsedRoute | null {
     return { tab: "hospital", hospitalSubView: subView };
   }
 
+  if (clean === "patients" || clean.startsWith("patients/")) {
+    const [, rawSub] = clean.split("/");
+    const sub =
+      rawSub && VALID_PATIENTS_SUBTABS.has(rawSub as NavPatientsSubTab)
+        ? (rawSub as NavPatientsSubTab)
+        : "queue";
+    return { tab: "patients", patientsSubTab: sub };
+  }
+
   if (VALID_DIRECT_TABS.has(clean as ActiveTab)) {
     const tab = clean as ActiveTab;
     if (tab === "presc_comum") {
@@ -233,12 +257,14 @@ export function formatHashFromRoute(opts: {
   documentsSubTab: NavDocumentsSubTab;
   hospitalSubView?: NavHospitalSubViewId;
   protocolsSubTab?: NavProtocolsSubTab;
+  patientsSubTab?: NavPatientsSubTab;
 }): string {
   const {
     activeTab,
     documentsSubTab,
     hospitalSubView = "ward_map",
     protocolsSubTab = "patologias",
+    patientsSubTab = "queue",
   } = opts;
   const normalized = normalizeNavigationTarget(activeTab);
 
@@ -250,6 +276,9 @@ export function formatHashFromRoute(opts: {
   }
   if (normalized.activeTab === "presc_comum") {
     return `#presc_comum/${protocolsSubTab}`;
+  }
+  if (normalized.activeTab === "patients") {
+    return `#patients/${patientsSubTab}`;
   }
   return `#${normalized.activeTab}`;
 }

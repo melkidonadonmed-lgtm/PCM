@@ -1,4 +1,4 @@
-import { ensureBootMigration } from "../../services/configMigrationService";
+import { ensureBootMigration, isBootMigrationRunning } from "../../services/configMigrationService";
 import { db } from "../../services/db";
 import { storageService } from "../../services/storageService";
 import type {
@@ -17,18 +17,17 @@ import {
   type HospitalAdmissionEntity,
   type HospitalBedPatientRecord,
 } from "../domain/clinicalEntities";
+import type { PatientEntity } from "../domain/patientDomain";
+import { patientEncounterStore, type StoreMutationOptions } from "./patientEncounterStore";
 
 /**
  * Contrato de Persistência Clínica Desacoplada (Repository Pattern).
  *
- * Hoje implementado sobre `localStorage` + `Dexie.js` (IndexedDB v2) 100% client-side.
- * Quando os módulos de Evolução (PEP) e Hospitalar forem conectados a um banco de dados
- * seguro (PostgreSQL / Cloud SQL / Supabase com criptografia em repouso e trilha de auditoria),
- * basta injetar uma implementação `RemoteSecureClinicalRepository` que cumpra esta mesma interface,
- * sem alterar os componentes React de prescrição e documentos.
+ * Implementado sobre `localStorage` + `Dexie.js` (IndexedDB v5) 100% client-side,
+ * com fila de sincronização opcional Zero-Knowledge (`vaultOutbox`).
  */
 export interface IClinicalRepository {
-  readonly driverName: "local-dexie-v2" | "encrypted-indexeddb" | "remote-secure-db";
+  readonly driverName: "local-dexie-v5" | "encrypted-indexeddb" | "remote-secure-db";
 
   listModules(): readonly ClinicalModuleDescriptor[];
   getActiveModule(): ClinicalModuleId;
@@ -55,9 +54,49 @@ export interface IClinicalRepository {
   listHospitalAdmissions?(wardFilter?: string): Promise<HospitalAdmissionEntity[]>;
   saveHospitalAdmission?(admission: HospitalAdmissionEntity): Promise<void>;
   listHospitalBeds?(wardFilter?: string): Promise<HospitalBedPatientRecord[]>;
-  saveHospitalBed?(record: HospitalBedPatientRecord): Promise<void>;
-  deleteHospitalBed?(bedId: string): Promise<void>;
+  saveHospitalBed?(record: HospitalBedPatientRecord, options?: StoreMutationOptions): Promise<void>;
+  deleteHospitalBed?(bedId: string, options?: StoreMutationOptions): Promise<void>;
   clearHospitalBedsSessionCache?(): void;
+
+  listPatients?(options?: {
+    clinicId?: string;
+    query?: string;
+    includeArchived?: boolean;
+  }): Promise<PatientEntity[]>;
+  findPatientByNormalizedIdentifier?(params: {
+    cpfNormalized?: string;
+    cnsNormalized?: string;
+  }): Promise<PatientEntity | null>;
+  getPatientById?(id: string): Promise<PatientEntity | null>;
+  upsertPatient?(entity: PatientEntity, options?: StoreMutationOptions): Promise<PatientEntity>;
+  deletePatient?(id: string, options?: StoreMutationOptions): Promise<void>;
+  listEncountersByClinicAndDate?(
+    clinicId: string,
+    dateIso?: string,
+  ): Promise<ClinicalEncounterEntity[]>;
+  listCarryoverActiveEncounters?(
+    clinicId: string,
+    todayIso?: string,
+  ): Promise<ClinicalEncounterEntity[]>;
+  listEncountersByPatient?(
+    patientId: string,
+    options?: { clinicId?: string },
+  ): Promise<ClinicalEncounterEntity[]>;
+  getEncounterById?(id: string): Promise<ClinicalEncounterEntity | null>;
+  saveEncounter?(
+    encounter: ClinicalEncounterEntity,
+    options?: StoreMutationOptions,
+  ): Promise<ClinicalEncounterEntity>;
+  finalizeEncounterAtomic?(
+    encounter: ClinicalEncounterEntity,
+    options?: StoreMutationOptions & { updatedPatient?: PatientEntity },
+  ): Promise<ClinicalEncounterEntity>;
+  voidEncounter?(
+    id: string,
+    reason: string,
+    options?: StoreMutationOptions,
+  ): Promise<ClinicalEncounterEntity | null>;
+  deleteEncounter?(id: string, options?: StoreMutationOptions): Promise<void>;
 }
 
 export const CLINICAL_STORAGE_KEYS = {
@@ -68,7 +107,7 @@ export const CLINICAL_STORAGE_KEYS = {
 } as const;
 
 class LocalDexieClinicalRepository implements IClinicalRepository {
-  public readonly driverName = "local-dexie-v2" as const;
+  public readonly driverName = "local-dexie-v5" as const;
   private memoryBedsFallback: HospitalBedPatientRecord[] = [];
 
   public listModules(): readonly ClinicalModuleDescriptor[] {
@@ -146,7 +185,10 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
     this.memoryBedsFallback = [];
   }
 
-  public async saveHospitalBed(record: HospitalBedPatientRecord): Promise<void> {
+  public async saveHospitalBed(
+    record: HospitalBedPatientRecord,
+    options?: StoreMutationOptions,
+  ): Promise<void> {
     const next = this.memoryBedsFallback.some((item) => item.id === record.id)
       ? this.memoryBedsFallback.map((item) => (item.id === record.id ? record : item))
       : [...this.memoryBedsFallback, record];
@@ -155,23 +197,65 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
     if (typeof indexedDB !== "undefined") {
       try {
         await db.hospitalBeds.put(record);
+        if (
+          !record.isDemoSeed &&
+          !options?.fromRemoteSync &&
+          !options?.skipOutbox &&
+          !isBootMigrationRunning()
+        ) {
+          await patientEncounterStore.enqueueOutbox(
+            "hospital_bed",
+            record.id,
+            "upsert",
+            record.updatedAt || Date.now(),
+          );
+        }
       } catch {
         // Silencioso em SSR/Vitest sem IndexedDB
       }
     }
   }
 
-  public async deleteHospitalBed(bedId: string): Promise<void> {
+  public async deleteHospitalBed(bedId: string, options?: StoreMutationOptions): Promise<void> {
+    const existing = this.memoryBedsFallback.find((item) => item.id === bedId);
     this.memoryBedsFallback = this.memoryBedsFallback.filter((item) => item.id !== bedId);
 
     if (typeof indexedDB !== "undefined") {
       try {
+        const dbExisting = existing ?? (await db.hospitalBeds.get(bedId));
         await db.hospitalBeds.delete(bedId);
+        if (
+          !dbExisting?.isDemoSeed &&
+          !options?.fromRemoteSync &&
+          !options?.skipOutbox &&
+          !isBootMigrationRunning()
+        ) {
+          await patientEncounterStore.enqueueOutbox("hospital_bed", bedId, "delete");
+        }
       } catch {
         // Silencioso em SSR/Vitest sem IndexedDB
       }
     }
   }
+
+  public listPatients = patientEncounterStore.listPatients.bind(patientEncounterStore);
+  public findPatientByNormalizedIdentifier =
+    patientEncounterStore.findPatientByNormalizedIdentifier.bind(patientEncounterStore);
+  public getPatientById = patientEncounterStore.getPatientById.bind(patientEncounterStore);
+  public upsertPatient = patientEncounterStore.upsertPatient.bind(patientEncounterStore);
+  public deletePatient = patientEncounterStore.deletePatient.bind(patientEncounterStore);
+  public listEncountersByClinicAndDate =
+    patientEncounterStore.listEncountersByClinicAndDate.bind(patientEncounterStore);
+  public listCarryoverActiveEncounters =
+    patientEncounterStore.listCarryoverActiveEncounters.bind(patientEncounterStore);
+  public listEncountersByPatient =
+    patientEncounterStore.listEncountersByPatient.bind(patientEncounterStore);
+  public getEncounterById = patientEncounterStore.getEncounterById.bind(patientEncounterStore);
+  public saveEncounter = patientEncounterStore.saveEncounter.bind(patientEncounterStore);
+  public finalizeEncounterAtomic =
+    patientEncounterStore.finalizeEncounterAtomic.bind(patientEncounterStore);
+  public voidEncounter = patientEncounterStore.voidEncounter.bind(patientEncounterStore);
+  public deleteEncounter = patientEncounterStore.deleteEncounter.bind(patientEncounterStore);
 }
 
 export const clinicalRepository: IClinicalRepository = new LocalDexieClinicalRepository();

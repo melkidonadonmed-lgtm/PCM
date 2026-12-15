@@ -1,11 +1,16 @@
 import type React from "react";
 import { useRef } from "react";
+import {
+  resolveTemplateScopeBadge,
+  type TemplateScopeFilter,
+} from "../../core/domain/templateScopeHelpers";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 import type { SavedDocument } from "../../services/db";
-import type { PrescriptionItem } from "../../types";
+import type { PrescriptionItem, WorkContext } from "../../types";
 import { Icon } from "../Icon";
 import { ActionButton } from "../ui/ActionButton";
+import { PrescriptionScopeChoice, PrescriptionScopeFilterBar } from "./PrescriptionScopeControls";
 
 export interface PrescriptionModelsModalProps {
   isSaveModelModalOpen: boolean;
@@ -32,6 +37,12 @@ export interface PrescriptionModelsModalProps {
   onSaveCustomCreatedModel: () => void;
   onApplyPrescriptionModel: (model: SavedDocument, mode: "replace" | "append") => void;
   onDeletePrescriptionModel: (modelId: string, modelTitle: string) => void;
+  activeContext?: WorkContext | null;
+  workContexts?: WorkContext[];
+  saveScope?: "global" | "clinic";
+  scopeFilter?: TemplateScopeFilter;
+  onChangeSaveScope?: (scope: "global" | "clinic") => void;
+  onChangeScopeFilter?: (filter: TemplateScopeFilter) => void;
 }
 
 /**
@@ -62,6 +73,12 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
   onSaveCustomCreatedModel,
   onApplyPrescriptionModel,
   onDeletePrescriptionModel,
+  activeContext = null,
+  workContexts = [],
+  saveScope = "global",
+  scopeFilter = "all",
+  onChangeSaveScope,
+  onChangeScopeFilter,
 }) => {
   const saveModalRef = useRef<HTMLDivElement>(null);
   const loadModalRef = useRef<HTMLDivElement>(null);
@@ -166,6 +183,15 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
               ))}
             </div>
 
+            {onChangeSaveScope && (
+              <PrescriptionScopeChoice
+                activeContext={activeContext}
+                saveScope={saveScope}
+                onChangeSaveScope={onChangeSaveScope}
+                showLabel
+              />
+            )}
+
             <div className="flex items-center justify-end gap-2 pt-2">
               <ActionButton variant="ghost" onClick={onCloseSaveModelModal}>
                 Cancelar
@@ -265,6 +291,27 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                     className="tactile-input w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold outline-none focus:border-[var(--accent-focus)]"
                   />
                 </div>
+
+                {activeContext && onChangeSaveScope && (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      aria-pressed={saveScope === "clinic"}
+                      onClick={() => onChangeSaveScope("clinic")}
+                      className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${saveScope === "clinic" ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
+                    >
+                      Apenas {activeContext.clinicName || activeContext.name}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={saveScope === "global"}
+                      onClick={() => onChangeSaveScope("global")}
+                      className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${saveScope === "global" ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
+                    >
+                      Global (todos os locais)
+                    </button>
+                  </div>
+                )}
 
                 <div className="relative">
                   <label
@@ -393,6 +440,13 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
               </div>
             ) : (
               <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 custom-scrollbar">
+                {onChangeScopeFilter && (
+                  <PrescriptionScopeFilterBar
+                    activeContext={activeContext}
+                    scopeFilter={scopeFilter}
+                    onChangeScopeFilter={onChangeScopeFilter}
+                  />
+                )}
                 {savedPrescriptionModels.length === 0 ? (
                   <div className="p-8 text-center rounded-xl bg-[var(--surface-inset)] border border-[var(--hairline)] space-y-3">
                     <Icon
@@ -417,55 +471,67 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                     </ActionButton>
                   </div>
                 ) : (
-                  savedPrescriptionModels.map((model) => (
-                    <div
-                      key={model.id}
-                      className="p-3.5 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] hover:border-[var(--border-control)] transition-colors space-y-2"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h4 className="font-bold text-xs sm:text-sm text-[var(--ink-primary)]">
-                            {model.title}
-                          </h4>
-                          <span className="text-xs font-semibold text-[var(--ink-muted)] clinical-tabular-nums">
-                            {model.prescriptionItems?.length || 0} medicamentos cadastrados
-                          </span>
+                  savedPrescriptionModels.map((model) => {
+                    const scopeBadge = resolveTemplateScopeBadge(
+                      model,
+                      workContexts,
+                      activeContext?.id,
+                    );
+                    return (
+                      <div
+                        key={model.id}
+                        className="p-3.5 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] hover:border-[var(--border-control)] transition-colors space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <h4 className="font-bold text-xs sm:text-sm text-[var(--ink-primary)]">
+                                {model.title}
+                              </h4>
+                              <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--surface-inset)] text-[var(--ink-secondary)] border border-[var(--hairline)]">
+                                {scopeBadge.label}
+                              </span>
+                            </div>
+                            <span className="text-xs font-semibold text-[var(--ink-muted)] clinical-tabular-nums">
+                              {model.prescriptionItems?.length || 0} medicamentos cadastrados
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onDeletePrescriptionModel(model.id, model.title)}
+                            aria-label={`Excluir modelo ${model.title}`}
+                            className="btn-tactile-danger min-h-[44px] min-w-[44px] p-0 inline-flex items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:ring-[var(--status-danger)] focus-visible:outline-none"
+                            title="Excluir este modelo"
+                          >
+                            <Icon name="delete" className="text-[14px]" />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => onDeletePrescriptionModel(model.id, model.title)}
-                          aria-label={`Excluir modelo ${model.title}`}
-                          className="btn-tactile-danger min-h-[44px] min-w-[44px] p-0 inline-flex items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:ring-[var(--status-danger)] focus-visible:outline-none"
-                          title="Excluir este modelo"
-                        >
-                          <Icon name="delete" className="text-[14px]" />
-                        </button>
-                      </div>
 
-                      <p className="text-xs text-[var(--ink-secondary)] truncate">
-                        {model.prescriptionItems?.map((i) => i.name).join(" • ")}
-                      </p>
+                        <p className="text-xs text-[var(--ink-secondary)] truncate">
+                          {model.prescriptionItems?.map((i) => i.name).join(" • ")}
+                        </p>
 
-                      <div className="flex items-center justify-end gap-2 pt-1 border-t border-[var(--hairline)]">
-                        <button
-                          type="button"
-                          onClick={() => onApplyPrescriptionModel(model, "append")}
-                          className="btn-tactile-secondary touch-target min-h-[44px] px-3 py-1 rounded-lg text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
-                          title="Adicionar estes medicamentos mantendo os que já estão na receita"
-                        >
-                          Adicionar (+)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onApplyPrescriptionModel(model, "replace")}
-                          className="touch-target btn-tactile-primary px-3 py-1 min-h-[44px] rounded-lg text-xs font-bold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
-                          title="Substituir todos os medicamentos da receita por este modelo"
-                        >
-                          Substituir receita
-                        </button>
+                        <div className="flex items-center justify-end gap-2 pt-1 border-t border-[var(--hairline)]">
+                          <button
+                            type="button"
+                            onClick={() => onApplyPrescriptionModel(model, "append")}
+                            className="btn-tactile-secondary touch-target min-h-[44px] px-3 py-1 rounded-lg text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+                            title="Adicionar estes medicamentos mantendo os que já estão na receita"
+                          >
+                            Adicionar (+)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onApplyPrescriptionModel(model, "replace")}
+                            className="touch-target btn-tactile-primary px-3 py-1 min-h-[44px] rounded-lg text-xs font-bold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+                            title="Substituir todos os medicamentos da receita por este modelo"
+                          >
+                            Substituir receita
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             )}

@@ -134,8 +134,8 @@ export function calculatePediatricDose(
   const mgText = `${mgFormatted} mg`;
   const mlText =
     volumeMl >= 1
-      ? `${(Math.round(volumeMl * 10) / 10).toLocaleString("pt-BR")} mL`
-      : `${(Math.round(volumeMl * 100) / 100).toLocaleString("pt-BR")} mL`;
+      ? `${(Math.round(volumeMl * 10) / 10).toLocaleString("pt-BR", { useGrouping: false })} mL`
+      : `${(Math.round(volumeMl * 100) / 100).toLocaleString("pt-BR", { useGrouping: false })} mL`;
   const dropsUnit = calculatedDrops === 1 ? "gota" : "gotas";
   const dropsText = calculatedDrops !== undefined ? `${calculatedDrops} ${dropsUnit}` : "-";
 

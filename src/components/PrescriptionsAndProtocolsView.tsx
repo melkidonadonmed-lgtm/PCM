@@ -1,5 +1,6 @@
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useOptionalPatientsWorkspace } from "../contexts/PatientsWorkspaceContext";
 import { CLINICAL_PROTOCOLS } from "../data/pediatricMeds";
 import {
   getProtocolInitialLetter,
@@ -9,6 +10,7 @@ import {
   UNIFIED_CLINICAL_PROTOCOLS,
 } from "../data/protocols";
 import type { Patient, PrescriptionItem, UnifiedClinicalProtocol } from "../types";
+import { detectAllergyConflicts } from "../utils/clinical/allergySafetyCore";
 import { classificarReceita } from "../utils/isSpecialControlOrAntibiotic";
 import {
   buildSelectedProtocolItems,
@@ -108,20 +110,26 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
   const [customOverrides, setCustomOverrides] = useState<Record<string, boolean>>({});
   const [justAddedMap, setJustAddedMap] = useState<Record<string, boolean>>({});
   const [applyBanner, setApplyBanner] = useState<string | null>(null);
+  const patientsWs = useOptionalPatientsWorkspace();
+  const encounterRevision = patientsWs?.encounterRevision ?? 0;
+  const isWeightStale = Boolean(patientsWs?.activeWeightGuard?.requiresConfirmation);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastConsumedNavIdRef = useRef<number>(0);
-  const patientWeight = patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : 0;
+  const patientWeight =
+    !isWeightStale && patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : 0;
+
+  useEffect(() => {
+    void patient?.id;
+    void encounterRevision;
+    setCustomOverrides({});
+    setJustAddedMap({});
+    setApplyBanner(null);
+  }, [patient?.id, encounterRevision]);
 
   useEffect(() => {
     const next = resolveProtocolNavigationTransition(
-      {
-        subTab,
-        activeDrawerProtocolId,
-        searchQuery,
-        selectedCategory,
-        selectedLetter,
-      },
+      { subTab, activeDrawerProtocolId, searchQuery, selectedCategory, selectedLetter },
       navigationRequest,
       lastConsumedNavIdRef.current,
     );
@@ -134,13 +142,8 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
     setSelectedLetter(next.selectedLetter);
     onConsumeNavigationRequest?.();
   }, [
-    navigationRequest,
-    onConsumeNavigationRequest,
-    subTab,
-    activeDrawerProtocolId,
-    searchQuery,
-    selectedCategory,
-    selectedLetter,
+    navigationRequest, onConsumeNavigationRequest, subTab, activeDrawerProtocolId,
+    searchQuery, selectedCategory, selectedLetter,
   ]);
 
   useEffect(() => { if (initialSubTab) setSubTab(initialSubTab); }, [initialSubTab]);
@@ -181,7 +184,7 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
   }, []);
 
   const getSelectedSetForProtocol = (protocol: UnifiedClinicalProtocol): Set<string> => {
-    const defaultIds = new Set(getDefaultSelectedMedicationIds(protocol, patientWeight));
+    const defaultIds = new Set(getDefaultSelectedMedicationIds(protocol, patientWeight, patient));
     const resolved = new Set<string>();
     for (const med of protocol.medications) {
       const override = customOverrides[protocolMedicationKey(protocol.id, med.id)];
@@ -233,6 +236,12 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
     () => (activeDrawerProtocolId ? UNIFIED_CLINICAL_PROTOCOLS.find((p) => p.id === activeDrawerProtocolId) || null : null),
     [activeDrawerProtocolId],
   );
+  const protocolAllergyConflicts = useMemo(() => {
+    if (!patient?.allergies?.length) return [];
+    const targetProtocols = activeDrawerProtocol ? [activeDrawerProtocol] : filteredProtocols;
+    const meds = targetProtocols.flatMap((p) => p.medications.map((m) => ({ name: m.name })));
+    return detectAllergyConflicts(meds, patient.allergies).slice(0, 6);
+  }, [activeDrawerProtocol, filteredProtocols, patient?.allergies]);
 
   const hasActiveFilter =
     searchQuery.trim().length > 0 || selectedCategory !== "Todas" || selectedLetter !== "Todas";
@@ -346,6 +355,16 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
           Referências de apoio baseadas em diretrizes vigentes (MS, SBC, SBD, GINA, SBPT, SBP, SBU). A decisão clínica, a individualização de doses e a prescrição final são de responsabilidade exclusiva do médico assistente.
         </span>
       </div>
+
+      {protocolAllergyConflicts.length > 0 && (
+        <div role="alert" className="no-print rounded-xl border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] px-3.5 py-2.5 text-xs text-[var(--status-danger)] flex items-start gap-2">
+          <Icon name="warning" size={16} className="shrink-0 mt-0.5" />
+          <span>
+            <strong>Alerta de alergia nos protocolos:</strong>{" "}
+            {Array.from(new Set(protocolAllergyConflicts.map((c) => `${c.medicationName} (${c.matchedAllergy})`))).join(" • ")}
+          </span>
+        </div>
+      )}
 
       {applyBanner && (
         <div

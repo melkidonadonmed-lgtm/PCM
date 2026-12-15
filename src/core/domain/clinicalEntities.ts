@@ -6,6 +6,8 @@ import type {
   MedicalReferral,
   Patient,
   PrescriptionItem,
+  SusDocumentId,
+  SusFilledFormData,
   WorkContext,
 } from "../../types";
 
@@ -205,6 +207,9 @@ export interface HospitalBedChatMessage {
  */
 export interface HospitalBedPatientRecord {
   id: string;
+  patientId?: string;
+  clinicId?: string;
+  isDemoSeed?: boolean;
   wardAndBed: string; // EF/LT: ex. "110-15"
   wardName: string; // ex. "Enfermaria Clínica 110"
   specialtyTemplate: HospitalSpecialtyTemplate;
@@ -262,23 +267,94 @@ export interface VitalSignsRecord {
 }
 
 /**
- * Entidade de Atendimento / Episódio Clínico (Encounter) que vincula Prescrições,
- * Documentos, Evoluções SOAP e Internações a um mesmo atendimento auditável.
+ * Snapshot enxuto do local de atendimento (sem logotipos Base64 para evitar bloat de IndexedDB/Firestore).
+ */
+export type ClinicSnapshot = Pick<
+  WorkContext,
+  | "id"
+  | "name"
+  | "sphere"
+  | "clinicName"
+  | "clinicAddress"
+  | "cityState"
+  | "clinicPhone"
+  | "cnes"
+  | "showCnesOnHeader"
+  | "examHeaderTitle"
+  | "logoAlignment"
+  | "watermarkType"
+  | "watermarkOpacity"
+  | "sheetConfig"
+>;
+
+export type DoctorSnapshot = Pick<
+  DoctorProfile,
+  | "name"
+  | "crm"
+  | "crmState"
+  | "specialty"
+  | "rqe"
+  | "cityState"
+  | "phone"
+  | "email"
+  | "cpf"
+  | "cns"
+>;
+
+export type ClinicalEncounterStatus =
+  | "waiting"
+  | "in_progress"
+  | "finalized"
+  | "voided"
+  | "open"
+  | "signed"
+  | "archived";
+
+/**
+ * Entidade de Atendimento / Episódio Clínico (Encounter) que unifica Fila do Dia,
+ * Rascunho Ativo, Prescrições, Documentos e Histórico Longitudinal por paciente e clínica.
  */
 export interface ClinicalEncounterEntity {
   id: string;
   module: ClinicalModuleId;
   patient: Patient;
+  patientId?: string | null;
+  patientSnapshot?: Patient;
   doctor: DoctorProfile;
+  doctorSnapshot?: DoctorSnapshot;
   workContextId?: string;
+  clinicId?: string;
+  clinicSnapshot?: ClinicSnapshot;
+  dateIso?: string;
+  queueOrderIndex?: number;
+  arrivalTimeBr?: string;
+  chiefComplaintShort?: string;
   startedAt: number;
   updatedAt: number;
   closedAt?: number;
-  status: "open" | "signed" | "archived";
+  finalizedAt?: number;
+  voidedAt?: number;
+  voidReason?: string;
+  conflictOfId?: string;
+  status: ClinicalEncounterStatus;
   prescriptionItems: PrescriptionItem[];
   selectedExams: ExamItem[];
+  examIndication?: string;
   certificate?: MedicalCertificate;
+  certificateCidConsent?: {
+    authorizedByPatient: boolean;
+    recordedAtIso: string;
+  };
   referral?: MedicalReferral;
+  susDraftSnapshot?: {
+    docId: SusDocumentId;
+    formData: Partial<SusFilledFormData>;
+  } | null;
+  editorDocumentSnapshot?: {
+    title: string;
+    contentHtml: string;
+    contentJson: Record<string, unknown> | null;
+  } | null;
 }
 
 /**

@@ -7,6 +7,10 @@ import type {
   MedicationOrDeviceEntry,
 } from '../../core/domain/clinicalEntities';
 import {
+  mergePatientAllergiesAppendOnly,
+  parseAllergiesInputText,
+} from '../clinical/allergySafetyCore';
+import {
   calculatePatientAgeYearsFromDate,
   parseDateBrOrIsoToIso,
   sortImagingChronologically,
@@ -498,6 +502,23 @@ export function mergeExtractedHospitalDataIntoBed(
     ? [...current.currentMedicationsAndDevices, ...p.currentMedicationsAndDevices]
     : current.currentMedicationsAndDevices;
 
+  const existingAllergies = parseAllergiesInputText(current.allergiesText);
+  const incomingAllergies = parseAllergiesInputText(p.allergiesText);
+  let mergedAllergiesText = current.allergiesText;
+  if (existingAllergies.length > 0 && incomingAllergies.length > 0) {
+    const merged = mergePatientAllergiesAppendOnly(existingAllergies, {
+      allergies: incomingAllergies,
+    });
+    mergedAllergiesText =
+      merged.addedCount > 0
+        ? [current.allergiesText.trim(), ...merged.mergedAllergies.slice(existingAllergies.length)]
+            .filter(Boolean)
+            .join('; ')
+        : current.allergiesText;
+  } else if (existingAllergies.length === 0 && p.allergiesText) {
+    mergedAllergiesText = p.allergiesText;
+  }
+
   return {
     ...current,
     wardAndBed: p.wardAndBed || current.wardAndBed,
@@ -509,7 +530,7 @@ export function mergeExtractedHospitalDataIntoBed(
     chiefComplaintQp: p.chiefComplaintQp || current.chiefComplaintQp,
     diagnosticHypotheses: mergedHyps,
     historyPresentIllnessHda: p.historyPresentIllnessHda || current.historyPresentIllnessHda,
-    allergiesText: p.allergiesText || current.allergiesText,
+    allergiesText: mergedAllergiesText,
     serologiesText: p.serologiesText || current.serologiesText,
     pastMedicalHistoryHpp: p.pastMedicalHistoryHpp || current.pastMedicalHistoryHpp,
     evolution24h: p.evolution24h || current.evolution24h,

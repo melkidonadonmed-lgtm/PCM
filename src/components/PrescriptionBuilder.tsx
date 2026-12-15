@@ -1,9 +1,11 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useOptionalPatientsWorkspace } from '../contexts/PatientsWorkspaceContext';
 import { UNIFIED_MEDICATIONS, type UnifiedMedication } from '../data/medicationDatabase';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
 import { type ConfirmActionState, usePrescriptionModels } from '../hooks/usePrescriptionModels';
 import type { DoctorProfile, Patient, PrescriptionItem, WorkContext } from '../types';
+import { detectAllergyConflicts } from '../utils/clinical/allergySafetyCore';
 import { formatarReceitaCopiaTexto, formatarReceitaWhatsAppTexto } from '../utils/compartilhamentoTexto';
 import {
   DOCUMENTO_DO_REGIME,
@@ -81,6 +83,8 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
   onConsumirMedicamentoPendente,
   onAbrirPerfilMedico,
 }) => {
+  const patientsWs = useOptionalPatientsWorkspace();
+  const encounterRevision = patientsWs?.encounterRevision ?? 0;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const pediatricDrawerRef = useRef<HTMLDivElement>(null);
   const folhaPreviewRef = useRef<HTMLDivElement>(null);
@@ -128,15 +132,11 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
   const [confirmAction, setConfirmAction] = useState<ConfirmActionState | null>(null);
 
   const {
-    isSaveModelModalOpen, setIsSaveModelModalOpen, isLoadModelModalOpen, setIsLoadModelModalOpen,
-    newModelName, setNewModelName, savedPrescriptionModels, prescriptionModelToast,
-    showNotice, isCreatingCustomModel, setIsCreatingCustomModel, customModelDraftTitle,
-    setCustomModelDraftTitle, customModelDraftItems, setCustomModelDraftItems,
-    customModelSearchTerm, setCustomModelSearchTerm, customModelSuggestions,
-    loadPrescriptionModels, handleCustomModelSearchChange, handleAddCustomModelItem,
-    handleRemoveCustomModelItem, handleUpdateCustomModelItem, handleSaveCustomCreatedModel,
-    handleSavePrescriptionModel, handleApplyPrescriptionModel, handleDeletePrescriptionModel,
-  } = usePrescriptionModels({ items, onUpdateItems, setConfirmAction });
+    setIsSaveModelModalOpen, setIsLoadModelModalOpen, setNewModelName,
+    filteredPrescriptionModels: savedPrescriptionModels, prescriptionModelToast, showNotice,
+    setIsCreatingCustomModel, setCustomModelDraftTitle, setCustomModelDraftItems,
+    loadPrescriptionModels, modelsModalProps,
+  } = usePrescriptionModels({ items, onUpdateItems, setConfirmAction, activeContext, patient });
 
   const [showExtraPatientFields, setShowExtraPatientFields] = useState(() =>
     Boolean((patient?.documentNumber && patient.documentNumber.trim()) || (patient?.weightKg && patient.weightKg > 0))
@@ -183,28 +183,15 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
   }, [selectedMedName]);
 
   const handleAtualizarConstrutor = (
-    novoDose: number,
-    novoUnit: UnidadeDose,
-    novoFreq: FrequenciaHorario,
-    novoDays: number,
-    novoContinuo: boolean,
-    viaAtual: string = selectedRoute
+    novoDose: number, novoUnit: UnidadeDose, novoFreq: FrequenciaHorario,
+    novoDays: number, novoContinuo: boolean, viaAtual: string = selectedRoute,
   ) => {
-    setDoseAmount(novoDose);
-    setDoseUnit(novoUnit);
-    setDoseFrequency(novoFreq);
-    setDoseDays(novoDays);
-    setIsContinuousDose(novoContinuo);
-
+    setDoseAmount(novoDose); setDoseUnit(novoUnit); setDoseFrequency(novoFreq);
+    setDoseDays(novoDays); setIsContinuousDose(novoContinuo);
     const res = calcularPrescricaoRapida({
-      dose: novoDose,
-      unidade: novoUnit,
-      frequencia: novoFreq,
-      diasTratamento: novoDays,
-      usoContinuo: novoContinuo,
-      via: viaAtual,
+      dose: novoDose, unidade: novoUnit, frequencia: novoFreq,
+      diasTratamento: novoDays, usoContinuo: novoContinuo, via: viaAtual,
     });
-
     setSelectedPosology(res.posologiaTexto);
     setSelectedQuantity(res.quantidadeTotalTexto);
   };
@@ -244,10 +231,11 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
     }
   }, [medicamentoPendente, onConsumirMedicamentoPendente, handleSelectMedication]);
 
-  const resetComposerFields = () => {
+  const resetComposerFields = useCallback(() => {
     setEditingItemId(null);
     setSelectedMedName('');
     setSelectedCatalogMed(null);
+    setSelectedRoute('Uso Oral');
     setSelectedQuantity('30 comprimidos');
     setSelectedPosology('');
     setDoseAmount(1);
@@ -255,7 +243,31 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
     setDoseFrequency('8/8h');
     setDoseDays(5);
     setIsContinuousDose(false);
-  };
+    setShowSuggestions(false);
+    setHighlightedSuggestionIndex(-1);
+  }, []);
+
+  const lastPatientSwitchKeyRef = useRef(`${patient?.id || ''}:${encounterRevision}`);
+  useEffect(() => {
+    const nextKey = `${patient?.id || ''}:${encounterRevision}`;
+    if (nextKey !== lastPatientSwitchKeyRef.current) {
+      lastPatientSwitchKeyRef.current = nextKey;
+      resetComposerFields();
+      setPreviewRegime(null);
+    }
+  }, [patient?.id, encounterRevision, resetComposerFields]);
+
+  const allergyConflicts = useMemo(
+    () =>
+      detectAllergyConflicts(
+        [
+          ...items.map((it) => ({ name: it.name })),
+          ...(selectedMedName.trim() ? [{ name: selectedMedName.trim() }] : []),
+        ],
+        patient?.allergies ?? [],
+      ),
+    [items, selectedMedName, patient?.allergies],
+  );
 
   const handleStartEdit = (item: PrescriptionItem) => {
     setEditingItemId(item.id);
@@ -403,6 +415,18 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
             onNavigateToSus={onNavigateToSus}
           />
 
+          {allergyConflicts.length > 0 && (
+            <div role="alert" className="no-print rounded-xl border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] px-3.5 py-2.5 text-xs text-[var(--status-danger)] space-y-1">
+              <div className="flex items-center gap-1.5 font-bold">
+                <Icon name="warning" size={16} className="shrink-0" />
+                <span>Alerta de alergia registrado no paciente ({allergyConflicts.length})</span>
+              </div>
+              <p className="font-medium">
+                {allergyConflicts.map((c) => `${c.medicationName} ↔ ${c.matchedAllergy}`).join(' • ')}
+              </p>
+            </div>
+          )}
+
           <MedicationComposerCard
             searchInputRef={searchInputRef}
             editingItemId={editingItemId}
@@ -542,40 +566,7 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
         </AiToastSlot>
       )}
 
-      <PrescriptionModelsModal
-        isSaveModelModalOpen={isSaveModelModalOpen}
-        isLoadModelModalOpen={isLoadModelModalOpen}
-        isCreatingCustomModel={isCreatingCustomModel}
-        items={items}
-        newModelName={newModelName}
-        savedPrescriptionModels={savedPrescriptionModels}
-        customModelDraftTitle={customModelDraftTitle}
-        customModelDraftItems={customModelDraftItems}
-        customModelSearchTerm={customModelSearchTerm}
-        customModelSuggestions={customModelSuggestions}
-        onChangeNewModelName={setNewModelName}
-        onSavePrescriptionModel={handleSavePrescriptionModel}
-        onCloseSaveModelModal={() => setIsSaveModelModalOpen(false)}
-        onCloseLoadModelModal={() => {
-          setIsLoadModelModalOpen(false);
-          setIsCreatingCustomModel(false);
-        }}
-        onStartCreateCustomModel={() => {
-          setIsCreatingCustomModel(true);
-          setCustomModelDraftTitle('');
-          setCustomModelDraftItems([]);
-          setCustomModelSearchTerm('');
-        }}
-        onExitCreateCustomModel={() => setIsCreatingCustomModel(false)}
-        onChangeCustomModelDraftTitle={setCustomModelDraftTitle}
-        onCustomModelSearchChange={handleCustomModelSearchChange}
-        onAddCustomModelItem={handleAddCustomModelItem}
-        onRemoveCustomModelItem={handleRemoveCustomModelItem}
-        onUpdateCustomModelItem={handleUpdateCustomModelItem}
-        onSaveCustomCreatedModel={handleSaveCustomCreatedModel}
-        onApplyPrescriptionModel={handleApplyPrescriptionModel}
-        onDeletePrescriptionModel={handleDeletePrescriptionModel}
-      />
+      <PrescriptionModelsModal {...modelsModalProps} />
 
       <ConfirmationModal
         isOpen={Boolean(confirmAction)}

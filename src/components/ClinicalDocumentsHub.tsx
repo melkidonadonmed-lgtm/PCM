@@ -114,7 +114,7 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
     {
       id: "certificate",
       label: "Atestado médico",
-      regulatoryTag: "Res. CFM 1.658/2002",
+      regulatoryTag: "Res. CFM 2.381/2024",
       icon: "atestado",
       badge: certificateBadge,
     },

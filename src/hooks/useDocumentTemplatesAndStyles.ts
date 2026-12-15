@@ -1,11 +1,18 @@
 import type { Editor } from "@tiptap/react";
 import type React from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   buildPresetQuickTemplatePayload,
   interpolateMedicalTags,
   type PresetQuickTemplateType,
 } from "../components/editor/editorConfigAndFormatters";
+import { useOptionalPatientsWorkspace } from "../contexts/PatientsWorkspaceContext";
+import {
+  filterTemplatesByClinicScope,
+  resolveDefaultTemplateScope,
+  resolveTemplateContextIdForSave,
+  type TemplateScopeFilter,
+} from "../core/domain/templateScopeHelpers";
 import { PRESCRIPTION_MODELS_SYNCED_EVENT } from "../services/cloud/cloudSyncManager";
 import { ensureBootMigration } from "../services/configMigrationService";
 import { db } from "../services/db";
@@ -151,7 +158,18 @@ export function useDocumentTemplatesAndStyles({
 
   const [isSaveModelModalOpen, setIsSaveModelModalOpen] = useState(false);
   const [newModelTitle, setNewModelTitle] = useState("");
+  const [newModelScope, setNewModelScope] = useState<"global" | "clinic">(() =>
+    resolveDefaultTemplateScope(activeContext),
+  );
+  const [templateScopeFilter, setTemplateScopeFilter] = useState<TemplateScopeFilter>("all");
   const [savedTemplates, setSavedTemplates] = useState<SavedDocument[]>([]);
+  const [fallbackContexts, setFallbackContexts] = useState<WorkContext[]>([]);
+  const patientsWorkspace = useOptionalPatientsWorkspace();
+  const workContexts = patientsWorkspace?.workContexts ?? fallbackContexts;
+
+  useEffect(() => {
+    setNewModelScope(resolveDefaultTemplateScope(activeContext));
+  }, [activeContext]);
   const [templateSearch, setTemplateSearch] = useState("");
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [editingTemplateTitle, setEditingTemplateTitle] = useState("");
@@ -191,7 +209,11 @@ export function useDocumentTemplatesAndStyles({
   const loadSavedTemplates = useCallback(async () => {
     try {
       await ensureBootMigration();
-      const allDocs = await db.savedDocuments.toArray();
+      const [allDocs, contexts] = await Promise.all([
+        db.savedDocuments.toArray(),
+        patientsWorkspace?.workContexts ? Promise.resolve(null) : db.workContexts.toArray(),
+      ]);
+      if (contexts) setFallbackContexts(contexts);
       const templates = allDocs
         .filter((doc) => doc.isTemplate && inferSavedDocumentKind(doc) === "editor_template")
         .sort((a, b) => b.updatedAt - a.updatedAt);
@@ -199,7 +221,7 @@ export function useDocumentTemplatesAndStyles({
     } catch (err) {
       console.error("Erro ao carregar modelos do Dexie:", err);
     }
-  }, []);
+  }, [patientsWorkspace?.workContexts]);
 
   useEffect(() => {
     loadSavedTemplates();
@@ -234,12 +256,13 @@ export function useDocumentTemplatesAndStyles({
     if (currentModel.id && !currentModel.isPreset) {
       try {
         const now = Date.now();
+        const existingDoc = await db.savedDocuments.get(currentModel.id);
         const updatedDoc: SavedDocument = {
           id: currentModel.id,
           title: currentModel.title,
           contentJson: editor.getJSON(),
           contentHtml: editor.getHTML(),
-          contextId: "global",
+          contextId: existingDoc?.contextId || "global",
           isTemplate: true,
           documentKind: "editor_template",
           headerConfig,
@@ -249,7 +272,7 @@ export function useDocumentTemplatesAndStyles({
           orientation: pageOrientation,
           viaLayout,
           sheetOverrides,
-          createdAt: now,
+          createdAt: existingDoc?.createdAt ?? now,
           updatedAt: now,
         };
         await db.savedDocuments.put(updatedDoc);
@@ -285,7 +308,7 @@ export function useDocumentTemplatesAndStyles({
         title: newModelTitle.trim(),
         contentJson: editor.getJSON(),
         contentHtml: editor.getHTML(),
-        contextId: "global",
+        contextId: resolveTemplateContextIdForSave(newModelScope, activeContext),
         isTemplate: true,
         documentKind: "editor_template",
         headerConfig,
@@ -519,12 +542,26 @@ export function useDocumentTemplatesAndStyles({
     showToast(`Modelo "${presetTitle}" carregado.`);
   };
 
-  const filteredSavedTemplates = savedTemplates.filter((tpl) =>
-    tpl.title.toLowerCase().includes(templateSearch.toLowerCase()),
+  const filteredSavedTemplates = useMemo(
+    () =>
+      filterTemplatesByClinicScope(savedTemplates, activeContext?.id, templateScopeFilter).filter(
+        (tpl) => tpl.title.toLowerCase().includes(templateSearch.toLowerCase()),
+      ),
+    [savedTemplates, activeContext?.id, templateScopeFilter, templateSearch],
   );
+
+  const drawerScopeProps = {
+    activeContext,
+    workContexts,
+    templateScopeFilter,
+    setTemplateScopeFilter,
+    newModelScope,
+    setNewModelScope,
+  };
 
   return {
     currentModel,
+    drawerScopeProps,
     setCurrentModel,
     isEditingModelTitle,
     setIsEditingModelTitle,

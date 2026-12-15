@@ -319,6 +319,9 @@ export function normalizeWorkContext(raw: WorkContext): WorkContext {
     logoAlignment:
       raw.logoAlignment === "center" || raw.logoAlignment === "right" ? raw.logoAlignment : "left",
     ...(safeSecondaryLogo !== undefined ? { secondaryLogoDataUrl: safeSecondaryLogo } : {}),
+    ...(raw.scopeMode === "isolated" || raw.scopeMode === "shared"
+      ? { scopeMode: raw.scopeMode }
+      : {}),
     watermarkType: raw.watermarkType || "none",
     watermarkOpacity: clampWatermarkOpacity(raw.watermarkOpacity),
     sheetConfig: normalizedSheet,
@@ -479,11 +482,8 @@ export function inferSavedDocumentKind(doc: SavedDocument): SavedDocumentKind {
 export function normalizeSavedDocument(doc: SavedDocument): SavedDocument {
   const documentKind = inferSavedDocumentKind(doc);
   const isTemplate = documentKind !== "draft";
-  const contextId = isTemplate
-    ? "global"
-    : doc.contextId === "general"
-      ? "global"
-      : doc.contextId || "global";
+  const rawContextId = typeof doc.contextId === "string" ? doc.contextId.trim() : "";
+  const contextId = !rawContextId || rawContextId === "general" ? "global" : rawContextId;
 
   const sanitizedLogoConfig = doc.logoConfig
     ? {

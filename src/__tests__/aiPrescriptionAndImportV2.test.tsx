@@ -33,6 +33,7 @@ import {
   resolveDurationDays,
   validatePrescriptionDraftCard,
 } from "../utils/ai/a2uiClinicalValidator";
+import { dataLocalISO } from "../utils/documentoClinico";
 import { calculatePediatricDose } from "../utils/doseCalculator";
 
 const NOOP = () => {};
@@ -152,7 +153,7 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
     const expectedCalc = calculatePediatricDose(curatedAmox, 14);
     const validated = validatePrescriptionDraftCard(
       { cardType: "prescription_draft", items: [AMOX_CURATED_DRAFT] },
-      { ...DEFAULT_PATIENT, ageText: "4 anos", weightKg: 14 },
+      { ...DEFAULT_PATIENT, ageText: "4 anos", weightKg: 14, weightMeasuredAtIso: dataLocalISO() },
       {},
       {
         0: {
@@ -367,7 +368,14 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
     expect(htmlNoWeight).not.toContain("focus-visible:outline-none");
 
     const htmlWithWeightUnmapped = renderWithSession(
-      { patient: { ageText: "4 anos", weightKg: 14, allergies: ["Penicilina"] } },
+      {
+        patient: {
+          ageText: "4 anos",
+          weightKg: 14,
+          weightMeasuredAtIso: dataLocalISO(),
+          allergies: ["Penicilina"],
+        },
+      },
       React.createElement(AiAssistantCardRenderer, { card: importCard }),
     );
     expect(htmlWithWeightUnmapped).not.toContain("Sem peso, sem dose");
@@ -378,7 +386,10 @@ describe("Task 7 — Prescrições Editáveis Inline, Importação Completa Segu
 
   it("6. AiPrescriptionCard renderiza cadeado pediátrico, alternador Adicionar/Substituir, banners update/remove, CTAs A4 e respeita tetos de linhas/ícones", () => {
     const appendHtml = renderWithSession(
-      { patient: { ageText: "4 anos", weightKg: 14 }, prescriptionItems: [EXISTING_RX_ITEM] },
+      {
+        patient: { ageText: "4 anos", weightKg: 14, weightMeasuredAtIso: dataLocalISO() },
+        prescriptionItems: [EXISTING_RX_ITEM],
+      },
       React.createElement(AiPrescriptionCard, {
         card: { cardType: "prescription_draft", mode: "append", items: [AMOX_CURATED_DRAFT] },
       }),

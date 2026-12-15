@@ -37,6 +37,8 @@ export interface DocumentoClinicoProps {
   /** Marca d'água da folha; por padrão, a do local de atendimento ativo. */
   marcaDagua?: WatermarkType;
   emissao?: Date;
+  /** Faixa impressa no topo do documento (em 2 vias, replicada em ambas as vias). */
+  sheetTopBanner?: React.ReactNode;
 }
 
 const TINTA = "#0F172A";
@@ -88,6 +90,7 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
   referral,
   marcaDagua,
   emissao = new Date(),
+  sheetTopBanner,
 }) => {
   const identidade = resolverIdentidade(doctor, activeContext, tipo);
   const folha = identidade.folha ?? resolveEffectiveSheetConfig(activeContext, "receita_simples");
@@ -136,6 +139,7 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
           nomePaciente={paciente}
           items={prescriptionItems}
           emissao={emissao}
+          sheetTopBanner={sheetTopBanner}
         />
       </>
     );
@@ -164,6 +168,7 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
           color: TINTA,
         }}
       >
+        {sheetTopBanner}
         {folha.showHeader ? (
           <CabecalhoInstitucional cabecalho={identidade.cabecalho} />
         ) : folha.headerSpacerMm > 0 ? (
@@ -337,23 +342,26 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
                     retorno previsto a partir de {dataCurta(certificate.endDate, emissao)}.
                   </p>
 
-                  {/* CID-10 somente com consentimento expresso do paciente (Res. CFM nº 1.658/2002) */}
-                  {certificate.includeCID && certificate.cid10Code && (
-                    <div
-                      className="print-avoid-break"
-                      style={{ marginTop: 26, paddingLeft: 14, borderLeft: `2px solid ${TINTA}` }}
-                    >
-                      <p style={{ margin: 0, fontSize: 13.5 }}>
-                        <strong style={{ fontWeight: 700 }}>CID-10: </strong>
-                        {certificate.cid10Code}
-                        {certificate.cid10Description ? ` — ${certificate.cid10Description}` : ""}
-                      </p>
-                      <p style={{ margin: "2px 0 0", fontSize: 10, color: TINTA_APAGADA }}>
-                        * Inclusão do CID expressamente solicitada e autorizada pelo(a) paciente
-                        (Resolução CFM nº 1.658/2002).
-                      </p>
-                    </div>
-                  )}
+                  {/* CID-10 somente com consentimento expresso do paciente (Resolução CFM nº 2.381/2024) */}
+                  {certificate.includeCID &&
+                    certificate.cid10Code &&
+                    (certificate as MedicalCertificate & { authorizedByPatient?: boolean })
+                      .authorizedByPatient !== false && (
+                      <div
+                        className="print-avoid-break"
+                        style={{ marginTop: 26, paddingLeft: 14, borderLeft: `2px solid ${TINTA}` }}
+                      >
+                        <p style={{ margin: 0, fontSize: 13.5 }}>
+                          <strong style={{ fontWeight: 700 }}>CID-10: </strong>
+                          {certificate.cid10Code}
+                          {certificate.cid10Description ? ` — ${certificate.cid10Description}` : ""}
+                        </p>
+                        <p style={{ margin: "2px 0 0", fontSize: 10, color: TINTA_APAGADA }}>
+                          * Inclusão do CID expressamente solicitada e autorizada pelo(a) paciente
+                          (Resolução CFM nº 2.381/2024).
+                        </p>
+                      </div>
+                    )}
 
                   {certificate.observations?.trim() && (
                     <p

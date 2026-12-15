@@ -1,5 +1,8 @@
 import { AI_ABORT_STREAMS_EVENT } from "../../services/lgpdConsentService";
 import type { Patient } from "../../types";
+import { isValidCns, isValidCpf } from "../clinical/pediatricAndIdGuards";
+
+export { isValidCns, isValidCpf };
 
 export interface PiiRedactionOptions {
   enabled?: boolean;
@@ -61,64 +64,6 @@ const NAME_STOP_WORDS = new Set([
   "mas",
   "sob",
 ]);
-
-/**
- * Valida CPF pelos dígitos verificadores módulo 11 (evita falso positivo em códigos TUSS/lotes).
- */
-export function isValidCpf(rawDigits: string): boolean {
-  const digits = rawDigits.replace(/\D/g, "");
-  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) {
-    return false;
-  }
-
-  const calcDigit = (sliceLen: number): number => {
-    let sum = 0;
-    for (let i = 0; i < sliceLen; i += 1) {
-      sum += Number(digits[i]) * (sliceLen + 1 - i);
-    }
-    const mod = (sum * 10) % 11;
-    return mod === 10 ? 0 : mod;
-  };
-
-  return calcDigit(9) === Number(digits[9]) && calcDigit(10) === Number(digits[10]);
-}
-
-/**
- * Valida Cartão Nacional de Saúde (15 dígitos) pela regra oficial do Ministério da Saúde.
- */
-export function isValidCns(rawDigits: string): boolean {
-  const digits = rawDigits.replace(/\D/g, "");
-  if (digits.length !== 15) return false;
-
-  const first = digits[0];
-  if (first === "1" || first === "2") {
-    const pis = digits.slice(0, 11);
-    let sum = 0;
-    for (let i = 0; i < 11; i += 1) {
-      sum += Number(pis[i]) * (15 - i);
-    }
-    let remainder = sum % 11;
-    let dv = 11 - remainder;
-    if (dv === 11) dv = 0;
-    if (dv === 10) {
-      sum += 2;
-      remainder = sum % 11;
-      dv = 11 - remainder;
-      return `${pis}001${dv}` === digits;
-    }
-    return `${pis}000${dv}` === digits;
-  }
-
-  if (first === "7" || first === "8" || first === "9") {
-    let sum = 0;
-    for (let i = 0; i < 15; i += 1) {
-      sum += Number(digits[i]) * (15 - i);
-    }
-    return sum % 11 === 0;
-  }
-
-  return false;
-}
 
 function stripDiacriticsLower(value: string): string {
   return value

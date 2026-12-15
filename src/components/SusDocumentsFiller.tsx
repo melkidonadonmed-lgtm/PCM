@@ -4,6 +4,7 @@ import {
   useOptionalClinicalSessionActions,
   useOptionalClinicalSessionState,
 } from "../contexts/ClinicalSessionContext";
+import { useOptionalPatientsWorkspace } from "../contexts/PatientsWorkspaceContext";
 import {
   buildSusDocumentHtml,
   buildSusDocumentMarkdown,
@@ -22,6 +23,7 @@ import type {
 import {
   camposIniciaisDoDocumento,
   clearSusSessionDraft,
+  EMPTY_SUS_PATIENT_EXTRAS,
   loadSusSessionDraft,
   mergeSusDraftIntoSpecificData,
   resolveSusCommonData,
@@ -77,12 +79,16 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
 }) => {
   const clinicalSessionState = useOptionalClinicalSessionState();
   const clinicalSessionActions = useOptionalClinicalSessionActions();
+  const patientsWorkspace = useOptionalPatientsWorkspace();
+  const activeEncounterId = patientsWorkspace?.activeEncounterId ?? null;
+  const encounterRevision = patientsWorkspace?.encounterRevision ?? 0;
   const pendingSusDraft = clinicalSessionState?.pendingSusDraft ?? null;
 
   const [restoredDraft] = useState(() =>
     loadSusSessionDraft(
       patient?.id || "",
       Boolean(patient?.name?.trim() || patient?.documentNumber?.trim()),
+      { encounterId: activeEncounterId, encounterRevision },
     ),
   );
 
@@ -124,13 +130,7 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
   patientRef.current = effectivePatient;
 
   const [susPatientExtras, setSusPatientExtras] = useState<SusPatientExtras>(
-    () =>
-      restoredDraft?.susPatientExtras || {
-        patientRaceColor: "",
-        patientEthnicity: "",
-        patientHeightCm: "",
-        patientEmail: "",
-      },
+    () => restoredDraft?.susPatientExtras || { ...EMPTY_SUS_PATIENT_EXTRAS },
   );
   const [weightDraft, setWeightDraft] = useState<string | null>(null);
   const [clinicOverride, setClinicOverride] = useState<SusClinicOverride>(
@@ -217,36 +217,44 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     clinicalSessionActions?.consumePendingSusDraft();
   }, [pendingSusDraft, clinicalSessionActions]);
 
+  const skipNextSusPersistRef = useRef(false);
   const lastPatientIdRef = useRef(effectivePatient?.id || "");
+  const lastRevisionRef = useRef(encounterRevision);
+  const lastHydratedKeyRef = useRef(`${effectivePatient?.id || ""}:${encounterRevision}`);
   useEffect(() => {
     const currentId = effectivePatient?.id || "";
-    const isNewConsultationReset =
-      currentId !== lastPatientIdRef.current &&
-      !effectivePatient?.name &&
-      !effectivePatient?.documentNumber;
+    const nextKey = `${currentId}:${encounterRevision}`;
+    const changed =
+      currentId !== lastPatientIdRef.current || encounterRevision !== lastRevisionRef.current;
     lastPatientIdRef.current = currentId;
+    lastRevisionRef.current = encounterRevision;
+    lastHydratedKeyRef.current = nextKey;
 
-    if (isNewConsultationReset) {
+    if (changed) {
+      skipNextSusPersistRef.current = true;
       touchedSpecificFieldsRef.current = {};
-      clearSusSessionDraft();
-      setViewMode("list");
-      setSelectedDocIds([]);
-      setSusPatientExtras({
-        patientRaceColor: "",
-        patientEthnicity: "",
-        patientHeightCm: "",
-        patientEmail: "",
-      });
+      const nextDraft = loadSusSessionDraft(
+        currentId,
+        Boolean(patientRef.current?.name?.trim() || patientRef.current?.documentNumber?.trim()),
+        { encounterId: activeEncounterId, encounterRevision },
+      );
+      setViewMode(nextDraft?.viewMode || "list");
+      setSelectedDocIds(nextDraft?.selectedDocIds || []);
+      if (nextDraft?.activeFormDocId) setActiveFormDocId(nextDraft.activeFormDocId);
+      setSusPatientExtras(nextDraft?.susPatientExtras || { ...EMPTY_SUS_PATIENT_EXTRAS });
+      setClinicOverride(nextDraft?.clinicOverride || {});
       setWeightDraft(null);
-      const cleanMap: Record<string, Partial<SusFilledFormData>> = {};
+      const hydratedMap: Record<string, Partial<SusFilledFormData>> = {};
       SUS_DOCUMENTS_CATALOG.forEach((d) => {
-        cleanMap[d.id] = camposIniciaisDoDocumento();
+        hydratedMap[d.id] = {
+          ...camposIniciaisDoDocumento(d),
+          ...(nextDraft?.docsSpecificData?.[d.id] || {}),
+        };
       });
-      setDocsSpecificData(cleanMap);
+      setDocsSpecificData(hydratedMap);
     }
-  }, [effectivePatient?.id, effectivePatient?.name, effectivePatient?.documentNumber]);
+  }, [effectivePatient?.id, activeEncounterId, encounterRevision]);
 
-  const skipNextSusPersistRef = useRef(false);
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const onCancel = () => {
@@ -257,12 +265,15 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     return () => window.removeEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, onCancel);
   }, []);
   useEffect(() => {
-    if (skipNextSusPersistRef.current) {
+    const currentKey = `${effectivePatient?.id || ""}:${encounterRevision}`;
+    if (skipNextSusPersistRef.current || lastHydratedKeyRef.current !== currentKey) {
       skipNextSusPersistRef.current = false;
       return;
     }
     saveSusSessionDraft({
       patientId: effectivePatient?.id || "",
+      encounterId: activeEncounterId,
+      encounterRevision,
       viewMode,
       selectedDocIds,
       activeFormDocId,
@@ -272,6 +283,8 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     });
   }, [
     effectivePatient?.id,
+    activeEncounterId,
+    encounterRevision,
     viewMode,
     selectedDocIds,
     activeFormDocId,

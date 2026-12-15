@@ -151,11 +151,15 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
               id="score-patient-weight"
               name="scorePatientWeight"
               type="number"
-              min={1}
+              min={0}
               max={300}
+              step="0.1"
               placeholder="Ex.: 70"
-              value={patientWeightKg > 0 ? patientWeightKg : 70}
-              onChange={(e) => onWeightChange(Math.max(1, parseFloat(e.target.value) || 70))}
+              value={patientWeightKg > 0 ? patientWeightKg : ""}
+              onChange={(e) => {
+                const parsed = parseFloat(e.target.value);
+                onWeightChange(Number.isFinite(parsed) && parsed > 0 ? parsed : 0);
+              }}
               className="tactile-input mt-1 w-full h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-2.5 py-1.5 font-mono text-xs text-[var(--ink-primary)] clinical-tabular-nums"
             />
           </div>

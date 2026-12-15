@@ -28,6 +28,8 @@ export interface Patient {
   id: string;
   name: string;
   weightKg: number;
+  /** Data local (YYYY-MM-DD) da última aferição/confirmação explícita de peso (fail-closed pediátrico). */
+  weightMeasuredAtIso?: string;
   weightCalcEnabled?: boolean;
   birthDate?: string;
   ageText?: string;
@@ -103,6 +105,7 @@ export interface PrescriptionItem {
   isSpecialControl?: boolean; // Sai em receita de 2 vias (antimicrobiano ou controle especial)
   regimeReceita?: RegimeReceita; // Tipo de receita escolhido no formulário; sem ele, vale a detecção pelo nome
   calculatedFromWeight?: number; // If calculated for a specific weight
+  pediatricMedId?: string; // ID canônico em PEDIATRIC_MEDICATIONS para recálculo determinístico
 }
 
 export interface ExamItem {
@@ -247,7 +250,8 @@ export type ActiveTab =
   | "scores"
   | "editor"
   | "print_preview"
-  | "hospital";
+  | "hospital"
+  | "patients";
 
 // Tipagem para os Contextos de Atendimento (Multi-Instituição)
 export type InstitutionalSphere = "municipal" | "state" | "private" | "federal";
@@ -305,6 +309,7 @@ export interface WorkContext {
   watermarkType?: WatermarkType;
   watermarkOpacity?: number; // 0.05 a 0.20 (padrão 0.08)
   sheetConfig?: PrescriptionSheetConfig;
+  scopeMode?: "isolated" | "shared";
   isDefault?: boolean;
   createdAt: number;
   updatedAt: number;
@@ -382,6 +387,8 @@ export interface SavedDocument {
   contextId: string; // 'global' para templates reutilizáveis ou contexto do rascunho
   isTemplate: boolean; // Invariante: isTemplate === (documentKind !== 'draft')
   documentKind?: SavedDocumentKind;
+  encounterId?: string;
+  patientId?: string;
   prescriptionItems?: PrescriptionItem[]; // Medicamentos estruturados caso seja um modelo de receita
   headerConfig?: DocumentHeaderConfig;
   logoConfig?: DocumentLogoConfig;
@@ -521,7 +528,7 @@ export interface LmeMedicationRow {
 
 /**
  * Preferências de Consentimento de Cookies, Armazenamento Local e Governança LGPD
- * (Lei nº 13.709/2018 — Art. 7º, 11, 18 e 46 + Resoluções CFM 1.658/2002 e 1.821/2007).
+ * (Lei nº 13.709/2018 — Art. 7º, 11, 18 e 46 + Resoluções CFM nº 2.381/2024 e nº 1.821/2007).
  */
 export interface LgpdConsentPreferences {
   version: "1.0";
@@ -533,6 +540,12 @@ export interface LgpdConsentPreferences {
   cloudAuthCookies: boolean;
   /** Opt-in explícito para processamento assistido por IA no BFF (Gemini API, store: false) */
   aiCloudProcessing: boolean;
+  /** Opt-in explícito para sincronização criptografada ponta-a-ponta (Vault E2EE Zero-Knowledge) */
+  vaultE2eeSync?: boolean;
+  /** Sincronização automática em segundo plano do Cofre E2EE enquanto desbloqueado (ON/OFF) */
+  vaultAutoSync?: boolean;
+  /** Mantém cache local em IndexedDB após logout quando em dispositivo pessoal confiável */
+  keepLocalPhiOnTrustedDevice?: boolean;
   /** Modo Computador Compartilhado (UBS/UPA/Hospital): destaca alerta permanente de plantão e limpeza rápida */
   sharedComputerMode: boolean;
   /** Controla se o aviso compacto de operação sem login (Modo Local) foi recolhido pelo usuário */

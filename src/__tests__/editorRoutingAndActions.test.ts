@@ -36,12 +36,6 @@ import type { ActiveTab, DoctorProfile, Patient, PrescriptionItem } from "../typ
 import { converterCamposEditaveisEmTexto } from "../utils/folhaA4";
 import { extractCommercialBrands, normalizeText, stripSaltPrefix } from "../utils/fuzzySearch";
 import { parsePrescriptionHtmlToItems } from "../utils/parsePrescriptionHtml";
-import {
-  calculateLawtonYoung,
-  calculatePhasesScore,
-  calculateSagittalBalance,
-  calculateVasograde,
-} from "../utils/scores/neuroSpineEngine";
 
 describe("Governança de Rotas e Navegação do Editor", () => {
   it("não deve possuir rotas órfãs ou duplicadas na união canônica de ActiveTab e deve bloquear ações sem médico configurado", () => {
@@ -59,15 +53,16 @@ describe("Governança de Rotas e Navegação do Editor", () => {
       editor: true,
       print_preview: true,
       hospital: true,
+      patients: true,
     };
     const validTabs = Object.keys(exhaustiveRouteMap) as ActiveTab[];
     const uniqueTabs = new Set(validTabs);
-    expect(uniqueTabs.size).toBe(13);
+    expect(uniqueTabs.size).toBe(14);
     expect(uniqueTabs).toEqual(VALID_DIRECT_TABS);
     for (const tab of validTabs) {
       expect(parseTabFromHash(`#${tab}`)).toBe(tab === "protocols" ? "presc_comum" : tab);
     }
-    expect(parseTabFromHash("#patients")).toBeNull();
+    expect(parseTabFromHash("#rota-inexistente")).toBeNull();
     expect(parseTabFromHash("#models")).toBeNull();
 
     const htmlBlocked = renderToStaticMarkup(
@@ -523,42 +518,7 @@ describe("Governança de Rotas e Navegação do Editor", () => {
     expect(hasEmbeddedInstitutionalHeader("<p>Texto simples</p>")).toBe(false);
     expect(hasEmbeddedInstitutionalHeader("")).toBe(false);
 
-    // 3. neuroSpineEngine + neurovascularEngine: alerta geométrico Duval-Beaupère e escores neurovasculares
-    const inconsistentSagittal = calculateSagittalBalance({
-      pi: 60,
-      pt: 15,
-      ss: 35,
-      ll: 30,
-      sva: 110,
-    });
-    expect(inconsistentSagittal.activeRiskTier.severityLevel).toBe("critical");
-    expect(inconsistentSagittal.warnings?.[0]).toContain("Inconsistência geométrica espinopélvica");
-
-    const lawtonHigh = calculateLawtonYoung({
-      spetzlerMartin: 4,
-      age: 55,
-      unruptured: true,
-      diffuse: true,
-    });
-    expect(lawtonHigh.score).toBe(9);
-    expect(lawtonHigh.activeRiskTier.severityLevel).toBe("critical");
-
-    const phasesHigh = calculatePhasesScore({
-      population: "finland",
-      hypertension: true,
-      age: 74,
-      size: 12,
-      earlierSah: true,
-      site: "pcoa",
-    });
-    expect(phasesHigh.score).toBe(18);
-    expect(phasesHigh.scoreFormatted).toContain("> 17.8%");
-
-    const vasogradeRed = calculateVasograde({ wfns: 4, fisher: 3 });
-    expect(vasogradeRed.activeRiskTier.severityLevel).toBe("critical");
-    expect(vasogradeRed.activeRiskTier.pharmacologicalActions[0].drugName).toContain("Nimodipino");
-
-    // 4. fuzzySearch + fuzzySearchTaxonomy: extração de marcas ignorando dosagens numéricas e preservação de sais minerais
+    // 3. fuzzySearch + fuzzySearchTaxonomy: extração de marcas ignorando dosagens numéricas e preservação de sais minerais
     const brands = extractCommercialBrands(
       "Dipirona Sódica (1g) (Novalgina, Anador) (500mg/mL)",
       normalizeText,
@@ -568,7 +528,7 @@ describe("Governança de Rotas e Navegação do Editor", () => {
     expect(stripSaltPrefix("sulfato ferroso")).toBe("sulfato ferroso");
     expect(stripSaltPrefix("sulfato de zinco")).toBe("sulfato de zinco");
 
-    // 5. EditorSheetConfigBar: barra unificada sem mutação silenciosa do WorkContext
+    // 4. EditorSheetConfigBar: barra unificada sem mutação silenciosa do WorkContext
     const sheetBarHtml = renderToStaticMarkup(
       React.createElement(EditorSheetConfigBar, {
         handleApplyStyle: vi.fn(),

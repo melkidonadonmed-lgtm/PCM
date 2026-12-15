@@ -3,6 +3,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AI_BRAND } from "../../config/aiBrand";
 import { PRIMARY_NAV_ITEMS } from "../../config/navigation";
 import { useAiAssistantUi } from "../../contexts/AiAssistantUiContext";
+import {
+  type NavPatientsSubTab,
+  useOptionalPatientsWorkspace,
+} from "../../contexts/PatientsWorkspaceContext";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import { UNIFIED_MEDICATIONS, type UnifiedMedication } from "../../data/medicationDatabase";
 import { CLINICAL_PROTOCOLS } from "../../data/pediatricMeds";
@@ -14,6 +18,7 @@ import type { ActiveTab, SusDocumentId } from "../../types";
 import { searchUnifiedMedicationsFuzzy } from "../../utils/fuzzySearch";
 import { Icon, type IconName } from "../Icon";
 import { Badge } from "../ui/Badge";
+import { buildCommandPaletteV3Options } from "./commandPaletteV3Options";
 
 /**
  * Paleta de Comandos Global (Ctrl+K / Cmd+K).
@@ -24,6 +29,7 @@ export interface CommandPaletteModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectTab: (tab: ActiveTab) => void;
+  onSelectPatientsSubTab?: (subTab: NavPatientsSubTab) => void;
   onSelectSusDoc?: (docId: SusDocumentId) => void;
   onSelectScore?: (calculatorId: string) => void;
   onSelectProtocol?: (target: {
@@ -42,6 +48,8 @@ interface CommandOption {
   id: string;
   group:
     | "Navegação Rápida"
+    | "Pacientes & Fila do Dia"
+    | "Clínicas & Cofre E2EE"
     | "Leitos Hospitalares (MOD-03)"
     | "Prescrições e Protocolos"
     | "Urgência & Volêmia"
@@ -60,6 +68,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   isOpen,
   onClose,
   onSelectTab,
+  onSelectPatientsSubTab,
   onSelectSusDoc,
   onSelectScore,
   onSelectProtocol,
@@ -70,6 +79,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onOpenDoctorModal,
 }) => {
   const { openAi } = useAiAssistantUi();
+  const patientsWs = useOptionalPatientsWorkspace();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -95,6 +105,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         "Catálogo de 114 escores clínicos, Radar Fisiológico SVG, BIC, EPARADA e Rastreio INCA",
       hospital:
         "Admissão manual e multimodal via IA, evolução 24h, curva de exames, Conduta x Evolução e Agente Science",
+      patients: "Fila de Pacientes do Dia, cadastro unificado e histórico longitudinal",
       certificate: "Atestado Médico CFM",
       referral: "Encaminhamento Médico Especializado",
       exams: "Pedidos de Exames (SADT / Laboratório e Imagem)",
@@ -105,7 +116,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: "nav-certificate",
         group: "Navegação Rápida",
-        title: "Atestado Médico (Res. CFM 1.658/2002)",
+        title: "Atestado Médico (Res. CFM 2.381/2024)",
         subtitle: "Abrir diretamente o formulário de Atestado Médico com sigilo de CID-10",
         badge: "CFM",
         icon: "atestado",
@@ -273,8 +284,16 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       },
     }));
 
+    const v3Options = buildCommandPaletteV3Options({
+      patientsWs,
+      onSelectTab,
+      onSelectPatientsSubTab,
+      onClose,
+    });
+
     return [
       ...navOptions,
+      ...v3Options,
       ...bedOptions,
       ...unifiedProtocolOptions,
       ...emergencyProtocolOptions,
@@ -286,16 +305,18 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     onOpenDoctorModal,
     onOpenPatientModal,
     onSelectHospitalBed,
+    onSelectPatientsSubTab,
     onSelectProtocol,
     onSelectSusDoc,
     onSelectTab,
     openAi,
+    patientsWs,
   ]);
 
   const filteredOptions = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
-      return allOptions.slice(0, 14);
+      return allOptions.slice(0, 15);
     }
     const matchedNonMeds = allOptions.filter(
       (opt) =>
@@ -498,7 +519,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               <strong className="text-[var(--text-main)]">Esc</strong> fechar
             </span>
           </div>
-          <span className="hidden sm:inline clinical-tabular-nums">Atalhos: Alt+1..7 • Ctrl+K</span>
+          <span className="hidden sm:inline clinical-tabular-nums">Atalhos: Alt+1..8 • Ctrl+K</span>
         </div>
       </div>
     </div>

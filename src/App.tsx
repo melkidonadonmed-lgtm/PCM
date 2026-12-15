@@ -18,7 +18,13 @@ import { Sidebar } from './components/Sidebar';
 import { normalizeNavigationTarget } from './config/navigation';
 import { NuwaDockedWorkspaceContainer } from './contexts/AiAssistantUiContext';
 import { ClinicalSessionProvider, useClinicalSessionBridge } from './contexts/ClinicalSessionContext';
+import {
+  type NavPatientsSubTab,
+  PatientsWorkspaceProvider,
+} from './contexts/PatientsWorkspaceContext';
 import type { UnifiedMedication } from './data/medicationDatabase';
+import { PATIENT_CONTEXT_SWITCH_EVENT } from './hooks/patientEncounterEventBus';
+import { useAppPatientsWorkspace } from './hooks/useAppPatientsWorkspace';
 import { useHospitalWardSession } from './hooks/useHospitalWardSession';
 import { useModalAccessibility } from './hooks/useModalAccessibility';
 import { parseRouteFromHash, runTabViewTransition, useNavigationSync } from './hooks/useNavigationSync';
@@ -45,6 +51,7 @@ export default function App() {
   const isInitialSubDoc = initialHashTab === 'certificate' || initialHashTab === 'referral' || initialHashTab === 'exams' || initialHashTab === 'sus';
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => (isInitialSubDoc ? 'documents' : (initialHashTab ?? 'prescription')));
   const [documentsSubTab, setDocumentsSubTab] = useState<DocumentsSubTab>(() => (isInitialSubDoc ? initialHashTab : 'certificate'));
+  const [patientsSubTab, setPatientsSubTab] = useState<NavPatientsSubTab>(() => initialRoute?.patientsSubTab ?? 'queue');
   const [lastClinicalDocSubTab, setLastClinicalDocSubTab] = useState<'certificate' | 'referral' | 'exams'>('certificate');
   const [initialSusDocId, setInitialSusDocId] = useState<SusDocumentId | null>(null);
   const [susCatalogResetTrigger, setSusCatalogResetTrigger] = useState<number>(0);
@@ -73,12 +80,10 @@ export default function App() {
   const {
     doctor, setDoctor, patient, setPatient, prescriptionItems, setPrescriptionItems,
     selectedExams, setSelectedExams, examIndication, setExamIndication,
-    certificate, setCertificate, referral, setReferral, startNewConsultation,
+    certificate, setCertificate, referral, setReferral, startNewConsultation, hydrateConsultationState,
   } = usePrescriptionSession();
 
-  const {
-    contexts: workContexts, activeContext, switchContext, saveContext, createContext, deleteContext, loadContexts,
-  } = useWorkContext();
+  const { contexts: workContexts, activeContext, switchContext, saveContext, createContext, deleteContext, loadContexts } = useWorkContext();
 
   // Capacidade de instalação do PWA
   const { isInstallable, installApp, showInstallHelp, closeInstallHelp } = usePwaInstall();
@@ -104,13 +109,32 @@ export default function App() {
   // Toast de notificação e limpeza coordenada de estado transiente da ponte IA
   const [kitToastState, setKitToastState] = useState<{ message: string; undoable: boolean } | null>(null);
   const clearBridgeStateRef = useRef<() => void>(() => {});
+  const startNewSafeRef = useRef<(() => Promise<void>) | undefined>(undefined);
   const showAppToast = useCallback((message: string, opts?: { undoable?: boolean }) => {
     setKitToastState({ message, undoable: Boolean(opts?.undoable) });
   }, []);
   const handleStartNewConsultation = useCallback(() => {
     clearBridgeStateRef.current();
+    setEditorCustomDoc(null);
+    if (startNewSafeRef.current) {
+      void startNewSafeRef.current();
+      return;
+    }
     startNewConsultation();
   }, [startNewConsultation]);
+  const { workspace: patientsWorkspace, handleApplyClonedConsultation } = useAppPatientsWorkspace({
+    doctor, patient, setPatient, activeContext, workContexts, onSwitchContext: switchContext,
+    prescriptionItems, selectedExams, examIndication, certificate, referral, hydrateConsultationState,
+    onShowToast: showAppToast, setActiveTab,
+  });
+  startNewSafeRef.current = patientsWorkspace.startNewConsultationSafely;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onPatientSwitch = () => setEditorCustomDoc(null);
+    window.addEventListener(PATIENT_CONTEXT_SWITCH_EVENT, onPatientSwitch);
+    return () => window.removeEventListener(PATIENT_CONTEXT_SWITCH_EVENT, onPatientSwitch);
+  }, []);
 
   const {
     hospitalBeds,
@@ -120,6 +144,7 @@ export default function App() {
     setHospitalSubView,
     hospitalDashboardMetricSource,
     hospitalDashboardScoreAcronym,
+    hospitalClinicScopeProps,
     reloadHospitalBedsFromStorage,
     handleUpdateHospitalBed,
     handleCreateHospitalBed,
@@ -132,11 +157,12 @@ export default function App() {
     setSelectedScoreboardId,
     onShowToast: showAppToast,
     initialSubView: initialRoute?.hospitalSubView,
+    activeClinicId: activeContext?.id,
   });
 
   const {
     lgpdConsent, cloudUser, handleAcceptEssentialCookies, handleAcceptAllCookies,
-    handleSaveLgpdPreferences, handleSanitizeShiftData, handleEraseAllLocalData, handleDismissNoLoginNotice,
+    handleSaveLgpdPreferences, handleClearActiveConsultationOnly, handleSanitizeShiftData, handleEraseAllLocalData, handleDismissNoLoginNotice,
   } = useAppLgpdAndCloudGovernance({
     startNewConsultation: handleStartNewConsultation, setDoctor, loadContexts, reloadHospitalBedsFromStorage, onShowToast: showAppToast,
   });
@@ -144,41 +170,19 @@ export default function App() {
   const handleBackupRestored = React.useCallback(async () => {
     await loadContexts();
     await reloadHospitalBedsFromStorage();
-  }, [loadContexts, reloadHospitalBedsFromStorage]);
+    await patientsWorkspace.reloadPatientsAndQueue();
+  }, [loadContexts, patientsWorkspace, reloadHospitalBedsFromStorage]);
 
-  // Manipuladores de ação
-  const handleUpdatePatientWeight = (newWeight: number) => {
-    setPatient((prev) => ({ ...prev, weightKg: newWeight }));
-  };
-
-  const handleToggleWeightCalc = (enabled: boolean) => {
-    setPatient((prev) => ({ ...prev, weightCalcEnabled: enabled }));
-  };
-
-  const handleAddPrescriptionItem = (newItem: PrescriptionItem) => {
-    setPrescriptionItems((prev) => [...prev, newItem]);
-  };
-
+  const handleUpdatePatientWeight = (newWeight: number) => setPatient((prev) => ({ ...prev, weightKg: newWeight }));
+  const handleToggleWeightCalc = (enabled: boolean) => setPatient((prev) => ({ ...prev, weightCalcEnabled: enabled }));
+  const handleAddPrescriptionItem = (newItem: PrescriptionItem) => setPrescriptionItems((prev) => [...prev, newItem]);
   const handleClearPrescription = () => {
     setPrescriptionItems([]);
-    if (typeof indexedDB !== 'undefined') {
-      db.savedDocuments.delete('draft-current').catch(() => {});
-    }
+    if (typeof indexedDB !== 'undefined') db.savedDocuments.delete('draft-current').catch(() => {});
   };
-
-  const handleClearPatient = () => {
-    handleStartNewConsultation();
-  };
-
-  const handleResetAll = () => {
-    handleStartNewConsultation();
-    setActiveTab('prescription');
-  };
-
-  const handleSelectScoreFromPalette = React.useCallback((calculatorId: string) => {
-    setSelectedScoreboardId(calculatorId);
-    setActiveTab('scores');
-  }, []);
+  const handleClearPatient = () => handleStartNewConsultation();
+  const handleResetAll = () => { handleStartNewConsultation(); setActiveTab('prescription'); };
+  const handleSelectScoreFromPalette = React.useCallback((calculatorId: string) => { setSelectedScoreboardId(calculatorId); setActiveTab('scores'); }, []);
 
   const handleAddExamFromScoreboard = React.useCallback((examId: string) => {
     const nextExam = buildOncologyScreeningExamItem(examId);
@@ -207,12 +211,10 @@ export default function App() {
   }, []);
 
   const handleSelectTab = React.useCallback((tab: ActiveTab, options?: { fromHistory?: boolean }) => {
+    if (tab !== 'print_preview') patientsWorkspace.clearHistoricalPreview?.();
     runTabViewTransition(() => {
       if (tab === 'editor') {
-        if (!options?.fromHistory) {
-          setEditorCustomDoc(null);
-          setEditorInitialSyncTrigger(prev => prev + 1);
-        }
+        if (!options?.fromHistory) { setEditorCustomDoc(null); setEditorInitialSyncTrigger(prev => prev + 1); }
         if (activeTab !== 'editor' && activeTab !== 'print_preview') setReturnNavigationTab(activeTab);
         setActiveTab('editor');
         return;
@@ -222,15 +224,12 @@ export default function App() {
         const isAlreadyOnSus = activeTab === 'sus' || (activeTab === 'documents' && documentsSubTab === 'sus');
         setInitialSusDocId(null);
         if (isAlreadyOnSus && !options?.fromHistory) setSusCatalogResetTrigger(prev => prev + 1);
-        setDocumentsSubTab('sus');
-        setActiveTab('documents');
+        setDocumentsSubTab('sus'); setActiveTab('documents');
         return;
       }
       if (normalized.documentsSubTab) {
-        setInitialSusDocId(null);
-        setLastClinicalDocSubTab(normalized.documentsSubTab);
-        setDocumentsSubTab(normalized.documentsSubTab);
-        setActiveTab('documents');
+        setInitialSusDocId(null); setLastClinicalDocSubTab(normalized.documentsSubTab);
+        setDocumentsSubTab(normalized.documentsSubTab); setActiveTab('documents');
         return;
       }
       if (normalized.activeTab === 'documents') {
@@ -239,7 +238,7 @@ export default function App() {
       }
       setActiveTab(normalized.activeTab);
     });
-  }, [activeTab, documentsSubTab, lastClinicalDocSubTab]);
+  }, [activeTab, documentsSubTab, lastClinicalDocSubTab, patientsWorkspace]);
 
   const handleNavigateToEditor = React.useCallback(() => handleSelectTab('editor'), [handleSelectTab]);
   const handleNavigateToCertificate = React.useCallback(() => handleSelectTab('certificate'), [handleSelectTab]);
@@ -290,23 +289,17 @@ export default function App() {
     setProtocolNavigationRequest(null);
   }, []);
 
-  // Sincronização de navegação, hash e atalhos rápidos (Alt+1..7 e Ctrl+K)
+  const isAnyAppModalOpen =
+    isPatientModalOpen || isDoctorModalOpen || isBackupModalOpen || isLgpdModalOpen ||
+    isCommandPaletteOpen || showInstallHelp || patientsWorkspace.vaultModalOpen ||
+    Boolean(patientsWorkspace.pendingClinicSwitchPrompt);
+
+  // Sincronização de navegação, hash e atalhos rápidos (Alt+1..8 e Ctrl+K)
   useNavigationSync({
-    activeTab,
-    documentsSubTab,
-    hospitalSubView,
-    protocolsSubTab: protocolInitialSubTab,
-    onSelectTab: handleSelectTab,
-    onSelectHospitalSubView: setHospitalSubView,
-    onSelectProtocolsSubTab: setProtocolInitialSubTab,
-    onOpenCommandPalette: handleOpenCommandPalette,
-    isAnyModalOpen:
-      isPatientModalOpen ||
-      isDoctorModalOpen ||
-      isBackupModalOpen ||
-      isLgpdModalOpen ||
-      isCommandPaletteOpen ||
-      showInstallHelp,
+    activeTab, documentsSubTab, hospitalSubView, protocolsSubTab: protocolInitialSubTab, patientsSubTab,
+    onSelectTab: handleSelectTab, onSelectHospitalSubView: setHospitalSubView,
+    onSelectProtocolsSubTab: setProtocolInitialSubTab, onSelectPatientsSubTab: setPatientsSubTab,
+    onOpenCommandPalette: handleOpenCommandPalette, isAnyModalOpen: isAnyAppModalOpen,
   });
 
   const installHelpModalRef = useRef<HTMLDivElement>(null);
@@ -320,6 +313,7 @@ export default function App() {
   const documentsBadgeCount = selectedExams.length;
 
   const handleGoHome = () => {
+    patientsWorkspace.clearHistoricalPreview?.();
     setActiveTab('prescription');
     if (typeof window !== 'undefined') {
       const reducedMotion =
@@ -356,7 +350,7 @@ export default function App() {
     selectSusDoc: handleSelectSusDocFromPalette, openScoreCalculator: handleSelectScoreFromPalette,
     setPatient, setPrescriptionItems, addPrescriptionItems: handleAddPrescriptionItems, setSelectedExams, setExamIndication, setCertificate, setReferral,
     selectTab: handleSelectTab, navigateToPrint: handleNavigateToPrint, navigateToEditor: handleNavigateToEditor,
-    navigateToEditorWithHtml: handleNavigateToEditorWithHtml, openLgpdModal: handleOpenLgpdModal, showToast: showAppToast, startNewConsultation,
+    navigateToEditorWithHtml: handleNavigateToEditorWithHtml, openLgpdModal: handleOpenLgpdModal, showToast: showAppToast, startNewConsultation: handleStartNewConsultation,
   });
   clearBridgeStateRef.current = clinicalBridge.clearTransientState;
 
@@ -368,6 +362,7 @@ export default function App() {
 
   return (
     <ClinicalSessionProvider state={clinicalBridge.state} actions={clinicalBridge.actions}>
+    <PatientsWorkspaceProvider value={patientsWorkspace}>
     <div
       data-state="idle"
       aria-busy={false}
@@ -380,12 +375,7 @@ export default function App() {
       <PuxarParaAtualizar
         desativado={
           (sidebarOpen && (typeof window !== 'undefined' ? window.innerWidth < 1024 : false)) ||
-          isPatientModalOpen ||
-          isDoctorModalOpen ||
-          isBackupModalOpen ||
-          isLgpdModalOpen ||
-          isCommandPaletteOpen ||
-          showInstallHelp
+          isAnyAppModalOpen
         }
       />
 
@@ -447,6 +437,8 @@ export default function App() {
           darkMode={darkMode}
           activeTab={activeTab}
           documentsSubTab={documentsSubTab}
+          patientsSubTab={patientsSubTab}
+          onPatientsSubTabChange={setPatientsSubTab}
           returnNavigationTab={returnNavigationTab}
           printDocType={printDocType}
           doctor={doctor}
@@ -486,6 +478,7 @@ export default function App() {
           setHospitalSubView={setHospitalSubView}
           hospitalDashboardMetricSource={hospitalDashboardMetricSource}
           hospitalDashboardScoreAcronym={hospitalDashboardScoreAcronym}
+          hospitalClinicScopeProps={hospitalClinicScopeProps}
           setActiveTab={setActiveTab}
           handleSelectTab={handleSelectTab}
           handleDocumentsSubTabChange={handleDocumentsSubTabChange}
@@ -518,6 +511,7 @@ export default function App() {
           handleRecordScoreToHospitalBed={handleRecordScoreToHospitalBed}
           handleNavigateToHospitalDashboardFromScore={handleNavigateToHospitalDashboardFromScore}
           handleOpenScoreboardForBed={handleOpenScoreboardForBed}
+          onApplyClonedConsultation={handleApplyClonedConsultation}
           onShowToast={showAppToast}
         />
       </NuwaDockedWorkspaceContainer>
@@ -543,7 +537,7 @@ export default function App() {
         saveContext={saveContext}
         createContext={createContext}
         deleteContext={deleteContext}
-        switchContext={switchContext}
+        switchContext={(id) => void patientsWorkspace.switchClinicSafely(id)}
         configModalTab={configModalTab}
         hospitalBeds={hospitalBeds}
         setActiveHospitalBedId={setActiveHospitalBedId}
@@ -553,6 +547,7 @@ export default function App() {
         isCommandPaletteOpen={isCommandPaletteOpen}
         handleCloseCommandPalette={handleCloseCommandPalette}
         handleSelectTab={handleSelectTab}
+        onSelectPatientsSubTab={setPatientsSubTab}
         handleSelectSusDocFromPalette={handleSelectSusDocFromPalette}
         handleSelectScoreFromPalette={handleSelectScoreFromPalette}
         handleUsarMedicamento={handleUsarMedicamento}
@@ -575,6 +570,7 @@ export default function App() {
         handleSaveLgpdPreferences={handleSaveLgpdPreferences}
         handleAcceptEssentialCookies={handleAcceptEssentialCookies}
         handleAcceptAllCookies={handleAcceptAllCookies}
+        handleClearActiveConsultationOnly={handleClearActiveConsultationOnly}
         handleSanitizeShiftData={handleSanitizeShiftData}
         handleEraseAllLocalData={handleEraseAllLocalData}
         showInstallHelp={showInstallHelp}
@@ -584,6 +580,7 @@ export default function App() {
         isKitToastUndoable={kitToastState?.undoable ?? false}
       />
     </div>
+    </PatientsWorkspaceProvider>
     </ClinicalSessionProvider>
   );
 }

@@ -165,7 +165,7 @@ describe("Etapa 4 — Validador Clínico A2UI YMYL, Decisões HITL & UI Mineral 
           },
         ],
       },
-      { ...DEFAULT_PATIENT, ageText: "2 anos", weightKg: 10 },
+      { ...DEFAULT_PATIENT, ageText: "2 anos", weightKg: 10, weightMeasuredAtIso: dataLocalISO() },
     );
     expect(pred3MgBlocked.items[0]?.name).toContain("3 mg/mL");
     expect(pred3MgBlocked.items[0]?.calculatedFromWeight).toBe(10);
@@ -188,7 +188,7 @@ describe("Etapa 4 — Validador Clínico A2UI YMYL, Decisões HITL & UI Mineral 
           },
         ],
       },
-      { ...DEFAULT_PATIENT, ageText: "2 anos", weightKg: 10 },
+      { ...DEFAULT_PATIENT, ageText: "2 anos", weightKg: 10, weightMeasuredAtIso: dataLocalISO() },
     );
     expect(paracetamol100Blocked.hasUnmappedPediatricItems).toBe(true);
     expect(paracetamol100Blocked.items[0]?.doseCalculatedText).toBe("");
@@ -199,6 +199,7 @@ describe("Etapa 4 — Validador Clínico A2UI YMYL, Decisões HITL & UI Mineral 
       ...DEFAULT_PATIENT,
       ageText: "2 anos",
       weightKg: 12,
+      weightMeasuredAtIso: dataLocalISO(),
     });
     expect(withWeight.missingWeightBlock).toBe(false);
     expect(withWeight.canApply).toBe(true);
@@ -227,6 +228,7 @@ describe("Etapa 4 — Validador Clínico A2UI YMYL, Decisões HITL & UI Mineral 
       ...DEFAULT_PATIENT,
       ageText: "5 anos",
       weightKg: 18,
+      weightMeasuredAtIso: dataLocalISO(),
     });
     expect(unmappedBlocked.hasUnmappedPediatricItems).toBe(true);
     expect(unmappedBlocked.items[0]?.doseCalculatedText).toBe("");
@@ -235,7 +237,7 @@ describe("Etapa 4 — Validador Clínico A2UI YMYL, Decisões HITL & UI Mineral 
 
     const unmappedFilled = validatePrescriptionDraftCard(
       unmappedCard,
-      { ...DEFAULT_PATIENT, ageText: "5 anos", weightKg: 18 },
+      { ...DEFAULT_PATIENT, ageText: "5 anos", weightKg: 18, weightMeasuredAtIso: dataLocalISO() },
       { 0: "4 mL VO 12/12h" },
     );
     expect(unmappedFilled.canApply).toBe(true);

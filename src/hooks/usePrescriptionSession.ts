@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { evaluatePediatricWeightStatus } from "../core/domain/patientDomain";
+import { ACTIVE_CONSULTATION_CLEARED_EVENT } from "../hooks/patientEncounterEventBus";
 import { cloudSyncManager, DOCTOR_PROFILE_SYNCED_EVENT } from "../services/cloud/cloudSyncManager";
 import { db } from "../services/db";
+import { CLINICAL_DATA_CLEARED_EVENT } from "../services/lgpdConsentService";
 import { storageService } from "../services/storageService";
 import type {
   DoctorProfile,
@@ -59,7 +62,7 @@ export const createDefaultCertificate = (cityState?: string): MedicalCertificate
     endDate: tomorrow,
     periodText: "por motivo de doença e necessidade de repouso",
     // CID-10 só entra no atestado com autorização expressa do paciente
-    // (Res. CFM nº 1.658/2002): começa desmarcado e sem diagnóstico pré-preenchido.
+    // (Resolução CFM nº 2.381/2024, que revogou a 1.658/2002): começa desmarcado e sem diagnóstico pré-preenchido.
     includeCID: false,
     cid10Code: "",
     cid10Description: "",
@@ -162,10 +165,23 @@ export function usePrescriptionSession() {
   const doctorRef = useRef(doctor);
   doctorRef.current = doctor;
 
-  // 2. Patient
-  const [patient, setPatientState] = useState<Patient>(() =>
-    storageService.loadItem("prescmed_patient", DEFAULT_PATIENT),
-  );
+  // 2. Patient (com validação fail-closed pediátrica na hidratação pós-F5)
+  const [patient, setPatientState] = useState<Patient>(() => {
+    const loaded = storageService.loadItem("prescmed_patient", DEFAULT_PATIENT);
+    if (loaded.weightKg > 0) {
+      const guard = evaluatePediatricWeightStatus({
+        birthDate: loaded.birthDate,
+        ageText: loaded.ageText,
+        weightKg: loaded.weightKg,
+        weightMeasuredAtIso: loaded.weightMeasuredAtIso,
+        weightCalcEnabled: loaded.weightCalcEnabled,
+      });
+      if (guard.isPediatric && guard.requiresConfirmation) {
+        return { ...loaded, weightKg: 0 };
+      }
+    }
+    return loaded;
+  });
   const patientRef = useRef(patient);
   patientRef.current = patient;
 
@@ -264,40 +280,39 @@ export function usePrescriptionSession() {
     return () => window.removeEventListener(DOCTOR_PROFILE_SYNCED_EVENT, handleRemoteDoctorSync);
   }, [setDoctor]);
 
+  const suppressClinicalPersistRef = useRef(false);
+
   useEffect(() => {
+    if (suppressClinicalPersistRef.current) return;
     storageService.saveItem("prescmed_patient", patient);
   }, [patient]);
 
   useEffect(() => {
+    if (suppressClinicalPersistRef.current) return;
     storageService.saveItem("prescmed_prescription", prescriptionItems);
   }, [prescriptionItems]);
 
   useEffect(() => {
+    if (suppressClinicalPersistRef.current) return;
     storageService.saveItem("prescmed_exams", selectedExams);
   }, [selectedExams]);
 
   useEffect(() => {
+    if (suppressClinicalPersistRef.current) return;
     storageService.saveItem("prescmed_exam_indication", examIndication);
   }, [examIndication]);
 
   useEffect(() => {
+    if (suppressClinicalPersistRef.current) return;
     storageService.saveItem("prescmed_certificate", certificate);
   }, [certificate]);
 
   useEffect(() => {
+    if (suppressClinicalPersistRef.current) return;
     storageService.saveItem("prescmed_referral", referral);
   }, [referral]);
 
-  // Ação auxiliar: Iniciar Novo Atendimento (limpa paciente e dados clínicos, preservando perfil do médico)
-  const startNewConsultation = useCallback(() => {
-    const cleanState = createCleanConsultationState(doctor.cityState, `pat-${Date.now()}`);
-    setPatient(cleanState.patient);
-    setPrescriptionItems(cleanState.prescriptionItems);
-    setSelectedExams(cleanState.selectedExams);
-    setExamIndication(cleanState.examIndication);
-    setCertificate(cleanState.certificate);
-    setReferral(cleanState.referral);
-
+  const clearPersistedConsultationStorage = useCallback(() => {
     storageService.removeItem("prescmed_patient");
     storageService.removeItem("prescmed_prescription");
     storageService.removeItem("prescmed_exams");
@@ -308,7 +323,66 @@ export function usePrescriptionSession() {
     if (typeof indexedDB !== "undefined") {
       db.savedDocuments.delete("draft-current").catch(() => {});
     }
-  }, [doctor.cityState, setPatient]);
+  }, []);
+
+  const hydrateConsultationState = useCallback(
+    (payload: {
+      patient: Patient;
+      prescriptionItems: PrescriptionItem[];
+      selectedExams: ExamItem[];
+      examIndication: string;
+      certificate: MedicalCertificate;
+      referral: MedicalReferral;
+      clearDraftStorage?: boolean;
+    }) => {
+      suppressClinicalPersistRef.current = false;
+      setPatient(payload.patient);
+      setPrescriptionItems(payload.prescriptionItems);
+      setSelectedExams(payload.selectedExams);
+      setExamIndication(payload.examIndication);
+      setCertificate(payload.certificate);
+      setReferral(payload.referral);
+      if (payload.clearDraftStorage !== false) {
+        clearPersistedConsultationStorage();
+      }
+    },
+    [clearPersistedConsultationStorage, setPatient],
+  );
+
+  // Limpa imediatamente o estado clínico React em logout/higienização LGPD sem regravar PHI no localStorage
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const handleClearClinicalReactState = () => {
+      suppressClinicalPersistRef.current = true;
+      const cleanState = createCleanConsultationState(doctorRef.current.cityState, "");
+      patientRef.current = cleanState.patient;
+      setPatientState(cleanState.patient);
+      setPrescriptionItems(cleanState.prescriptionItems);
+      setSelectedExams(cleanState.selectedExams);
+      setExamIndication(cleanState.examIndication);
+      setCertificate(cleanState.certificate);
+      setReferral(cleanState.referral);
+      clearPersistedConsultationStorage();
+      queueMicrotask(() => {
+        suppressClinicalPersistRef.current = false;
+      });
+    };
+    window.addEventListener(CLINICAL_DATA_CLEARED_EVENT, handleClearClinicalReactState);
+    window.addEventListener(ACTIVE_CONSULTATION_CLEARED_EVENT, handleClearClinicalReactState);
+    return () => {
+      window.removeEventListener(CLINICAL_DATA_CLEARED_EVENT, handleClearClinicalReactState);
+      window.removeEventListener(ACTIVE_CONSULTATION_CLEARED_EVENT, handleClearClinicalReactState);
+    };
+  }, [clearPersistedConsultationStorage]);
+
+  // Ação auxiliar: Iniciar Novo Atendimento (limpa paciente e dados clínicos, preservando perfil do médico)
+  const startNewConsultation = useCallback(() => {
+    const cleanState = createCleanConsultationState(doctor.cityState, `pat-${Date.now()}`);
+    hydrateConsultationState({
+      ...cleanState,
+      clearDraftStorage: true,
+    });
+  }, [doctor.cityState, hydrateConsultationState]);
 
   return {
     doctor,
@@ -326,5 +400,6 @@ export function usePrescriptionSession() {
     referral,
     setReferral,
     startNewConsultation,
+    hydrateConsultationState,
   };
 }

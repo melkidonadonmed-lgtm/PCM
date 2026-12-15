@@ -392,7 +392,7 @@ describe("Task 9 — 9 Guias SUS (susSemDadosInventados), Editor A4 Revisão, Es
     expect(declRes.blockedAsPrescription).toBe(false);
     expect(declRes.safeHtml).not.toContain("J06.9");
     expect(declRes.safeHtml).not.toContain("F41.1");
-    expect(declRes.safeHtml).toContain("[CID OMITIDO — CFM 1.658/2002]");
+    expect(declRes.safeHtml).toContain("[CID OMITIDO — CFM 2.381/2024]");
 
     const reviseHtml = renderWithSession(
       {},

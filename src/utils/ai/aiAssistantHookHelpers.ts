@@ -43,3 +43,15 @@ export function createEmptyAiSession(): LocalAiSessionRecord {
     updatedAt: now,
   };
 }
+
+/**
+ * Sincroniza a sessão ativa contra o banco local sem nunca substituir uma
+ * sessão nova/limpa (ex.: após troca de paciente) pela última conversa salva
+ * de outro paciente (`all[0]`).
+ */
+export function resolveRefreshedActiveSession(
+  all: readonly LocalAiSessionRecord[],
+  prev: LocalAiSessionRecord,
+): LocalAiSessionRecord {
+  return all.find((s) => s.id === prev.id) ?? prev;
+}

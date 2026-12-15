@@ -53,6 +53,8 @@ export interface ReceitaViaShellProps {
   mostrarQuadroPaciente?: boolean;
   /** Título customizado opcional (ex.: Editor A4). */
   tituloCustomizado?: string;
+  /** Faixa opcional impressa no topo de cada via (ex.: carimbo de receita histórica vencida ou anulada). */
+  sheetTopBanner?: React.ReactNode;
   /** Slot para o corpo da prescrição (itens estruturados ou `<EditorContent />` / HTML espelhado). */
   children: React.ReactNode;
 }
@@ -79,6 +81,7 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
   mostrarRotuloViaSimples = false,
   mostrarQuadroPaciente = true,
   tituloCustomizado,
+  sheetTopBanner,
   children,
 }) => {
   const simples = regime === "simples";
@@ -125,6 +128,7 @@ export const ReceitaViaShell: React.FC<ReceitaViaShellProps> = ({
         color: TINTA,
       }}
     >
+      {sheetTopBanner}
       {folha.showHeader ? (
         <CabecalhoInstitucional cabecalho={identidade.cabecalho} compacto={compacto} />
       ) : folha.headerSpacerMm > 0 ? (

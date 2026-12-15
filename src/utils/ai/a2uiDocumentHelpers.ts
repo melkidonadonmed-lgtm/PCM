@@ -281,8 +281,8 @@ export function validateCertificateOrReferralCard(
       ? card.periodText
       : CERTIFICATE_PERIOD_OPTIONS[0];
     const safeObservations = card.observations
-      .replace(CID10_EXPLICIT_RE, "[CID OMITIDO — CFM 1.658/2002]")
-      .replace(CID10_UPPER_RE, "[CID OMITIDO — CFM 1.658/2002]")
+      .replace(CID10_EXPLICIT_RE, "[CID OMITIDO — CFM 2.381/2024]")
+      .replace(CID10_UPPER_RE, "[CID OMITIDO — CFM 2.381/2024]")
       .trim();
 
     return {
@@ -343,8 +343,8 @@ export function validateFreeDocumentA4Card(
     escapeHtml(
       isCertificateLike
         ? value
-            .replace(CID10_EXPLICIT_RE, "[CID OMITIDO — CFM 1.658/2002]")
-            .replace(CID10_UPPER_RE, "[CID OMITIDO — CFM 1.658/2002]")
+            .replace(CID10_EXPLICIT_RE, "[CID OMITIDO — CFM 2.381/2024]")
+            .replace(CID10_UPPER_RE, "[CID OMITIDO — CFM 2.381/2024]")
         : value,
     );
 

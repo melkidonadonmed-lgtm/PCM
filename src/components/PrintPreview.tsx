@@ -1,5 +1,7 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useOptionalPatientsWorkspace } from "../contexts/PatientsWorkspaceContext";
+import type { ClinicalEncounterEntity } from "../core/domain/clinicalEntities";
 import type {
   DoctorProfile,
   ExamItem,
@@ -10,9 +12,9 @@ import type {
   WatermarkType,
   WorkContext,
 } from "../types";
+import { parseLocalIsoToDate } from "../utils/clinical/pediatricAndIdGuards";
 import { formatarDocumentoPreviewTexto } from "../utils/compartilhamentoTexto";
 import {
-  DOCUMENTO_DO_REGIME,
   nomeArquivoDocumento,
   nomeDoPaciente,
   orientacaoDoDocumento,
@@ -21,12 +23,27 @@ import {
   type TipoDocumento,
 } from "../utils/documentoClinico";
 import { exportarFolhaPdf, prepararRaizDeImpressao } from "../utils/folhaA4";
-import type { RegimeReceita } from "../utils/isSpecialControlOrAntibiotic";
 import { medicoConfigurado } from "../utils/medicoConfigurado";
+import { sanitizeHtml } from "../utils/sanitizeHtml";
 import { AvisoNotificacaoReceita } from "./AvisoNotificacaoReceita";
 import { DocumentoClinico } from "./documento/DocumentoClinico";
 import { FolhaA4 } from "./documento/FolhaA4";
 import { Icon } from "./Icon";
+import {
+  computeHistoricalReprintGuards,
+  ExpiredHistoricalSheetWatermark,
+  HistoricalReprintGuardBanner,
+  resolveHistoricalCopyPolicy,
+  resolvePrintPreviewSnapshot,
+  VoidedHistoricalSheetWatermark,
+} from "./print/HistoricalReprintGuardBanner";
+import {
+  buildPrintPreviewTabs,
+  getItemsForPrintDocType,
+  PRINT_PREVIEW_REGIME_LABELS,
+  PRINT_PREVIEW_REGIMES,
+  resolveInitialPrintDocType,
+} from "./print/printPreviewTabs";
 import WatermarkSelector from "./WatermarkSelector";
 
 /**
@@ -49,14 +66,11 @@ interface PrintPreviewProps {
   initialDocType?: TipoDocumento;
   onBack: () => void;
   onAbrirPerfilMedico?: () => void;
+  historicalEncounter?: ClinicalEncounterEntity | null;
 }
 
-const REGIMES: RegimeReceita[] = ["simples", "antimicrobiano", "controle_especial"];
-const NOME_DO_REGIME: Record<RegimeReceita, string> = {
-  simples: "simples",
-  antimicrobiano: "antimicrobiano",
-  controle_especial: "controle especial",
-};
+const REGIMES = PRINT_PREVIEW_REGIMES;
+const NOME_DO_REGIME = PRINT_PREVIEW_REGIME_LABELS;
 
 /**
  * Tela de emissão: mostra a folha A4 do documento e as ações de saída. A
@@ -77,34 +91,57 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   initialDocType = "prescription",
   onBack,
   onAbrirPerfilMedico,
+  historicalEncounter: historicalEncounterProp = null,
 }) => {
-  const isConfigured = medicoConfigurado(doctor);
+  const patientsWs = useOptionalPatientsWorkspace();
+  const clearHistoricalRef = useRef(patientsWs?.setHistoricalPreviewEncounter);
+  clearHistoricalRef.current = patientsWs?.setHistoricalPreviewEncounter;
+  useEffect(
+    () => () => {
+      clearHistoricalRef.current?.(null);
+    },
+    [],
+  );
+
+  const effectiveHistorical =
+    historicalEncounterProp ?? patientsWs?.historicalPreviewEncounter ?? null;
+  const {
+    effectiveDoctor,
+    effectivePatient,
+    effectiveRxItems,
+    effectiveExams,
+    effectiveExamIndication,
+    effectiveCertificate,
+    effectiveReferral,
+    effectiveContext,
+  } = resolvePrintPreviewSnapshot({
+    historical: effectiveHistorical,
+    doctor,
+    patient,
+    prescriptionItems,
+    exams,
+    examIndication,
+    certificate,
+    referral,
+    activeContext,
+  });
+
+  const isConfigured = medicoConfigurado(effectiveDoctor);
 
   // Cada regime sanitário sai em um documento próprio: receita simples, antimicrobiano
   // (2 vias, RDC 471/2021) e controle especial (2 vias, Portaria 344/98).
-  const porRegime = useMemo(() => separarPorRegime(prescriptionItems), [prescriptionItems]);
+  const porRegime = useMemo(() => separarPorRegime(effectiveRxItems), [effectiveRxItems]);
   const itensDoTipo = useCallback(
-    (tipo: TipoDocumento): PrescriptionItem[] | null => {
-      if (tipo === "prescription") return porRegime.simples;
-      if (tipo === "antimicrobial_prescription") return porRegime.antimicrobiano;
-      if (tipo === "special_prescription") return porRegime.controle_especial;
-      return null;
-    },
+    (tipo: TipoDocumento) => getItemsForPrintDocType(tipo, porRegime),
     [porRegime],
   );
   const receitasComItens = useMemo(
     () => REGIMES.filter((regime) => porRegime[regime].length > 0),
     [porRegime],
   );
-
-  // Se a receita pedida não tem itens, abre a primeira receita que tiver
   const resolverTipoInicial = useCallback(
-    (tipo: TipoDocumento): TipoDocumento => {
-      const itens = itensDoTipo(tipo);
-      if (itens === null || itens.length > 0 || receitasComItens.length === 0) return tipo;
-      return DOCUMENTO_DO_REGIME[receitasComItens[0]];
-    },
-    [itensDoTipo, receitasComItens],
+    (tipo: TipoDocumento) => resolveInitialPrintDocType(tipo, porRegime, receitasComItens),
+    [porRegime, receitasComItens],
   );
 
   const [docType, setDocType] = useState<TipoDocumento>(() => resolverTipoInicial(initialDocType));
@@ -114,42 +151,86 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [ajustarATela, setAjustarATela] = useState(true);
   const [docWatermark, setDocWatermark] = useState<WatermarkType>(
-    activeContext?.watermarkType || "none",
+    effectiveContext?.watermarkType || "none",
   );
+  const [duplicityConfirmed, setDuplicityConfirmed] = useState(false);
+  const [viewingHistoricalEditorDoc, setViewingHistoricalEditorDoc] = useState(false);
 
   const folhaRef = useRef<HTMLDivElement>(null);
-  const emissao = useMemo(() => new Date(), []);
+  const emissao = useMemo(() => {
+    if (effectiveHistorical) {
+      return (
+        parseLocalIsoToDate(effectiveHistorical.dateIso) ?? new Date(effectiveHistorical.startedAt)
+      );
+    }
+    return new Date();
+  }, [effectiveHistorical]);
+
+  useEffect(() => {
+    void effectiveHistorical?.id;
+    setDuplicityConfirmed(false);
+    setViewingHistoricalEditorDoc(false);
+  }, [effectiveHistorical?.id]);
 
   useEffect(() => {
     setDocType(resolverTipoInicial(initialDocType));
   }, [initialDocType, resolverTipoInicial]);
 
   useEffect(() => {
-    if (activeContext?.watermarkType !== undefined) {
-      setDocWatermark(activeContext.watermarkType);
+    if (effectiveContext?.watermarkType !== undefined) {
+      setDocWatermark(effectiveContext.watermarkType);
     }
-  }, [activeContext?.watermarkType]);
+  }, [effectiveContext?.watermarkType]);
 
-  // Itens da folha conforme a aba selecionada (regimes diferentes nunca dividem a mesma folha)
-  const itensDaFolha = itensDoTipo(docType) ?? prescriptionItems;
+  // Itens da folha conforme a aba selecionada (exames/atestado/encaminhamento jamais herdam validade de receita)
+  const itensReceitaAba = itensDoTipo(docType);
+  const ehReceita = itensReceitaAba !== null;
+  const itensDaFolha = itensReceitaAba ?? effectiveRxItems;
+  const { historicalValidity, issuerCrmMismatch, isVoided, blockDispensingPrint } = useMemo(
+    () =>
+      computeHistoricalReprintGuards({
+        historical: effectiveHistorical,
+        items: ehReceita ? itensReceitaAba : [],
+        activeDoctorCrm: doctor.crm,
+        activeDoctorCrmState: doctor.crmState,
+        duplicityConfirmed,
+      }),
+    [
+      effectiveHistorical,
+      ehReceita,
+      itensReceitaAba,
+      doctor.crm,
+      doctor.crmState,
+      duplicityConfirmed,
+    ],
+  );
+  const { historicalNotice, blockCopy, blockWhatsApp } = resolveHistoricalCopyPolicy({
+    isVoided,
+    ehReceita,
+    isExpired: Boolean(historicalValidity?.isExpired),
+    blockDispensingPrint,
+  });
+  const sheetTopBanner = isVoided ? (
+    <VoidedHistoricalSheetWatermark reason={effectiveHistorical?.voidReason} />
+  ) : ehReceita && historicalValidity?.isExpired ? (
+    <ExpiredHistoricalSheetWatermark />
+  ) : undefined;
 
-  const identidade = resolverIdentidade(doctor, activeContext);
-  const patientName = nomeDoPaciente(patient, identidade.exemplo, [
-    certificate?.patientName,
-    referral?.patientName,
+  const identidade = resolverIdentidade(effectiveDoctor, effectiveContext);
+  const patientName = nomeDoPaciente(effectivePatient, identidade.exemplo, [
+    effectiveCertificate?.patientName,
+    effectiveReferral?.patientName,
   ]);
-  const patientWeight = patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : null;
+  const patientWeight =
+    effectivePatient?.weightKg && effectivePatient.weightKg > 0 ? effectivePatient.weightKg : null;
 
-  const orientacaoAtual = orientacaoDoDocumento(docType, activeContext);
+  const orientacaoAtual = orientacaoDoDocumento(docType, effectiveContext);
 
   const handleWatermarkChange = async (nextType: WatermarkType) => {
     setDocWatermark(nextType);
-    if (activeContext && onSaveContext) {
+    if (!effectiveHistorical && activeContext && onSaveContext) {
       try {
-        await onSaveContext({
-          ...activeContext,
-          watermarkType: nextType,
-        });
+        await onSaveContext({ ...activeContext, watermarkType: nextType });
       } catch (err) {
         console.warn("[PrintPreview] Falha ao persistir marca d’água no local ativo:", err);
       }
@@ -157,8 +238,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   };
 
   const handleExportPDF = async () => {
-    if (!folhaRef.current) return;
-
+    if (blockDispensingPrint || !folhaRef.current) return;
     try {
       setIsExportingPdf(true);
       setPdfError(null);
@@ -179,25 +259,25 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
     }
   };
 
-  // Texto formatado para WhatsApp e área de transferência
-  const getFormattedDocumentText = (): string => {
-    return formatarDocumentoPreviewTexto({
+  const getFormattedDocumentText = (): string =>
+    formatarDocumentoPreviewTexto({
       isConfigured,
       docType,
       emissao,
       identidade,
       patientName,
       patientWeight,
-      ehReceita: itensDoTipo(docType) !== null,
+      ehReceita,
       itensDaFolha,
-      certificate,
-      referral,
-      exams,
-      examIndication,
+      certificate: effectiveCertificate,
+      referral: effectiveReferral,
+      exams: effectiveExams,
+      examIndication: effectiveExamIndication,
+      historicalNotice,
     });
-  };
 
   const handleSendWhatsApp = () => {
+    if (blockWhatsApp) return;
     const text = getFormattedDocumentText();
     if (!text) {
       setPdfError("Não há conteúdo neste documento para enviar.");
@@ -207,6 +287,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   };
 
   const handleCopyFormattedText = async () => {
+    if (blockCopy) return;
     const text = getFormattedDocumentText();
     if (!text) return;
     try {
@@ -219,30 +300,12 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   };
 
   const handlePrint = () => {
+    if (blockDispensingPrint) return;
     prepararRaizDeImpressao(folhaRef.current, orientacaoAtual);
     window.print();
   };
 
-  const abas: Array<{ id: TipoDocumento; rotulo: string; icone: string }> = [
-    {
-      id: "prescription",
-      rotulo: `Receita Simples (${porRegime.simples.length})`,
-      icone: "description",
-    },
-    {
-      id: "antimicrobial_prescription",
-      rotulo: `Antimicrobiano • 2 Vias (${porRegime.antimicrobiano.length})`,
-      icone: "layers",
-    },
-    {
-      id: "special_prescription",
-      rotulo: `Controle Especial • 2 Vias (${porRegime.controle_especial.length})`,
-      icone: "layers",
-    },
-    { id: "exams", rotulo: `Exames (${exams.length})`, icone: "science" },
-    { id: "certificate", rotulo: "Atestado", icone: "workspace_premium" },
-    { id: "referral", rotulo: "Encaminhamento", icone: "share" },
-  ];
+  const abas = buildPrintPreviewTabs(porRegime, effectiveExams.length);
 
   const temTextoCompartilhavel = Boolean(getFormattedDocumentText());
   const tituloAcao = (texto: string) => texto;
@@ -261,7 +324,12 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => {
+              if (patientsWs?.historicalPreviewEncounter) {
+                patientsWs.setHistoricalPreviewEncounter(null);
+              }
+              onBack();
+            }}
             className="btn-tactile-icon touch-target text-[var(--ink-muted)] hover:text-[var(--ink-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
             title="Voltar para edição"
             aria-label="Voltar para edição"
@@ -329,7 +397,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
             <button
               type="button"
               onClick={handleCopyFormattedText}
-              disabled={!temTextoCompartilhavel}
+              disabled={!temTextoCompartilhavel || blockCopy}
               className={classeBotaoSecundario}
               title={tituloAcao("Copiar o texto do documento para o prontuário")}
             >
@@ -347,7 +415,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
             <button
               type="button"
               onClick={handleSendWhatsApp}
-              disabled={!temTextoCompartilhavel}
+              disabled={!temTextoCompartilhavel || blockWhatsApp}
               className={classeBotaoSecundario}
               title={tituloAcao("Enviar o texto do documento pelo WhatsApp")}
             >
@@ -358,7 +426,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
             <button
               type="button"
               onClick={handleExportPDF}
-              disabled={isExportingPdf}
+              disabled={isExportingPdf || blockDispensingPrint}
               className={classeBotaoSecundario}
               title={tituloAcao("Baixar o PDF desta folha")}
             >
@@ -383,8 +451,9 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
             <button
               type="button"
               onClick={handlePrint}
+              disabled={blockDispensingPrint}
               aria-label="Imprimir a folha"
-              className="btn-tactile-primary touch-target min-h-[44px] px-5 rounded-[10px] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap transition active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+              className="btn-tactile-primary touch-target min-h-[44px] px-5 rounded-[10px] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
               title={tituloAcao("Imprimir a folha direto na impressora (Ctrl+P)")}
             >
               <Icon name="print" className="text-[16px] shrink-0" />
@@ -456,6 +525,24 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
         </div>
       )}
 
+      {/* Guardas clínicas de 2ª via histórica (validade sanitária, duplicidade HITL e emissor) */}
+      {effectiveHistorical && historicalValidity && (
+        <HistoricalReprintGuardBanner
+          dateIso={effectiveHistorical.dateIso}
+          doctorName={effectiveHistorical.doctorSnapshot?.name ?? effectiveHistorical.doctor?.name}
+          doctorCrm={effectiveHistorical.doctorSnapshot?.crm ?? effectiveHistorical.doctor?.crm}
+          validity={historicalValidity}
+          isVoided={isVoided}
+          voidReason={effectiveHistorical.voidReason}
+          issuerCrmMismatch={issuerCrmMismatch}
+          duplicityConfirmed={duplicityConfirmed}
+          onToggleDuplicityConfirmed={setDuplicityConfirmed}
+          hasHistoricalEditorDoc={Boolean(effectiveHistorical.editorDocumentSnapshot?.contentHtml)}
+          viewingHistoricalEditorDoc={viewingHistoricalEditorDoc}
+          onToggleViewHistoricalEditorDoc={() => setViewingHistoricalEditorDoc((prev) => !prev)}
+        />
+      )}
+
       {/* Controlados que exigem Notificação de Receita em talonário próprio (aviso de tela, fora da folha) */}
       {docType === "special_prescription" && <AvisoNotificacaoReceita items={itensDaFolha} />}
 
@@ -466,21 +553,36 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
           id="printable-a4-sheet"
           orientacao={orientacaoAtual}
           ajustarALargura={ajustarATela}
-          imprimivel
+          imprimivel={!blockDispensingPrint}
         >
-          <DocumentoClinico
-            tipo={docType}
-            doctor={doctor}
-            patient={patient}
-            activeContext={activeContext}
-            prescriptionItems={itensDaFolha}
-            exams={exams}
-            examIndication={examIndication}
-            certificate={certificate}
-            referral={referral}
-            marcaDagua={docWatermark}
-            emissao={emissao}
-          />
+          {viewingHistoricalEditorDoc &&
+          effectiveHistorical?.editorDocumentSnapshot?.contentHtml ? (
+            <>
+              {sheetTopBanner}
+              <div
+                style={{ color: "#0F172A", fontSize: "13px", lineHeight: 1.55 }}
+                // biome-ignore lint/security/noDangerouslySetInnerHtml: Sanitizado por allowlist estrita DOMParser
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeHtml(effectiveHistorical.editorDocumentSnapshot.contentHtml),
+                }}
+              />
+            </>
+          ) : (
+            <DocumentoClinico
+              tipo={docType}
+              doctor={effectiveDoctor}
+              patient={effectivePatient}
+              activeContext={effectiveContext}
+              prescriptionItems={itensDaFolha}
+              exams={effectiveExams}
+              examIndication={effectiveExamIndication}
+              certificate={effectiveCertificate}
+              referral={effectiveReferral}
+              marcaDagua={docWatermark}
+              emissao={emissao}
+              sheetTopBanner={sheetTopBanner}
+            />
+          )}
         </FolhaA4>
       </div>
     </div>

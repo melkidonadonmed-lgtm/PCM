@@ -9,6 +9,8 @@ import { Icon } from "../Icon";
 interface ScoreBicInfusionCardProps {
   protocol: InfusionProtocol;
   patientWeightKg: number;
+  isWeightStale?: boolean;
+  weightStaleReason?: string;
   onWeightChange?: (weight: number) => void;
   onAddPrescriptionItem?: (item: PrescriptionItem) => void;
   onSendToA4Editor?: (html: string, title?: string) => void;
@@ -17,6 +19,8 @@ interface ScoreBicInfusionCardProps {
 export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
   protocol,
   patientWeightKg,
+  isWeightStale = false,
+  weightStaleReason,
   onWeightChange,
   onAddPrescriptionItem,
   onSendToA4Editor,
@@ -30,21 +34,27 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
       ? protocol.concentratedSolution
       : protocol.standardSolution;
 
-  const safeWeight = patientWeightKg > 0 ? patientWeightKg : 70;
+  const hasValidWeight = Number.isFinite(patientWeightKg) && patientWeightKg > 0 && !isWeightStale;
+  const requiresWeightBlock = !protocol.isFixedDose && !hasValidWeight;
+  const calcWeight = hasValidWeight ? patientWeightKg : 0;
 
-  const calculation = calculateInfusionRate({
-    protocol,
-    weightKg: safeWeight,
-    dose,
-    concentrationMcgPerMl: activeSolution.concentrationMcgMl,
-    useConcentrated,
-  });
+  const calculation = requiresWeightBlock
+    ? null
+    : calculateInfusionRate({
+        protocol,
+        weightKg: calcWeight,
+        dose,
+        concentrationMcgPerMl: activeSolution.concentrationMcgMl,
+        useConcentrated,
+      });
 
-  const titrationSteps = generateTitrationMatrix({
-    protocol,
-    weightKg: safeWeight,
-    useConcentrated,
-  });
+  const titrationSteps = requiresWeightBlock
+    ? []
+    : generateTitrationMatrix({
+        protocol,
+        weightKg: calcWeight,
+        useConcentrated,
+      });
 
   const stepSize =
     protocol.doseUnit === "UI/min"
@@ -56,7 +66,8 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
           : 0.02;
 
   const handleCopyBicSummary = async () => {
-    const text = `[BIC — ${protocol.drugName}] Preparo: ${calculation.recommendedVehicle} (${calculation.concentrationFormatted}) | Dose Alvo: ${calculation.formattedDose}${!protocol.isFixedDose ? ` (Peso: ${safeWeight} kg)` : ""} => Vazão em Bomba: ${calculation.rateMlPerHour} mL/h. Via: ${protocol.administrationRoute}.`;
+    if (requiresWeightBlock || !calculation) return;
+    const text = `[BIC — ${protocol.drugName}] Preparo: ${calculation.recommendedVehicle} (${calculation.concentrationFormatted}) | Dose Alvo: ${calculation.formattedDose}${!protocol.isFixedDose ? ` (Peso: ${calcWeight} kg)` : ""} => Vazão em Bomba: ${calculation.rateMlPerHour} mL/h. Via: ${protocol.administrationRoute}.`;
     try {
       await navigator.clipboard.writeText(text);
       setCopiedFeedback(true);
@@ -68,7 +79,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
   };
 
   const handlePrescribeBic = () => {
-    if (!onAddPrescriptionItem) return;
+    if (!onAddPrescriptionItem || requiresWeightBlock || !calculation) return;
     const item: PrescriptionItem = {
       id: `bic-${protocol.drugId ?? "dva"}-${Date.now()}`,
       name: `${protocol.drugName} — Infusão Contínua em BIC`,
@@ -81,18 +92,18 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
       scheduleTimes: [],
       instructions: `Preparo: ${calculation.recommendedVehicle} [Concentração: ${calculation.concentrationFormatted}]. Via: ${protocol.administrationRoute}. ${protocol.nursingPrecautions}`,
       isContinuous: true,
-      calculatedFromWeight: !protocol.isFixedDose ? safeWeight : undefined,
+      calculatedFromWeight: !protocol.isFixedDose ? calcWeight : undefined,
     };
     onAddPrescriptionItem(item);
   };
 
   const handleSendBicToA4 = () => {
-    if (!onSendToA4Editor) return;
+    if (!onSendToA4Editor || requiresWeightBlock || !calculation) return;
     const html = [
       `<h2>PRESCRIÇÃO DE INFUSÃO CONTÍNUA EM BOMBA (BIC) — ${escapeHtml(protocol.drugName)}</h2>`,
       `<p><strong>Fármaco:</strong> ${escapeHtml(protocol.drugName)} (${escapeHtml(useConcentrated ? "Solução Concentrada 2x" : "Solução Padrão")})</p>`,
       `<p><strong>Preparo e Diluição:</strong> ${escapeHtml(calculation.recommendedVehicle)} — Concentração Final: <strong>${escapeHtml(calculation.concentrationFormatted ?? "")}</strong></p>`,
-      `<p><strong>Dose Alvo Selecionada:</strong> ${escapeHtml(calculation.formattedDose)}${!protocol.isFixedDose ? ` (Peso de cálculo: ${escapeHtml(String(safeWeight))} kg)` : " (Dose fixa independente do peso)"}</p>`,
+      `<p><strong>Dose Alvo Selecionada:</strong> ${escapeHtml(calculation.formattedDose)}${!protocol.isFixedDose ? ` (Peso de cálculo: ${escapeHtml(String(calcWeight))} kg)` : " (Dose fixa independente do peso)"}</p>`,
       `<p><strong>Vazão Calculada na Bomba de Infusão:</strong> <strong>${escapeHtml(String(calculation.rateMlPerHour))} mL/h</strong></p>`,
       `<p><strong>Via de Administração:</strong> ${escapeHtml(protocol.administrationRoute)}</p>`,
       `<p><strong>Cuidados de Enfermagem e Estabilidade:</strong> ${escapeHtml(protocol.nursingPrecautions)}</p>`,
@@ -177,7 +188,10 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
               aria-hidden="true"
               className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
             />
-            Volume Total: {activeSolution.totalVolumeMl} mL ({calculation.concentrationFormatted})
+            Volume Total: {activeSolution.totalVolumeMl} mL (
+            {calculation?.concentrationFormatted ??
+              `${activeSolution.concentrationMcgMl} ${protocol.doseUnit === "UI/min" ? "UI/mL" : "mcg/mL"}`}
+            )
           </span>
         </div>
         {activeSolution.mandatoryVehicleNotice ? (
@@ -201,11 +215,14 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
               <input
                 id={`bic-weight-${protocol.drugId ?? protocol.drugName}`}
                 type="number"
-                min={1}
+                min={0}
                 max={300}
-                placeholder="Ex.: 70"
-                value={safeWeight}
-                onChange={(e) => onWeightChange?.(Math.max(1, parseFloat(e.target.value) || 70))}
+                placeholder="Informe peso"
+                value={patientWeightKg > 0 ? patientWeightKg : ""}
+                onChange={(e) => {
+                  const v = parseFloat(e.target.value);
+                  onWeightChange?.(Number.isFinite(v) && v > 0 ? Math.min(300, v) : 0);
+                }}
                 className="tactile-input w-full h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-2.5 py-1.5 font-mono text-sm font-bold text-[var(--ink-primary)] clinical-tabular-nums"
               />
               <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">kg</span>
@@ -260,19 +277,34 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
           </span>
           <div className="mt-0.5 flex items-baseline gap-1">
             <span className="font-mono text-2xl font-extrabold text-[var(--ink-primary)] clinical-tabular-nums">
-              {calculation.rateMlPerHour}
+              {requiresWeightBlock || !calculation ? "—" : calculation.rateMlPerHour}
             </span>
             <span className="font-mono text-xs font-semibold text-[var(--ink-clinical)] clinical-unit">
               mL/h
             </span>
           </div>
           <span className="text-[11px] text-[var(--ink-muted)] clinical-tabular-nums">
-            para {calculation.formattedDose}
+            {requiresWeightBlock || !calculation
+              ? "Informe o peso real"
+              : `para ${calculation.formattedDose}`}
           </span>
         </div>
       </div>
 
-      {calculation.safetyAlerts.length > 0 ? (
+      {requiresWeightBlock ? (
+        <div
+          role="alert"
+          className="mt-3 flex items-start gap-2 rounded-xl border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] px-3 py-2 text-xs font-semibold text-[var(--status-danger)]"
+        >
+          <Icon name="warning" size={14} className="mt-0.5 shrink-0" />
+          <span>
+            {weightStaleReason ||
+              "Sem peso, sem dose: informe o peso corporal real (> 0 kg) para calcular e prescrever a vazão em BIC."}
+          </span>
+        </div>
+      ) : null}
+
+      {calculation && calculation.safetyAlerts.length > 0 ? (
         <div className="mt-3 space-y-1.5">
           {calculation.safetyAlerts.map((alertText) => (
             <div
@@ -312,7 +344,9 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
                 }`}
               >
                 <span className="text-[11px] opacity-80">{step.dose}</span>
-                <span className="text-xs font-bold">{step.rateMlPerHour} mL/h</span>
+                <span className="text-xs font-bold">
+                  {requiresWeightBlock ? "— mL/h" : `${step.rateMlPerHour} mL/h`}
+                </span>
               </button>
             );
           })}
@@ -326,8 +360,9 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            disabled={requiresWeightBlock}
             onClick={handleCopyBicSummary}
-            className="touch-target btn-tactile-secondary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+            className="touch-target btn-tactile-secondary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Icon
               name={copiedFeedback ? "check" : "content_copy"}
@@ -339,8 +374,9 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
           {onAddPrescriptionItem ? (
             <button
               type="button"
+              disabled={requiresWeightBlock}
               onClick={handlePrescribeBic}
-              className="touch-target btn-tactile-secondary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+              className="touch-target btn-tactile-secondary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Icon name="add_circle" size={14} className="text-[var(--icon-clinical)]" />
               Prescrever na Receita
@@ -349,8 +385,9 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
           {onSendToA4Editor ? (
             <button
               type="button"
+              disabled={requiresWeightBlock}
               onClick={handleSendBicToA4}
-              className="touch-target btn-tactile-primary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+              className="touch-target btn-tactile-primary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Icon name="description" size={14} />
               Enviar BIC ao Editor A4

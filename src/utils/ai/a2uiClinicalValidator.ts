@@ -7,9 +7,14 @@ import {
   type ExamOrderCardPayload,
   type PrescriptionDraftCardPayload,
 } from "../../../shared/contracts/ai";
+import { evaluatePediatricWeightStatus } from "../../core/domain/patientDomain";
 import { PEDIATRIC_MEDICATIONS } from "../../data/pediatricMeds";
 import { UNIFIED_CLINICAL_PROTOCOLS } from "../../data/protocols";
 import type { Patient, PediatricMedication, PrescriptionItem } from "../../types";
+import {
+  computeAgeYearsFromBirthDate,
+  deriveIsPediatric as deriveIsPediatricCore,
+} from "../clinical/pediatricAndIdGuards";
 import { dataLocalISO } from "../documentoClinico";
 import { buildDosePrescriptionText, calculatePediatricDose } from "../doseCalculator";
 import { classificarReceita, escalarRegimeItem } from "../isSpecialControlOrAntibiotic";
@@ -91,8 +96,6 @@ export interface ValidatedPrescriptionDraftResult {
 
 const NOTIFICATION_MENTION_RE =
   /(?:[^.!?\n]*?(?:notifica[cç][aã]o\s+de\s+receita|talon[aá]rio\s+(?:amarelo|azul|branco)|receita\s+(?:amarela|azul)(?:\s+(?:tipo\s+)?[ab])?)[^.!?\n]*[.!?]?)/gi;
-const PEDIATRIC_HINT_RE =
-  /(?:\/kg|mg\/kg|gotas|xarope|suspens[aã]o|solu[cç][aã]o\s+oral|pedi[aá]tric|lactente|rec[eé]m-?nascido|\brn\b|\bmeses\b)/i;
 
 function norm(value: string): string {
   return value
@@ -102,6 +105,15 @@ function norm(value: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+export function deriveIsPediatric(
+  patient: Pick<Patient, "weightCalcEnabled" | "birthDate" | "ageText">,
+  items: readonly AiPrescriptionDraftItem[],
+): boolean {
+  return deriveIsPediatricCore(patient, items);
+}
+
+export { computeAgeYearsFromBirthDate };
 
 export function resolveDurationDays(
   edited: number | "" | null | undefined,
@@ -136,57 +148,6 @@ function sanitizeInstructions(text: string): string {
     .replace(NOTIFICATION_MENTION_RE, "")
     .replace(/\s{2,}/g, " ")
     .trim();
-}
-
-function computeAgeYearsFromBirthDate(birthDate?: string): number | null {
-  if (!birthDate?.trim()) return null;
-  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate.trim());
-  const brMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(birthDate.trim());
-  let y = 0;
-  let m = 0;
-  let d = 0;
-  if (isoMatch) {
-    y = Number(isoMatch[1]);
-    m = Number(isoMatch[2]);
-    d = Number(isoMatch[3]);
-  } else if (brMatch) {
-    d = Number(brMatch[1]);
-    m = Number(brMatch[2]);
-    y = Number(brMatch[3]);
-  } else {
-    return null;
-  }
-  const todayIso = dataLocalISO();
-  const [ty, tm, td] = todayIso.split("-").map(Number);
-  let age = ty - y;
-  if (tm < m || (tm === m && td < d)) age -= 1;
-  return age;
-}
-
-export function deriveIsPediatric(
-  patient: Pick<Patient, "weightCalcEnabled" | "birthDate" | "ageText">,
-  items: readonly AiPrescriptionDraftItem[],
-): boolean {
-  if (patient.weightCalcEnabled === true) return true;
-  const birthAge = computeAgeYearsFromBirthDate(patient.birthDate);
-  if (birthAge !== null && birthAge < 12) return true;
-
-  if (patient.ageText?.trim()) {
-    const nAge = norm(patient.ageText);
-    if (/\b(?:mes|meses|dia|dias|rn|recem-?nascido|lactente)\b/.test(nAge)) return true;
-    const yearsMatch = /\b(\d{1,3})\s*anos?\b/.exec(nAge);
-    if (yearsMatch && Number(yearsMatch[1]) < 12) return true;
-  }
-
-  return items.some((item) => {
-    if (item.pediatricMedId || item.unmappedPediatricItem || item.requiresWeightVerification) {
-      return true;
-    }
-    const text = norm(
-      `${item.name} ${item.presentation} ${item.doseCalculatedText} ${item.instructions}`,
-    );
-    return PEDIATRIC_HINT_RE.test(text);
-  });
 }
 
 function extractConcentrationMgPerMl(text: string): number | null {
@@ -245,8 +206,29 @@ export function validatePrescriptionDraftCard(
   const isRemoveMode = mode === "remove_items";
 
   const isPediatric = deriveIsPediatric(patient, isRemoveMode ? [] : card.items);
-  const hasValidWeight =
+  const hasPositiveWeight =
     Number.isFinite(patient.weightKg) && patient.weightKg > 0 && patient.weightKg <= 400;
+  const staleWeightGuard =
+    isPediatric && hasPositiveWeight
+      ? evaluatePediatricWeightStatus(
+          {
+            birthDate: patient.birthDate,
+            ageText: patient.ageText,
+            weightKg: patient.weightKg,
+            weightMeasuredAtIso: patient.weightMeasuredAtIso,
+            weightCalcEnabled: patient.weightCalcEnabled,
+          },
+          dataLocalISO(),
+          isRemoveMode ? [] : card.items,
+        )
+      : null;
+  const isStalePediatricWeight = Boolean(
+    staleWeightGuard &&
+      (staleWeightGuard.isStale ||
+        staleWeightGuard.requiresConfirmation ||
+        staleWeightGuard.failClosedWeightKg <= 0),
+  );
+  const hasValidWeight = hasPositiveWeight && !isStalePediatricWeight;
 
   if (isRemoveMode) {
     return {
@@ -328,6 +310,7 @@ export function validatePrescriptionDraftCard(
         isContinuous: Boolean(draft.isContinuous),
         isSpecialControl: curatedPed.isSpecialControl,
         calculatedFromWeight: patient.weightKg,
+        pediatricMedId: curatedPed.id,
       };
     } else if (isUnmappedPed) {
       // Decisão HITL #1: fármaco fora do catálogo pediátrico curado -> zera cálculo da LLM
@@ -416,6 +399,7 @@ export function validatePrescriptionDraftCard(
     ...(missingWeightBlock
       ? {
           missingWeightMessage:
+            staleWeightGuard?.reason ||
             "Sem peso, sem dose: informe o peso real do paciente (kg) no prontuário antes de calcular ou aplicar doses pediátricas.",
         }
       : {}),

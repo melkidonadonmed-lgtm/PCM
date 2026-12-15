@@ -1,9 +1,12 @@
 import React, { Suspense } from "react";
 import { getNavigationLabel } from "../../config/navigation";
+import type { NavPatientsSubTab } from "../../contexts/PatientsWorkspaceContext";
 import type {
   HospitalBedPatientRecord,
   HospitalBedScoreEntry,
 } from "../../core/domain/clinicalEntities";
+import type { CloneEncounterResult } from "../../core/domain/patientAdapters";
+import type { PatientEntity } from "../../core/domain/patientDomain";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import type { DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import type {
@@ -68,6 +71,9 @@ export const loadHospitalWardModule = () =>
 
 const ScoreboardModuleView = React.lazy(loadScoreboardModule);
 const HospitalWardModuleView = React.lazy(loadHospitalWardModule);
+const PatientsHubView = React.lazy(() =>
+  import("../patients/PatientsHubView").then((m) => ({ default: m.PatientsHubView })),
+);
 
 const ONCOLOGY_SCREENING_EXAM_LABELS: Record<string, string> = {
   mamografia: "Mamografia Bilateral para Rastreamento (SIGTAP 02.04.03.018-8)",
@@ -105,6 +111,8 @@ export interface AppModuleWorkspaceSectionProps {
   darkMode: boolean;
   activeTab: ActiveTab;
   documentsSubTab: DocumentsSubTab;
+  patientsSubTab?: NavPatientsSubTab;
+  onPatientsSubTabChange?: (subTab: NavPatientsSubTab) => void;
   returnNavigationTab: ActiveTab;
   printDocType: TipoDocumento;
   doctor: DoctorProfile;
@@ -148,6 +156,11 @@ export interface AppModuleWorkspaceSectionProps {
   setHospitalSubView: React.Dispatch<React.SetStateAction<HospitalSubViewId>>;
   hospitalDashboardMetricSource: DashboardMetricSource;
   hospitalDashboardScoreAcronym: string | null;
+  hospitalClinicScopeProps?: {
+    showAllClinicsBeds: boolean;
+    onToggleShowAllClinicsBeds: () => void;
+    totalAllClinicsBedsCount: number;
+  };
   setActiveTab: React.Dispatch<React.SetStateAction<ActiveTab>>;
   handleSelectTab: (tab: ActiveTab) => void;
   handleDocumentsSubTabChange: (subTab: DocumentsSubTab) => void;
@@ -188,6 +201,10 @@ export interface AppModuleWorkspaceSectionProps {
   ) => void;
   handleNavigateToHospitalDashboardFromScore: (bedId: string, scoreAcronym: string) => void;
   handleOpenScoreboardForBed: (bed: HospitalBedPatientRecord, calculatorId?: string) => void;
+  onApplyClonedConsultation?: (
+    targetPatient: PatientEntity,
+    cloneResult: CloneEncounterResult,
+  ) => Promise<void>;
   onShowToast: (msg: string) => void;
 }
 
@@ -195,6 +212,8 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
   darkMode,
   activeTab,
   documentsSubTab,
+  patientsSubTab = "queue",
+  onPatientsSubTabChange,
   returnNavigationTab,
   printDocType,
   doctor,
@@ -234,6 +253,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
   setHospitalSubView,
   hospitalDashboardMetricSource,
   hospitalDashboardScoreAcronym,
+  hospitalClinicScopeProps,
   setActiveTab,
   handleSelectTab,
   handleDocumentsSubTabChange,
@@ -266,6 +286,7 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
   handleRecordScoreToHospitalBed,
   handleNavigateToHospitalDashboardFromScore,
   handleOpenScoreboardForBed,
+  onApplyClonedConsultation,
   onShowToast,
 }) => {
   return (
@@ -422,6 +443,22 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
           </Suspense>
         )}
 
+        {activeTab === "patients" && (
+          <Suspense
+            fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}
+          >
+            <PatientsHubView
+              doctor={doctor}
+              initialSubTab={patientsSubTab}
+              onSubTabChange={onPatientsSubTabChange}
+              hasActivePatientName={Boolean(patient?.name?.trim())}
+              onNavigateToPrescription={() => handleSelectTab("prescription")}
+              onNavigateToHistoricalPrint={() => handleNavigateToPrint("prescription")}
+              onApplyClonedConsultation={onApplyClonedConsultation || (async () => {})}
+            />
+          </Suspense>
+        )}
+
         {activeTab === "hospital" && (
           <Suspense
             fallback={<div className="min-h-[60vh] bg-[var(--bg-main)]" aria-busy="true" />}
@@ -444,6 +481,8 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
               initialDashboardMetricSource={hospitalDashboardMetricSource}
               initialDashboardScoreAcronym={hospitalDashboardScoreAcronym}
               onOpenScoreboardForBed={handleOpenScoreboardForBed}
+              activeClinicName={activeContext?.clinicName || activeContext?.name || null}
+              {...(hospitalClinicScopeProps || {})}
             />
           </Suspense>
         )}

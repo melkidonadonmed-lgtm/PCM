@@ -11,8 +11,23 @@ import { ReferralFormSection } from "./ReferralFormSection";
 import { IconMedallion } from "./ui/IconMedallion";
 
 /**
+ * Calcula a data prevista de retorno (`startDate + daysOff`): 1 dia de afastamento a partir de hoje
+ * gera retorno previsto para amanhã.
+ */
+export function computeCertificateEndDateIso(
+  startDateIso: string | undefined,
+  daysOff: number,
+): string {
+  const validDays = Math.max(0, Number.isNaN(daysOff) ? 0 : Math.floor(daysOff));
+  const start = startDateIso ? new Date(`${startDateIso}T12:00:00`) : new Date();
+  const end = new Date(start);
+  end.setDate(start.getDate() + validDays);
+  return dataLocalISO(end);
+}
+
+/**
  * Gera o HTML sanitizado (escapeHtml) do Atestado Médico para carregamento no Editor Livre A4,
- * respeitando estritamente o consentimento de CID-10 (Res. CFM 1.658/2002).
+ * respeitando estritamente o consentimento de CID-10 — Resolução CFM nº 2.381/2024 (que revogou a 1.658/2002).
  */
 export function buildCertificateEditorHtml(
   patient: Patient,
@@ -37,12 +52,16 @@ export function buildCertificateEditorHtml(
         year: "numeric",
       }),
   );
-  const cidText =
-    certificate.includeCID && certificate.cid10Code
-      ? `<p><strong>Diagnóstico (CID-10):</strong> ${escapeHtml(certificate.cid10Code)}${
-          certificate.cid10Description ? ` - ${escapeHtml(certificate.cid10Description)}` : ""
-        } <em>(Expressamente autorizado pelo paciente)</em></p><p></p>`
-      : "";
+  const cidAllowed =
+    certificate.includeCID &&
+    Boolean(certificate.cid10Code) &&
+    (certificate as MedicalCertificate & { authorizedByPatient?: boolean }).authorizedByPatient !==
+      false;
+  const cidText = cidAllowed
+    ? `<p><strong>Diagnóstico (CID-10):</strong> ${escapeHtml(certificate.cid10Code)}${
+        certificate.cid10Description ? ` - ${escapeHtml(certificate.cid10Description)}` : ""
+      } <em>(Expressamente autorizado pelo paciente — Resolução CFM nº 2.381/2024)</em></p><p></p>`
+    : "";
   const obsText = certificate.observations
     ? `<p><strong>Observações:</strong> ${escapeHtml(certificate.observations)}</p><p></p>`
     : "";
@@ -146,16 +165,11 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
   };
 
   const handleDaysChange = (days: number) => {
-    const validDays = Math.max(0, isNaN(days) ? 0 : days);
-    const startBase = certificate.startDate ? certificate.startDate + "T12:00:00" : undefined;
-    const start = startBase ? new Date(startBase) : new Date();
-    const end = new Date(start);
-    end.setDate(start.getDate() + (validDays > 0 ? validDays - 1 : 0));
-
+    const validDays = Math.max(0, Number.isNaN(days) ? 0 : days);
     onUpdateCertificate({
       ...certificate,
       daysOff: validDays,
-      endDate: dataLocalISO(end),
+      endDate: computeCertificateEndDateIso(certificate.startDate, validDays),
     });
   };
 
@@ -165,14 +179,10 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
       return;
     }
     const validDays = Math.max(0, Number(certificate.daysOff) || 0);
-    const start = new Date(newStartDate + "T12:00:00");
-    const end = new Date(start);
-    end.setDate(start.getDate() + (validDays > 0 ? validDays - 1 : 0));
-
     onUpdateCertificate({
       ...certificate,
       startDate: newStartDate,
-      endDate: dataLocalISO(end),
+      endDate: computeCertificateEndDateIso(newStartDate, validDays),
     });
   };
 
@@ -377,7 +387,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
                   min="0"
                   max="180"
                   value={certificate.daysOff}
-                  onChange={(e) => handleDaysChange(parseInt(e.target.value) || 0)}
+                  onChange={(e) => handleDaysChange(Number.parseInt(e.target.value, 10) || 0)}
                   className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] font-bold text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input text-center clinical-tabular-nums"
                 />
               </div>
@@ -441,7 +451,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
 
                 <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                   <AlertCircle className="w-3.5 h-3.5 text-[var(--icon-warning)] shrink-0" />
-                  <span>Exige autorização expressa do paciente (Res. CFM 1.658/2002)</span>
+                  <span>Exige autorização expressa do paciente (Resolução CFM 2.381/2024)</span>
                 </div>
               </div>
 

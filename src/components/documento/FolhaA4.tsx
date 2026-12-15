@@ -169,8 +169,8 @@ export const FolhaA4: React.FC<FolhaA4Props> = ({
       >
         <div
           ref={atribuirRef}
-          id={id}
-          className={`folha-a4 paper-sheet-floating ${orientacao === "landscape" ? "folha-a4--paisagem" : ""} ${className}`}
+          id={imprimivel ? id : undefined}
+          className={`folha-a4 paper-sheet-floating ${orientacao === "landscape" ? "folha-a4--paisagem" : ""} ${imprimivel ? "" : "no-print"} ${className}`}
           style={{
             width: `${largura}px`,
             minHeight: `${altura}px`,

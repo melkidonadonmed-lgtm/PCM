@@ -2,6 +2,13 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useModalAccessibility } from "../hooks/useModalAccessibility";
 import type { Patient } from "../types";
+import { parseAllergiesInputText } from "../utils/clinical/allergySafetyCore";
+import {
+  computeAgeDaysFromBirthOrText,
+  computeAgeYearsFromBirthDate,
+  parseLocalIsoToDate,
+} from "../utils/clinical/pediatricAndIdGuards";
+import { dataLocalISO } from "../utils/documentoClinico";
 import { Icon } from "./Icon";
 
 /**
@@ -36,24 +43,50 @@ export function buildInitialPatientModalState(patient: Patient, fallbackId = "pa
   };
 }
 
+function formatAgeLabelFromBirthDate(birthDateRaw: string): string {
+  const birthDt = parseLocalIsoToDate(birthDateRaw);
+  if (!birthDt) return "";
+  const years = computeAgeYearsFromBirthDate(birthDateRaw);
+  if (years === null || years < 0 || years > 130) return "";
+  if (years >= 1) {
+    return `${years} ${years === 1 ? "ano" : "anos"}`;
+  }
+  const days = computeAgeDaysFromBirthOrText(birthDateRaw);
+  if (days === null || days < 0) return "";
+  const months = Math.floor(days / 30.4375);
+  if (months >= 1) {
+    return `${months} ${months === 1 ? "mês" : "meses"}`;
+  }
+  return `${days} ${days === 1 ? "dia" : "dias"}`;
+}
+
 export function applyAgeOrBirthDateInput(current: Patient, rawVal: string): Patient {
-  const looksLikeDate = /^\d{1,2}\/\d{1,2}(\/\d{0,4})?$|^\d{4}-\d{1,2}(-\d{1,2})?$/.test(
-    rawVal.trim(),
-  );
-  if (!rawVal.trim()) {
+  const trimmed = rawVal.trim();
+  const looksLikeDate = /^\d{1,2}\/\d{1,2}(\/\d{0,4})?$|^\d{4}-\d{1,2}(-\d{1,2})?$/.test(trimmed);
+  if (!trimmed) {
     return { ...current, birthDate: "", ageText: "" };
   }
   if (looksLikeDate) {
+    const syncedAge = formatAgeLabelFromBirthDate(trimmed);
     return {
       ...current,
       birthDate: rawVal,
-      ageText: current.ageText === current.birthDate ? "" : current.ageText,
+      ageText: syncedAge || (current.ageText === current.birthDate ? "" : current.ageText),
     };
   }
+  const typedDays = computeAgeDaysFromBirthOrText(undefined, trimmed);
+  const existingBirthDays = computeAgeDaysFromBirthOrText(current.birthDate);
+  const conflictsWithBirthDate =
+    typedDays !== null &&
+    existingBirthDays !== null &&
+    (Math.abs(typedDays - existingBirthDays) > 400 ||
+      typedDays < 12 * 365.25 !== existingBirthDays < 12 * 365.25);
+
   return {
     ...current,
     ageText: rawVal,
-    birthDate: current.birthDate === current.ageText ? "" : current.birthDate,
+    birthDate:
+      conflictsWithBirthDate || current.birthDate === current.ageText ? "" : current.birthDate,
   };
 }
 
@@ -81,6 +114,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
     () => patient?.allergies?.join(", ") || "",
   );
   const [weightDraft, setWeightDraft] = useState<string | null>(null);
+  const [ageInputDraft, setAgeInputDraft] = useState<string | null>(null);
 
   // Acessibilidade WCAG 2.2: Foco inicial executado apenas na montagem (Escape e Focus Trap gerenciados por useModalAccessibility)
   useEffect(() => {
@@ -106,6 +140,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
     setFormData(emptyPat);
     setAllergiesText("");
     setWeightDraft(null);
+    setAgeInputDraft(null);
     if (onClearPatient) {
       onClearPatient();
     }
@@ -252,9 +287,11 @@ export const PatientModal: React.FC<PatientModalProps> = ({
                     const raw = e.target.value;
                     setWeightDraft(raw);
                     const parsed = parseFloat(raw.replace(",", "."));
+                    const safeWeight = Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
                     setFormData({
                       ...formData,
-                      weightKg: Number.isNaN(parsed) || parsed < 0 ? 0 : parsed,
+                      weightKg: safeWeight,
+                      weightMeasuredAtIso: safeWeight > 0 ? dataLocalISO() : undefined,
                     });
                   }}
                   onBlur={() => setWeightDraft(null)}
@@ -278,8 +315,17 @@ export const PatientModal: React.FC<PatientModalProps> = ({
                 id="patient-modal-age"
                 type="text"
                 enterKeyHint="next"
-                value={formData.ageText || formData.birthDate || ""}
-                onChange={(e) => setFormData(applyAgeOrBirthDateInput(formData, e.target.value))}
+                value={
+                  ageInputDraft !== null
+                    ? ageInputDraft
+                    : formData.ageText || formData.birthDate || ""
+                }
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setAgeInputDraft(val);
+                  setFormData(applyAgeOrBirthDateInput(formData, val));
+                }}
+                onBlur={() => setAgeInputDraft(null)}
                 placeholder="Ex.: 35 anos ou 07/03/1990"
                 className="w-full h-11 min-h-[44px] px-3 rounded-[10px] border border-[var(--border-control)] text-xs font-medium focus:outline-none focus:border-[var(--accent-focus)] tactile-input text-[var(--text-main)] transition"
               />
@@ -371,10 +417,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
                 setAllergiesText(raw);
                 setFormData({
                   ...formData,
-                  allergies: raw
-                    .split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean),
+                  allergies: parseAllergiesInputText(raw),
                 });
               }}
               placeholder="Ex.: Penicilina, Dipirona, AINEs, Frutos do mar..."

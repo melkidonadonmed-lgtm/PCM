@@ -1,7 +1,11 @@
 import type React from "react";
 import { useRef } from "react";
+import {
+  resolveTemplateScopeBadge,
+  type TemplateScopeFilter,
+} from "../../core/domain/templateScopeHelpers";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
-import type { PrescriptionStyle, SavedDocument } from "../../types";
+import type { PrescriptionStyle, SavedDocument, WorkContext } from "../../types";
 import {
   BookmarkPlus,
   Check,
@@ -54,6 +58,14 @@ export interface EditorModelsAndStylesDrawerProps {
   handleSaveAsTemplate: (e: React.FormEvent) => void;
   newModelTitle: string;
   onOpenConfigModal?: (tab?: "doctor" | "contexts" | "sheet") => void;
+  drawerScopeProps?: {
+    activeContext: WorkContext | null;
+    workContexts: WorkContext[];
+    templateScopeFilter: TemplateScopeFilter;
+    setTemplateScopeFilter: React.Dispatch<React.SetStateAction<TemplateScopeFilter>>;
+    newModelScope: "global" | "clinic";
+    setNewModelScope: React.Dispatch<React.SetStateAction<"global" | "clinic">>;
+  };
 }
 
 export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerProps> = ({
@@ -82,6 +94,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
   handleSaveAsTemplate,
   newModelTitle,
   onOpenConfigModal,
+  drawerScopeProps,
 }) => {
   const drawerRef = useRef<HTMLDivElement>(null);
 
@@ -191,9 +204,11 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                 }`}
               >
                 <Save className="w-3.5 h-3.5 shrink-0" />
-                <span className="sm:hidden">Salvos ({savedTemplates.length})</span>
-                <span className="hidden sm:inline truncate">
-                  Meus Modelos ({savedTemplates.length})
+                <span className="sm:hidden clinical-tabular-nums">
+                  Salvos ({filteredSavedTemplates.length})
+                </span>
+                <span className="hidden sm:inline truncate clinical-tabular-nums">
+                  Meus Modelos ({filteredSavedTemplates.length})
                 </span>
               </button>
               <button
@@ -296,6 +311,37 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                       <BookmarkPlus className="w-4 h-4" />
                       <span>Salvar Documento Atual como Modelo</span>
                     </button>
+
+                    {drawerScopeProps && (
+                      <fieldset
+                        className="border-0 p-0 m-0 flex flex-wrap items-center gap-1.5"
+                        aria-label="Filtrar modelos do editor por local"
+                      >
+                        {(
+                          [
+                            { id: "all", label: "Todos" },
+                            {
+                              id: "clinic",
+                              label: drawerScopeProps.activeContext
+                                ? `Clínica (${drawerScopeProps.activeContext.clinicName || drawerScopeProps.activeContext.name})`
+                                : "Da clínica",
+                            },
+                            { id: "global", label: "Globais" },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={drawerScopeProps.templateScopeFilter === opt.id}
+                            disabled={opt.id === "clinic" && !drawerScopeProps.activeContext}
+                            onClick={() => drawerScopeProps.setTemplateScopeFilter(opt.id)}
+                            className={`min-h-[44px] px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40 ${drawerScopeProps.templateScopeFilter === opt.id ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </fieldset>
+                    )}
                   </div>
 
                   {filteredSavedTemplates.length === 0 ? (
@@ -351,10 +397,23 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                             </div>
                           ) : (
                             <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <h4 className="text-xs font-bold text-[var(--ink-primary)] group-hover:text-[var(--ink-clinical)] transition-colors">
-                                  {tpl.title}
-                                </h4>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <h4 className="text-xs font-bold text-[var(--ink-primary)] group-hover:text-[var(--ink-clinical)] transition-colors">
+                                    {tpl.title}
+                                  </h4>
+                                  {drawerScopeProps && (
+                                    <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--surface-inset)] text-[var(--ink-secondary)] border border-[var(--hairline)]">
+                                      {
+                                        resolveTemplateScopeBadge(
+                                          tpl,
+                                          drawerScopeProps.workContexts,
+                                          drawerScopeProps.activeContext?.id,
+                                        ).label
+                                      }
+                                    </span>
+                                  )}
+                                </div>
                                 <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)] mt-0.5">
                                   <span>
                                     {new Date(tpl.updatedAt).toLocaleDateString("pt-BR")} às{" "}
@@ -424,6 +483,9 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
         handleSaveAsTemplate={handleSaveAsTemplate}
         newModelTitle={newModelTitle}
         setNewModelTitle={setNewModelTitle}
+        activeContext={drawerScopeProps?.activeContext}
+        newModelScope={drawerScopeProps?.newModelScope}
+        setNewModelScope={drawerScopeProps?.setNewModelScope}
       />
     </>
   );

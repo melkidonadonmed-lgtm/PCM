@@ -96,13 +96,26 @@ export function formatarReceitaWhatsAppTexto(params: {
   return text;
 }
 
+const CFM_CID_CONSENT_CLAUSE =
+  "(mediante autorização expressa do(a) paciente — Resolução CFM nº 2.381/2024)";
+
+function canIncludeCertificateCid(
+  certificate: (MedicalCertificate & { authorizedByPatient?: boolean }) | undefined,
+): boolean {
+  return Boolean(
+    certificate?.includeCID &&
+      certificate.cid10Code?.trim() &&
+      certificate.authorizedByPatient !== false,
+  );
+}
+
 /**
  * Gera o texto formatado de Atestado Médico para envio via WhatsApp.
  */
 export function formatarAtestadoWhatsAppTexto(
   doctor: DoctorProfile,
   patient: Patient,
-  certificate: MedicalCertificate,
+  certificate: MedicalCertificate & { authorizedByPatient?: boolean },
 ): string {
   const pName = certificate.patientName?.trim() || patient?.name?.trim() || "Paciente";
   const dateStr = certificate.date || new Date().toLocaleDateString("pt-BR");
@@ -115,13 +128,13 @@ export function formatarAtestadoWhatsAppTexto(
   if (certificate.daysOff > 0) {
     msg += `*Recomendação:* Repouso e afastamento de suas atividades por *${certificate.daysOff} dia(s)* a contar desta data.\n\n`;
   }
-  if (certificate.includeCID && certificate.cid10Code) {
-    msg += `*CID-10:* ${certificate.cid10Code}${certificate.cid10Description ? ` - ${certificate.cid10Description}` : ""}\n\n`;
+  if (canIncludeCertificateCid(certificate)) {
+    msg += `*CID-10:* ${certificate.cid10Code}${certificate.cid10Description ? ` - ${certificate.cid10Description}` : ""} ${CFM_CID_CONSENT_CLAUSE}\n\n`;
   }
   if (certificate.observations) {
     msg += `*Observações:* ${certificate.observations}\n\n`;
   }
-  msg += `------------------------------------\n_Documento emitido conforme Resolução CFM 1.658/2002._`;
+  msg += `------------------------------------\n_Documento emitido conforme Resolução CFM nº 2.381/2024._`;
   return msg;
 }
 
@@ -164,10 +177,11 @@ export function formatarDocumentoPreviewTexto(params: {
   patientWeight: number | null;
   ehReceita: boolean;
   itensDaFolha: PrescriptionItem[];
-  certificate: MedicalCertificate;
+  certificate: MedicalCertificate & { authorizedByPatient?: boolean };
   referral: MedicalReferral;
   exams: ExamItem[];
   examIndication: string;
+  historicalNotice?: string;
 }): string {
   const {
     docType,
@@ -181,6 +195,7 @@ export function formatarDocumentoPreviewTexto(params: {
     referral,
     exams,
     examIndication,
+    historicalNotice,
   } = params;
 
   const dateStr = emissao.toLocaleDateString("pt-BR");
@@ -192,18 +207,24 @@ export function formatarDocumentoPreviewTexto(params: {
     patientName && patientName !== "Não identificado"
       ? `*Paciente:* ${patientName}${patientWeight ? ` (${patientWeight} kg)` : ""}\n`
       : "";
-  const header = `*DOCUMENTO MÉDICO DIGITAL*\n${docLine}${patientLine}*Data:* ${dateStr}\n------------------------------------\n`;
+  const noticePrefix = historicalNotice?.trim() ? `${historicalNotice.trim()}\n` : "";
+  const header = `${noticePrefix}*DOCUMENTO MÉDICO DIGITAL*\n${docLine}${patientLine}*Data:* ${dateStr}\n------------------------------------\n`;
   const assinaturaTexto = temMedico
     ? `_${[identidade.medico.nome, identidade.medico.registro].filter(Boolean).join(" — ")}_`
     : "_Assinatura e carimbo do(a) médico(a)_";
 
   if (ehReceita) {
     if (itensDaFolha.length === 0) return "";
+    const isHistoricalCopy = Boolean(noticePrefix);
     const docLabel =
       docType === "special_prescription"
-        ? "RECEITUÁRIO DE CONTROLE ESPECIAL (2 VIAS • PORTARIA 344/98)"
+        ? isHistoricalCopy
+          ? "RECEITUÁRIO DE CONTROLE ESPECIAL (CÓPIA HISTÓRICA SEM VALOR PARA DISPENSAÇÃO)"
+          : "RECEITUÁRIO DE CONTROLE ESPECIAL (2 VIAS • PORTARIA 344/98)"
         : docType === "antimicrobial_prescription"
-          ? "RECEITUÁRIO MÉDICO — ANTIMICROBIANO (2 VIAS • VÁLIDA POR 10 DIAS • RDC 471/2021)"
+          ? isHistoricalCopy
+            ? "RECEITUÁRIO MÉDICO — ANTIMICROBIANO (CÓPIA HISTÓRICA SEM VALOR PARA DISPENSAÇÃO)"
+            : "RECEITUÁRIO MÉDICO — ANTIMICROBIANO (2 VIAS • VÁLIDA POR 10 DIAS • RDC 471/2021)"
           : "RECEITUÁRIO MÉDICO";
     let text = `${header}*${docLabel}:*\n`;
     itensDaFolha.forEach((it, idx) => {
@@ -223,8 +244,8 @@ export function formatarDocumentoPreviewTexto(params: {
     if (certificate?.daysOff) {
       text += `*Recomendação:* Repouso e afastamento das atividades laborais por *${certificate.daysOff} dia(s)* a contar desta data.\n\n`;
     }
-    if (certificate?.includeCID && certificate.cid10Code) {
-      text += `*CID-10:* ${certificate.cid10Code}${certificate.cid10Description ? " - " + certificate.cid10Description : ""}\n\n`;
+    if (canIncludeCertificateCid(certificate)) {
+      text += `*CID-10:* ${certificate.cid10Code}${certificate.cid10Description ? ` - ${certificate.cid10Description}` : ""} ${CFM_CID_CONSENT_CLAUSE}\n\n`;
     }
     if (certificate?.observations) {
       text += `*Observação:* ${certificate.observations}\n\n`;

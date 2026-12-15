@@ -7,6 +7,7 @@ import {
   buildActiveReferralPayload,
   INITIAL_EDITOR_CONTENT,
 } from "../components/editor/editorConfigAndFormatters";
+import { useOptionalPatientsWorkspace } from "../contexts/PatientsWorkspaceContext";
 import { db } from "../services/db";
 import type {
   DocumentHeaderConfig,
@@ -22,12 +23,27 @@ import type {
   WatermarkType,
   WorkContext,
 } from "../types";
+import {
+  hasEmbeddedInstitutionalHeader,
+  isDraftMismatchedForContext,
+  isEditorReady,
+  resolveDraftRecipeType,
+  resolveLegacyTypographyId,
+  type SavedDocumentWithEncounterMeta,
+} from "../utils/editor/editorDraftSyncHelpers";
 import type { RegimeReceita } from "../utils/isSpecialControlOrAntibiotic";
 import {
   normalizeBaseFontSize,
   normalizeFontFamilyId,
   resolveEffectiveSheetConfig,
 } from "../utils/prescriptionConfig";
+
+export {
+  hasEmbeddedInstitutionalHeader,
+  isEditorReady,
+  resolveDraftRecipeType,
+  resolveLegacyTypographyId,
+};
 
 export interface ActiveEditorModelMeta {
   id: string | null;
@@ -39,37 +55,6 @@ export interface InitialDocumentToLoadPayload {
   html: string;
   title: string;
   type?: "prescription" | "referral" | "certificate" | "sus" | "custom";
-}
-
-export function resolveDraftRecipeType(badgeText?: string | null): RegimeReceita | null {
-  if (!badgeText || !badgeText.trim()) return null;
-  if (/controle especial/i.test(badgeText)) return "controle_especial";
-  if (/antimicrobiano/i.test(badgeText)) return "antimicrobiano";
-  if (/receitu[áa]rio/i.test(badgeText)) return "simples";
-  return null;
-}
-
-export function resolveLegacyTypographyId(typography?: string | null): string | null {
-  if (!typography || !typography.trim()) return null;
-  return normalizeFontFamilyId(typography);
-}
-
-export function hasEmbeddedInstitutionalHeader(html?: string | null): boolean {
-  if (!html || !html.trim()) return false;
-  return (
-    html.includes("border-bottom: 2px solid") ||
-    html.includes("UNIDADE DE SAÚDE") ||
-    html.includes("POLICLÍNICA") ||
-    html.includes("RECEITUÁRIO DE CONTROLE ESPECIAL")
-  );
-}
-
-export function isEditorReady(editor: Editor | null | undefined): editor is Editor {
-  return Boolean(
-    editor &&
-      !editor.isDestroyed &&
-      (editor as unknown as { commandManager?: unknown }).commandManager,
-  );
 }
 
 export interface UseDocumentActiveLoadersAndDraftParams {
@@ -145,6 +130,7 @@ export function useDocumentActiveLoadersAndDraft({
   setLastSavedTime,
   showToast,
 }: UseDocumentActiveLoadersAndDraftParams) {
+  const activeEncounterId = useOptionalPatientsWorkspace()?.activeEncounterId ?? null;
   const [activeLoadedRecipeType, setActiveLoadedRecipeType] = useState<RegimeReceita | null>(null);
 
   const handleApplyStyle = useCallback(
@@ -475,9 +461,14 @@ export function useDocumentActiveLoadersAndDraft({
 
       try {
         const draft = await db.savedDocuments.get("draft-current");
+        const mismatchEncounter = isDraftMismatchedForContext(
+          draft as (typeof draft & SavedDocumentWithEncounterMeta) | undefined,
+          activeEncounterId,
+          patient?.id,
+        );
         if (isMounted && isEditorReady(editor)) {
           isDraftRestoredRef.current = true;
-          if (draft && (draft.contentJson || draft.contentHtml)) {
+          if (!mismatchEncounter && draft && (draft.contentJson || draft.contentHtml)) {
             if (draft.contentJson) {
               editor.commands.setContent(draft.contentJson);
               setEditorHtml(draft.contentHtml || "");
@@ -579,6 +570,8 @@ export function useDocumentActiveLoadersAndDraft({
     setCurrentModel,
     setLastSavedTime,
     setSaveStatus,
+    activeEncounterId,
+    patient?.id,
   ]);
 
   return {

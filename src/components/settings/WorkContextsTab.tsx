@@ -319,7 +319,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
         </div>
       </div>
 
-      {/* Opções booleanas rápidas */}
+      {/* Opções booleanas e modo de escopo de modelos */}
       <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--ink-secondary)]">
         <label className="inline-flex items-center gap-2 cursor-pointer min-h-[44px]">
           <input
@@ -336,6 +336,23 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
             onChange={(e) => setDraft({ ...draft, isDefault: e.target.checked })}
           />
           <span>Definir como local padrão ao abrir</span>
+        </label>
+        <label className="inline-flex items-center gap-2 min-h-[44px]">
+          <span className="font-medium text-[var(--ink-primary)]">Modelos do local:</span>
+          <select
+            aria-label="Modo de escopo de modelos do local"
+            value={draft.scopeMode === "isolated" ? "isolated" : "shared"}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                scopeMode: e.target.value === "isolated" ? "isolated" : "shared",
+              })
+            }
+            className="min-h-[44px] px-2.5 py-1 rounded-lg border border-[var(--border-control)] bg-[var(--surface-card)] text-xs text-[var(--ink-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+          >
+            <option value="shared">Compartilhar com globais (padrão)</option>
+            <option value="isolated">Isolar novos modelos nesta clínica</option>
+          </select>
         </label>
       </div>
 

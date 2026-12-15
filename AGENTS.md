@@ -1,11 +1,11 @@
-# AGENTS.md — Repository Delta & Clinical YMYL Invariants (`PCM` / PresCMed v2.0.0)
+# AGENTS.md — Repository Delta & Clinical YMYL Invariants (`PCM` / PresCMed v3 Opção A)
 
 > **Workspace Inheritance:** Inherits workspace hygiene, anti-pollution invariants, and coding standards from `$HOME\dev\AGENTS.md`. Keep Technical English internals and **Portuguese (`pt-BR`)** user dialogue.
 
 ## 0. PROJECT CONTEXT & COMMANDS
 
-- **Project:** `PCM` (**PresCMed** — Digital Medical Prescription System, Pediatric Dose Calculator, Unified A–Z Protocols, SUS Forms, Hospital Module `MOD-03`, CDSS Scoreboard, and **Nüwa** Clinical AI Assistant).
-- **Active Stack:** TypeScript `7.0.2` (`strict: true`, `noUnusedLocals: true`, `noImplicitReturns: true`) / Node 24 LTS + React `19.3.1` + Vite `8.4.1` (Rolldown `codeSplitting`) + `vite-plugin-pwa 2.0.0` + Tailwind CSS `4.3.5` + Tiptap `3.35.1` + Dexie.js `4.4.7` (v4) + `html2canvas-pro 2.6.6` + Firebase `13.4.0` (optional) + Biome `2.6.9` — Offline-First SPA (`src/`) with optional dedicated BFF API (`server/`, TypeScript `~5.8.2` -> Cloud Run `prescmed-api`, see [`.context/context.md`](.context/context.md) for live counts).
+- **Project:** `PCM` (**PresCMed** — Digital Medical Prescription System, Pediatric Dose Calculator, Unified A–Z Protocols, SUS Forms, Hospital Module `MOD-03`, CDSS Scoreboard, Multi-Clinic Daily Queue & Longitudinal Patient History with E2EE Zero-Knowledge Vault, and **Nüwa** Clinical AI Assistant).
+- **Active Stack:** TypeScript `7.0.2` (`strict: true`, `noUnusedLocals: true`, `noImplicitReturns: true`) / Node 24 LTS + React `19.3.1` + Vite `8.4.1` (Rolldown `codeSplitting`) + `vite-plugin-pwa 2.0.0` + Tailwind CSS `4.3.5` + Tiptap `3.35.1` + Dexie.js `4.4.7` (v5) + `html2canvas-pro 2.6.6` + Firebase `13.4.0` (optional + E2EE Zero-Knowledge Vault) + Biome `2.6.9` — Offline-First SPA (`src/`) with optional dedicated BFF API (`server/`, TypeScript `~5.8.2` -> Cloud Run `prescmed-api`, see [`.context/context.md`](.context/context.md) for live counts).
 - **Executable Commands (`Command-First`):**
   - `npm ci` / `npm --prefix server ci` — Reproducible installs from lockfiles
   - `npm run dev` — Vite dev server on port `3001` (`host 0.0.0.0`, proxies `/api` & `/health` to `:8080`)
@@ -24,7 +24,7 @@
 ## 1. NON-NEGOTIABLE CLINICAL (YMYL) & A4 PRINT INVARIANTS
 
 1. **Offline-First SPA (`src/`) Isolation & `html2canvas-pro`:** `src/` remains 100% client-side and functional offline without login; `@google/genai`, `firebase-admin`, `hono`, `busboy`, `mammoth`, `express`, `dotenv`, and `motion` must **never** be imported in `src/` (AI/API BFF code lives strictly isolated under `server/` with its own `server/package.json`). Never replace `html2canvas-pro` with standard `html2canvas`.
-2. **Navigation SSOT & Nüwa Overlay Isolation:** Route labels, hashes, and `Alt+1..7` live solely in `src/config/navigation.ts`; **Nüwa** (`Alt+N`) UI open/close state lives in `src/contexts/AiAssistantUiContext.tsx` (never inside `App.tsx` or `ClinicalSessionContext`) with lazy CSS `src/styles/ai-acrylic.css` (`<= 220` lines) and `ai-assistant-*.{js,css}` excluded from `dist/sw.js` precache (`verify:dist` enforces zero leakage). Keep all `src/**/*.{ts,tsx}` files `<= 600` lines.
+2. **Navigation SSOT & Nüwa Overlay Isolation:** Route labels, hashes, and `Alt+1..8` live solely in `src/config/navigation.ts`; **Nüwa** (`Alt+N`) UI open/close state lives in `src/contexts/AiAssistantUiContext.tsx` (never inside `App.tsx` or `ClinicalSessionContext`) with lazy CSS `src/styles/ai-acrylic.css` (`<= 220` lines) and `ai-assistant-*.{js,css}` excluded from `dist/sw.js` precache (`verify:dist` enforces zero leakage). Keep all `src/**/*.{ts,tsx}` files `<= 600` lines.
 3. **Single-Source Physical `FolhaA4` (`794×1123 px`):** What renders inside `FolhaA4` is exactly what exports to PDF. Never use responsive breakpoints (`sm:`, `md:`) or `dark:` classes inside the physical sheet (always `#FFFFFF` background and dark ink).
 4. **Clinical Safety Locks:**
    - `"Sem peso, sem dose"` (no weight, no dose) in pediatrics, emergency calculators, and A2UI cards (with HITL #1 manual dosing for unmapped pediatric drugs).

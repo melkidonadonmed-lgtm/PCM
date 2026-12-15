@@ -4,6 +4,7 @@ import {
   useClinicalSessionActions,
   useClinicalSessionState,
 } from "../../contexts/ClinicalSessionContext";
+import type { NavPatientsSubTab } from "../../contexts/PatientsWorkspaceContext";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
 import { cloudAuthService, type DoctorUserProfile } from "../../services/cloud/cloudAuthService";
@@ -32,6 +33,8 @@ const PrescriptionConfigModal = React.lazy(() => import("../settings/Prescriptio
 const BackupModal = React.lazy(() => import("../BackupModal"));
 const LgpdSecurityModal = React.lazy(() => import("../lgpd/LgpdSecurityModal"));
 const ClinicalAiAssistantPanel = React.lazy(() => import("../ai/ClinicalAiAssistantPanel"));
+
+import { VaultModalsHost } from "../vault/VaultModalsHost";
 
 const useIsomorphicLayoutEffect = typeof document !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -155,11 +158,17 @@ export function useAppLgpdAndCloudGovernance({
         unsubscribeAuth = unsub;
       });
 
+    const handleDbVersionChange = () => {
+      onShowToast("Banco local atualizado em outra aba. Recarregue a página para continuar.");
+    };
+    window.addEventListener("prescmed:db-versionchange", handleDbVersionChange);
+
     return () => {
       unsubscribeLgpd();
       if (unsubscribeAuth) unsubscribeAuth();
+      window.removeEventListener("prescmed:db-versionchange", handleDbVersionChange);
     };
-  }, []);
+  }, [onShowToast]);
 
   const handleAcceptEssentialCookies = useCallback(() => {
     const updated = lgpdConsentService.acceptEssentialOnly();
@@ -180,6 +189,9 @@ export function useAppLgpdAndCloudGovernance({
     (prefs: {
       cloudAuthCookies: boolean;
       aiCloudProcessing?: boolean;
+      vaultE2eeSync?: boolean;
+      vaultAutoSync?: boolean;
+      keepLocalPhiOnTrustedDevice?: boolean;
       sharedComputerMode: boolean;
       dismissedNoLoginNotice?: boolean;
     }) => {
@@ -193,17 +205,20 @@ export function useAppLgpdAndCloudGovernance({
     [cloudUser, onShowToast],
   );
 
-  const handleSanitizeShiftData = useCallback(() => {
-    lgpdConsentService.sanitizeSharedShiftClinicalData();
+  const handleClearActiveConsultationOnly = useCallback(async () => {
+    await lgpdConsentService.clearActiveConsultationOnly();
+    onShowToast("Consulta ativa limpa na tela. Diretório, histórico e leitos locais preservados.");
+  }, [onShowToast]);
+
+  const handleSanitizeShiftData = useCallback(async () => {
+    await lgpdConsentService.sanitizeSharedShiftClinicalData();
     startNewConsultation();
-    void reloadHospitalBedsFromStorage();
-    onShowToast("Plantão higienizado: dados do paciente e consulta ativa removidos do navegador.");
+    await reloadHospitalBedsFromStorage();
+    onShowToast("Plantão encerrado: histórico local, fila e leitos removidos deste navegador.");
   }, [startNewConsultation, reloadHospitalBedsFromStorage, onShowToast]);
 
   const handleEraseAllLocalData = useCallback(async () => {
-    if (cloudUser) {
-      await cloudAuthService.logout({ clearLocalSession: true });
-    }
+    if (cloudUser) await cloudAuthService.logout({ clearLocalSession: true });
     await lgpdConsentService.eraseAllLocalData();
     startNewConsultation();
     setDoctor({
@@ -241,6 +256,7 @@ export function useAppLgpdAndCloudGovernance({
     handleAcceptEssentialCookies,
     handleAcceptAllCookies,
     handleSaveLgpdPreferences,
+    handleClearActiveConsultationOnly,
     handleSanitizeShiftData,
     handleEraseAllLocalData,
     handleDismissNoLoginNotice,
@@ -275,6 +291,7 @@ export interface AppGlobalModalsAndOverlaysProps {
   isCommandPaletteOpen: boolean;
   handleCloseCommandPalette: () => void;
   handleSelectTab: (tab: ActiveTab) => void;
+  onSelectPatientsSubTab?: (subTab: NavPatientsSubTab) => void;
   handleSelectSusDocFromPalette: (docId: SusDocumentId) => void;
   handleSelectScoreFromPalette: (calculatorId: string) => void;
   handleUsarMedicamento: (med: UnifiedMedication) => void;
@@ -297,12 +314,16 @@ export interface AppGlobalModalsAndOverlaysProps {
   handleSaveLgpdPreferences: (prefs: {
     cloudAuthCookies: boolean;
     aiCloudProcessing?: boolean;
+    vaultE2eeSync?: boolean;
+    vaultAutoSync?: boolean;
+    keepLocalPhiOnTrustedDevice?: boolean;
     sharedComputerMode: boolean;
     dismissedNoLoginNotice?: boolean;
   }) => void;
   handleAcceptEssentialCookies: () => void;
   handleAcceptAllCookies: () => void;
-  handleSanitizeShiftData: () => void;
+  handleClearActiveConsultationOnly?: () => Promise<void> | void;
+  handleSanitizeShiftData: () => Promise<void> | void;
   handleEraseAllLocalData: () => Promise<void>;
   showInstallHelp: boolean;
   closeInstallHelp: () => void;
@@ -332,6 +353,7 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   isCommandPaletteOpen,
   handleCloseCommandPalette,
   handleSelectTab,
+  onSelectPatientsSubTab,
   handleSelectSusDocFromPalette,
   handleSelectScoreFromPalette,
   handleUsarMedicamento,
@@ -354,6 +376,7 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   handleSaveLgpdPreferences,
   handleAcceptEssentialCookies,
   handleAcceptAllCookies,
+  handleClearActiveConsultationOnly,
   handleSanitizeShiftData,
   handleEraseAllLocalData,
   showInstallHelp,
@@ -381,6 +404,7 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
             isOpen={isCommandPaletteOpen}
             onClose={handleCloseCommandPalette}
             onSelectTab={handleSelectTab}
+            onSelectPatientsSubTab={onSelectPatientsSubTab}
             onSelectSusDoc={handleSelectSusDocFromPalette}
             onSelectScore={handleSelectScoreFromPalette}
             onUsarMedicamento={handleUsarMedicamento}
@@ -451,6 +475,7 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
             onSavePreferences={handleSaveLgpdPreferences}
             onAcceptEssentialOnly={handleAcceptEssentialCookies}
             onAcceptAll={handleAcceptAllCookies}
+            onClearActiveConsultation={handleClearActiveConsultationOnly}
             onSanitizeShiftData={handleSanitizeShiftData}
             onEraseAllLocalData={handleEraseAllLocalData}
             onOpenBackupModal={handleOpenBackupModal}
@@ -544,6 +569,8 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
           />
         </Suspense>
       )}
+
+      <VaultModalsHost cloudUser={cloudUser} />
 
       {kitToast && (
         <div

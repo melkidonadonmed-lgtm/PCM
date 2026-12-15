@@ -351,6 +351,13 @@ export function buildAnonymousClinicalContext(
   const session = input.piiSession ?? createPiiRedactionSession();
   try {
     const effectiveTab = resolveEffectiveActiveTab(input.activeTab, input.documentsSubTab);
+    if (effectiveTab === "patients") {
+      return {
+        patientAllergies: [],
+        activePrescriptionCount: 0,
+        activeTab: "patients",
+      };
+    }
     const isHospitalBedScope = Boolean(
       input.activeHospitalBed && (input.surface === "hospital_bed" || effectiveTab === "hospital"),
     );

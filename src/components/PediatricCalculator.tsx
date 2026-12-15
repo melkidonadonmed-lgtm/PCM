@@ -1,10 +1,15 @@
 import type React from 'react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useOptionalPatientsWorkspace } from '../contexts/PatientsWorkspaceContext';
 import { PEDIATRIC_MEDICATIONS } from '../data/pediatricMeds';
 import type { Patient, PediatricMedication, PrescriptionItem } from '../types';
+import {
+  buildPediatricAllergyConflictMap,
+  buildPediatricPrescriptionItem,
+  filterAndRankPediatricMedications,
+  PEDIATRIC_WEIGHT_PRESETS,
+} from '../utils/clinical/pediatricCalculatorHelpers';
 import { calculatePediatricDose } from '../utils/doseCalculator';
-import { normalizeText } from '../utils/fuzzySearch';
-import { isSpecialControlOrAntibiotic } from '../utils/isSpecialControlOrAntibiotic';
 import { Icon } from './Icon';
 import { IconMedallion } from './ui/IconMedallion';
 
@@ -31,108 +36,63 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
   isDrawer = false,
   onClose
 }) => {
+  const patientsWs = useOptionalPatientsWorkspace();
+  const encounterRevision = patientsWs?.encounterRevision ?? 0;
+  const activeWeightGuard = patientsWs?.activeWeightGuard ?? null;
+  const isWeightStale = Boolean(activeWeightGuard?.requiresConfirmation);
+
   const weightInputRef = useRef<HTMLInputElement>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [addedMedsMap, setAddedMedsMap] = useState<{ [id: string]: boolean }>({});
   const [weightDraft, setWeightDraft] = useState<string | null>(null);
+  const [previewPresetWeight, setPreviewPresetWeight] = useState<number | null>(null);
 
-  const patientWeight = patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : 0;
+  useEffect(() => {
+    void patient?.id;
+    void encounterRevision;
+    setPreviewPresetWeight(null);
+    setWeightDraft(null);
+    setAddedMedsMap({});
+  }, [patient?.id, encounterRevision]);
+
+  const confirmedWeight =
+    !isWeightStale && patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : 0;
+  const patientWeight = previewPresetWeight !== null ? previewPresetWeight : confirmedWeight;
+  const isSimulationMode = previewPresetWeight !== null;
+  const canPrescribe = confirmedWeight > 0 && !isSimulationMode;
   const patientName = patient?.name?.trim() || 'Não identificado';
 
   const handleWeightDirectChange = (nextWeight: number) => {
     setWeightDraft(null);
+    setPreviewPresetWeight(null);
     onUpdatePatientWeight(nextWeight);
+    if (nextWeight > 0 && patientsWs?.confirmActivePediatricWeight) {
+      void patientsWs.confirmActivePediatricWeight(nextWeight);
+    }
   };
 
   const categories = useMemo(() => {
-    const list = Array.from(new Set(PEDIATRIC_MEDICATIONS.map(m => m.category)));
+    const list = Array.from(new Set(PEDIATRIC_MEDICATIONS.map((m) => m.category)));
     return ['Todos', ...list];
   }, []);
 
-  const weightPresets = [
-    { label: 'RN (3.5 kg)', weight: 3.5 },
-    { label: '6m (8 kg)', weight: 8 },
-    { label: '1 ano (10 kg)', weight: 10 },
-    { label: '2 anos (12 kg)', weight: 12 },
-    { label: '3 anos (15 kg)', weight: 15 },
-    { label: '5 anos (20 kg)', weight: 20 },
-    { label: '8 anos (25 kg)', weight: 25 },
-    { label: '10 anos (32 kg)', weight: 32 },
-    { label: '12 anos (40 kg)', weight: 40 }
-  ];
+  const filteredMedications = useMemo(
+    () => filterAndRankPediatricMedications(PEDIATRIC_MEDICATIONS, selectedCategory, searchTerm),
+    [selectedCategory, searchTerm],
+  );
 
-  const filteredMedications = useMemo(() => {
-    const byCategory = PEDIATRIC_MEDICATIONS.filter(
-      (med) => selectedCategory === 'Todos' || med.category === selectedCategory
-    );
-    const term = normalizeText(searchTerm);
-    if (!term) return byCategory;
-
-    const scored = byCategory
-      .map((med, index) => {
-        const normName = normalizeText(med.name);
-        const normPres = normalizeText(med.presentation);
-        const normCat = normalizeText(med.category);
-        const normObs = normalizeText(med.observations);
-        const isCombo = med.name.includes('+');
-
-        let rank = 0;
-        if (normName.startsWith(term)) {
-          rank = isCombo ? 90 : 100;
-        } else if (normName.split(/\s+/).some((w) => w.startsWith(term))) {
-          rank = isCombo ? 80 : 88;
-        } else if (normName.includes(term)) {
-          rank = isCombo ? 70 : 75;
-        } else if (normPres.includes(term) || normCat.includes(term)) {
-          rank = 50;
-        } else if (normObs.includes(term)) {
-          rank = 30;
-        }
-
-        return { med, rank, index };
-      })
-      .filter((item) => item.rank > 0);
-
-    scored.sort((a, b) => (b.rank !== a.rank ? b.rank - a.rank : a.index - b.index));
-    return scored.map((item) => item.med);
-  }, [selectedCategory, searchTerm]);
+  const allergyConflictsByMedId = useMemo(
+    () => buildPediatricAllergyConflictMap(filteredMedications, patient?.allergies),
+    [filteredMedications, patient?.allergies],
+  );
 
   const handleAddMedication = (med: PediatricMedication) => {
-    const calc = calculatePediatricDose(med, patientWeight);
-
-    let doseText = '';
-    if (med.unitType === 'drops' && calc.calculatedDrops !== undefined) {
-      doseText = `${calc.dropsText} (${calc.volumeText})`;
-    } else if (med.unitType === 'fixed') {
-      doseText = med.doseCustomLabel || 'Conforme orientação';
-    } else {
-      doseText = `${calc.volumeText} (${calc.rawDoseText})`;
-    }
-
-    const newItem: PrescriptionItem = {
-      id: `presc-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-      name: med.name,
-      presentation: med.presentation,
-      route: med.route,
-      quantity: '1 frasco',
-      doseCalculatedText: doseText,
-      frequencyText: med.frequency,
-      scheduleInterval: med.frequency.includes('6/6') ? '6/6h' : med.frequency.includes('8/8') ? '8/8h' : med.frequency.includes('12/12') ? '12/12h' : '24/24h',
-      scheduleTimes: [],
-      durationDays: med.defaultDays || 5,
-      instructions: calc.formattedPrescriptionText,
-      isContinuous: false,
-      isSpecialControl: Boolean(med.isSpecialControl) || isSpecialControlOrAntibiotic(med.name) || med.category.toLowerCase().includes('antibiótico') || med.category.toLowerCase().includes('antibiotico'),
-      calculatedFromWeight: patientWeight
-    };
-
-    onAddPrescriptionItem(newItem);
-
-    // Visual feedback
-    setAddedMedsMap(prev => ({ ...prev, [med.id]: true }));
+    if (!canPrescribe) return;
+    onAddPrescriptionItem(buildPediatricPrescriptionItem(med, confirmedWeight));
+    setAddedMedsMap((prev) => ({ ...prev, [med.id]: true }));
     setTimeout(() => {
-      setAddedMedsMap(prev => ({ ...prev, [med.id]: false }));
+      setAddedMedsMap((prev) => ({ ...prev, [med.id]: false }));
     }, 1800);
   };
 
@@ -208,10 +168,20 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                   onChange={(e) => {
                     const raw = e.target.value;
                     setWeightDraft(raw);
+                    setPreviewPresetWeight(null);
                     const parsed = parseFloat(raw.replace(',', '.'));
-                    onUpdatePatientWeight(Number.isNaN(parsed) || parsed < 0 ? 0 : parsed);
+                    const nextVal = Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
+                    onUpdatePatientWeight(nextVal);
                   }}
-                  onBlur={() => setWeightDraft(null)}
+                  onBlur={() => {
+                    if (weightDraft !== null) {
+                      const parsed = parseFloat(weightDraft.replace(',', '.'));
+                      if (!Number.isNaN(parsed) && parsed > 0 && patientsWs?.confirmActivePediatricWeight) {
+                        void patientsWs.confirmActivePediatricWeight(parsed);
+                      }
+                    }
+                    setWeightDraft(null);
+                  }}
                   className="w-16 sm:w-20 min-h-[44px] font-bold text-sm sm:text-base text-center bg-transparent border-b border-[var(--border-control)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus:border-[var(--accent-focus)] text-[var(--ink-clinical)] placeholder:text-xs placeholder:font-normal placeholder:text-[var(--text-placeholder)] rounded clinical-tabular-nums"
                 />
                 <span className="text-[11px] font-semibold text-[var(--ink-muted)] clinical-unit">kg</span>
@@ -244,14 +214,17 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
           <span className="text-[11px] font-semibold whitespace-nowrap text-[var(--ink-muted)] flex items-center gap-1 shrink-0 mr-0.5">
             <Icon name="calculate" size={14} className="text-[var(--ink-clinical)]" /> Faixas:
           </span>
-          {weightPresets.map((p) => {
-            const isSelected = patientWeight === p.weight;
+          {PEDIATRIC_WEIGHT_PRESETS.map((p) => {
+            const isSelected = previewPresetWeight === p.weight;
             return (
               <button
                 key={p.label}
                 type="button"
                 aria-pressed={isSelected}
-                onClick={() => handleWeightDirectChange(p.weight)}
+                onClick={() => {
+                  setWeightDraft(null);
+                  setPreviewPresetWeight(p.weight);
+                }}
                 className={`touch-target text-[11px] min-h-[44px] px-2.5 rounded-[10px] whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums ${
                   isSelected ? 'pill-tactile-active' : 'chip-neutral'
                 }`}
@@ -326,26 +299,53 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
         })}
       </div>
 
-      {/* Aviso de peso obrigatório acima da lista */}
-      {patientWeight <= 0 && (
-        <div 
-          id="aviso-peso-obrigatorio"
+      {/* Alerta de peso pediátrico vencido / simulação / peso obrigatório */}
+      {isWeightStale && activeWeightGuard && (
+        <div
           role="alert"
-          aria-live="assertive"
-          className="px-3.5 py-2.5 rounded-xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--surface-card-lit)] text-[var(--ink-secondary)]"
+          className="no-print px-3.5 py-2.5 rounded-xl border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-primary)]"
         >
+          <span className="flex items-center gap-2 font-medium">
+            <Icon name="warning" size={16} className="text-[var(--icon-warning)] shrink-0" />
+            <span>{activeWeightGuard.reason || 'Peso pediátrico desatualizado: confirme o peso atual antes de prescrever.'}</span>
+          </span>
+          {activeWeightGuard.lastRecordedWeightKg > 0 && patientsWs && (
+            <button
+              type="button"
+              onClick={() => handleWeightDirectChange(activeWeightGuard.lastRecordedWeightKg)}
+              className="btn-tactile-secondary min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              Confirmar {activeWeightGuard.lastRecordedWeightKg.toLocaleString('pt-BR')} kg hoje
+            </button>
+          )}
+        </div>
+      )}
+
+      {isSimulationMode && (
+        <div id="aviso-simulacao-faixa" role="alert" className="no-print px-3.5 py-2.5 rounded-xl border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--ink-primary)]">
+          <span className="flex items-center gap-2">
+            <Icon name="warning" size={16} className="text-[var(--icon-warning)] shrink-0" />
+            <span>Simulação por faixa — informe o peso real aferido para prescrever</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => { setPreviewPresetWeight(null); weightInputRef.current?.focus(); }}
+            className="btn-tactile-secondary min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
+          >
+            Informar peso real
+          </button>
+        </div>
+      )}
+
+      {patientWeight <= 0 && !isWeightStale && (
+        <div id="aviso-peso-obrigatorio" role="alert" aria-live="assertive" className="px-3.5 py-2.5 rounded-xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--surface-card-lit)] text-[var(--ink-secondary)]">
           <div className="flex items-center gap-2.5">
             <span className="w-2 h-2 rounded-full bg-[var(--accent-amber)] flex-shrink-0" aria-hidden="true" />
-            <span className="text-xs font-medium">
-              Informe o peso do paciente para calcular as doses.
-            </span>
+            <span className="text-xs font-medium">Informe o peso do paciente para calcular as doses.</span>
           </div>
           <button
             type="button"
-            onClick={() => {
-              weightInputRef.current?.focus();
-              weightInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }}
+            onClick={() => { weightInputRef.current?.focus(); weightInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
             className="btn-tactile-secondary px-3 py-1.5 min-h-[44px] text-xs font-semibold whitespace-nowrap cursor-pointer self-start sm:self-auto focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
           >
             Definir peso
@@ -367,23 +367,15 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
           </span>
         </div>
 
-        {/* Desktop Table View (@container >= 5xl — fits 100% cleanly without horizontal clipping) */}
         <div className="hidden @5xl:block overflow-x-auto">
           <table className="w-full table-fixed text-left text-xs border-collapse">
             <colgroup>
-              <col className="w-[22%]" />
-              <col className="w-[10%]" />
-              <col className="w-[10%]" />
-              <col className="w-[9.5%]" />
-              <col className="w-[8%]" />
-              <col className="w-[10.5%]" />
-              <col className="w-[17.5%]" />
-              <col className="w-[12.5%]" />
+              <col className="w-[22%]" /><col className="w-[10%]" /><col className="w-[10%]" />
+              <col className="w-[9.5%]" /><col className="w-[8%]" /><col className="w-[10.5%]" />
+              <col className="w-[17.5%]" /><col className="w-[12.5%]" />
             </colgroup>
             <thead>
-              <tr
-                className="font-bold uppercase tracking-wider text-[11px] border-b border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--ink-muted)]"
-              >
+              <tr className="font-bold uppercase tracking-wider text-[11px] border-b border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--ink-muted)]">
                 <th className="py-2.5 px-3">Medicamento / Apresentação</th>
                 <th className="py-2.5 px-2">Concentração</th>
                 <th className="py-2.5 px-2">Dose Padrão</th>
@@ -398,20 +390,28 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
               {filteredMedications.map((med) => {
                 const calc = calculatePediatricDose(med, patientWeight);
                 const isAdded = addedMedsMap[med.id];
+                const medConflicts = allergyConflictsByMedId[med.id];
 
                 return (
                   <tr
                     key={med.id}
-                    className={`transition-colors hover:bg-[var(--surface-hover)] ${isAdded ? 'bg-[var(--surface-card-lit)]' : ''}`}
+                    className={`transition-colors hover:bg-[var(--surface-hover)] ${isAdded ? 'bg-[var(--surface-card-lit)]' : ''} ${medConflicts ? 'bg-[var(--accent-rose-subtle)]/40' : ''}`}
                   >
                     <td className="py-2.5 px-3 align-middle">
                       <div className="font-bold text-xs text-[var(--ink-primary)] leading-snug">
                         {med.name}
                       </div>
                       <div className="text-[11px] text-[var(--ink-clinical)] font-medium leading-snug">{med.presentation}</div>
-                      <span className="inline-block mt-0.5 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-[var(--surface-chip-muted)] text-[var(--ink-muted)] border border-[var(--hairline)]">
-                        {med.category}
-                      </span>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                        <span className="inline-block text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-[var(--surface-chip-muted)] text-[var(--ink-muted)] border border-[var(--hairline)]">
+                          {med.category}
+                        </span>
+                        {medConflicts && (
+                          <span className="no-print inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] text-[var(--status-danger)]">
+                            <Icon name="warning" size={12} /> Alergia: {medConflicts[0].matchedAllergy}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-2.5 px-2 font-mono text-[11px] font-semibold clinical-tabular-nums text-[var(--ink-secondary)] break-words">
                       {med.concentrationMgPerMl > 0 ? `${med.concentrationMgPerMl} mg/mL` : '-'}
@@ -460,8 +460,8 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                       <button
                         type="button"
                         onClick={() => handleAddMedication(med)}
-                        disabled={patientWeight <= 0}
-                        aria-describedby={patientWeight <= 0 ? "aviso-peso-obrigatorio" : undefined}
+                        disabled={!canPrescribe}
+                        aria-describedby={!canPrescribe ? (isSimulationMode ? 'aviso-simulacao-faixa' : 'aviso-peso-obrigatorio') : undefined}
                         className={`px-2.5 py-1.5 min-h-[44px] rounded-[10px] font-semibold text-xs inline-flex items-center justify-center gap-1 ml-auto focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none btn-anti-squish ${
                           isAdded
                             ? 'pill-tactile-clinical'
@@ -493,17 +493,25 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
           {filteredMedications.map((med) => {
             const calc = calculatePediatricDose(med, patientWeight);
             const isAdded = addedMedsMap[med.id];
+            const medConflicts = allergyConflictsByMedId[med.id];
 
             return (
               <div 
                 key={med.id} 
-                className={`p-3.5 sm:p-4 space-y-3 transition-colors ${isAdded ? 'bg-[var(--surface-card-lit)] ring-1 ring-inset ring-[var(--border-control)] rounded-xl' : ''}`}
+                className={`p-3.5 sm:p-4 space-y-3 transition-colors ${isAdded ? 'bg-[var(--surface-card-lit)] ring-1 ring-inset ring-[var(--border-control)] rounded-xl' : ''} ${medConflicts ? 'bg-[var(--accent-rose-subtle)]/40' : ''}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <span className="inline-flex items-center whitespace-nowrap text-[11px] uppercase font-bold tracking-wide px-2 py-0.5 rounded-md bg-[var(--surface-chip-muted)] text-[var(--ink-muted)] border border-[var(--hairline)]">
-                      {med.category}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center whitespace-nowrap text-[11px] uppercase font-bold tracking-wide px-2 py-0.5 rounded-md bg-[var(--surface-chip-muted)] text-[var(--ink-muted)] border border-[var(--hairline)]">
+                        {med.category}
+                      </span>
+                      {medConflicts && (
+                        <span className="no-print inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] text-[var(--status-danger)]">
+                          <Icon name="warning" size={12} /> Alergia: {medConflicts[0].matchedAllergy}
+                        </span>
+                      )}
+                    </div>
                     <h3 className="font-bold text-sm mt-1 text-[var(--ink-primary)]">
                       {med.name}
                     </h3>
@@ -513,8 +521,8 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                   <button
                     type="button"
                     onClick={() => handleAddMedication(med)}
-                    disabled={patientWeight <= 0}
-                    aria-describedby={patientWeight <= 0 ? "aviso-peso-obrigatorio" : undefined}
+                    disabled={!canPrescribe}
+                    aria-describedby={!canPrescribe ? (isSimulationMode ? 'aviso-simulacao-faixa' : 'aviso-peso-obrigatorio') : undefined}
                     className={`px-3 py-1.5 min-h-[44px] rounded-[10px] font-semibold text-xs flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none btn-anti-squish ${
                       isAdded
                         ? 'pill-tactile-clinical'

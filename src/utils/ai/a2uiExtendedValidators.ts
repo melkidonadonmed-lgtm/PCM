@@ -57,6 +57,9 @@ export interface ValidatedHospitalActionResult {
   patch: HospitalBedActionPatch;
   hasAction: boolean;
   bedMismatch: boolean;
+  missingBedReference: boolean;
+  requiresBedBindingConfirmation: boolean;
+  targetBindingWarning?: string;
   blockReason?: string;
   canApply: boolean;
 }
@@ -360,8 +363,12 @@ export function validateHospitalActionCard(
       normalizeWardAndBed(requestedWardAndBed) !== normalizeWardAndBed(activeBed.wardAndBed),
   );
   const bedMismatch = bedIdMismatch || wardMismatch;
+  const missingBedReference = Boolean(activeBedId && !requestedBedId && !requestedWardAndBed);
   const targetBedId = activeBedId;
   const targetWardAndBed = activeBed?.wardAndBed || requestedWardAndBed;
+  const targetBindingWarning = missingBedReference
+    ? `A IA omitiu a identificação do leito de destino; confirme explicitamente que esta atualização pertence ao Leito ${activeBed?.wardAndBed || activeBedId} antes de aplicar.`
+    : undefined;
 
   let blockReason: string | undefined;
   if (!activeBedId) {
@@ -382,6 +389,9 @@ export function validateHospitalActionCard(
     patch,
     hasAction,
     bedMismatch,
+    missingBedReference,
+    requiresBedBindingConfirmation: missingBedReference,
+    ...(targetBindingWarning ? { targetBindingWarning } : {}),
     ...(blockReason ? { blockReason } : {}),
     canApply: !blockReason,
   };

@@ -1,5 +1,8 @@
 import React from "react";
+import { useOptionalPatientsWorkspace } from "../../contexts/PatientsWorkspaceContext";
 import type { Patient } from "../../types";
+import { dataLocalISO } from "../../utils/documentoClinico";
+import { Icon } from "../Icon";
 import { ActionButton } from "../ui/ActionButton";
 import { Badge } from "../ui/Badge";
 import { IconMedallion } from "../ui/IconMedallion";
@@ -28,7 +31,19 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
   onRequestClearPatient,
 }) => {
   const [weightDraft, setWeightDraft] = React.useState<string | null>(null);
+  const patientsWs = useOptionalPatientsWorkspace();
+  const encounterRevision = patientsWs?.encounterRevision ?? 0;
   const patientName = patient?.name?.trim() || "";
+  const activeWeightGuard = patientsWs?.activeWeightGuard ?? null;
+  const showStalePediatricBanner = Boolean(
+    activeWeightGuard?.requiresConfirmation && (!patient.weightKg || patient.weightKg <= 0),
+  );
+
+  React.useEffect(() => {
+    void patient.id;
+    void encounterRevision;
+    setWeightDraft(null);
+  }, [patient.id, encounterRevision]);
 
   return (
     <section
@@ -49,12 +64,27 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
           </label>
           {patientName && (
             <Badge tone="clinical" tabular={false}>
-              Sincronizado
+              {patientsWs?.activeEncounterId ? "Atendimento ativo" : "Sincronizado"}
             </Badge>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 min-w-0">
+          {patientName && patientsWs && (
+            <ActionButton
+              variant="secondary"
+              size="sm"
+              iconName="check_circle"
+              iconClassName="text-[var(--icon-clinical)]"
+              disabled={patientsWs.isTransitioning}
+              onClick={() => void patientsWs.finalizeActiveEncounter()}
+              className="whitespace-nowrap border-[var(--clinical)]"
+              title="Finalizar consulta atual e arquivar no histórico longitudinal"
+            >
+              Finalizar e salvar
+            </ActionButton>
+          )}
+
           {patientName && onRequestClearPatient && (
             <ActionButton
               variant="danger"
@@ -121,12 +151,26 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
               const raw = e.target.value;
               setWeightDraft(raw);
               const parsed = parseFloat(raw.replace(",", "."));
+              const safeWeight = Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
               onUpdatePatient({
                 ...patient,
-                weightKg: Number.isNaN(parsed) || parsed < 0 ? 0 : parsed,
+                weightKg: safeWeight,
+                weightMeasuredAtIso: safeWeight > 0 ? dataLocalISO() : undefined,
               });
             }}
-            onBlur={() => setWeightDraft(null)}
+            onBlur={() => {
+              if (weightDraft !== null) {
+                const parsed = parseFloat(weightDraft.replace(",", "."));
+                if (
+                  !Number.isNaN(parsed) &&
+                  parsed > 0 &&
+                  patientsWs?.confirmActivePediatricWeight
+                ) {
+                  void patientsWs.confirmActivePediatricWeight(parsed);
+                }
+              }
+              setWeightDraft(null);
+            }}
             placeholder="Peso"
             className="tactile-input w-full h-11 min-h-[44px] pl-3 pr-8 rounded-[10px] border border-[var(--border-control)] text-[13px] font-medium text-[var(--ink-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tabular-nums clinical-tabular-nums"
           />
@@ -135,6 +179,31 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
           </span>
         </div>
       </div>
+
+      {showStalePediatricBanner && activeWeightGuard && (
+        <div
+          role="alert"
+          className="rounded-xl border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-primary)]"
+        >
+          <span className="flex items-center gap-1.5 min-w-0 font-medium">
+            <Icon name="warning" size={16} className="text-[var(--icon-warning)] shrink-0" />
+            <span>
+              {activeWeightGuard.reason || "Peso pediátrico desatualizado: confirme o peso atual."}
+            </span>
+          </span>
+          {activeWeightGuard.lastRecordedWeightKg > 0 && patientsWs && (
+            <button
+              type="button"
+              onClick={() =>
+                void patientsWs.confirmActivePediatricWeight(activeWeightGuard.lastRecordedWeightKg)
+              }
+              className="btn-tactile-secondary min-h-[44px] px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              Confirmar {activeWeightGuard.lastRecordedWeightKg.toLocaleString("pt-BR")} kg hoje
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 };

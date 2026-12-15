@@ -1,6 +1,6 @@
 # Decisões Atuais, Processo & Backlog de Pendências (`v2.0.0 → v3`)
 
-> **Status:** `v2.0.0 ESTABILIZADA E VALIDADA (9/9 PASS EM PRODUÇÃO)` | **Fase v3:** `PENDENTE DE DECISÃO ARQUITETURAL` | **Atualizado em:** 2026-12-15
+> **Status:** `v3 OPÇÃO A IMPLEMENTADA E VERIFICADA` | **Plano Executado:** [`docs/superpowers/plans/2026-12-15-v3-opcao-a-local-first-vault-e2ee.md`](superpowers/plans/2026-12-15-v3-opcao-a-local-first-vault-e2ee.md) | **Atualizado em:** 2026-12-15
 >
 > Este documento consolida: (1) as **decisões arquiteturais fechadas na v2.0.0**, (2) as **dores estruturais identificadas** que motivam a v3, (3) o **backlog de produto v3** (Multi-Clínica, Pacientes do Dia, Histórico Longitudinal e estudo Backend Opção A vs Opção B) e (4) o **registro de pendências técnicas, operacionais e de segurança**.
 
@@ -74,7 +74,7 @@ Antes de implementar a v3, decidir entre duas arquiteturas de backend:
 
 | Prioridade | Categoria | Pendência | Ação Recomendada / Critério de Conclusão |
 | :---: | :--- | :--- | :--- |
-| **P1** | **Produto / Arquitetura** | Escolha **Opção A vs Opção B** do Backend v3 e desenho de Multi-Clínica + Pacientes do Dia + Histórico Longitudinal | Abrir sessão dedicada (`/grill-me` → `/plan`) definindo esquema `Dexie v5` vs API Clínica, tenancy por `clinicId` e fluxo de fila diária |
+| **P1** | **Produto / Arquitetura** | ✅ **Concluído e Endurecido na v3 Opção A:** Multi-Clínica + Pacientes do Dia + Histórico Longitudinal + Cofre E2EE Zero-Knowledge (auto-sync ON/OFF + indicador giratório + rotação de senha) + Divisão LGPD + Backup v3 (`.pcm.enc.json`) | Plano executado e endurecido em [`docs/superpowers/plans/2026-12-15-v3-opcao-a-local-first-vault-e2ee.md`](superpowers/plans/2026-12-15-v3-opcao-a-local-first-vault-e2ee.md) com `66/66` suítes client (`490/490`) + `7/7` server (`45/45`) + `verify:dist` OK |
 | **P1** | **Segurança / BFF** | Ativar **Firebase App Check Enforcement** em produção (`APP_CHECK_ENFORCE` atualmente `'false'` em `prescmed-api`) | Cadastrar chave de site reCAPTCHA v3 em `_VITE_FIREBASE_APP_CHECK_SITE_KEY` no trigger `gcpmain`, validar emissão de `X-Firebase-AppCheck` em produção e virar `APP_CHECK_ENFORCE=true` no `gcpmain-api` |
 | **P2** | **Segurança / Deps** | Alerta Dependabot de severidade baixa (`dependabot/1`) reportado pelo GitHub na branch `main` | Inspecionar `https://github.com/melkidonadonmed-lgtm/PCM/security/dependabot/1`, atualizar a dependência afetada via lockfile e reexecutar `npm run verify` |
 | **P2** | **QA / E2E Multimodal** | Validar ao vivo em produção os fluxos binários da Nüwa (**upload PDF/DOCX/imagem** via `/api/v1/ai/import-document` e **ditado de áudio** via `/api/v1/ai/transcribe`) | Executar bateria E2E autenticada com PDF real de exame/receita (validando `verifiedExcerpts` + checkbox decimal HITL) e clipe de áudio curto `pt-BR` (`gemini-3.5-transcribe`) |
@@ -86,4 +86,4 @@ Antes de implementar a v3, decidir entre duas arquiteturas de backend:
 
 ## 5. Próximo Passo Recomendado
 
-Com a v2.0.0 100% saneada, versionada e em produção estável, iniciar a **Fase v3** com `/grill-me` (para fechar **Opção A vs Opção B** e o modelo de dados Multi-Clínica + Pacientes do Dia + Histórico) ou priorizar rapidamente o hardening operacional (**App Check Enforcement** + **Dependabot #1**) antes de abrir o ciclo v3.
+Com a **Fase v3 (Opção A)** concluída, auditada e endurecida (Ondas A/B/C), priorizar o fechamento operacional em produção (**Firebase App Check Enforcement** + **Dependabot #1** + validação E2E ao vivo de upload multimodal/áudio e regras Firestore do Cofre E2EE) antes de eventual expansão futura para **Opção B** (equipes multi-médico com recepção/RBAC).

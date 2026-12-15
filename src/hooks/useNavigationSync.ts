@@ -4,6 +4,7 @@ import {
   NAV_SHORTCUT_MAP,
   type NavDocumentsSubTab,
   type NavHospitalSubViewId,
+  type NavPatientsSubTab,
   type NavProtocolsSubTab,
   parseRouteFromHash,
   VALID_DIRECT_TABS,
@@ -18,9 +19,11 @@ interface UseNavigationSyncOptions {
   documentsSubTab: NavDocumentsSubTab;
   hospitalSubView?: NavHospitalSubViewId;
   protocolsSubTab?: NavProtocolsSubTab;
+  patientsSubTab?: NavPatientsSubTab;
   onSelectTab: (tab: ActiveTab, options?: { fromHistory?: boolean }) => void;
   onSelectHospitalSubView?: (subView: NavHospitalSubViewId) => void;
   onSelectProtocolsSubTab?: (subTab: NavProtocolsSubTab) => void;
+  onSelectPatientsSubTab?: (subTab: NavPatientsSubTab) => void;
   onOpenCommandPalette: () => void;
   isAnyModalOpen: boolean;
 }
@@ -102,9 +105,11 @@ export function useNavigationSync({
   documentsSubTab,
   hospitalSubView = "ward_map",
   protocolsSubTab = "patologias",
+  patientsSubTab = "queue",
   onSelectTab,
   onSelectHospitalSubView,
   onSelectProtocolsSubTab,
+  onSelectPatientsSubTab,
   onOpenCommandPalette,
   isAnyModalOpen,
 }: UseNavigationSyncOptions) {
@@ -115,6 +120,8 @@ export function useNavigationSync({
   onSelectHospitalSubViewRef.current = onSelectHospitalSubView;
   const onSelectProtocolsSubTabRef = useRef(onSelectProtocolsSubTab);
   onSelectProtocolsSubTabRef.current = onSelectProtocolsSubTab;
+  const onSelectPatientsSubTabRef = useRef(onSelectPatientsSubTab);
+  onSelectPatientsSubTabRef.current = onSelectPatientsSubTab;
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
   const documentsSubTabRef = useRef(documentsSubTab);
@@ -123,6 +130,8 @@ export function useNavigationSync({
   hospitalSubViewRef.current = hospitalSubView;
   const protocolsSubTabRef = useRef(protocolsSubTab);
   protocolsSubTabRef.current = protocolsSubTab;
+  const patientsSubTabRef = useRef(patientsSubTab);
+  patientsSubTabRef.current = patientsSubTab;
 
   const didSyncInitialHashRef = useRef(false);
   const hasCommittedInitialUrlRef = useRef(false);
@@ -139,6 +148,7 @@ export function useNavigationSync({
       const resolvedDocumentsSubTab = parsed.documentsSubTab ?? documentsSubTabRef.current;
       const resolvedHospitalSubView = parsed.hospitalSubView ?? hospitalSubViewRef.current;
       const resolvedProtocolsSubTab = parsed.protocolsSubTab ?? protocolsSubTabRef.current;
+      const resolvedPatientsSubTab = parsed.patientsSubTab ?? patientsSubTabRef.current;
       const resolvedActiveTab: ActiveTab = parsed.documentsSubTab ? "documents" : parsed.tab;
 
       const currentCanonicalHash = formatHashFromRoute({
@@ -146,12 +156,14 @@ export function useNavigationSync({
         documentsSubTab: documentsSubTabRef.current,
         hospitalSubView: hospitalSubViewRef.current,
         protocolsSubTab: protocolsSubTabRef.current,
+        patientsSubTab: patientsSubTabRef.current,
       });
       const targetCanonicalHash = formatHashFromRoute({
         activeTab: resolvedActiveTab,
         documentsSubTab: resolvedDocumentsSubTab,
         hospitalSubView: resolvedHospitalSubView,
         protocolsSubTab: resolvedProtocolsSubTab,
+        patientsSubTab: resolvedPatientsSubTab,
       });
 
       if (fromHistory && targetCanonicalHash !== currentCanonicalHash) {
@@ -167,6 +179,9 @@ export function useNavigationSync({
         }
         if (parsed.protocolsSubTab) {
           onSelectProtocolsSubTabRef.current?.(parsed.protocolsSubTab);
+        }
+        if (parsed.patientsSubTab) {
+          onSelectPatientsSubTabRef.current?.(parsed.patientsSubTab);
         }
         if (resolvedActiveTab !== activeTabRef.current || fromHistory) {
           onSelectTabRef.current(parsed.tab, { fromHistory });
@@ -200,6 +215,7 @@ export function useNavigationSync({
       documentsSubTab,
       hospitalSubView,
       protocolsSubTab,
+      patientsSubTab,
     });
 
     const action = computeHistorySyncAction({
@@ -235,7 +251,7 @@ export function useNavigationSync({
     } catch {
       // Ignora em ambientes restritos / sandboxed
     }
-  }, [activeTab, documentsSubTab, hospitalSubView, protocolsSubTab]);
+  }, [activeTab, documentsSubTab, hospitalSubView, protocolsSubTab, patientsSubTab]);
 
   const handleGlobalKeyDown = useCallback(
     (e: KeyboardEvent) => {

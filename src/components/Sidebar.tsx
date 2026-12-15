@@ -1,10 +1,12 @@
 import type React from "react";
 import { useEffect, useState } from "react";
+import { useOptionalPatientsWorkspace } from "../contexts/PatientsWorkspaceContext";
 import type { ActiveTab, DoctorProfile, Patient, WorkContext } from "../types";
 import type { DocumentsSubTab } from "./ClinicalDocumentsHub";
 import { ConfirmationModal } from "./ConfirmationModal";
 import { ContextSwitcher } from "./ContextSwitcher";
 import { Icon } from "./Icon";
+import { SidebarDailyQueuePopover } from "./patients/SidebarDailyQueuePopover";
 import {
   buildSidebarNavGroups,
   type SidebarNavItem,
@@ -70,6 +72,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onClearPatient,
   onResetAll,
 }) => {
+  const patientsWs = useOptionalPatientsWorkspace();
   const patientWeight = patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : 0;
   const hasDoctor = Boolean(doctor?.name?.trim());
   const hasPatient = Boolean(patient?.name?.trim());
@@ -340,7 +343,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <ContextSwitcher
               contexts={contexts}
               activeContext={activeContext}
-              onSwitchContext={onSwitchContext}
+              onSwitchContext={(id) =>
+                patientsWs ? void patientsWs.switchClinicSafely(id) : onSwitchContext(id)
+              }
               onOpenConfigModal={(tab) => runMobileAwareAction(() => onOpenConfigModal?.(tab))}
               collapsed={!isOpen}
             />
@@ -355,7 +360,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="w-full text-left min-h-[44px] py-1.5 px-2.5 rounded-[10px] border border-[oklch(1_0_0/0.12)] bg-[var(--sidebar-chip-bg)] hover:bg-[var(--sidebar-chip-hover)] active:translate-y-px transition-colors duration-150 cursor-pointer group focus-visible:ring-2 focus-visible:ring-white/40 outline-none flex items-center justify-between gap-2"
               title={
                 hasDoctor
-                  ? `${doctor?.name} — CRM ${doctor?.crm}/${doctor?.crmState || "SP"}${doctor?.rqe ? " • RQE " + doctor.rqe : ""}`
+                  ? `${doctor?.name} — CRM ${doctor?.crm}/${doctor?.crmState || "SP"}${doctor?.rqe ? ` • RQE ${doctor.rqe}` : ""}`
                   : "Configurar médico e CRM"
               }
             >
@@ -465,6 +470,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </span>
             </button>
           )}
+          {isOpen && (
+            <SidebarDailyQueuePopover
+              onNavigateToPatientsHub={() => handleNavClick("patients")}
+              onNavigateToPrescription={() => handleNavClick("prescription")}
+              hasActivePatientName={hasPatient}
+            />
+          )}
         </div>
 
         {/* Grouped Navigation Area (overflow-visible when collapsed for floating tooltips) */}
@@ -484,7 +496,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 : "w-full flex flex-col items-center gap-0.5 relative"
             }
           >
-            {/* Group 1: Primary Clinical Care (4 items <= 6 per <nav>) */}
+            {/* Group 1: Primary Clinical Care (5 items <= 6 per <nav>) */}
             <fieldset aria-label="Atendimento" className="border-0 p-0 m-0 w-full">
               {isOpen && (
                 <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--sidebar-text-muted)] px-3 mb-0.5 leading-tight">

@@ -37,6 +37,7 @@ import {
   validateSusFormDraftCard,
 } from "../utils/ai/a2uiExtendedValidators";
 import { buildAnonymousClinicalContext } from "../utils/ai/clinicalContextBuilder";
+import { dataLocalISO } from "../utils/documentoClinico";
 import { createHospitalBedAiController } from "../utils/hospital/hospitalBedAiController";
 import { buildPatientFromHospitalBed } from "../utils/hospital/hospitalBedPatientAdapter";
 import { DEFAULT_HOSPITAL_BEDS_SEED } from "../utils/hospital/hospitalMultimodalIngestor";
@@ -427,7 +428,7 @@ describe("Final Fix Wave — Auditoria YMYL, Isolamento Hospitalar, SUS Exato e 
           },
         ],
       },
-      { ...DEFAULT_PATIENT, ageText: "5 anos", weightKg: 20 },
+      { ...DEFAULT_PATIENT, ageText: "5 anos", weightKg: 20, weightMeasuredAtIso: dataLocalISO() },
       {},
       { 0: { durationDays: 3, doseCalculatedText: "88 mL (tentativa override)" } },
     );
@@ -457,7 +458,7 @@ describe("Final Fix Wave — Auditoria YMYL, Isolamento Hospitalar, SUS Exato e 
           },
         ],
       },
-      { ...DEFAULT_PATIENT, ageText: "5 anos", weightKg: 20 },
+      { ...DEFAULT_PATIENT, ageText: "5 anos", weightKg: 20, weightMeasuredAtIso: dataLocalISO() },
       {},
       { 0: { durationDays: "" } },
     );

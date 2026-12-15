@@ -6,6 +6,8 @@ import {
   useClinicalSessionActions,
   useClinicalSessionState,
 } from "../../contexts/ClinicalSessionContext";
+import { useOptionalPatientsWorkspace } from "../../contexts/PatientsWorkspaceContext";
+import { type AiCardOriginToken, isCardOriginMismatched } from "../../utils/ai/a2uiCardOrigin";
 import {
   buildEffectiveImportPatient,
   buildReportedResultsHtml,
@@ -18,11 +20,25 @@ import {
 } from "../../utils/ai/a2uiClinicalValidator";
 import { Icon } from "../Icon";
 import { AiDocumentImportMedsSection } from "./AiDocumentImportMedsSection";
-import { AI_CARD_FOCUS_RING, AiVerifiedExcerptsSection } from "./AiPrescriptionSafetyBanners";
+import {
+  AI_CARD_FOCUS_RING,
+  AiOriginMismatchAlert,
+  AiVerifiedExcerptsSection,
+} from "./AiPrescriptionSafetyBanners";
 
-export const AiDocumentImportCard: React.FC<{ card: DocumentImportCardPayload }> = ({ card }) => {
+export const AiDocumentImportCard: React.FC<{
+  card: DocumentImportCardPayload;
+  originToken?: AiCardOriginToken;
+  inHospitalScope?: boolean;
+}> = ({ card, originToken, inHospitalScope = false }) => {
   const { patient, referral } = useClinicalSessionState();
+  const patientsWs = useOptionalPatientsWorkspace();
   const actions = useClinicalSessionActions();
+  const originMismatch = isCardOriginMismatched(originToken, {
+    encounterId: patientsWs?.activeEncounterId ?? null,
+    revision: patientsWs?.encounterRevision ?? 0,
+    patientId: patient.id || "",
+  });
 
   const hasPatientData = Boolean(card.extractedPatient);
   const extractedMeds = card.extractedMedications ?? [];
@@ -96,13 +112,15 @@ export const AiDocumentImportCard: React.FC<{ card: DocumentImportCardPayload }>
 
   const canApplyImport =
     !applied &&
+    !inHospitalScope &&
+    !originMismatch &&
     card.verifiedExcerpts.length > 0 &&
     hasAnySelected &&
     (!hasCriticalNumeric || numericAck) &&
     medsReady;
 
   const handleApply = () => {
-    if (!canApplyImport) return;
+    if (!canApplyImport || inHospitalScope || originMismatch) return;
     if (hasPatientData && applyPatient && card.extractedPatient) {
       actions.setPatient(
         mergeImportedPatient(patient, card.extractedPatient, allergyMerge.mergedAllergies),
@@ -153,15 +171,20 @@ export const AiDocumentImportCard: React.FC<{ card: DocumentImportCardPayload }>
         <span>Importação Verificada — {card.sourceLabel}</span>
       </div>
 
-      {allergyMerge.allergyConflictWithExisting && (
-        <div
-          role="alert"
-          className="rounded-lg border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] p-2 text-xs text-[var(--ink-primary)]"
-        >
-          <strong>Conflito de Alergias (Append-Only):</strong> o documento cita &ldquo;Nega
-          alergias&rdquo;, mas alergias prévias no prontuário foram preservadas.
-        </div>
-      )}
+      <AiOriginMismatchAlert
+        show={inHospitalScope}
+        tone="warning"
+        message="Escopo hospitalar isolado: anexos de leito não podem sobrescrever o prontuário ambulatorial ativo."
+      />
+      <AiOriginMismatchAlert
+        show={!inHospitalScope && originMismatch}
+        message="Paciente/atendimento alterado: importação bloqueada para evitar mistura de prontuários."
+      />
+      <AiOriginMismatchAlert
+        show={allergyMerge.allergyConflictWithExisting}
+        tone="warning"
+        message='Conflito de Alergias (Append-Only): o documento cita "Nega alergias", mas alergias prévias no prontuário foram preservadas.'
+      />
 
       {hasPatientData && (
         <label className="min-h-[44px] flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-2.5 text-xs font-semibold text-[var(--ink-primary)] cursor-pointer">

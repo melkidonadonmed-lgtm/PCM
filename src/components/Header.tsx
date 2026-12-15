@@ -2,6 +2,7 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { AI_BRAND } from "../config/aiBrand";
 import { useAiAssistantUi } from "../contexts/AiAssistantUiContext";
+import { useOptionalPatientsWorkspace } from "../contexts/PatientsWorkspaceContext";
 import {
   cloudAuthService,
   type DoctorUserProfile,
@@ -9,6 +10,11 @@ import {
   isBenignPopupAuthError,
 } from "../services/cloud/cloudAuthService";
 import { cloudSyncManager, type SyncStatus } from "../services/cloud/cloudSyncManager";
+import { lgpdConsentService } from "../services/lgpdConsentService";
+import {
+  type VaultPublicSnapshot,
+  vaultSessionManager,
+} from "../services/vault/vaultSessionManager";
 import type { ActiveTab, DoctorProfile, Patient } from "../types";
 import { BrandMark } from "./BrandMark";
 import type { DocumentsSubTab } from "./ClinicalDocumentsHub";
@@ -216,6 +222,30 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenLgpdModal,
 }) => {
   const { isAiOpen, toggleAi, triggerRef } = useAiAssistantUi();
+  const patientsWs = useOptionalPatientsWorkspace();
+  const [vaultSnap, setVaultSnap] = useState<VaultPublicSnapshot>(() =>
+    vaultSessionManager.getSnapshot(),
+  );
+  const [vaultEnabled, setVaultEnabled] = useState<boolean>(() =>
+    Boolean(lgpdConsentService.loadConsent().vaultE2eeSync),
+  );
+
+  useEffect(() => {
+    const unsubVault = vaultSessionManager.subscribe(setVaultSnap);
+    const unsubLgpd = lgpdConsentService.subscribe((prefs) => {
+      setVaultEnabled(Boolean(prefs.vaultE2eeSync));
+    });
+    return () => {
+      unsubVault();
+      unsubLgpd();
+    };
+  }, []);
+
+  const showVaultQuickBtn = Boolean(
+    patientsWs &&
+      (vaultEnabled || vaultSnap.status === "unlocked" || vaultSnap.status === "syncing"),
+  );
+  const vaultButtonIcon = vaultSnap.status === "syncing" ? "sync" : "lock";
   const totalAmbCount = prescriptionCount + selectedExamsCount;
   const isAmbMacroActive = activeTab !== "scores" && activeTab !== "hospital";
 
@@ -233,7 +263,7 @@ export const Header: React.FC<HeaderProps> = ({
       macroId: "mod-01",
       label: "Ambulatorial & SUS",
       icon: "receita",
-      shortcut: "Alt+1..5",
+      shortcut: "Alt+1..5, Alt+8",
       badge: totalAmbCount > 0 ? `${totalAmbCount}` : undefined,
       isActive: isAmbMacroActive,
     },
@@ -389,6 +419,45 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           <CloudAuthButton />
+
+          {showVaultQuickBtn && patientsWs && (
+            <button
+              id="btn-header-vault-e2ee"
+              type="button"
+              onClick={() => patientsWs.setVaultModalOpen(true)}
+              aria-label={
+                vaultSnap.status === "syncing"
+                  ? "Cofre E2EE sincronizando"
+                  : vaultSnap.status === "unlocked"
+                    ? "Cofre E2EE desbloqueado — abrir opções"
+                    : "Cofre E2EE trancado — desbloquear"
+              }
+              title={
+                vaultSnap.status === "syncing"
+                  ? "Cofre E2EE sincronizando..."
+                  : vaultSnap.status === "unlocked"
+                    ? "Cofre E2EE desbloqueado (clique para sincronizar ou trancar)"
+                    : "Cofre E2EE trancado (clique para desbloquear em 1 passo)"
+              }
+              className={`touch-target btn-tactile-icon hidden sm:flex focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0 relative ${
+                vaultSnap.status === "unlocked" || vaultSnap.status === "syncing"
+                  ? "border-[var(--clinical)] text-[var(--ink-clinical)]"
+                  : ""
+              }`}
+            >
+              <Icon
+                name={vaultButtonIcon}
+                size={16}
+                className={
+                  vaultSnap.status === "syncing"
+                    ? "animate-spin motion-reduce:animate-none text-[var(--ink-clinical)]"
+                    : vaultSnap.status === "unlocked"
+                      ? "text-[var(--ink-clinical)]"
+                      : "text-[var(--icon-secondary)]"
+                }
+              />
+            </button>
+          )}
 
           {onOpenLgpdModal && (
             <button

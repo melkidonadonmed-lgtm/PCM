@@ -12,7 +12,9 @@ import { OncologyScreeningSubPanel } from "./OncologyScreeningSubPanel";
 
 interface EparadaAndScreeningPanelProps {
   patientWeightKg: number;
-  patientAgeYears: number;
+  patientAgeYears: number | null;
+  isWeightStale?: boolean;
+  weightStaleReason?: string;
   onWeightChange: (weightKg: number) => void;
   onAddExamById?: (examId: string) => void;
   onSendToA4Editor?: (html: string, title?: string) => void;
@@ -21,6 +23,8 @@ interface EparadaAndScreeningPanelProps {
 export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> = ({
   patientWeightKg,
   patientAgeYears,
+  isWeightStale = false,
+  weightStaleReason,
   onWeightChange,
   onAddExamById,
   onSendToA4Editor,
@@ -29,7 +33,9 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
 
   // Estado EPARADA
   const [rhythm, setRhythm] = useState<PcrRhythmType>("FV");
-  const [isPediatricMode, setIsPediatricMode] = useState<boolean>(false);
+  const [isPediatricMode, setIsPediatricMode] = useState<boolean>(
+    () => patientAgeYears !== null && patientAgeYears < 12,
+  );
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [shocksCount, setShocksCount] = useState<number>(0);
@@ -49,9 +55,10 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
     return () => window.clearInterval(id);
   }, [isTimerRunning]);
 
+  const effectiveWeightKg = isWeightStale ? 0 : patientWeightKg;
   const cyclesCount = Math.floor(elapsedSeconds / 120) + 1;
   const cycleRemainingSecs = 120 - (elapsedSeconds % 120);
-  const eparadaCalc = calculateEparadaDoses(patientWeightKg, isPediatricMode);
+  const eparadaCalc = calculateEparadaDoses(effectiveWeightKg, isPediatricMode);
 
   const toggleCause = (id: string) => {
     setCheckedCausesIds((prev) =>
@@ -279,9 +286,12 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
                     type="number"
                     min={0}
                     max={250}
-                    placeholder="Ex.: 70"
-                    value={patientWeightKg}
-                    onChange={(e) => onWeightChange(parseFloat(e.target.value) || 0)}
+                    placeholder="Informe peso"
+                    value={patientWeightKg > 0 ? patientWeightKg : ""}
+                    onChange={(e) => {
+                      const v = parseFloat(e.target.value);
+                      onWeightChange(Number.isFinite(v) && v > 0 ? Math.min(250, v) : 0);
+                    }}
                     className="tactile-input mt-1 w-full h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-3 py-1.5 font-mono text-sm font-bold text-[var(--ink-primary)] clinical-tabular-nums"
                   />
                 </div>
@@ -343,7 +353,11 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
                     size={16}
                     className="shrink-0 mt-0.5 text-[var(--status-danger)]"
                   />
-                  <span>{eparadaCalc.validationMessage}</span>
+                  <span>
+                    {isWeightStale && weightStaleReason
+                      ? weightStaleReason
+                      : eparadaCalc.validationMessage}
+                  </span>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -466,7 +480,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
         </div>
       ) : (
         <OncologyScreeningSubPanel
-          initialAgeYears={patientAgeYears}
+          initialAgeYears={patientAgeYears ?? 54}
           onAddExamById={onAddExamById}
           onSendToA4Editor={onSendToA4Editor}
         />

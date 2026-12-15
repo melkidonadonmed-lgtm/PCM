@@ -21,6 +21,7 @@ import {
   registerMigrationTombstoneRecorder,
 } from "../configMigrationService";
 import { db } from "../db";
+import { invokeVaultLockCallback, lgpdConsentService } from "../lgpdConsentService";
 import { storageService } from "../storageService";
 import { cloudAuthService, type DoctorUserProfile } from "./cloudAuthService";
 import {
@@ -245,6 +246,8 @@ class CloudSyncManager {
       const previousUid = storageService.loadRawString(LAST_SYNCED_UID_STORAGE_KEY);
       const isCrossAccountSwitch = Boolean(previousUid && previousUid !== uid);
       if (isCrossAccountSwitch) {
+        invokeVaultLockCallback();
+        await lgpdConsentService.sanitizeSharedShiftClinicalData();
         this.pendingDeletedIds.work_contexts.clear();
         this.pendingDeletedIds.prescription_models.clear();
         this.persistPendingDeletesToStorage();

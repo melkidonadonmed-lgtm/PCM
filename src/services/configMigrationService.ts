@@ -16,6 +16,8 @@ export interface BootMigrationSummary {
   seededDefaultContexts: boolean;
   normalizedDocuments: number;
   purgedLegacyTemplates: string[];
+  migratedHospitalBedsClinicId: number;
+  taggedDemoSeedBeds: number;
 }
 
 type TombstoneRecorder = (ids: string[]) => void;
@@ -100,6 +102,8 @@ async function runBootMigrationInternal(): Promise<BootMigrationSummary> {
     seededDefaultContexts: false,
     normalizedDocuments: 0,
     purgedLegacyTemplates: [],
+    migratedHospitalBedsClinicId: 0,
+    taggedDemoSeedBeds: 0,
   };
 
   if (typeof indexedDB === "undefined") {
@@ -160,6 +164,45 @@ async function runBootMigrationInternal(): Promise<BootMigrationSummary> {
     if (docsToNormalize.length > 0) {
       await db.savedDocuments.bulkPut(docsToNormalize);
       summary.normalizedDocuments = docsToNormalize.length;
+    }
+
+    // 3. Backfill v5 em leitos hospitalares (estritamente APÓS normalização/seed de WorkContexts)
+    //    Nunca atribui leitos hospitalares ao contexto padrão de UBS; usa primeiro contexto hospitalar/estadual ou "unassigned".
+    const currentContexts = await db.workContexts.toArray();
+    const hospitalFallbackCtx =
+      currentContexts.find((c) => c.id === "ctx-hospital") ||
+      currentContexts.find((c) => c.sphere === "state") ||
+      currentContexts.find((c) => /hosp|enferm|upa|pronto/i.test(c.name || ""));
+    const targetHospitalClinicId = hospitalFallbackCtx?.id || "unassigned";
+
+    const existingBeds = await db.hospitalBeds.toArray();
+    const bedsToUpdate: HospitalBedPatientRecord[] = [];
+    for (const bed of existingBeds) {
+      const looksLikeDemoSeed =
+        (bed.id === "bed-110-15" &&
+          bed.wardAndBed === "110-15" &&
+          bed.patientNameOrInitials === "M. A. S. (Pront. 48291)") ||
+        (bed.id === "bed-204-02" &&
+          bed.wardAndBed === "204-02" &&
+          bed.patientNameOrInitials === "R. F. O. (Pront. 51092)");
+      const nextIsDemo = bed.isDemoSeed ?? (looksLikeDemoSeed ? true : undefined);
+      const nextClinicId = bed.clinicId?.trim() || targetHospitalClinicId;
+
+      const changed =
+        bed.clinicId !== nextClinicId ||
+        (nextIsDemo !== undefined && bed.isDemoSeed !== nextIsDemo);
+      if (changed) {
+        bedsToUpdate.push({
+          ...bed,
+          clinicId: nextClinicId,
+          ...(nextIsDemo !== undefined ? { isDemoSeed: nextIsDemo } : {}),
+        });
+        if (!bed.clinicId?.trim()) summary.migratedHospitalBedsClinicId += 1;
+        if (nextIsDemo && !bed.isDemoSeed) summary.taggedDemoSeedBeds += 1;
+      }
+    }
+    if (bedsToUpdate.length > 0) {
+      await db.hospitalBeds.bulkPut(bedsToUpdate);
     }
   } catch (err) {
     console.warn("[ConfigMigration] Falha controlada na migração inicial:", err);

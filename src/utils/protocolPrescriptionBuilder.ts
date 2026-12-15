@@ -1,10 +1,12 @@
 import { PEDIATRIC_MEDICATIONS } from "../data/pediatricMeds";
 import type {
+  Patient,
   PediatricMedication,
   PrescriptionItem,
   ProtocolMedicationOption,
   UnifiedClinicalProtocol,
 } from "../types";
+import { computeAgeDaysFromBirthOrText, deriveIsPediatric } from "./clinical/pediatricAndIdGuards";
 import { buildDosePrescriptionText, calculatePediatricDose } from "./doseCalculator";
 
 export type ProtocolsSubTab = "patologias" | "urgencia";
@@ -122,9 +124,15 @@ export function protocolMedicationKey(protocolId: string, medicationId: string):
 export function getDefaultSelectedMedicationIds(
   protocol: UnifiedClinicalProtocol,
   patientWeight: number,
+  patient?: Pick<Patient, "weightCalcEnabled" | "birthDate" | "ageText">,
 ): string[] {
   const safeWeight = Number.isFinite(patientWeight) && patientWeight > 0 ? patientWeight : 0;
-  const isPediatricPatient = safeWeight > 0 && safeWeight <= 40;
+  const ageDays = patient
+    ? computeAgeDaysFromBirthOrText(patient.birthDate, patient.ageText)
+    : null;
+  const isPediatricPatient = patient
+    ? deriveIsPediatric(patient) || (ageDays === null && safeWeight > 0 && safeWeight <= 40)
+    : safeWeight > 0 && safeWeight <= 40;
   const hasPediatricOptions = protocol.medications.some((m) => m.audience === "pediatric");
   const hasAdultOptions = protocol.medications.some((m) => m.audience === "adult");
 
@@ -136,6 +144,7 @@ export function getDefaultSelectedMedicationIds(
     if (hasPediatricOptions && hasAdultOptions) {
       if (isPediatricPatient && med.audience === "adult") continue;
       if (!isPediatricPatient && med.audience === "pediatric") continue;
+      if (med.audience === "pediatric" && safeWeight <= 0) continue;
     } else if (med.audience === "pediatric" && safeWeight <= 0) {
       continue;
     }
@@ -281,6 +290,7 @@ export function buildProtocolPrescriptionItem(
         isContinuous: false,
         isSpecialControl: med.isSpecialControl ? true : undefined,
         calculatedFromWeight: safeWeight,
+        pediatricMedId: pedMed.id,
       };
     }
 
@@ -329,14 +339,15 @@ export function buildSelectedProtocolItems(
   patientWeight: number,
   gerarId?: (idx: number) => string,
 ): PrescriptionItem[] {
+  const safeWeight = Number.isFinite(patientWeight) && patientWeight > 0 ? patientWeight : 0;
   const selectedSet = Array.isArray(selectedIds) ? new Set(selectedIds) : selectedIds;
   return protocol.medications
-    .filter((med) => selectedSet.has(med.id))
+    .filter((med) => selectedSet.has(med.id) && !(med.audience === "pediatric" && safeWeight <= 0))
     .map((med, idx) =>
       buildProtocolPrescriptionItem(
         med,
         protocol,
-        patientWeight,
+        safeWeight,
         gerarId ? () => gerarId(idx) : undefined,
       ),
     );

@@ -7,10 +7,19 @@ import type {
   WorkContext,
 } from "../types";
 
+export const EMPTY_SUS_PATIENT_EXTRAS: SusPatientExtras = {
+  patientRaceColor: "",
+  patientEthnicity: "",
+  patientHeightCm: "",
+  patientEmail: "",
+};
+
 export const SUS_SESSION_DRAFT_STORAGE_KEY = "prescmed_sus_draft";
 
 export interface SusSessionDraftState {
   patientId: string;
+  encounterId?: string | null;
+  encounterRevision?: number;
   viewMode: "list" | "form";
   selectedDocIds: SusDocumentId[];
   activeFormDocId: SusDocumentId;
@@ -21,7 +30,8 @@ export interface SusSessionDraftState {
 
 export function loadSusSessionDraft(
   currentPatientId: string,
-  hasPatientData: boolean,
+  _hasPatientData?: boolean,
+  options?: { encounterId?: string | null; encounterRevision?: number },
 ): SusSessionDraftState | null {
   const draft = storageService.loadItem<SusSessionDraftState | null>(
     SUS_SESSION_DRAFT_STORAGE_KEY,
@@ -30,12 +40,27 @@ export function loadSusSessionDraft(
   if (!draft || typeof draft !== "object") {
     return null;
   }
-  if (!hasPatientData && draft.patientId && draft.patientId !== currentPatientId) {
+  const encounterMismatch =
+    options?.encounterId !== undefined &&
+    draft.encounterId !== undefined &&
+    draft.encounterId !== options.encounterId;
+  const revisionMismatch =
+    options?.encounterRevision !== undefined &&
+    ((draft.encounterRevision !== undefined &&
+      draft.encounterRevision !== options.encounterRevision) ||
+      (!currentPatientId &&
+        !draft.patientId &&
+        draft.encounterRevision !== options.encounterRevision));
+  if (draft.patientId !== currentPatientId || encounterMismatch || revisionMismatch) {
     storageService.removeItem(SUS_SESSION_DRAFT_STORAGE_KEY);
     return null;
   }
   return {
     patientId: typeof draft.patientId === "string" ? draft.patientId : "",
+    ...(draft.encounterId !== undefined ? { encounterId: draft.encounterId } : {}),
+    ...(draft.encounterRevision !== undefined
+      ? { encounterRevision: draft.encounterRevision }
+      : {}),
     viewMode: draft.viewMode === "form" ? "form" : "list",
     selectedDocIds: Array.isArray(draft.selectedDocIds) ? draft.selectedDocIds : [],
     activeFormDocId: draft.activeFormDocId || "apac_principal",

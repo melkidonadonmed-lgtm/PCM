@@ -101,8 +101,11 @@ export function buildActiveCertificatePayload(
     certificate?.date ||
     new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
   const cidText =
-    certificate?.includeCID && certificate?.cid10Code
-      ? `<p><strong>Diagnóstico (CID-10):</strong> ${escapeHtml(certificate.cid10Code)}${certificate.cid10Description ? ` - ${escapeHtml(certificate.cid10Description)}` : ""} <span style="color: #475569;">(Expressamente autorizado pelo paciente)</span></p><p></p>`
+    certificate?.includeCID &&
+    certificate?.cid10Code &&
+    (certificate as MedicalCertificate & { authorizedByPatient?: boolean }).authorizedByPatient !==
+      false
+      ? `<p><strong>Diagnóstico (CID-10):</strong> ${escapeHtml(certificate.cid10Code)}${certificate.cid10Description ? ` - ${escapeHtml(certificate.cid10Description)}` : ""} <span style="color: #475569;">(Expressamente autorizado pelo paciente — Resolução CFM nº 2.381/2024)</span></p><p></p>`
       : "";
   const obsText = certificate?.observations
     ? `<p><strong>Observações:</strong> ${escapeHtml(certificate.observations)}</p><p></p>`

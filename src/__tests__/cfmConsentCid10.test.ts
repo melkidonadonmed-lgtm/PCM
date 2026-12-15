@@ -27,7 +27,7 @@ const testPatient: Patient = {
   allergies: [],
 };
 
-describe("Conformidade Sanitária e Ética: Sigilo Médico e Inclusão de CID-10 (Res. CFM nº 1.658/2002 e 1.819/2007)", () => {
+describe("Conformidade Sanitária e Ética: Sigilo Médico e Inclusão de CID-10 (Res. CFM nº 1.658/2002, 1.819/2007 e 2.381/2024)", () => {
   it("não deve incluir diagnóstico nem código CID-10 no atestado renderizado sem consentimento do paciente", () => {
     const certificateWithoutConsent: MedicalCertificate = {
       patientName: "Paciente Teste",
@@ -53,10 +53,10 @@ describe("Conformidade Sanitária e Ética: Sigilo Médico e Inclusão de CID-10
 
     expect(html).toContain("Atestado Médico");
     expect(html).not.toContain("J06.9");
-    expect(html).not.toContain("Resolução CFM nº 1.658/2002");
+    expect(html).not.toContain("Resolução CFM nº 2.381/2024");
   });
 
-  it("deve conter aviso legal mandatório da Resolução CFM 1.658/2002 na folha A4 quando o CID-10 for autorizado", () => {
+  it("deve conter aviso legal mandatório da Resolução CFM 2.381/2024 na folha A4 quando o CID-10 for autorizado", () => {
     const certificateWithConsent: MedicalCertificate = {
       patientName: "Paciente Teste",
       documentNumber: "123.456.789-00",
@@ -81,7 +81,7 @@ describe("Conformidade Sanitária e Ética: Sigilo Médico e Inclusão de CID-10
 
     expect(html).toContain("J06.9");
     expect(html).toContain("Infecção aguda das vias aéreas superiores (IVAS)");
-    expect(html).toContain("Resolução CFM nº 1.658/2002");
+    expect(html).toContain("Resolução CFM nº 2.381/2024");
     expect(html).toContain("expressamente solicitada e autorizada");
   });
 

@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import type { HospitalBedPatientRecord } from "../core/domain/clinicalEntities";
+import { PATIENT_CONTEXT_SWITCH_EVENT } from "../hooks/patientEncounterEventBus";
 import { AI_ABORT_STREAMS_EVENT } from "../services/lgpdConsentService";
 import {
   type ActiveEditorSnapshot,
@@ -137,15 +138,17 @@ export function useClinicalSessionBridge(params: ClinicalSessionBridgeParams): {
   );
 
   useEffect(() => {
-    const onLgpdAbort = () => {
+    const onClearTransient = () => {
       controller.clearSessionTransientState();
     };
     if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-      window.addEventListener(AI_ABORT_STREAMS_EVENT, onLgpdAbort);
+      window.addEventListener(AI_ABORT_STREAMS_EVENT, onClearTransient);
+      window.addEventListener(PATIENT_CONTEXT_SWITCH_EVENT, onClearTransient);
     }
     return () => {
       if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
-        window.removeEventListener(AI_ABORT_STREAMS_EVENT, onLgpdAbort);
+        window.removeEventListener(AI_ABORT_STREAMS_EVENT, onClearTransient);
+        window.removeEventListener(PATIENT_CONTEXT_SWITCH_EVENT, onClearTransient);
       }
       controller.dispose();
     };

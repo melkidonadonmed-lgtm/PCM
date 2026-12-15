@@ -178,6 +178,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    const originBedId = activeBedRef.current.id;
     setAttachedFileName(file.name);
     setErrorMessage(null);
 
@@ -194,6 +195,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
           import("../../services/api/apiClient"),
           import("../../../shared/contracts/ai"),
         ]);
+        if (activeBedRef.current.id !== originBedId) return;
         if (file.size > AI_LIMITS.MAX_UPLOAD_BYTES) {
           setErrorMessage("Arquivo excede o limite máximo de 15 MB.");
           return;
@@ -203,6 +205,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
         const imported = await apiClient.postMultipart<
           import("../../../shared/contracts/ai").AiImportDocumentResponse
         >("/api/v1/ai/import-document", formData);
+        if (activeBedRef.current.id !== originBedId) return;
         const summaryParts: string[] = [];
         if (imported.card.extractedSummary) summaryParts.push(imported.card.extractedSummary);
         if (imported.card.extractedExams?.length) {
@@ -220,13 +223,16 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
           createdAtIso: new Date().toISOString(),
           isOfflineFallback: false,
         };
-        onUpdateBed({
-          ...activeBed,
-          chatMessages: [...activeBed.chatMessages, sysMsg].slice(-50),
+        const latestBed = activeBedRef.current;
+        if (latestBed.id !== originBedId) return;
+        onUpdateBedRef.current({
+          ...latestBed,
+          chatMessages: [...latestBed.chatMessages, sysMsg].slice(-50),
           updatedAt: Date.now(),
         });
         setAttachedFileName(null);
       } catch (err) {
+        if (activeBedRef.current.id !== originBedId) return;
         setErrorMessage(
           err instanceof Error && err.message
             ? err.message
@@ -238,25 +244,32 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
 
     try {
       const textContent = await file.text();
+      if (activeBedRef.current.id !== originBedId) return;
       const extracted = extractStructuredHospitalDataFromRawInput(
         textContent,
         `Anexo Chat: ${file.name}`,
       );
       if (extracted.extractedFieldsCount > 0) {
-        const merged = mergeExtractedHospitalDataIntoBed(activeBed, extracted);
+        const latestBed = activeBedRef.current;
+        if (latestBed.id !== originBedId) return;
+        const merged = mergeExtractedHospitalDataIntoBed(latestBed, extracted);
         const sysMsg: HospitalBedChatMessage = {
           id: `sys-${Date.now()}`,
           role: "assistant",
           channel: "bed_copilot",
-          content: `Arquivo "${file.name}" processado sob Diretriz de Rigor Terapêutico: ${extracted.extractedFieldsCount} campos verificados e integrados em ordem cronológica ao Leito ${activeBed.wardAndBed}.`,
+          content: `Arquivo "${file.name}" processado sob Diretriz de Rigor Terapêutico: ${extracted.extractedFieldsCount} campos verificados e integrados em ordem cronológica ao Leito ${latestBed.wardAndBed}.`,
           attachedFileName: file.name,
           createdAtIso: new Date().toISOString(),
           isOfflineFallback: true,
         };
-        onUpdateBed({ ...merged, chatMessages: [...merged.chatMessages, sysMsg].slice(-50) });
+        onUpdateBedRef.current({
+          ...merged,
+          chatMessages: [...merged.chatMessages, sysMsg].slice(-50),
+        });
         setAttachedFileName(null);
       }
     } catch {
+      if (activeBedRef.current.id !== originBedId) return;
       setErrorMessage(`Não foi possível ler o arquivo "${file.name}".`);
     }
   };

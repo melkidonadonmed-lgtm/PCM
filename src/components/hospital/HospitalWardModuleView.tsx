@@ -48,6 +48,10 @@ export interface HospitalWardModuleViewProps {
   initialDashboardMetricSource?: DashboardMetricSource;
   initialDashboardScoreAcronym?: string | null;
   onOpenScoreboardForBed?: (bed: HospitalBedPatientRecord, calculatorId?: string) => void;
+  activeClinicName?: string | null;
+  showAllClinicsBeds?: boolean;
+  onToggleShowAllClinicsBeds?: () => void;
+  totalAllClinicsBedsCount?: number;
 }
 
 export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
@@ -64,12 +68,18 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
   initialDashboardMetricSource = "labs",
   initialDashboardScoreAcronym = null,
   onOpenScoreboardForBed,
+  activeClinicName = null,
+  showAllClinicsBeds = false,
+  onToggleShowAllClinicsBeds,
+  totalAllClinicsBedsCount,
 }) => {
-  const [internalBeds, setInternalBeds] = useState<HospitalBedPatientRecord[]>(
-    DEFAULT_HOSPITAL_BEDS_SEED,
+  const [internalBeds, setInternalBeds] = useState<HospitalBedPatientRecord[]>(() =>
+    externalBeds !== undefined
+      ? []
+      : DEFAULT_HOSPITAL_BEDS_SEED.map((b) => ({ ...b, isDemoSeed: true })),
   );
-  const [internalActiveBedId, setInternalActiveBedId] = useState<string>(
-    DEFAULT_HOSPITAL_BEDS_SEED[0].id,
+  const [internalActiveBedId, setInternalActiveBedId] = useState<string>(() =>
+    externalBeds !== undefined ? "" : DEFAULT_HOSPITAL_BEDS_SEED[0].id,
   );
   const [activeSubView, setActiveSubView] = useState<HospitalSubViewId>(initialSubView);
   const [isMultimodalModalOpen, setIsMultimodalModalOpen] = useState(false);
@@ -94,10 +104,9 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
         if (stored && stored.length > 0) {
           setInternalBeds(stored);
           setInternalActiveBedId(stored[0].id);
-        } else if (clinicalRepository.saveHospitalBed) {
-          DEFAULT_HOSPITAL_BEDS_SEED.forEach((b) => {
-            clinicalRepository.saveHospitalBed?.(b);
-          });
+        } else {
+          setInternalBeds([]);
+          setInternalActiveBedId("");
         }
       });
     }
@@ -162,10 +171,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
     if (onDeleteBed) {
       onDeleteBed(bedId);
     } else {
-      setInternalBeds((prev) => {
-        const next = prev.filter((b) => b.id !== bedId);
-        return next.length > 0 ? next : DEFAULT_HOSPITAL_BEDS_SEED;
-      });
+      setInternalBeds((prev) => prev.filter((b) => b.id !== bedId));
       clinicalRepository.deleteHospitalBed?.(bedId);
     }
   };
@@ -176,6 +182,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
   };
 
   const handleApplyMultimodalExtraction = (extraction: MultimodalExtractionResult) => {
+    if (!activeBed) return;
     const merged = mergeExtractedHospitalDataIntoBed(activeBed, extraction);
     handleUpdateBedRecord(merged);
   };
@@ -224,16 +231,18 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
               <span>+ Admitir Paciente</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setIsMultimodalModalOpen(true)}
-              className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-            >
-              <Icon name="upload" size={14} className="text-[var(--text-muted)]" />
-              <span>Importação Multimodal IA</span>
-            </button>
+            {activeBed && (
+              <button
+                type="button"
+                onClick={() => setIsMultimodalModalOpen(true)}
+                className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Icon name="upload" size={14} className="text-[var(--text-muted)]" />
+                <span>Importação Multimodal IA</span>
+              </button>
+            )}
 
-            {onOpenScoreboardForBed && (
+            {onOpenScoreboardForBed && activeBed && (
               <button
                 type="button"
                 onClick={() => onOpenScoreboardForBed(activeBed)}
@@ -243,6 +252,25 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                 <span>Escores do Leito ({activeBed.scoreEntries?.length || 0})</span>
               </button>
             )}
+
+            {onToggleShowAllClinicsBeds &&
+              (showAllClinicsBeds || (totalAllClinicsBedsCount ?? beds.length) > beds.length) && (
+                <button
+                  type="button"
+                  aria-pressed={showAllClinicsBeds}
+                  onClick={onToggleShowAllClinicsBeds}
+                  className={`touch-target min-h-[44px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
+                    showAllClinicsBeds ? "btn-tactile-primary" : "btn-tactile-secondary"
+                  }`}
+                >
+                  <Icon name="domain" size={14} />
+                  <span className="clinical-tabular-nums">
+                    {showAllClinicsBeds
+                      ? `Todos os locais (${totalAllClinicsBedsCount ?? beds.length})`
+                      : `Mostrar outros locais (${totalAllClinicsBedsCount ?? beds.length})`}
+                  </span>
+                </button>
+              )}
           </div>
         </div>
 
@@ -359,6 +387,33 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
         )}
       </section>
 
+      {/* Aviso contextual quando a clínica ativa ainda não possui leitos próprios */}
+      {beds.length === 0 && (
+        <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 border border-[var(--hairline)]">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[var(--ink-primary)]">
+              Nenhum leito cadastrado{activeClinicName ? ` em ${activeClinicName}` : " neste local"}
+              .
+            </p>
+            <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+              Admita o primeiro paciente neste local ou visualize temporariamente leitos de outros
+              serviços.
+            </p>
+          </div>
+          {onToggleShowAllClinicsBeds &&
+            (totalAllClinicsBedsCount ?? 0) > 0 &&
+            !showAllClinicsBeds && (
+              <button
+                type="button"
+                onClick={onToggleShowAllClinicsBeds}
+                className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-lg text-xs font-semibold cursor-pointer clinical-tabular-nums"
+              >
+                Mostrar leitos de todos os locais ({totalAllClinicsBedsCount})
+              </button>
+            )}
+        </div>
+      )}
+
       {/* Visão 1 (Padrão): Mapa de Leitos / Censo da Enfermaria */}
       {(activeSubView === "ward_map" || !activeBed) && (
         <HospitalWardCensusGrid
@@ -418,12 +473,14 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
       />
 
       {/* Modal de Importação Multimodal para Atualizar o Leito Ativo */}
-      <HospitalMultimodalImportModal
-        isOpen={isMultimodalModalOpen}
-        activeBedCode={activeBed.wardAndBed}
-        onClose={() => setIsMultimodalModalOpen(false)}
-        onApplyExtraction={handleApplyMultimodalExtraction}
-      />
+      {activeBed && (
+        <HospitalMultimodalImportModal
+          isOpen={isMultimodalModalOpen}
+          activeBedCode={activeBed.wardAndBed}
+          onClose={() => setIsMultimodalModalOpen(false)}
+          onApplyExtraction={handleApplyMultimodalExtraction}
+        />
+      )}
     </div>
   );
 };

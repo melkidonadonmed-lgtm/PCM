@@ -35,7 +35,13 @@ rules_version = '2';
 //     Admin SDK writes only).
 //   - Client: read-only for authenticated owner when docId == 'current'.
 //
-// Denied Collections (Zero PHI):
+// Collection: users/{userId}/vault_meta/{docId} (docId == 'config')
+//   - E2EE Zero-Knowledge vault metadata (salt, PBKDF2 iters, dual wrapped DEKs, keyCheck).
+//
+// Subcollection: users/{userId}/vault_blobs/{blobId}
+//   - Strictly encrypted AES-GCM-256 clinical blobs (no plaintext PHI fields allowed).
+//
+// Denied Collections (Zero Plaintext PHI):
 //   - ai_sessions, messages, patients, hospital_beds -> covered by default deny.
 // ===========================================================================
 
@@ -67,8 +73,67 @@ service cloud.firestore {
       return data.keys().size() <= 30 &&
              data.id is string && data.id.size() <= 128 && data.id == contextId &&
              data.name is string && data.name.size() <= 300 &&
+             (!('scopeMode' in data) || data.scopeMode in ['isolated', 'shared']) &&
              (!('_deleted' in data) || data._deleted is bool) &&
              (!('updatedAt' in data) || (data.updatedAt is int || data.updatedAt is float));
+    }
+
+    function isValidWrappedKeyObj(obj) {
+      return obj is map &&
+             obj.keys().hasOnly(['iv', 'ct']) &&
+             obj.keys().hasAll(['iv', 'ct']) &&
+             obj.iv is string && obj.iv.size() >= 12 && obj.iv.size() <= 32 &&
+             obj.iv.matches('^[A-Za-z0-9+/=]+$') &&
+             obj.ct is string && obj.ct.size() >= 16 && obj.ct.size() <= 256 &&
+             obj.ct.matches('^[A-Za-z0-9+/=]+$');
+    }
+
+    function isValidVaultMetaConfigDoc(data, uid) {
+      return data.keys().hasOnly([
+               'v', 'kdf', 'iterations', 'salt',
+               'wrappedDekPass', 'wrappedDekRecovery', 'keyCheck',
+               'vaultOwnerUid', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasAll([
+               'v', 'kdf', 'iterations', 'salt',
+               'wrappedDekPass', 'wrappedDekRecovery', 'keyCheck',
+               'vaultOwnerUid', 'createdAt', 'updatedAt'
+             ]) &&
+             data.v == 1 &&
+             data.kdf == 'pbkdf2-sha256' &&
+             data.iterations is int && data.iterations >= 600000 && data.iterations <= 5000000 &&
+             data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64 &&
+             data.salt.matches('^[A-Za-z0-9+/=]+$') &&
+             data.vaultOwnerUid == uid &&
+             data.createdAt is int &&
+             data.updatedAt == request.time &&
+             isValidWrappedKeyObj(data.wrappedDekPass) &&
+             isValidWrappedKeyObj(data.wrappedDekRecovery) &&
+             isValidWrappedKeyObj(data.keyCheck);
+    }
+
+    function isValidVaultBlobDoc(data, blobId) {
+      return data.keys().hasOnly([
+               'v', 'entityType', 'iv', 'ct', 'deleted',
+               'schemaVersion', 'updatedAt', 'serverUpdatedAt'
+             ]) &&
+             data.keys().hasAll([
+               'v', 'entityType', 'iv', 'ct', 'deleted',
+               'schemaVersion', 'updatedAt', 'serverUpdatedAt'
+             ]) &&
+             data.v == 1 &&
+             data.entityType in ['patient', 'encounter', 'hospital_bed'] &&
+             ((data.entityType == 'patient' && blobId.matches('^pat_.+')) ||
+              (data.entityType == 'encounter' && blobId.matches('^enc_.+')) ||
+              (data.entityType == 'hospital_bed' && blobId.matches('^bed_.+'))) &&
+             data.deleted is bool &&
+             data.schemaVersion is int && data.schemaVersion >= 1 &&
+             (data.updatedAt is int || data.updatedAt is float) &&
+             data.serverUpdatedAt == request.time &&
+             data.iv is string && data.iv.size() >= 12 && data.iv.size() <= 32 &&
+             data.iv.matches('^[A-Za-z0-9+/=]+$') &&
+             data.ct is string && data.ct.size() >= 24 && data.ct.size() <= 900000 &&
+             data.ct.matches('^[A-Za-z0-9+/=]+$');
     }
 
     function isValidPrescriptionModelDoc(data, modelId) {
@@ -134,6 +199,21 @@ service cloud.firestore {
       match /entitlements/{docId} {
         allow read: if isAuthenticatedOwner(userId) && docId == 'current';
         allow write: if false;
+      }
+
+      // Metadados do Cofre E2EE Zero-Knowledge (sem senha-mestra em claro)
+      match /vault_meta/{docId} {
+        allow get, delete: if isAuthenticatedOwner(userId) && docId == 'config';
+        allow create: if isAuthenticatedOwner(userId) && docId == 'config' && isValidVaultMetaConfigDoc(incoming(), userId);
+        allow update: if isAuthenticatedOwner(userId) && docId == 'config' && isValidVaultMetaConfigDoc(incoming(), userId) && incoming().createdAt == resource.data.createdAt;
+      }
+
+      // Blobs criptografados E2EE (pacientes, atendimentos, leitos — somente ciphertext AES-GCM)
+      match /vault_blobs/{blobId} {
+        allow get, delete: if isAuthenticatedOwner(userId) && isValidId(blobId);
+        allow list: if isAuthenticatedOwner(userId);
+        allow create: if isAuthenticatedOwner(userId) && isValidId(blobId) && isValidVaultBlobDoc(incoming(), blobId);
+        allow update: if isAuthenticatedOwner(userId) && isValidId(blobId) && isValidVaultBlobDoc(incoming(), blobId) && incoming().entityType == resource.data.entityType;
       }
     }
   }

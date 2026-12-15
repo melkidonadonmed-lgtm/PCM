@@ -5,9 +5,9 @@ import StarterKit from '@tiptap/starter-kit';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOptionalClinicalSessionActions } from '../contexts/ClinicalSessionContext';
+import { useOptionalPatientsWorkspace } from '../contexts/PatientsWorkspaceContext';
 import { type EditorConfirmDialogState, useDocumentLogoManager } from '../hooks/useDocumentLogoManager';
 import { resolveDraftRecipeType, useDocumentTemplatesAndStyles } from '../hooks/useDocumentTemplatesAndStyles';
-import { db } from '../services/db';
 import { LGPD_CANCEL_AUTOSAVE_EVENT } from '../services/lgpdConsentService';
 import type {
   DoctorProfile, DocumentHeaderConfig, DocumentLogoConfig,
@@ -15,6 +15,7 @@ import type {
   MedicalReferral, Patient, PrescriptionItem, WatermarkType, WorkContext, 
 } from '../types';
 import { separarPorRegime } from '../utils/documentoClinico';
+import { flushEditorDraftToDexie, useEditorPatientSwitchSync } from '../utils/editor/editorDraftSyncHelpers';
 import { exportarFolhaPdf, prepararRaizDeImpressao } from '../utils/folhaA4';
 import { notificacaoExigida } from '../utils/notificacaoDeReceita';
 import { parsePrescriptionHtmlToItems } from '../utils/parsePrescriptionHtml';
@@ -32,16 +33,8 @@ import { EditorSheetViewport, mergeHeaderConfigWithDoctorProfile } from './edito
 import { EditorTextFormattingToolbar } from './editor/EditorTextFormattingToolbar';
 import { EditorTopActionsBar } from './editor/EditorTopActionsBar';
 import {
-  buildDefaultHeaderConfig,
-  CustomUnderline,
-  DEFAULT_PRESCRIPTION_STYLES,
-  FONT_OPTIONS,
-  type FontOption,
-  htmlDoEditorMontado,
-  isEditorReady,
-  type PresetQuickTemplateType,
-  REGIMES_RECEITA,
-  shouldDeselectFreeLogoOnClick,
+  buildDefaultHeaderConfig, CustomUnderline, DEFAULT_PRESCRIPTION_STYLES, FONT_OPTIONS, type FontOption,
+  htmlDoEditorMontado, isEditorReady, type PresetQuickTemplateType, REGIMES_RECEITA, shouldDeselectFreeLogoOnClick,
 } from './editor/editorConfigAndFormatters';
 
 export type { FontOption, PresetQuickTemplateType };
@@ -113,9 +106,15 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   const sheetRef = useRef<HTMLDivElement>(null);
   const isDraftRestoredRef = useRef(false);
   const saveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lgpdCancelledRef = useRef(false);
   const isMountedRef = useRef(false);
   const activeContextRef = useRef(activeContext);
   activeContextRef.current = activeContext;
+  const activeEncounterIdRef = useRef(useOptionalPatientsWorkspace()?.activeEncounterId ?? null);
+  activeEncounterIdRef.current = useOptionalPatientsWorkspace()?.activeEncounterId ?? null;
+  const patientIdRef = useRef(patient?.id || '');
+  patientIdRef.current = patient?.id || '';
+  const editorRef = useRef<{ isDestroyed?: boolean; getJSON?: () => Record<string, unknown> | null; getHTML?: () => string } | null>(null);
 
   const buildDefaultHeader = useCallback(
     (): DocumentHeaderConfig => buildDefaultHeaderConfig(doctor, activeContext),
@@ -194,26 +193,22 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
       if (updatedHeader) draftMetaRef.current.headerConfig = updatedHeader;
       if (updatedLogo) draftMetaRef.current.logoConfig = updatedLogo;
       if (overrides) {
-        if (overrides.title !== undefined) draftMetaRef.current.title = overrides.title;
-        if (overrides.fontSize !== undefined) draftMetaRef.current.baseFontSize = overrides.fontSize;
-        if (overrides.orientation !== undefined) draftMetaRef.current.pageOrientation = overrides.orientation;
-        if (overrides.viaLayout !== undefined) draftMetaRef.current.viaLayout = overrides.viaLayout;
-        if (overrides.sheetOverrides !== undefined) draftMetaRef.current.sheetOverrides = overrides.sheetOverrides;
+        const m = draftMetaRef.current;
+        if (overrides.title !== undefined) m.title = overrides.title;
+        if (overrides.fontSize !== undefined) m.baseFontSize = overrides.fontSize;
+        if (overrides.orientation !== undefined) m.pageOrientation = overrides.orientation;
+        if (overrides.viaLayout !== undefined) m.viaLayout = overrides.viaLayout;
+        if (overrides.sheetOverrides !== undefined) m.sheetOverrides = overrides.sheetOverrides;
       }
 
       saveTimerRef.current = setTimeout(async () => {
+        saveTimerRef.current = null;
         try {
-          if (!editorInstance || (editorInstance as { isDestroyed?: boolean }).isDestroyed) return;
-          const meta = draftMetaRef.current;
-          const now = Date.now();
-          await db.savedDocuments.put({
-            id: 'draft-current', title: meta.title || 'Rascunho Automático',
-            contentJson: editorInstance?.getJSON?.() || null, contentHtml: editorInstance?.getHTML?.() || '',
-            contextId: activeContextRef.current?.id || 'global', isTemplate: false, documentKind: 'draft',
-            headerConfig: meta.headerConfig, logoConfig: meta.logoConfig, typography: meta.fontFamilyId,
-            fontSize: meta.baseFontSize, orientation: meta.pageOrientation, viaLayout: meta.viaLayout,
-            sheetOverrides: meta.sheetOverrides, createdAt: now, updatedAt: now,
+          const now = await flushEditorDraftToDexie({
+            editorInstance, meta: draftMetaRef.current, activeContext: activeContextRef.current,
+            encounterId: activeEncounterIdRef.current, patientId: patientIdRef.current,
           });
+          if (now === null) return;
           setSaveStatus('saved');
           setLastSavedTime(new Date(now).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
         } catch (err) {
@@ -252,7 +247,9 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
 
   useEffect(() => {
     isMountedRef.current = true;
+    lgpdCancelledRef.current = false;
     const cancelAutosaves = () => {
+      lgpdCancelledRef.current = true;
       if (saveTimerRef.current) { clearTimeout(saveTimerRef.current); saveTimerRef.current = null; }
       isDraftRestoredRef.current = false;
       setSaveStatus('idle');
@@ -261,7 +258,10 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
     return () => {
       isMountedRef.current = false;
       window.removeEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, cancelAutosaves);
-      cancelAutosaves();
+      if (!lgpdCancelledRef.current && saveTimerRef.current && isDraftRestoredRef.current) {
+        clearTimeout(saveTimerRef.current); saveTimerRef.current = null;
+        void flushEditorDraftToDexie({ editorInstance: editorRef.current, meta: draftMetaRef.current, activeContext: activeContextRef.current, encounterId: activeEncounterIdRef.current, patientId: patientIdRef.current });
+      } else if (saveTimerRef.current) { clearTimeout(saveTimerRef.current); saveTimerRef.current = null; }
       sessionActionsRef.current?.setActiveEditorSnapshot(null);
     };
   }, []);
@@ -288,6 +288,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
       triggerAutoSave(ed);
     },
   });
+  editorRef.current = editor;
 
   const {
     logoConfig, setLogoConfig, logoSelected, setLogoSelected, handleChangeLogoPosition,
@@ -296,7 +297,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   } = useDocumentLogoManager({ activeContext, headerConfig, sheetRef, editor, triggerAutoSave, showToast });
 
   const {
-    currentModel, isEditingModelTitle, setIsEditingModelTitle, tempModelTitle, setTempModelTitle,
+    currentModel, setCurrentModel, drawerScopeProps, isEditingModelTitle, setIsEditingModelTitle, tempModelTitle, setTempModelTitle,
     isSaveModelModalOpen, setIsSaveModelModalOpen, newModelTitle, setNewModelTitle,
     savedTemplates, filteredSavedTemplates, templateSearch, setTemplateSearch,
     editingTemplateId, setEditingTemplateId, editingTemplateTitle, setEditingTemplateTitle,
@@ -317,6 +318,13 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
     headerConfig, logoConfig, fontFamilyId, baseFontSize, pageOrientation, viaLayout, sheetOverrides,
     title: currentModel.title,
   };
+
+  const editorSyncArgs = {
+    editor, activeContextRef, activeEncounterIdRef, patientIdRef, draftMetaRef, isDraftRestoredRef, saveTimerRef,
+    initialContent: '<p></p>', buildDefaultHeader, setEditorHtml, setHeaderConfig, setSheetOverrides,
+    setCurrentModel, setSaveStatus, setLastSavedTime,
+  };
+  useEditorPatientSwitchSync(editorSyncArgs);
 
   useEffect(() => {
     void editorHtml;
@@ -357,27 +365,16 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
   }, [editorHtml, prescriptionItems]);
 
   const handleHeaderFieldChange = <K extends keyof DocumentHeaderConfig>(field: K, value: DocumentHeaderConfig[K]) => {
-    if (field === 'showHeader' || field === 'showFooter') {
-      setSheetOverrides((prev) => ({ ...prev, [field]: Boolean(value) }));
-    }
-    setHeaderConfig((prev) => {
-      const next = { ...prev, [field]: value };
-      if (editor) triggerAutoSave(editor, next, logoConfig);
-      return next;
-    });
+    if (field === 'showHeader' || field === 'showFooter') setSheetOverrides((prev) => ({ ...prev, [field]: Boolean(value) }));
+    setHeaderConfig((prev) => { const next = { ...prev, [field]: value }; if (editor) triggerAutoSave(editor, next, logoConfig); return next; });
   };
-
   const handleResetHeaderFromProfile = () => {
-    const fresh = buildDefaultHeader();
-    setHeaderConfig(fresh);
+    const fresh = buildDefaultHeader(); setHeaderConfig(fresh);
     if (editor) triggerAutoSave(editor, fresh, logoConfig);
     showToast('Cabeçalho sincronizado com o local e perfil médico ativos!');
   };
-
   const handleResetOverridesToContext = () => {
-    setSheetOverrides({});
-    const fresh = buildDefaultHeader();
-    setHeaderConfig(fresh);
+    setSheetOverrides({}); const fresh = buildDefaultHeader(); setHeaderConfig(fresh);
     if (editor) triggerAutoSave(editor, fresh, logoConfig, { sheetOverrides: {} });
     showToast('Ajustes pontuais removidos: folha restaurada para o padrão do local.');
   };
@@ -578,6 +575,7 @@ export const DocumentEditorView: React.FC<DocumentEditorViewProps> = ({
         handleApplyTemplate={handleApplyTemplate} handleApplyStyle={handleApplyStyle}
         isSaveModelModalOpen={isSaveModelModalOpen} handleSaveAsTemplate={handleSaveAsTemplate}
         newModelTitle={newModelTitle} onOpenConfigModal={onOpenConfigModal}
+        drawerScopeProps={drawerScopeProps}
       />
 
       {confirmDialog && (

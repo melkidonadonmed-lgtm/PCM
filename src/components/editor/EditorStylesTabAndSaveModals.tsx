@@ -1,7 +1,7 @@
 import type React from "react";
 import { useRef } from "react";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
-import type { PrescriptionStyle } from "../../types";
+import type { PrescriptionStyle, WorkContext } from "../../types";
 import { BookmarkPlus, Check, File, Files, FileText, Icon, Stethoscope, X } from "../Icon";
 import {
   DEFAULT_PRESCRIPTION_STYLES,
@@ -183,6 +183,9 @@ export interface EditorSaveModelAndStyleModalsProps {
   handleSaveAsTemplate: (e: React.FormEvent) => void;
   newModelTitle: string;
   setNewModelTitle: React.Dispatch<React.SetStateAction<string>>;
+  activeContext?: WorkContext | null;
+  newModelScope?: "global" | "clinic";
+  setNewModelScope?: React.Dispatch<React.SetStateAction<"global" | "clinic">>;
 }
 
 export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModalsProps> = ({
@@ -191,6 +194,9 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
   handleSaveAsTemplate,
   newModelTitle,
   setNewModelTitle,
+  activeContext = null,
+  newModelScope = "global",
+  setNewModelScope,
 }) => {
   const saveModelModalRef = useRef<HTMLDivElement>(null);
 
@@ -255,9 +261,36 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
             />
           </div>
 
+          {activeContext && setNewModelScope && (
+            <div className="space-y-1">
+              <span className="text-xs font-bold text-[var(--ink-secondary)] block">
+                Escopo do modelo
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  aria-pressed={newModelScope === "clinic"}
+                  onClick={() => setNewModelScope("clinic")}
+                  className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${newModelScope === "clinic" ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
+                >
+                  Apenas {activeContext.clinicName || activeContext.name}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={newModelScope === "global"}
+                  onClick={() => setNewModelScope("global")}
+                  className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${newModelScope === "global" ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
+                >
+                  Global (todos os locais)
+                </button>
+              </div>
+            </div>
+          )}
+
           <p className="text-xs text-[var(--ink-muted)]">
-            Modelos do editor são salvos globalmente (disponíveis em todos os seus locais de
-            atuação).
+            {newModelScope === "clinic" && activeContext
+              ? `Este modelo ficará associado ao local ${activeContext.clinicName || activeContext.name}.`
+              : "Modelos globais ficam disponíveis em todos os seus locais de atuação."}
           </p>
 
           <div className="flex items-center justify-end gap-2 pt-1.5">

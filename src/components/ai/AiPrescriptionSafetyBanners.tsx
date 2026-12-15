@@ -254,3 +254,21 @@ export const AiVerifiedExcerptsSection: React.FC<{
     )}
   </>
 );
+
+export const AiOriginMismatchAlert: React.FC<{
+  show: boolean;
+  message: string;
+  tone?: "danger" | "warning";
+}> = ({ show, message, tone = "danger" }) =>
+  show ? (
+    <div
+      role={tone === "warning" ? "status" : "alert"}
+      className={
+        tone === "warning"
+          ? "rounded-lg border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] p-2 text-xs text-[var(--ink-primary)] font-medium"
+          : "rounded-lg border border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] p-2 text-xs text-[var(--status-danger)] font-medium"
+      }
+    >
+      {message}
+    </div>
+  ) : null;

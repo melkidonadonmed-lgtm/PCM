@@ -6,6 +6,7 @@ import type {
   HospitalSpecialtyTemplate,
 } from "../../core/domain/clinicalEntities";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
+import { dataLocalISO } from "../../utils/documentoClinico";
 import { calculatePatientAgeYearsFromDate } from "../../utils/hospital/hospitalEvolutionFormatter";
 import {
   createEmptyHospitalBedRecord,
@@ -101,7 +102,7 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
 
   const handleBirthDateChange = (val: string) => {
     setBirthDateBr(val);
-    const computedAge = calculatePatientAgeYearsFromDate(val);
+    const computedAge = calculatePatientAgeYearsFromDate(val, dataLocalISO());
     if (computedAge) {
       setAgeYearsText(computedAge);
     }
@@ -118,19 +119,20 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
 
     const newBed: HospitalBedPatientRecord = {
       ...baseRecord,
-      id: `bed-${code.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`,
+      id: `bed-${code.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${crypto.randomUUID().slice(0, 8)}`,
       wardAndBed: code,
       specialtyTemplate: specialty,
       patientNameOrInitials: patientNameOrInitials.trim(),
       birthDateBr: birthDateBr.trim(),
-      ageYearsText: ageYearsText.trim() || calculatePatientAgeYearsFromDate(birthDateBr.trim()),
+      ageYearsText:
+        ageYearsText.trim() || calculatePatientAgeYearsFromDate(birthDateBr.trim(), dataLocalISO()),
       dihDateBr: dih,
       cns: cns.trim(),
       chiefComplaintQp: chiefComplaintQp.trim(),
       allergiesText: allergiesText.trim(),
       diagnosticHypotheses: [
         {
-          id: `hd-${Date.now()}`,
+          id: `hd-${crypto.randomUUID().slice(0, 8)}`,
           codeNumber: "1",
           diseaseAndDate: hdFormatted,
           subItems: [],
@@ -172,7 +174,7 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
     const merged = mergeExtractedHospitalDataIntoBed(
       {
         ...emptyBed,
-        id: `bed-${targetCode.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`,
+        id: `bed-${targetCode.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${crypto.randomUUID().slice(0, 8)}`,
       },
       extraction,
     );

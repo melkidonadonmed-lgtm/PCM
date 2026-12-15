@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { WORK_CONTEXTS_SYNCED_EVENT } from "../services/cloud/cloudSyncManager";
+import { clinicalRepository } from "../core/storage/clinicalRepository";
+import { dispatchHospitalBedsSyncedEvent } from "../hooks/patientEncounterEventBus";
+import {
+  PRESCRIPTION_MODELS_SYNCED_EVENT,
+  WORK_CONTEXTS_SYNCED_EVENT,
+} from "../services/cloud/cloudSyncManager";
 import { ensureBootMigration } from "../services/configMigrationService";
 import { db } from "../services/db";
 import type { WorkContext } from "../types";
@@ -161,15 +166,94 @@ export function useWorkContext(_doctorProfile?: {
       const target = existing.find((c) => c.id === contextId);
       if (!target) return false;
 
-      await db.workContexts.delete(contextId);
-
       const remaining = existing.filter((c) => c.id !== contextId);
       const nextFallback = remaining.find((c) => c.isDefault) || remaining[0];
+      const fallbackClinicId = nextFallback?.id || "unassigned";
+
+      const promotedAt = Date.now();
+      let promotedModels = false;
+      let reparentedBeds = false;
+
+      await db.transaction(
+        "rw",
+        [db.workContexts, db.savedDocuments, db.hospitalBeds, db.patients, db.encounters],
+        async () => {
+          await db.workContexts.delete(contextId);
+
+          const orphanedDocs = await db.savedDocuments
+            .where("contextId")
+            .equals(contextId)
+            .toArray();
+          if (orphanedDocs.length > 0) {
+            promotedModels = true;
+            await db.savedDocuments.bulkPut(
+              orphanedDocs.map((doc) => ({
+                ...doc,
+                contextId: "global",
+                updatedAt: Math.max(doc.updatedAt || 0, promotedAt),
+              })),
+            );
+          }
+
+          const orphanedBeds = await db.hospitalBeds.where("clinicId").equals(contextId).toArray();
+          if (orphanedBeds.length > 0) {
+            reparentedBeds = true;
+            await db.hospitalBeds.bulkPut(
+              orphanedBeds.map((bed) => ({
+                ...bed,
+                clinicId: fallbackClinicId,
+                updatedAt: Math.max(bed.updatedAt || 0, promotedAt),
+              })),
+            );
+          }
+
+          const clinicPatients = await db.patients.where("clinicIds").equals(contextId).toArray();
+          if (clinicPatients.length > 0) {
+            await db.patients.bulkPut(
+              clinicPatients.map((pat) => {
+                const nextClinicIds = pat.clinicIds.filter((cid) => cid !== contextId);
+                if (nextClinicIds.length === 0) nextClinicIds.push(fallbackClinicId);
+                return {
+                  ...pat,
+                  clinicIds: nextClinicIds,
+                  primaryClinicId:
+                    pat.primaryClinicId === contextId ? nextClinicIds[0] : pat.primaryClinicId,
+                  updatedAt: Math.max(pat.updatedAt || 0, promotedAt),
+                };
+              }),
+            );
+          }
+
+          const openEncounters = await db.encounters
+            .where("status")
+            .anyOf(["waiting", "in_progress"])
+            .filter((e) => (e.clinicId || e.workContextId) === contextId)
+            .toArray();
+          if (openEncounters.length > 0) {
+            await db.encounters.bulkPut(
+              openEncounters.map((enc) => ({
+                ...enc,
+                clinicId: fallbackClinicId,
+                workContextId: fallbackClinicId,
+                updatedAt: Math.max(enc.updatedAt || 0, promotedAt),
+              })),
+            );
+          }
+        },
+      );
 
       if (target.isDefault && nextFallback && !nextFallback.isDefault) {
         await db.workContexts.put(
           normalizeWorkContext({ ...nextFallback, isDefault: true, updatedAt: Date.now() }),
         );
+      }
+
+      if (promotedModels && typeof window !== "undefined" && typeof Event === "function") {
+        window.dispatchEvent(new Event(PRESCRIPTION_MODELS_SYNCED_EVENT));
+      }
+      if (reparentedBeds) {
+        clinicalRepository.clearHospitalBedsSessionCache?.();
+        dispatchHospitalBedsSyncedEvent();
       }
 
       try {

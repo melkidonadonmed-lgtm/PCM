@@ -1,6 +1,10 @@
 import { LOGO_DO_SUS } from "../data/presetAssets";
 import type { DoctorProfile, Patient, PrescriptionItem, WorkContext } from "../types";
+import { diffLocalCalendarDays, parseLocalIsoToDate } from "./clinical/pediatricAndIdGuards";
 import { classificarReceita, type RegimeReceita } from "./isSpecialControlOrAntibiotic";
+
+export { diffLocalCalendarDays, parseLocalIsoToDate };
+
 import { medicoConfigurado } from "./medicoConfigurado";
 import {
   type EffectiveSheetConfig,
