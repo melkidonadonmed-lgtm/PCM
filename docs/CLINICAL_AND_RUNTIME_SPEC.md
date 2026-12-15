@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Árvore Completa de Código (`src/` — 288 Arquivos + `server/` — 22 Arquivos)
+## 1. Árvore Completa de Código (`src/` — 322 Arquivos + `server/` — 29 Arquivos)
 
 ```text
 index.html                     # Entry HTML com script inline de tema e fontes
@@ -14,7 +14,7 @@ scripts/
 shared/
   contracts/
     ai.ts                      # Contratos Zod/TS compartilhados entre SPA e BFF (SSE, A2UI cards, cotas e limites)
-server/                        # BFF opcional isolado (prescmed-api: Node 24 + Hono + @google/genai + firebase-admin; 22 arquivos)
+server/                        # BFF opcional isolado (prescmed-api: Node 24 + Hono + @google/genai 3.9.0 + firebase-admin; 29 arquivos em src/ e __tests__/)
 src/
   vite-env.d.ts                # Declarações de ambiente Vite/PWA (ambient types)
   main.tsx                     # Bootstrap React 19 (StrictMode + AiAssistantUiProvider)
@@ -53,8 +53,17 @@ src/
       SidebarCloudAuthCard.tsx # Autenticação Google e status de sincronização acessível no Drawer Mobile (< 640px)
     MobileBottomNav.tsx        # Barra de navegação inferior mobile com 5 destinos (shortLabel SSOT) e gatilho único Mais
     ai/
-      ClinicalAiAssistantPanel.tsx # Painel acrílico da assistente Nüwa (drawer click-outside + scroll-lock, microfone mic/stop_circle, login inline, retry)
-      AiAssistantCards.tsx     # Renderização interativa dos cartões A2UI validados com decisões HITL
+      ClinicalAiAssistantPanel.tsx # Painel acrílico da assistente Nüwa (--nuwa-panel-width, xl+ docked, controles 1 linha, microfone mic/stop_circle, login inline, retry)
+      AiAssistantCards.tsx     # Orquestrador A2UI + cartões de Exames, Atestado (Sigilo CFM 2.381/2024), Encaminhamento e Editor A4
+      AiPrescriptionCard.tsx   # Cartão A2UI editável de prescrição (append/replace/update_items/remove_items, trava pediátrica e CTAs A4)
+      AiPrescriptionSafetyBanners.tsx # Alertas HITL #1/#2 (alergias, peso ausente, pediatria fora do catálogo, edição inline, excertos)
+      AiSanitaryRegimeBadges.tsx # Selos sanitários (Receita Simples 1 via, Antimicrobiano 2 vias, Controle Especial 2 vias) + aviso .no-print Notificação Portaria 344/98
+      AiPrescriptionRemoveSection.tsx # Revisão segura de remoção de itens existentes na receita
+      AiDocumentImportCard.tsx # Cartão multimodal de extração documental com excertos literais verificáveis e checkbox decimal HITL
+      AiDocumentImportMedsSection.tsx # Seção revisável de medicamentos importados com travas pediátricas e de alergia
+      AiExtendedCards.tsx      # Cartões A2UI estendidos: Guias SUS (susSemDadosInventados), Ações Hospitalares e Escores CDSS
+      AiCitationsBar.tsx       # Chips clicáveis de evidências Tier 1/2 e banner grounding_warning
+      AiSessionPicker.tsx      # Seletor e histórico local de sessões da Nüwa no IndexedDB (Dexie aiSessions)
     ui/
       AiToastSlot.tsx          # Slot de toast posicionado dinamicamente conforme abertura da Nüwa (.ai-toast)
       SurfaceCard.tsx          # Primitiva de superfície com estados FSM (idle, loading, success, empty, error)
@@ -207,20 +216,28 @@ src/
     api/
       apiClient.ts             # Cliente HTTP/SSE do BFF prescmed-api (auth retry 401, validação Content-Type SSE e erros de rede)
     cloud/
-      cloudAuthService.ts      # Autenticação Google e controle de estado do médico na nuvem
-      cloudSyncManager.ts      # Orquestrador de sincronização Zero-Knowledge lazy
-      firebaseClient.ts        # Inicialização dos serviços Firebase/Firestore
+      cloudAuthService.ts      # Autenticação Google (same-origin, preloadAuth, getRedirectResult/authStateReady, isRestoringSession pós-F5)
+      cloudSyncHelpers.ts      # Helpers puros de proteção entre contas (prescmed_cloud_last_uid), tamanho UTF-8 Firestore e tombstones
+      cloudSyncManager.ts      # Orquestrador de sincronização Zero-Knowledge lazy com eventos reativos downstream
+      firebaseClient.ts        # Inicialização lazy dos serviços Firebase/Firestore com resolveFirebaseAuthDomain same-origin
   utils/
     ai/
       a2uiAllergySafety.ts     # Cruzamento determinístico de alergias diretas e reatividade cruzada (HITL #2)
       a2uiClinicalValidator.ts # Validador clínico YMYL dos cards A2UI (Sem peso sem dose, CFM CID-10, regimes 344/471)
+      a2uiDocumentHelpers.ts   # Helpers puros de atestado, encaminhamento, exames e normalização de duração
+      a2uiExtendedValidators.ts # Validadores determinísticos para Guias SUS (susSemDadosInventados), Ações Hospitalares e Escores CDSS
       aiSessionStorage.ts      # Persistência local e fatiamento de janela de histórico no IndexedDB (aiSessions)
       audioRecorder.ts         # Gravador de ditado clínico (<= 2 min) com normalização de MIME Safari/Chrome
+      clinicalContextBuilder.ts # Construtor Zero-PII do contexto clínico anônimo (redação em todos os campos livres)
       piiRedactor.ts           # Redação e reidratação best-effort de PII no cliente antes de enviar ao BFF
+      safeMarkdown.tsx         # Renderizador declarativo seguro de Markdown clínico (zero dangerouslySetInnerHTML)
+      susObjectiveMatcher.ts   # Ancoragem estrita de campos objetivos SUS (creatinina, eTFG, SINAN, DUM, datas) contra sourceQuote literal
     hospital/
       hospitalEvolutionFormatter.ts # Formatador do Modelo Padronizado de Evolução, deltas de escores e Conduta x Evolução
       hospitalMultimodalIngestor.ts # Ingestor multimodal determinístico sob Diretriz de Rigor Terapêutico (zero alucinação)
-      hospitalAiAssistantService.ts # Motor contextual do Copiloto do Leito e Agente Science
+      hospitalAiAssistantService.ts # Fallback offline contextual do Copiloto do Leito e biblioteca local do Agente Science
+      hospitalBedAiController.ts # Controlador unificado do #hospital/ia (Gemini SSE online, abort em troca de leito, ditado e fallback offline)
+      hospitalBedPatientAdapter.ts # Adaptador anônimo de HospitalBedPatientRecord -> Patient para validação de cards A2UI no leito
     scores/
       calculationEngine.ts     # Motor principal de avaliação numérica e estratificação das 114 calculadoras
       clinicalSpecialtyScores.ts # Fórmulas clínicas especializadas por domínio
@@ -295,3 +312,30 @@ src/
    - **Sem Horários ou Dados Inventados:** `scheduleTimes` só é preenchido a partir de catálogo/protocolo estruturado; itens livres usam `scheduleInterval: 'Conforme posologia'` e `scheduleTimes: []`. Em documentos SUS (`susDocumentsCatalog.ts`), campos vazios jamais recebem valores clínicos default (`susSemDadosInventados.test.ts`).
    - **Impresso Oficial SUS (APAC e LME):** Usa a imagem oficial em `<img>` (`public/formularios-sus/`) e posiciona os dados nas coordenadas numeradas (`formulariosOficiaisSus.ts` / `FormularioOficialSus.tsx`). Demais guias (SISREG, GAL/LACEN, SISCAN, TRM-TB) usam `TimbreSus` (`LOGO_DO_ESTADO` para categoria `apac`, logo do posto ativo + `LOGO_DO_SUS` para rede pública).
    - **Sigilo CID-10 (Res. CFM 1.658/2002, 1.819/2007 e 2.381/2024):** CID-10 só é impresso com `authorizedByPatient = true`.
+
+---
+
+## 4. Contrato Operacional da Nüwa (Gemini 4 Stateless) & Processo de Deploy/Validação
+
+### 4.1. Invariantes da Gemini 4 Interactions API em Modo Stateless (`server/src/services/geminiChatService.ts`)
+
+- **Retenção Zero (`store: false`):** Nenhuma interação clínica é persistida nos servidores do Google (`store: false`, sem `previous_interaction_id`).
+- **Preservação Integral de Assinaturas (`Interactions.Step[]`):** Em loops multi-step (até 3 voltas com `lookup_*`, auto-reparo Zod de 1 tentativa ou síntese fundamentada em `Web ON`), o servidor reconstrói todos os steps emitidos pelo modelo em ordem crescente de `ev.index` — preservando obrigatoriamente `ThoughtStep` (`signature` + `summary`), `GoogleSearchCallStep` (`signature`), `GoogleSearchResultStep` (`signature`), `ModelOutputStep` e `FunctionCallStep` (com `arguments_delta` parseado) — e os reenvia integralmente seguidos de `FunctionResultStep` 1-para-1.
+- **Busca Científica Combinada (`Web ON` + A2UI):** Quando `enableGrounding: true` e o modelo emite um cartão A2UI sem texto/citações ainda no turno intermediário, o servidor executa um turno final exclusivo de síntese (`tools: [{ type: "google_search" }]`) para emitir o resumo clínico e as citações clicáveis filtradas pela allowlist determinística Tier 1/2 (`evidenceAllowlist.ts`, incluindo MS/CONITEC/ANVISA, OMS, CDC, NICE, sociedades brasileiras/internacionais, `sccm.org`, `esicm.org`, `ilas.org.br`, PubMed, Cochrane, NEJM, Lancet, JAMA, BMJ, SciELO).
+- **Observabilidade Zero-PHI:** Erros upstream do Gemini registram apenas metadados técnicos e tokens sanitizados de uma allowlist fechada (`upstreamReason`), sem jamais logar texto do paciente ou do médico.
+
+### 4.2. Processo Padrão de Desenvolvimento, CI/CD e Validação em Produção
+
+1. **Verificação Local Obrigatória antes de Commit:**
+   - `npx biome check --config-path=biome.jsonc --diagnostic-level=error .` e `npx biome lint shared/ server/src/`
+   - `npm run lint` (TS 7.0.2 client) e `npm --prefix server run lint` (TS ~5.8.2 server)
+   - `npm run design:lint`
+   - `npm test` (client) e `npm --prefix server test` (server)
+   - `npm run build && npm run verify:dist` (bloqueia vazamento de `ai-assistant`, `vendor-firebase` e `vendor-canvg` no boot/SW)
+2. **Integração Contínua & Deploy Automático (`origin/main`):**
+   - **GitHub Actions (`.github/workflows/quality.yml`):** executa `Quality` (Biome, typechecks, design:lint, testes client/server, build e `verify:dist`) + `Security SAST & Secret Scan` (Gitleaks + CodeQL).
+   - **Cloud Build Trigger `gcpmain` (`cloudbuild.yaml`):** constrói `Dockerfile` (Node 24 -> Nginx Alpine) e publica o serviço **`prescmed`** em `southamerica-east1` (exposto em `https://precmed.web.app` via Firebase Hosting rewrite).
+   - **Cloud Build Trigger `gcpmain-api` (`cloudbuild-api.yaml`):** dispara em alterações de `server/**`, `shared/**`, `cloudbuild-api.yaml` e `tsconfig.server.json`, executando deploy canary `--no-traffic`, smoke-test `/health` e promoção automática do serviço **`prescmed-api`** preservando `_FOUNDER_UIDS`.
+3. **Validação Pós-Deploy em Produção:**
+   - Confirmar revisões `READY` no Cloud Run (`prescmed` e `prescmed-api`) e `0` erros upstream nos logs de `prescmed-api`.
+   - Confirmar autenticação same-origin (`https://precmed.web.app/__/auth/handler` cadastrado nas URIs de redirecionamento do cliente OAuth Web), persistência pós-F5 (`Reconectando...` → conectado) e bateria clínica de fumaça na Nüwa + `#hospital/ia` + `Editor A4`.

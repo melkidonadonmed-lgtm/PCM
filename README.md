@@ -37,7 +37,7 @@ Integra em uma única bancada de alta precisão:
 6. [Atalhos Globais de Produtividade](#6-atalhos-globais-de-produtividade)
 7. [Como Executar Localmente](#7-como-executar-localmente)
 8. [Testes Automatizados e Portões de Qualidade](#8-testes-automatizados-e-portões-de-qualidade)
-9. [Deploy em Produção (Google Cloud Run & Firebase Hosting)](#9-deploy-em-produção-google-cloud-run--firebase-hosting)
+9. [Deploy em Produção, CI/CD & Roadmap (`v3`)](#9-deploy-em-produção-cicd--roadmap-v3)
 10. [Termo de Responsabilidade Clínica](#10-termo-de-responsabilidade-clínica)
 
 ---
@@ -111,7 +111,7 @@ flowchart TD
 
 ### 2.4. Assistente Clínica Nüwa (`Alt+N` + `server/`)
 
-- Painel acrílico flutuante/acoplável (`ClinicalAiAssistantPanel.tsx`) com minimização por clique fora e trava de rolagem do fundo no modo flutuante, microfone nativo (`mic`/`stop_circle`) para ditado clínico (`<= 2 min`), importação multimodal (`<= 15 MB` com `sourceQuote` literal obrigatório), cards A2UI com travas YMYL e decisões HITL (alergias diretas/cruzadas e pediatria fora do catálogo).
+- Painel acrílico amplo flutuante/acoplável (`ClinicalAiAssistantPanel.tsx`, `--nuwa-panel-width`, reflow docked `xl+`, controles em 1 linha `PII Oculta` / `Web` / `Profunda`), microfone nativo (`mic`/`stop_circle`) para ditado clínico (`<= 2 min` via `gemini-3.5-transcribe`), importação multimodal (`<= 15 MB` com `sourceQuote` literal obrigatório), cards A2UI validados (`Receita Simples • 1 via`, `Antimicrobiano`, `Controle Especial` + aviso `.no-print` Portaria 344/98, `Sigilo CFM 2.381/2024 (Sem CID)`, `APAC/LME` com `susSemDadosInventados`, escores CDSS e ações hospitalares), motor stateless Gemini 4 (`store: false`, `ThoughtStep` + `thought_signature` e `GoogleSearch*` preservados entre turnos) e integração unificada com `#hospital/ia` (`Gemini Online`, `Limpar conversa` e fallback `Modo Offline / Local`).
 
 ---
 
@@ -209,11 +209,13 @@ npm run verify:dist          # Portão pós-build contra vazamento de chunks no 
 
 ---
 
-## 9. Deploy em Produção (Google Cloud Run & Firebase Hosting)
+## 9. Deploy em Produção, CI/CD & Roadmap (`v3`)
 
-- **SPA (`prescmed`):** publicada via [`cloudbuild.yaml`](cloudbuild.yaml) e servida em **[https://precmed.web.app](https://precmed.web.app)**.
-- **BFF IA (`prescmed-api`):** publicado via [`cloudbuild-api.yaml`](cloudbuild-api.yaml) com deploy canary `--no-traffic`, smoke-test e promoção automática.
+- **CI (GitHub Actions):** [`.github/workflows/quality.yml`](.github/workflows/quality.yml) executa em todo push/PR para `main` os portões `Quality` (Biome, `tsc` client/server, `design:lint`, testes client/server, build e `verify:dist`) e `Security SAST & Secret Scan` (Gitleaks + CodeQL).
+- **SPA (`prescmed`):** deploy contínuo automático na `main` via Cloud Build trigger **`gcpmain`** ([`cloudbuild.yaml`](cloudbuild.yaml)) e servida em **[https://precmed.web.app](https://precmed.web.app)** (com login Google same-origin em `https://precmed.web.app/__/auth/handler`).
+- **BFF IA (`prescmed-api`):** deploy contínuo automático na `main` via Cloud Build trigger **`gcpmain-api`** ([`cloudbuild-api.yaml`](cloudbuild-api.yaml), monitorando `server/**` e `shared/**`) com deploy canary `--no-traffic`, smoke-test `/health` e promoção automática preservando `_FOUNDER_UIDS`.
 - **Disparo Manual da SPA:** `pwsh -File .\deploy-cloudrun.ps1` ou `bash deploy-cloudrun.sh`.
+- **Decisões Atuais, Pendências & Roadmap v3:** consulte [`docs/BACKLOG_PRODUTO_V3_MULTI_CLINICA_E_HISTORICO.md`](docs/BACKLOG_PRODUTO_V3_MULTI_CLINICA_E_HISTORICO.md) (Multi-Clínica, Pacientes do Dia, Histórico Longitudinal, Backend Opção A vs Opção B e pendências operacionais de App Check / Dependabot).
 
 ---
 
