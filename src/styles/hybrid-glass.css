@@ -46,7 +46,8 @@
 
   .tactile-modal,
   .modal-content,
-  .tactile-floating {
+  .tactile-floating,
+  .tactile-dropdown {
     position: relative;
   }
 
@@ -105,7 +106,8 @@
     --surface-modal-subbar: var(--surface-card-lit);
   }
   #prescmed-header.surface-glass-topbar,
-  :is(body, :root) :is(.tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover) {
+  :is(body, :root) :is(.tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover),
+  select.pcm-select::picker(select) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -133,7 +135,8 @@
   --surface-modal-subbar: var(--surface-card-lit);
 }
 
-:root[data-fx="reduced"] :is(#prescmed-header.surface-glass-topbar, .tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover) {
+:root[data-fx="reduced"] :is(#prescmed-header.surface-glass-topbar, .tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover),
+:root[data-fx="reduced"] select.pcm-select::picker(select) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -154,7 +157,8 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  :is(body, :root) :is(.tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover) {
+  :is(body, :root) :is(.tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover),
+  select.pcm-select::picker(select) {
     border: 1px solid var(--ink-primary);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -167,7 +171,8 @@
 /* Degradation 6: Windows High Contrast / Forced Colors */
 @media (forced-colors: active) {
   #prescmed-header.surface-glass-topbar,
-  :is(body, :root) :is(.tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover) {
+  :is(body, :root) :is(.tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover),
+  select.pcm-select::picker(select) {
     background: Canvas;
     color: CanvasText;
     border: 1px solid ButtonBorder;
@@ -183,7 +188,8 @@
 /* Degradation 7: Physical Print & PDF Capture */
 @media print {
   #prescmed-header.surface-glass-topbar,
-  :is(body, :root) :is(.tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover) {
+  :is(body, :root) :is(.tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover),
+  select.pcm-select::picker(select) {
     background-color: #FFFFFF;
     background-image: none;
     -webkit-backdrop-filter: none;

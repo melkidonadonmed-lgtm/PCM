@@ -561,7 +561,7 @@
 
 @media (forced-colors: active) {
   :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
-  :is(.tactile-btn-primary, .btn-tactile-primary, .tactile-btn-success, .btn-tactile-clinical, .tactile-btn-secondary, .btn-tactile-secondary, .tactile-btn-danger, .btn-tactile-danger, .btn-tactile-icon, .chip-neutral, .nav-segmented-pill-active, .pill-tactile-active, .pill-tactile-clinical, .pill-tactile-danger, .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"])) {
+  :is(.card-surface, .surface-card-minimal, .tactile-card, .tactile-flat, .ui-card-soft, .tactile-card-interactive, .tactile-btn-primary, .btn-tactile-primary, .tactile-btn-success, .btn-tactile-clinical, .tactile-btn-secondary, .btn-tactile-secondary, .tactile-btn-danger, .btn-tactile-danger, .btn-tactile-icon, .chip-neutral, .nav-segmented-pill-active, .pill-tactile-active, .pill-tactile-clinical, .pill-tactile-danger, .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"])) {
     border: 1px solid ButtonBorder;
   }
   :is(.nav-segmented-pill-active, .pill-tactile-active, .pill-tactile-clinical, .pill-tactile-danger, .chip-neutral[data-active="true"], .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"]), .sidebar-nav-item[aria-current="page"], .mobile-nav-item-active) {

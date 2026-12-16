@@ -197,7 +197,7 @@ describe("Task 2 — Contornos Ópticos Direcionais & Drop-Shadow 3 Camadas nos 
       /@media \(prefers-contrast: more\)\s*\{[\s\S]*border:\s*1px solid var\(--ink-primary\);/,
     );
     expect(globalsCss).toMatch(
-      /@media \(forced-colors: active\)\s*\{[\s\S]*border:\s*1px solid ButtonBorder;[\s\S]*border-color:\s*Highlight;/,
+      /@media \(forced-colors: active\)\s*\{[\s\S]*\.card-surface, \.surface-card-minimal, \.tactile-card, \.tactile-flat, \.ui-card-soft, \.tactile-card-interactive[\s\S]*border:\s*1px solid ButtonBorder;[\s\S]*border-color:\s*Highlight;/,
     );
   });
 });
@@ -245,6 +245,11 @@ describe("Task 3 — Iced Glass Canônico em Topo, Modais e Popovers + Fallbacks
     expect(hybridGlassCss).toContain("@media (prefers-contrast: more)");
     expect(hybridGlassCss).toContain("@media (forced-colors: active)");
     expect(hybridGlassCss).toContain("@media print");
+    expect(hybridGlassCss).toMatch(
+      /\.tactile-modal,\s*\.modal-content,\s*\.tactile-floating,\s*\.tactile-dropdown\s*\{\s*position:\s*relative;\s*\}/,
+    );
+    const pickerFallbackMatches = hybridGlassCss.match(/select\.pcm-select::picker\(select\)/g);
+    expect(pickerFallbackMatches?.length ?? 0).toBeGreaterThanOrEqual(6);
 
     expect(darkThemeCss).toContain("--surface-modal: oklch(0.235 0.008 262 / 0.84);");
     expect(darkThemeCss).toContain("--surface-modal-solid: oklch(0.285 0.008 262);");
