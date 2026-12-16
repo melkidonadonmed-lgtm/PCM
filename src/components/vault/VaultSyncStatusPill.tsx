@@ -78,8 +78,8 @@ export const VaultSyncStatusPill: React.FC<VaultSyncStatusPillProps> = ({ onClic
         onClick={onClick}
         aria-label={`${label}. Abrir painel do Cofre E2EE`}
         title={isError && snap.lastError ? snap.lastError : label}
-        className={`min-h-[44px] px-3.5 py-2 rounded-full tactile-modal border bg-[var(--surface-card-lit)] text-[var(--ink-primary)] shadow-tactile-md text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors hover:bg-[var(--surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-          isError ? "border-[var(--status-danger)]" : "border-[var(--border-medium)]"
+        className={`min-h-[44px] px-3.5 py-2 rounded-full tactile-modal text-[var(--ink-primary)] text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors hover:bg-[var(--surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+          isError ? "border border-[var(--status-danger)]" : ""
         }`}
       >
         {isSyncing ? (

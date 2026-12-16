@@ -191,7 +191,7 @@ export const DailyQueuePanel: React.FC<DailyQueuePanelProps> = ({
               <div
                 role="listbox"
                 aria-label="Pacientes já cadastrados"
-                className="mt-1 rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-1 space-y-0.5 shadow-[var(--elevation-med)]"
+                className="tactile-dropdown mt-1 rounded-xl p-1 space-y-0.5"
               >
                 {matchingExistingPatients.map((pat) => (
                   <button
@@ -401,7 +401,7 @@ export const DailyQueuePanel: React.FC<DailyQueuePanelProps> = ({
                           type="button"
                           disabled={isTransitioning}
                           onClick={() => void handleOpenInRx(enc.id)}
-                          className="btn-tactile-secondary border-[var(--clinical)] text-[var(--ink-clinical)] min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          className="btn-tactile-secondary text-[var(--ink-clinical)] min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                         >
                           <Icon name="clinical_notes" size={15} />
                           <span>{isActive ? "Ir para Receita" : "Atender"}</span>

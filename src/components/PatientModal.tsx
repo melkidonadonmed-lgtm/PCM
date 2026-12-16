@@ -170,7 +170,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
     >
       <div className="w-full max-w-md rounded-2xl tactile-modal modal-content overflow-hidden isolate transition modal-surface-spring">
         {/* Header */}
-        <div className="p-4 border-b border-[var(--hairline)] bg-[var(--surface-card)] flex items-center justify-between">
+        <div className="p-4 border-b border-[var(--hairline)] bg-transparent flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-[10px] bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border border-[var(--hairline)] flex items-center justify-center font-bold">
               <Icon name="person" className="text-[18px]" />

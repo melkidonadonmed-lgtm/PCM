@@ -98,7 +98,7 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
         className="w-full max-w-4xl tactile-modal modal-content text-[var(--ink-primary)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring"
       >
         {/* Cabeçalho compacto Mineral Matte */}
-        <div className="p-3.5 sm:p-4 border-b border-[var(--hairline)] flex items-center justify-between gap-3 bg-[var(--surface-card)]">
+        <div className="p-3.5 sm:p-4 border-b border-[var(--hairline)] flex items-center justify-between gap-3 bg-transparent">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-clinical)] flex items-center justify-center shrink-0">
               <Icon name="tune" size={18} />
@@ -127,7 +127,7 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
         <div
           role="tablist"
           aria-label="Seções de configuração"
-          className="px-3.5 sm:px-4 py-2 border-b border-[var(--hairline)] bg-[var(--surface-card-lit)] flex items-center gap-2 overflow-x-auto"
+          className="px-3.5 sm:px-4 py-2 border-b border-[var(--hairline)] bg-[var(--surface-modal-subbar)] flex items-center gap-2 overflow-x-auto"
         >
           {TABS.map((tab) => {
             const disabled = tab.id !== "doctor" && effectiveContexts.length === 0;

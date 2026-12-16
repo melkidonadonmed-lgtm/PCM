@@ -177,7 +177,7 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
         className="w-full max-w-4xl tactile-modal modal-content text-[var(--ink-primary)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring"
       >
         {/* Modal Header */}
-        <div className="p-3.5 sm:p-4 border-b border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-card)]">
+        <div className="p-3.5 sm:p-4 border-b border-[var(--hairline)] flex items-center justify-between bg-transparent">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-clinical)] flex items-center justify-center font-bold">
               <Sparkles size={18} />
@@ -225,7 +225,7 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
         )}
 
         {/* Navigation Tabs: Presets vs Generator */}
-        <div className="px-4 sm:px-6 py-2 border-b border-[var(--hairline)] flex items-center gap-2 bg-[var(--surface-card-lit)]">
+        <div className="px-4 sm:px-6 py-2 border-b border-[var(--hairline)] flex items-center gap-2 bg-[var(--surface-modal-subbar)]">
           <button
             type="button"
             onClick={() => setActiveModalTab("presets")}
@@ -373,7 +373,7 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
         )}
 
         {/* Modal Footer */}
-        <div className="p-4 sm:p-5 border-t border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-canvas)]">
+        <div className="p-4 sm:p-5 border-t border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-modal-subbar)]">
           <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
             <Building2 className="w-4 h-4 text-[var(--ink-clinical)]" />
             <span>

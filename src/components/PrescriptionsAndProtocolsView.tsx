@@ -312,9 +312,6 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[var(--ink-muted)] truncate">
-                Condutas clínicas atualizadas (A–Z) com inclusão direta na receita e resumo por tópicos
-              </p>
             </div>
           </div>
 
@@ -379,19 +376,12 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
             </button>
           </div>
 
-          <span className="text-[11px] font-medium text-[var(--ink-muted)] clinical-tabular-nums">
-            {subTab === "patologias"
-              ? `${filteredProtocols.length} de ${UNIFIED_CLINICAL_PROTOCOLS.length} patologias em ordem alfabética`
-              : `${CLINICAL_PROTOCOLS.length} protocolos de emergência por peso`}
-          </span>
+          {subTab === "patologias" && hasActiveFilter && (
+            <span className="text-[11px] font-medium text-[var(--ink-muted)] clinical-tabular-nums">
+              {filteredProtocols.length} de {UNIFIED_CLINICAL_PROTOCOLS.length}
+            </span>
+          )}
         </div>
-      </div>
-
-      <div className="notice-discreet px-3.5 py-2 text-xs flex items-start gap-2">
-        <Icon name="info" size={15} className="text-[var(--ink-clinical)] shrink-0 mt-0.5" />
-        <span>
-          Referências de apoio baseadas em diretrizes vigentes (MS, SBC, SBD, GINA, SBPT, SBP, SBU). A decisão clínica, a individualização de doses e a prescrição final são de responsabilidade exclusiva do médico assistente.
-        </span>
       </div>
 
       {protocolAllergyConflicts.length > 0 && (
@@ -539,6 +529,13 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
           onNavigateToScores={onNavigateToScores}
         />
       )}
+
+      <footer className="notice-discreet px-3.5 py-2 text-xs flex items-start gap-2">
+        <Icon name="info" size={15} className="text-[var(--ink-clinical)] shrink-0 mt-0.5" />
+        <span>
+          Referências de apoio baseadas em diretrizes vigentes (MS, SBC, SBD, GINA, SBPT, SBP, SBU). A decisão clínica, a individualização de doses e a prescrição final são de responsabilidade exclusiva do médico assistente.
+        </span>
+      </footer>
 
       <ProtocolDetailDrawer
         protocol={activeDrawerProtocol}

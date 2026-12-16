@@ -409,7 +409,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         className="w-full max-w-2xl tactile-modal modal-content modal-surface-spring overflow-hidden"
       >
         {/* Barra de Pesquisa */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--hairline)] bg-[var(--surface-card)]">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--hairline)] bg-transparent">
           <Icon name="search" size={20} className="text-[var(--ink-clinical)] shrink-0" />
           <input
             ref={inputRef}
@@ -446,7 +446,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         <div
           role="listbox"
           aria-label="Resultados da busca rápida"
-          className="max-h-[62vh] overflow-y-auto custom-scrollbar p-2 space-y-1 bg-[var(--bg-app)]"
+          className="max-h-[62vh] overflow-y-auto custom-scrollbar p-2 space-y-1 bg-transparent"
         >
           {filteredOptions.length === 0 ? (
             <div className="p-8 text-center text-xs sm:text-sm text-[var(--text-muted)]">
@@ -467,7 +467,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   className={`w-full min-h-[48px] px-4 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors cursor-pointer border ${
                     isSelected
                       ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30 text-[var(--ink-primary)]"
-                      : "bg-[var(--surface-card)] hover:bg-[var(--surface-hover)] border-transparent text-[var(--ink-secondary)]"
+                      : "bg-transparent hover:bg-[var(--surface-hover)] border-transparent text-[var(--ink-secondary)]"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -507,7 +507,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         </div>
 
         {/* Rodapé de Dicas de Teclado */}
-        <div className="px-4 py-2.5 border-t border-[var(--hairline)] bg-[var(--surface-card)] flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="px-4 py-2.5 border-t border-[var(--hairline)] bg-[var(--surface-modal-subbar)] flex items-center justify-between text-xs text-[var(--text-muted)]">
           <div className="flex items-center gap-3">
             <span>
               <strong className="text-[var(--text-main)]">↑↓</strong> navegar

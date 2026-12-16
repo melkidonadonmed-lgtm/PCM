@@ -105,8 +105,7 @@ export const PatientsHubView: React.FC<PatientsHubViewProps> = ({
               Pacientes &amp; Histórico Longitudinal
             </h1>
             <p className="text-xs text-[var(--ink-muted)] truncate">
-              {activeContext?.clinicName || activeContext?.name || "Atendimento Local"} • Fila
-              diária isolada por clínica e prontuário criptografável
+              {activeContext?.clinicName || activeContext?.name || "Atendimento Local"}
             </p>
           </div>
         </div>

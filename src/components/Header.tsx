@@ -100,7 +100,7 @@ const CloudAuthButton: React.FC = () => {
       <div
         data-state={cloudState}
         aria-busy={cloudState === "loading"}
-        className="hidden sm:flex items-center gap-1.5 pl-2.5 pr-1 min-h-[44px] rounded-[10px] border text-xs transition-colors duration-150 bg-[var(--surface-card)] border-[var(--border-control)] text-[var(--ink-primary)] shrink-0"
+        className="hidden sm:flex items-center gap-1.5 pl-2.5 pr-1 min-h-[44px] rounded-[10px] border text-xs transition-colors duration-150 bg-[var(--surface-card)]/75 border-[var(--hairline)] text-[var(--ink-primary)] shrink-0"
         title={`Conectado à nuvem: ${user.email || user.displayName} | Status: ${syncStatus}`}
       >
         <div className="relative flex-shrink-0">
@@ -289,7 +289,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       id="prescmed-header"
-      className="sticky top-0 z-50 w-full transition-colors duration-150 no-print isolate bg-[var(--surface-card)] panel-projected-bottom"
+      className="sticky top-0 z-50 w-full transition-colors duration-150 no-print isolate surface-glass-topbar panel-projected-bottom"
     >
       <div className="w-full max-w-screen-2xl container mx-auto min-h-16 py-1.5 px-2.5 sm:px-4 lg:px-4 xl:px-6 flex items-center justify-between gap-2">
         {/* Left side: Menu trigger & Unified Brand Home Button */}
@@ -325,9 +325,6 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="font-bold text-[var(--ink-clinical)] dark:text-[var(--ink-secondary)]">
                   Med
                 </span>
-              </span>
-              <span className="hidden 2xl:inline text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--ink-muted)] mt-0.5">
-                PEC • CFM • A4
               </span>
             </div>
           </button>
@@ -408,10 +405,10 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label={isAiOpen ? AI_BRAND.closeLabel : AI_BRAND.openLabel}
             title={`${AI_BRAND.fullTitle} (${AI_BRAND.shortcut})`}
             data-active={isAiOpen ? "true" : "false"}
-            className={`touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 sm:px-2.5 py-0 flex items-center justify-center gap-1.5 text-xs font-semibold border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] shrink-0 ${
+            className={`touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 sm:px-2.5 py-0 flex items-center justify-center gap-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] shrink-0 ${
               isAiOpen
-                ? "bg-none bg-[var(--surface-clinical-subtle)] text-[var(--ink-clinical)] border-[var(--ink-clinical)]"
-                : "border-[var(--border-control)]"
+                ? "border bg-none bg-[var(--surface-clinical-subtle)] text-[var(--ink-clinical)] border-[var(--ink-clinical)]"
+                : ""
             }`}
           >
             <Icon name="auto_awesome" size={16} className="text-[var(--ink-clinical)] shrink-0" />

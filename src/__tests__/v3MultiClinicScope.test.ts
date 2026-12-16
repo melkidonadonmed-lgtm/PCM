@@ -171,7 +171,7 @@ describe("PresCMed v3 Wave 2 — Multi-Clínica, Modelos e Leitos Hospitalares",
       }),
     );
 
-    expect(html).toContain("0 leito(s) no censo");
+    expect(html).toContain("Leitos (0)");
     expect(html).toContain("Nenhum leito cadastrado em Clínica Alpha");
     expect(html).toContain("Mostrar leitos de todos os locais (2)");
     expect(html).toContain("+ Admitir Novo Paciente");

@@ -78,7 +78,7 @@ export const PatientQuickCard: React.FC<PatientQuickCardProps> = ({
               iconClassName="text-[var(--icon-clinical)]"
               disabled={patientsWs.isTransitioning}
               onClick={() => void patientsWs.finalizeActiveEncounter()}
-              className="whitespace-nowrap border-[var(--clinical)]"
+              className="whitespace-nowrap"
               title="Finalizar consulta atual e arquivar no histórico longitudinal"
             >
               Finalizar e salvar

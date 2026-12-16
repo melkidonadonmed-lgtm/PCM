@@ -351,14 +351,9 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
   return (
     <div data-state="idle" aria-busy={false} className="w-full max-w-7xl mx-auto flex flex-col gap-3 sm:gap-3.5 surface-raised">
       <header className="hidden lg:flex items-baseline justify-between gap-4 pb-2.5 border-b border-[var(--hairline)]">
-        <div className="flex items-baseline gap-3 min-w-0">
-          <h1 className="font-sans text-[clamp(1.375rem,1.2rem+0.45vw,1.5625rem)] font-semibold tracking-[-0.02em] leading-tight text-[var(--ink-primary)]">
-            Prescrição Médica
-          </h1>
-          <span className="text-xs font-medium text-[var(--ink-muted)]">
-            Instrumento clínico • prévia simultânea em folha A4
-          </span>
-        </div>
+        <h1 className="font-sans text-[clamp(1.375rem,1.2rem+0.45vw,1.5625rem)] font-semibold tracking-[-0.02em] leading-tight text-[var(--ink-primary)]">
+          Prescrição Médica
+        </h1>
         <span className="text-xs font-semibold tabular-nums clinical-tabular-nums text-[var(--ink-clinical)] shrink-0">
           {items.length} {items.length === 1 ? 'item prescrito' : 'itens prescritos'}
         </span>
