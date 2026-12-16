@@ -116,3 +116,88 @@ describe("Task 1 — Escada OKLCH, Lavagem de Fundo e Sombras 5 Variáveis", () 
     }
   });
 });
+
+describe("Task 2 — Contornos Ópticos Direcionais & Drop-Shadow 3 Camadas nos Botões", () => {
+  it("define tokens ópticos --btn-rim-* e --btn-shadow-* em Light e Dark com brilho branco exclusivamente superior no Dark", () => {
+    const visualCraftCss = readSrc("styles/visual-craft.css");
+    const lightBlock = visualCraftCss.match(/:root\s*\{[\s\S]*?\n\s*\}/)?.[0] ?? "";
+    const darkBlock =
+      visualCraftCss.match(
+        /:root\.dark,\s*\.dark:is\(\.dark\),\s*:root\[data-mode="dark"\],\s*\[data-theme="dark"\]:is\(\[data-theme="dark"\]\)\s*\{[\s\S]*?\n\s*\}/,
+      )?.[0] ?? "";
+
+    for (const token of [
+      "--btn-rim-top:",
+      "--btn-rim-mid:",
+      "--btn-rim-bottom:",
+      "--btn-rim-hover-top:",
+      "--btn-rim-grad:",
+      "--btn-shadow-rest:",
+      "--btn-shadow-hover:",
+      "--btn-shadow-press:",
+    ]) {
+      expect(lightBlock, `Light ${token}`).toContain(token);
+      expect(darkBlock, `Dark ${token}`).toContain(token);
+    }
+
+    expect(darkBlock).toContain("--btn-rim-top: oklch(1 0 0 / 0.24);");
+    expect(darkBlock).toContain("--btn-rim-mid: oklch(1 0 0 / 0.07);");
+    expect(darkBlock).toContain("--btn-rim-bottom: oklch(0.06 0.008 262 / 0.50);");
+  });
+
+  it("elimina contornos sólidos --control-border nos botões, preserva --border-control em inputs e proíbe transição de box-shadow", () => {
+    const indexCss = readSrc("index.css");
+    const globalsCss = readSrc("styles/globals.css");
+    const tactileCss = readSrc("styles/tactile-components.css");
+    const satinCss = readSrc("styles/satin-controls.css");
+
+    expect(tactileCss).not.toContain("border: 1px solid var(--control-border)");
+    expect(tactileCss).not.toContain("border-color: var(--control-border)");
+    expect(satinCss).not.toContain("border-color: var(--control-border)");
+    expect(globalsCss).not.toContain("border: 1px solid var(--control-border)");
+
+    expect(tactileCss).toContain("border: 1px solid transparent;");
+    expect(tactileCss).toContain("background-clip: padding-box, border-box;");
+    expect(tactileCss).toContain("box-shadow: var(--btn-shadow-rest);");
+    expect(tactileCss).toContain("box-shadow: var(--btn-shadow-hover);");
+    expect(tactileCss).toContain("box-shadow: var(--btn-shadow-press);");
+
+    // SC 1.4.11 exclusivo para campos de escrita
+    expect(tactileCss).toMatch(
+      /\.tactile-input,\s*\.tactile-inset\s*\{[\s\S]*border:\s*1px solid var\(--border-control\);/,
+    );
+
+    // Primários, clínicos e pills seguem a mesma linguagem óptica
+    expect(indexCss).toMatch(
+      /\.tactile-btn-primary[\s\S]*border:\s*1px solid transparent;[\s\S]*background-clip:\s*padding-box,\s*border-box;/,
+    );
+    expect(satinCss).toContain("border: 1px solid transparent;");
+    expect(satinCss).toContain("background-clip: padding-box, border-box;");
+
+    // Zero transição em box-shadow (60fps) e zero border-top-color/border-bottom-color soltos
+    for (const [label, css] of [
+      ["index.css", indexCss],
+      ["tactile-components.css", tactileCss],
+      ["satin-controls.css", satinCss],
+    ] as const) {
+      expect(css, label).not.toMatch(/transition:[^;]*box-shadow/);
+      expect(css, label).not.toContain("border-top-color:");
+      expect(css, label).not.toContain("border-bottom-color:");
+    }
+  });
+
+  it("restaura bordas explícitas em alto contraste (prefers-contrast: more e forced-colors: active)", () => {
+    const visualCraftCss = readSrc("styles/visual-craft.css");
+    const globalsCss = readSrc("styles/globals.css");
+
+    expect(visualCraftCss).toMatch(
+      /@media \(prefers-contrast: more\)\s*\{[\s\S]*border:\s*1px solid var\(--ink-primary\);/,
+    );
+    expect(globalsCss).toMatch(
+      /@media \(prefers-contrast: more\)\s*\{[\s\S]*border:\s*1px solid var\(--ink-primary\);/,
+    );
+    expect(globalsCss).toMatch(
+      /@media \(forced-colors: active\)\s*\{[\s\S]*border:\s*1px solid ButtonBorder;[\s\S]*border-color:\s*Highlight;/,
+    );
+  });
+});

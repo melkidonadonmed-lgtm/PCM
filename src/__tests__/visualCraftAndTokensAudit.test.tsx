@@ -457,7 +457,7 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
     expect(satinCss).not.toContain("border-top-color:");
     expect(satinCss).not.toContain("border-bottom-color:");
     expect(satinCss).toMatch(
-      /\.btn-tactile-toolbar:is\(\[aria-pressed="true"\],\s*\[data-active="true"\]\)\s*\{[^}]*border-color:\s*var\(--control-border\)/,
+      /\.btn-tactile-toolbar:is\(\[aria-pressed="true"\],\s*\[data-active="true"\]\)\s*\{[^}]*border:\s*1px solid transparent;/,
     );
 
     const folhaA4Src = fs.readFileSync(

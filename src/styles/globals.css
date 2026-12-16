@@ -294,24 +294,20 @@
 
   .nav-segmented-pill-active {
     background-color: var(--surface-card);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.962 0.007 248) 100%);
-    background-clip: padding-box;
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.968 0.006 248) 100%), var(--btn-rim-grad);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
     color: var(--ink-primary);
-    border: 1px solid var(--control-border);
-    box-shadow:
-      inset 0 1px 0 oklch(1 0 0 / 0.95),
-      0 1px 2px oklch(0.195 0.024 252 / 0.08);
+    border: 1px solid transparent;
+    box-shadow: var(--btn-shadow-rest);
   }
 
   .dark .nav-segmented-pill-active {
     background-color: var(--surface-card-lit);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.268 0.006 268) 0%, oklch(0.228 0.006 268) 100%);
-    background-clip: padding-box;
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.282 0.008 262) 0%, oklch(0.248 0.008 262) 100%), var(--btn-rim-grad);
     color: var(--ink-primary);
-    border: 1px solid var(--control-border);
-    box-shadow:
-      inset 0 1px 0 oklch(1 0 0 / 0.10),
-      0 1px 2px oklch(0.08 0.008 268 / 0.45);
+    border: 1px solid transparent;
+    box-shadow: var(--btn-shadow-rest);
   }
 
   /* Unified Anodized Satin Sidebar Navigation Item & Elevated Keycap Active State (Zero Side Notch) */
@@ -321,7 +317,7 @@
     border: 1px solid transparent;
     color: var(--sidebar-text-secondary);
     background-color: transparent;
-    transition: transform 0.14s var(--ease-spring), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+    transition: transform 0.14s var(--ease-spring), background-color 0.15s ease, color 0.15s ease;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -560,30 +556,21 @@
   }
 }
 
-@media (forced-colors: active) {
-  :focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
+@media (prefers-contrast: more) {
+  :is(.tactile-btn-primary, .btn-tactile-primary, .tactile-btn-success, .btn-tactile-clinical, .tactile-btn-secondary, .btn-tactile-secondary, .tactile-btn-danger, .btn-tactile-danger, .btn-tactile-icon, .chip-neutral, .nav-segmented-pill-active, .pill-tactile-active, .pill-tactile-clinical, .pill-tactile-danger, .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"])) {
+    border: 1px solid var(--ink-primary);
   }
+}
 
-  .tactile-btn-secondary,
-  .btn-tactile-secondary,
-  .btn-tactile-icon,
-  .chip-neutral,
-  .nav-segmented-pill-active,
-  .pill-tactile-active {
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  :is(.tactile-btn-primary, .btn-tactile-primary, .tactile-btn-success, .btn-tactile-clinical, .tactile-btn-secondary, .btn-tactile-secondary, .tactile-btn-danger, .btn-tactile-danger, .btn-tactile-icon, .chip-neutral, .nav-segmented-pill-active, .pill-tactile-active, .pill-tactile-clinical, .pill-tactile-danger, .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"])) {
     border: 1px solid ButtonBorder;
   }
-
-  :is(.nav-segmented-pill-active, .pill-tactile-active, .chip-neutral[data-active="true"], .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"]), .sidebar-nav-item[aria-current="page"], .mobile-nav-item-active) {
+  :is(.nav-segmented-pill-active, .pill-tactile-active, .pill-tactile-clinical, .pill-tactile-danger, .chip-neutral[data-active="true"], .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"]), .sidebar-nav-item[aria-current="page"], .mobile-nav-item-active) {
     border-color: Highlight;
   }
-
-  .folha-a4,
-  #printable-a4-sheet,
-  .a4-editor-canvas {
-    forced-color-adjust: none;
-  }
+  .folha-a4, #printable-a4-sheet, .a4-editor-canvas { forced-color-adjust: none; }
 }
 
 .theme-switching,
