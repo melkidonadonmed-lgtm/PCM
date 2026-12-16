@@ -76,7 +76,9 @@ export const PatientDirectoryPanel: React.FC<PatientDirectoryPanelProps> = ({
           }
           onClick={() => setClinicOnly((prev) => !prev)}
           className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70 ${
-            effectiveClinicOnly ? "btn-tactile-secondary border-[var(--clinical)]" : "chip-neutral"
+            effectiveClinicOnly
+              ? "btn-tactile-secondary text-[var(--ink-clinical)]"
+              : "chip-neutral"
           }`}
         >
           <Icon name="filter_list" size={15} />
@@ -126,8 +128,6 @@ export const PatientDirectoryPanel: React.FC<PatientDirectoryPanelProps> = ({
                     <span className="text-sm font-semibold text-[var(--ink-primary)] truncate">
                       {pat.name}
                     </span>
-                    {pat.cpfNormalized && <Badge tone="neutral">CPF validado</Badge>}
-                    {pat.cnsNormalized && <Badge tone="neutral">CNS validado</Badge>}
                     {pat.allergies.length > 0 && (
                       <Badge tone="danger">{pat.allergies.length} alergia(s)</Badge>
                     )}
@@ -138,6 +138,8 @@ export const PatientDirectoryPanel: React.FC<PatientDirectoryPanelProps> = ({
                   <p className="text-xs text-[var(--ink-muted)] clinical-tabular-nums">
                     {pat.ageText || "Idade não informada"}
                     {pat.weightKg > 0 ? ` • ${pat.weightKg.toLocaleString("pt-BR")} kg` : ""}
+                    {pat.cpfNormalized ? " • CPF" : ""}
+                    {pat.cnsNormalized ? " • CNS" : ""}
                     {pat.allergies.length > 0 ? ` • Alergias: ${pat.allergies.join(", ")}` : ""}
                   </p>
                 </div>
@@ -154,7 +156,7 @@ export const PatientDirectoryPanel: React.FC<PatientDirectoryPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onStartEncounter(pat)}
-                    className="btn-tactile-secondary border-[var(--clinical)] text-[var(--ink-clinical)] min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="btn-tactile-secondary text-[var(--ink-clinical)] min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Icon name="add" size={15} />
                     <span>Nova Consulta</span>

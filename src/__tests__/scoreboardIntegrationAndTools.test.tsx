@@ -338,7 +338,7 @@ describe("Scoreboard CDSS & Ferramentas de Apoio Clínico Integradas ao PCM", ()
       <ScoreboardModuleView patient={{ ...DEFAULT_PATIENT, weightKg: 72 }} />,
     );
     expect(moduleHtml).toContain("Scoreboard CDSS");
-    expect(moduleHtml).toContain("114 Escores Monográficos");
+    expect(moduleHtml).toContain("Catálogo (114)");
     expect(moduleHtml).toContain("text-sm font-semibold");
     expect(moduleHtml).toContain("font-size:18px");
     expect(moduleHtml).toContain("p-3.5 sm:p-4");

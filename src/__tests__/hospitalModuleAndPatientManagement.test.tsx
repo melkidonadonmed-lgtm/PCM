@@ -173,7 +173,7 @@ describe("Módulo Hospitalar e Gestão de Pacientes (MOD-03) — Rigor Terapêut
       />,
     );
     expect(wardHtml).toContain("Módulo Hospitalar e Gestão de Pacientes");
-    expect(wardHtml).toContain("MOD-03 Ativo");
+    expect(wardHtml).toContain("Leitos (");
     expect(wardHtml).toContain("text-sm font-semibold");
     expect(wardHtml).toContain("font-size:18px");
     expect(wardHtml).toContain("p-3.5 sm:p-4");

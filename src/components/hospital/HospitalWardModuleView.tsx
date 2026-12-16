@@ -10,7 +10,6 @@ import {
   mergeExtractedHospitalDataIntoBed,
 } from "../../utils/hospital/hospitalMultimodalIngestor";
 import { Icon } from "../Icon";
-import { Badge } from "../ui/Badge";
 import { IconMedallion } from "../ui/IconMedallion";
 import { HospitalBedChatAndSciencePanel } from "./HospitalBedChatAndSciencePanel";
 import { HospitalEvolutionFormPanel } from "./HospitalEvolutionFormPanel";
@@ -212,12 +211,6 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
             <h1 className="text-sm font-semibold tracking-tight text-[var(--text-main)] truncate">
               Módulo Hospitalar e Gestão de Pacientes
             </h1>
-            <Badge tone="clinical" tabular>
-              MOD-03 Ativo
-            </Badge>
-            <span className="text-xs font-semibold text-[var(--text-muted)] clinical-tabular-nums">
-              • {beds.length} leito(s) no censo
-            </span>
           </div>
 
           {/* Ações Globais de Admissão e Escores */}

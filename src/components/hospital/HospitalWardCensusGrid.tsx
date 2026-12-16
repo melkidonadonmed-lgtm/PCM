@@ -4,6 +4,7 @@ import type {
   HospitalBedPatientRecord,
   HospitalSpecialtyTemplate,
 } from "../../core/domain/clinicalEntities";
+import { parseBedAllergiesList } from "../../utils/hospital/hospitalBedPatientAdapter";
 import { calculateHospitalStayDays } from "../../utils/hospital/hospitalEvolutionFormatter";
 import { Icon } from "../Icon";
 import { Badge } from "../ui/Badge";
@@ -148,8 +149,11 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
           const isSelected = bed.id === activeBedId;
           const mainHd =
             bed.diagnosticHypotheses[0]?.diseaseAndDate || "Sem hipótese diagnóstica informada";
-          const hasDocumentedAllergy =
-            Boolean(bed.allergiesText.trim()) && !/^nega\b/i.test(bed.allergiesText.trim());
+          const documentedAllergies = parseBedAllergiesList(bed.allergiesText);
+          const hasDocumentedAllergy = documentedAllergies.length > 0;
+          const trimmedAllergiesText = (bed.allergiesText ?? "").trim();
+          const nkdaText =
+            !hasDocumentedAllergy && trimmedAllergiesText ? trimmedAllergiesText : null;
           const latestScore =
             bed.scoreEntries && bed.scoreEntries.length > 0
               ? bed.scoreEntries[bed.scoreEntries.length - 1]
@@ -198,7 +202,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
                 {/* Hipótese Diagnóstica Principal */}
                 <div className="panel-recessed p-2.5 rounded-xl space-y-1">
                   <span className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Hipótese Diagnóstica Principal (HD 1)
+                    HD 1
                   </span>
                   <p className="text-xs font-semibold text-[var(--text-main)] line-clamp-2">
                     {mainHd}
@@ -219,11 +223,11 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
                         {bed.allergiesText}
                       </span>
                     </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[11px] font-medium text-[var(--ink-muted)]">
-                      {bed.allergiesText || "Alergias não registradas"}
+                  ) : nkdaText ? (
+                    <span className="w-full text-[11px] font-medium text-[var(--ink-muted)] leading-snug">
+                      {nkdaText}
                     </span>
-                  )}
+                  ) : null}
 
                   <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[11px] font-semibold text-[var(--ink-secondary)] clinical-tabular-nums">
                     <Icon name="medication" size={13} className="text-[var(--ink-muted)]" />
@@ -348,9 +352,6 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="person_add" size={16} className="text-[var(--ink-clinical)] shrink-0" />
             <h2 className="text-xs font-bold text-[var(--text-main)]">+ Admitir Novo Paciente</h2>
-            <span className="hidden sm:inline text-xs text-[var(--text-muted)]">
-              • Adicione um novo leito ou extraia dados de prontuário
-            </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button

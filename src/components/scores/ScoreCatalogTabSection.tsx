@@ -69,8 +69,8 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
             type="button"
             aria-pressed={onlyFavoritesFilter}
             onClick={onToggleOnlyFavorites}
-            className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer ${
-              onlyFavoritesFilter ? "btn-tactile-primary" : "btn-tactile-secondary"
+            className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+              onlyFavoritesFilter ? "pill-tactile-active" : "chip-neutral"
             }`}
           >
             <Icon
@@ -93,8 +93,8 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => onSelectBlockId(blk.blockId)}
-                className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                  isSelected ? "btn-tactile-primary" : "btn-tactile-secondary"
+                className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                  isSelected ? "pill-tactile-active" : "chip-neutral"
                 }`}
               >
                 <Icon name={blk.icon} className="text-sm" />
@@ -118,9 +118,9 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
         {filteredManifest.map((item) => {
           const isFav = favoriteSet.has(item.id);
           return (
-            <div
+            <article
               key={item.id}
-              className="cq-card card-surface surface-card-minimal flex flex-col justify-between rounded-2xl p-3.5 sm:p-4 transition hover:-translate-y-0.5 hover:border-[var(--border-control)] hover:shadow-elevation-medium"
+              className="cq-card tactile-card-interactive relative group flex flex-col justify-between rounded-2xl p-3.5 sm:p-4"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
@@ -149,7 +149,7 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
                           ? `Remover ${item.acronym} dos favoritos`
                           : `Fixar ${item.acronym} nos favoritos`
                       }
-                      className={`touch-target w-11 h-11 min-w-[44px] min-h-[44px] -mr-2 -mt-2 inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
+                      className={`relative z-10 touch-target w-11 h-11 min-w-[44px] min-h-[44px] -mr-2 -mt-2 inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                         isFav
                           ? "text-[var(--icon-warning)]"
                           : "text-[var(--icon-muted)] hover:text-[var(--ink-primary)]"
@@ -160,7 +160,7 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
                   </div>
                 </div>
 
-                <h3 className="mt-1.5 text-sm font-bold text-[var(--ink-primary)] leading-snug">
+                <h3 className="mt-1.5 text-sm font-bold text-[var(--ink-primary)] group-hover:text-[var(--ink-clinical)] transition-colors leading-snug">
                   {item.name}
                 </h3>
                 <p className="mt-1 text-xs text-[var(--ink-secondary)] line-clamp-2">
@@ -168,20 +168,21 @@ export const ScoreCatalogTabSection: React.FC<ScoreCatalogTabSectionProps> = ({
                 </p>
               </div>
 
-              <div className="mt-3 flex items-center justify-between border-t border-[var(--hairline)] pt-2.5">
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2.5">
                 <span className="text-[11px] font-medium text-[var(--ink-muted)] truncate max-w-44">
                   {item.categoryName}
                 </span>
                 <button
                   type="button"
                   onClick={() => onSelectScore(item.id)}
-                  className="touch-target btn-tactile-primary min-h-[44px] inline-flex items-center gap-1 px-3 py-2 text-xs font-bold cursor-pointer"
+                  aria-label={`Abrir escore ${item.name}`}
+                  className="touch-target min-h-[44px] -my-2 -mr-2 px-2.5 rounded-xl text-xs font-semibold text-[var(--ink-clinical)] group-hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none before:content-[''] before:absolute before:inset-0 before:rounded-2xl"
                 >
-                  Abrir Escore
-                  <Icon name="arrow_forward" className="text-xs" />
+                  <span>Abrir</span>
+                  <Icon name="chevron_right" size={14} />
                 </button>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
