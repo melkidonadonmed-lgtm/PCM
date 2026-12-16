@@ -201,3 +201,92 @@ describe("Task 2 — Contornos Ópticos Direcionais & Drop-Shadow 3 Camadas nos 
     );
   });
 });
+
+describe("Task 3 — Iced Glass Canônico em Topo, Modais e Popovers + Fallbacks", () => {
+  it("cria hybrid-glass.css (<= 220 linhas), importa após visual-craft.css em index.css e mantém ai-acrylic.css isolado", () => {
+    const indexCss = readSrc("index.css");
+    const hybridGlassCss = readSrc("styles/hybrid-glass.css");
+    const aiAcrylicCss = readSrc("styles/ai-acrylic.css");
+
+    const visualCraftIdx = indexCss.indexOf('@import "./styles/visual-craft.css";');
+    const hybridGlassIdx = indexCss.indexOf('@import "./styles/hybrid-glass.css";');
+    expect(visualCraftIdx).toBeGreaterThan(-1);
+    expect(hybridGlassIdx).toBeGreaterThan(visualCraftIdx);
+    expect(indexCss).not.toContain("ai-acrylic");
+
+    expect(hybridGlassCss.split(/\r?\n/).length).toBeLessThanOrEqual(220);
+    expect(aiAcrylicCss.split(/\r?\n/).length).toBeLessThanOrEqual(220);
+  });
+
+  it("define tokens Iced Glass canônicos (0.86 L / 0.84 D), blur(22px) saturate(1.55), Fresnel mask-composite e todos os 7 fallbacks", () => {
+    const hybridGlassCss = readSrc("styles/hybrid-glass.css");
+    const darkThemeCss = readSrc("styles/dark-theme.css");
+
+    expect(hybridGlassCss).toContain("--surface-topbar-glass: oklch(0.992 0.004 248 / 0.86);");
+    expect(hybridGlassCss).toContain("--surface-topbar-glass: oklch(0.195 0.007 262 / 0.84);");
+    expect(hybridGlassCss).toContain("--surface-modal: oklch(0.992 0.004 248 / 0.86);");
+    expect(hybridGlassCss).toContain("--surface-modal: oklch(0.235 0.008 262 / 0.84);");
+    expect(hybridGlassCss).toContain("--surface-modal-subbar:");
+    expect(hybridGlassCss).toContain("#prescmed-header.surface-glass-topbar");
+    expect(hybridGlassCss).toContain("-webkit-backdrop-filter: blur(22px) saturate(1.55);");
+    expect(hybridGlassCss).toContain("backdrop-filter: blur(22px) saturate(1.55);");
+    expect(hybridGlassCss).toContain("-webkit-mask-composite: xor;");
+    expect(hybridGlassCss).toContain("mask-composite: exclude;");
+
+    // 7 degradações obrigatórias (Review Focus #2)
+    expect(hybridGlassCss).toContain(
+      "@supports not ((mask-composite: exclude) or (-webkit-mask-composite: xor))",
+    );
+    expect(hybridGlassCss).toContain(
+      "@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))",
+    );
+    expect(hybridGlassCss).toContain("@media (prefers-reduced-transparency: reduce)");
+    expect(hybridGlassCss).toContain(':root[data-fx="reduced"]');
+    expect(hybridGlassCss).toContain("@media (prefers-contrast: more)");
+    expect(hybridGlassCss).toContain("@media (forced-colors: active)");
+    expect(hybridGlassCss).toContain("@media print");
+
+    expect(darkThemeCss).toContain("--surface-modal: oklch(0.235 0.008 262 / 0.84);");
+    expect(darkThemeCss).toContain("--surface-modal-solid: oklch(0.285 0.008 262);");
+  });
+
+  it("libera ::before nos modais em satin-surface.css, migra picker/popover para --surface-modal e limpa overrides opacos em visual-craft.css", () => {
+    const satinSurfaceCss = readSrc("styles/satin-surface.css");
+    const visualCraftCss = readSrc("styles/visual-craft.css");
+    const globalsCss = readSrc("styles/globals.css");
+    const a4EditorCss = readSrc("styles/a4-and-editor.css");
+    const tactileCss = readSrc("styles/tactile-components.css");
+
+    expect(satinSurfaceCss).not.toContain(".tactile-modal");
+    expect(satinSurfaceCss).not.toContain(".modal-content");
+    expect(visualCraftCss).not.toContain("#prescmed-header");
+    expect(visualCraftCss).not.toContain(".tactile-modal");
+    expect(globalsCss).toMatch(
+      /select\.pcm-select::picker\(select\)\s*\{[\s\S]*background-color:\s*var\(--surface-modal\);/,
+    );
+    expect(a4EditorCss).toMatch(
+      /\.editor-actions-popover\s*\{[\s\S]*background-color:\s*var\(--surface-modal\);/,
+    );
+    expect(tactileCss).toMatch(
+      /\.tactile-modal,\s*\.modal-content\s*\{[\s\S]*background-color:\s*var\(--surface-modal\);/,
+    );
+  });
+
+  it("Adversarial (Review Focus #5): drawers clínicos densos permanecem Satin opaco (sem backdrop-blur nem surface-glass) e FolhaA4 intacta", () => {
+    for (const rel of [
+      "components/protocols/ProtocolDetailDrawer.tsx",
+      "components/prescription/PrescriptionPreviewColumn.tsx",
+      "components/editor/EditorModelsAndStylesDrawer.tsx",
+    ]) {
+      const src = readSrc(rel);
+      expect(src, rel).not.toContain("backdrop-blur");
+      expect(src, rel).not.toContain("surface-glass");
+    }
+
+    const indexCss = readSrc("index.css");
+    expect(indexCss).toContain(
+      ":is(.a4-editor-canvas, #printable-a4-sheet, .folha-a4) :is(h1, h2, h3)",
+    );
+    expect(indexCss).toContain("color: #0F172A;");
+  });
+});

@@ -206,7 +206,7 @@ describe("Design Interface Médica Minimalista (v3.0.0) — Regressão Mobile & 
         activeTab="prescription"
       />,
     );
-    expect(headerHtml).toContain("bg-[var(--surface-card)]");
+    expect(headerHtml).toMatch(/surface-glass-topbar|bg-\[var\(--surface-card\)\]/);
     expect(headerHtml).not.toContain("backdrop-blur-md");
 
     const indexCss = fs.readFileSync(path.resolve(__dirname, "../index.css"), "utf8");
@@ -307,7 +307,7 @@ describe("Design Interface Médica Minimalista (v3.0.0) — Regressão Mobile & 
     expect(darkThemeCss).toContain("--border-control: oklch(0.545 0.008 262);");
     expect(darkThemeCss).toContain("--ink-accent: oklch(0.935 0.005 265);");
     expect(darkThemeCss).toContain("--ink-clinical: oklch(0.945 0.005 265);");
-    expect(darkThemeCss).toContain("--surface-modal: var(--surface-card-lit);");
+    expect(darkThemeCss).toContain("--surface-modal: oklch(0.235 0.008 262 / 0.84);");
     expect(satinSurfaceCss).toContain("--surface-input-recessed: var(--satin-recessed);");
     expect(tactileCss).toContain("background-color: var(--surface-input-recessed);");
     expect(a4EditorCss).toContain("background-color: var(--surface-input-recessed);");

@@ -52,7 +52,7 @@
     --bg-subtle: var(--surface-card-lit);
     --surface-glass: var(--surface-card);
     --surface-flat: var(--surface-card);
-    --surface-modal: var(--surface-card-lit);
+    --surface-modal: oklch(0.235 0.008 262 / 0.84);
     --modal-scrim-bg: oklch(0.08 0.006 268 / 0.78);
     --surface-inset: oklch(0.145 0.006 262);
     --surface-raised: var(--surface-card-lit);

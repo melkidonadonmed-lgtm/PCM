@@ -386,19 +386,16 @@
     }
 
     select.pcm-select::picker(select) {
-      background-color: var(--surface-card);
-      border: 1px solid var(--hairline);
+      background-color: var(--surface-modal);
+      -webkit-backdrop-filter: blur(22px) saturate(1.55);
+      backdrop-filter: blur(22px) saturate(1.55);
+      border: 1px solid var(--border-medium);
       color: var(--ink-primary);
       border-radius: var(--radius-control);
       padding: 4px;
       margin-top: 4px;
       min-width: anchor-size(width);
       box-shadow: var(--elevation-medium);
-    }
-
-    .dark select.pcm-select::picker(select) {
-      background-color: var(--surface-card-lit);
-      border-color: var(--border-medium);
     }
 
     .panel-navy select.pcm-select::picker(select) {

@@ -18,7 +18,7 @@ import {
 import { DEFAULT_LGPD_CONSENT } from "../services/lgpdConsentService";
 
 describe("Fase 2 — Contexto Nüwa, Gatilho na Topbar, Acrílico Lazy & Toasts Unificados", () => {
-  it("Header renderiza #btn-header-nuwa-ai 100% matte sem backdrop-blur e com aria-controls do painel Nüwa", () => {
+  it("Header renderiza #btn-header-nuwa-ai sem utilitário Tailwind backdrop-blur e com aria-controls do painel Nüwa", () => {
     const headerHtml = renderToStaticMarkup(
       <Header
         darkMode={false}

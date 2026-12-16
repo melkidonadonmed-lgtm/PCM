@@ -441,7 +441,7 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
     expect(designMd).not.toMatch(/:\s*light-dark\(/);
 
     const headerSrc = fs.readFileSync(path.join(SRC_ROOT, "components/Header.tsx"), "utf8");
-    expect(headerSrc).toContain("bg-[var(--surface-card)]");
+    expect(headerSrc).toMatch(/surface-glass-topbar|bg-\[var\(--surface-card\)\]/);
     expect(headerSrc).not.toContain("backdrop-blur-md");
 
     const tactileCssSrc = fs.readFileSync(

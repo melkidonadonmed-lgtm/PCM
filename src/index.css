@@ -5,6 +5,7 @@
 @import "./styles/tactile-components.css";
 @import "./styles/satin-controls.css";
 @import "./styles/visual-craft.css";
+@import "./styles/hybrid-glass.css";
 @import "./styles/satin-surface.css";
 @import "./styles/a4-and-editor.css";
 @source not "../AGENTS.md";
@@ -191,7 +192,8 @@
     --surface-inset: var(--surface-card);
     --surface-flat: var(--surface-card);
     --surface-raised: var(--surface-card-lit);
-    --surface-modal: var(--surface-card);
+    --surface-modal: oklch(0.992 0.004 248 / 0.86);
+    --surface-modal-solid: #ffffff;
     --modal-scrim-bg: oklch(0.14 0.02 252 / 0.54);
     --surface-sunken: oklch(0.916 0.010 248);
     --surface-contrast: oklch(0.195 0.024 252);

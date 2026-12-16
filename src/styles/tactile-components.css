@@ -400,35 +400,23 @@
     box-shadow: var(--btn-shadow-press);
   }
 
-  /* 5. Z-3 Floating Elements / Popovers / Matte Sticky Bars */
+  /* 5. Z-3 Floating Elements & Popovers (Iced Glass via hybrid-glass.css) */
   .tactile-floating {
-    border: 1px solid var(--hairline);
-    box-shadow: var(--elevation-high);
-    background-color: var(--surface-card);
+    border: 1px solid transparent;
+    box-shadow: var(--elevation-medium);
+    background-color: var(--surface-modal);
     border-radius: var(--radius-card);
     isolation: isolate;
   }
 
-  .dark .tactile-floating {
-    background-color: var(--surface-card-lit);
-    border-color: var(--hairline);
-  }
-
-  /* 6. Z-4 Matte Clinical Modals & Dialogs (Zero Frosted-Glass Blur) */
+  /* 6. Z-4 Clinical Floating Modals & Dialogs (Iced Glass via hybrid-glass.css) */
   .tactile-modal,
   .modal-content {
-    border: 1px solid var(--hairline);
+    border: 1px solid transparent;
     box-shadow: var(--elevation-high);
-    background-color: var(--surface-card);
+    background-color: var(--surface-modal);
     border-radius: var(--radius-card);
     isolation: isolate;
-  }
-
-  .dark .tactile-modal,
-  .dark .modal-content {
-    background-color: var(--surface-modal);
-    border: 1px solid var(--border-medium);
-    box-shadow: var(--elevation-z4);
   }
 
   /* 7. Monolithic Matte Deep Navy Structural Shell (Zero Inline Gradient Clash) */
@@ -491,15 +479,9 @@
   }
 
   .tactile-dropdown {
-    background-color: var(--surface-card);
-    border: 1px solid var(--hairline);
+    background-color: var(--surface-modal);
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
-    box-shadow: var(--elevation-medium);
-  }
-
-  .dark .tactile-dropdown {
-    background-color: var(--surface-card-lit);
-    border: 1px solid var(--border-medium);
     box-shadow: var(--elevation-medium);
   }
 

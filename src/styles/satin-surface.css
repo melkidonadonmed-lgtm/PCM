@@ -81,8 +81,8 @@
       0 1px 2px var(--satin-ao-color);
   }
 
-  /* 128x128 feTurbulence micro-grain overlay exclusively on ::before (leaves ::after free for [data-specular]) */
-  :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content):not(:is(.folha-a4, #printable-a4-sheet, .a4-editor-canvas, #pcm-print-root))::before {
+  /* 128x128 feTurbulence micro-grain overlay exclusively on ::before (leaves modals free for Fresnel glass rim) */
+  :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy):not(:is(.folha-a4, #printable-a4-sheet, .a4-editor-canvas, #pcm-print-root))::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -162,12 +162,12 @@
   }
 
   @media (prefers-reduced-transparency: reduce) {
-    :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::before {
+    :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy)::before {
       opacity: 0;
     }
   }
 
-  :root[data-fx="reduced"] :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::before {
+  :root[data-fx="reduced"] :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy)::before {
     display: none;
   }
 
@@ -197,7 +197,7 @@
       box-shadow: none;
     }
 
-    :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy, .tactile-modal, .modal-content)::before {
+    :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy)::before {
       display: none;
     }
   }
