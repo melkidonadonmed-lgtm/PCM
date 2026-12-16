@@ -257,7 +257,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     >
       <div className="w-full max-w-2xl tactile-modal modal-content text-[var(--text-main)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring">
         {/* Modal Header */}
-        <div className="p-4 sm:p-5 border-b border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-card)]">
+        <div className="p-4 sm:p-5 border-b border-[var(--hairline)] flex items-center justify-between bg-transparent">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border border-[var(--hairline)] flex items-center justify-center font-bold">
               <Database className="w-5 h-5" />
@@ -297,7 +297,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           />
 
           {/* CARD 2: RESTAURAR BACKUP */}
-          <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-app)] shadow-tactile-sm space-y-4">
+          <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-modal-subbar)] shadow-tactile-sm space-y-4">
             <div>
               <h3 className="text-sm font-bold flex items-center gap-2">
                 <Upload className="w-4 h-4 text-[var(--ink-clinical)]" />
@@ -551,7 +551,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 sm:p-5 border-t border-[var(--hairline)] flex items-center justify-between bg-[var(--bg-app)]">
+        <div className="p-4 sm:p-5 border-t border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-modal-subbar)]">
           <span className="text-xs text-[var(--text-muted)]">
             Operação 100% offline no navegador • Sem envio a servidores externos
           </span>

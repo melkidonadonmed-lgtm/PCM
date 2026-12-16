@@ -45,7 +45,7 @@ const LgpdSwitchCard: React.FC<{
   onToggle: () => void;
   children: React.ReactNode;
 }> = ({ id, icon, iconClass, label, srLabel, checked, activeBgClass, onToggle, children }) => (
-  <div className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-app)] space-y-2">
+  <div className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-modal-subbar)] space-y-2">
     <div className="flex items-center justify-between gap-3">
       <div className="flex items-center gap-2">
         <Icon name={icon} size={18} className={`${iconClass} shrink-0`} />
@@ -252,7 +252,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
     >
       <div className="w-full max-w-2xl tactile-modal modal-content text-[var(--text-main)] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] modal-surface-spring">
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-[var(--hairline)] flex items-center justify-between bg-[var(--surface-card)]">
+        <div className="p-4 sm:p-5 border-b border-[var(--hairline)] flex items-center justify-between bg-transparent">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border border-[var(--hairline)] flex items-center justify-center shrink-0">
               <Icon name="shield" size={22} filled />
@@ -319,7 +319,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
             </h3>
 
             {/* Categoria 1: Estritamente Necessários */}
-            <div className="p-4 rounded-2xl border border-[var(--hairline)] bg-[var(--bg-app)] space-y-2">
+            <div className="p-4 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-modal-subbar)] space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Icon
@@ -535,7 +535,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 sm:p-5 border-t border-[var(--hairline)] bg-[var(--bg-app)] flex flex-col sm:flex-row items-center justify-between gap-2.5">
+        <div className="p-4 sm:p-5 border-t border-[var(--hairline)] bg-[var(--surface-modal-subbar)] flex flex-col sm:flex-row items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"

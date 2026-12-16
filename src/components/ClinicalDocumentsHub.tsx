@@ -190,30 +190,25 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
         <div className="flex items-center gap-2.5 px-1 min-w-0">
           <IconMedallion icon={activeTabInfo.icon} tone="info" />
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)]">
-                Central de documentos clínicos
-              </h1>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] clinical-tabular-nums">
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{activeTabInfo.regulatoryTag}</span>
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 mt-0.5">
+            <h1 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
+              Central de documentos clínicos
+            </h1>
+            <div className="flex items-center gap-1.5 mt-0.5 min-w-0 text-xs text-[var(--ink-muted)]">
               <span
+                aria-hidden="true"
                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${hasPatient ? "bg-[var(--ink-clinical)]" : "bg-[var(--accent-amber)]"}`}
               />
-              <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
+              <span className="font-medium text-[var(--ink-secondary)] truncate">
                 {hasPatient ? patientName : "Vincule um paciente para emissão"}
               </span>
               {hasPatient && patient.weightKg > 0 && (
-                <span className="text-xs font-semibold text-[var(--ink-clinical)] clinical-unit clinical-tabular-nums shrink-0">
+                <span className="font-semibold text-[var(--ink-clinical)] clinical-unit clinical-tabular-nums shrink-0">
                   • {patient.weightKg.toLocaleString("pt-BR")} kg
                 </span>
               )}
+              <span className="hidden sm:inline text-[var(--ink-muted)] truncate">
+                • {activeTabInfo.regulatoryTag}
+              </span>
             </div>
           </div>
         </div>

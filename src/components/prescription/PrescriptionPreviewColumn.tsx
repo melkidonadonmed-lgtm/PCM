@@ -80,7 +80,7 @@ export const PrescriptionPreviewColumn: React.FC<PrescriptionPreviewColumnProps>
         <div className="flex items-center justify-between gap-2 px-0.5">
           <h3 className="text-xs font-semibold text-[var(--text-main)] flex items-center gap-2">
             <IconMedallion icon="visibility" tone="info" size={16} />
-            <span>Prévia da folha A4 — fiel à impressão</span>
+            <span>Prévia A4</span>
           </h3>
           {!isDoctorConfigured && (
             <span className="text-[11px] font-medium text-[var(--text-muted)]">

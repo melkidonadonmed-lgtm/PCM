@@ -202,7 +202,7 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
         className="w-full max-w-2xl max-h-[92vh] flex flex-col rounded-2xl tactile-modal modal-content text-[var(--text-main)] overflow-hidden modal-surface-spring"
       >
         {/* Cabeçalho do Modal */}
-        <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-[var(--surface-inset)]">
+        <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-transparent">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-xl bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-clinical)] flex items-center justify-center shrink-0">
               <Icon name="person_add" size={18} />

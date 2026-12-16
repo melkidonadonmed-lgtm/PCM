@@ -199,7 +199,7 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
         className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl tactile-modal modal-content text-[var(--text-main)] overflow-hidden modal-surface-spring"
       >
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-[var(--surface-inset)]">
+        <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-transparent">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-xl bg-[var(--surface-chip-muted)] border border-[var(--hairline)] text-[var(--ink-clinical)] flex items-center justify-center shrink-0">
               <Icon name="upload" size={18} />
@@ -333,7 +333,7 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
           </div>
 
           {/* Coluna Direita: Auditoria de Rigor Terapêutico (Diff Verificado) */}
-          <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-4 flex flex-col justify-between space-y-3">
+          <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-modal-subbar)] p-4 flex flex-col justify-between space-y-3">
             <div className="space-y-2.5 overflow-y-auto max-h-80 pr-1">
               <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
                 <span className="text-xs font-bold text-[var(--text-main)]">
