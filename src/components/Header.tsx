@@ -438,7 +438,7 @@ export const Header: React.FC<HeaderProps> = ({
               }
               className={`touch-target btn-tactile-icon hidden sm:flex focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0 relative ${
                 vaultSnap.status === "unlocked" || vaultSnap.status === "syncing"
-                  ? "border-[var(--clinical)] text-[var(--ink-clinical)]"
+                  ? "text-[var(--ink-clinical)]"
                   : ""
               }`}
             >

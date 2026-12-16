@@ -141,6 +141,10 @@
   backdrop-filter: none;
 }
 
+:root[data-fx="reduced"] :is(.tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover) {
+  border: 1px solid var(--border-medium);
+}
+
 :root[data-fx="reduced"] :is(.tactile-modal, .modal-content, .tactile-floating, .tactile-dropdown, .editor-actions-popover)::before {
   display: none;
 }

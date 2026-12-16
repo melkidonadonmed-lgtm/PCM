@@ -110,10 +110,10 @@ export const SusCatalogListView: React.FC<SusCatalogListViewProps> = ({
           return (
             <article
               key={doc.id}
-              className={`cq-card tactile-card-interactive rounded-2xl p-3.5 sm:p-4 flex items-start gap-3 border relative group transition ${
+              className={`cq-card tactile-card-interactive rounded-2xl p-3.5 sm:p-4 flex items-start gap-3 relative group ${
                 isSelected
                   ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30 shadow-elevation-medium"
-                  : "border-[var(--hairline)] hover:border-[var(--border-control)]"
+                  : ""
               }`}
             >
               {/* Checkbox de Seleção Múltipla (controle irmão independente) */}
