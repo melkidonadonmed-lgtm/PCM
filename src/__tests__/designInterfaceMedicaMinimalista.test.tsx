@@ -210,7 +210,7 @@ describe("Design Interface Médica Minimalista (v3.0.0) — Regressão Mobile & 
     expect(headerHtml).not.toContain("backdrop-blur-md");
 
     const indexCss = fs.readFileSync(path.resolve(__dirname, "../index.css"), "utf8");
-    expect(indexCss).toContain("--surface-canvas: oklch(0.962 0.006 248);");
+    expect(indexCss).toContain("--surface-canvas: oklch(0.938 0.008 248);");
     expect(indexCss).toContain("--bg-main: var(--surface-canvas);");
     expect(indexCss).toContain("--text-title: var(--ink-primary);");
     expect(indexCss).toContain("--text-body: var(--ink-secondary);");
@@ -299,12 +299,12 @@ describe("Design Interface Médica Minimalista (v3.0.0) — Regressão Mobile & 
     );
 
     // Positivos: Satin Obsidian, SC 1.4.11 >= 3:1, platina monocromática no Dark, inputs rebaixados, skip-link e isolamento A4/PDF
-    expect(indexCss).toContain("--border-control: oklch(0.575 0.020 248);");
+    expect(indexCss).toContain("--border-control: oklch(0.560 0.018 248);");
     expect(indexCss).toContain("--ink-accent: oklch(0.300 0.036 248);");
-    expect(darkThemeCss).toContain("--surface-canvas: oklch(0.155 0.004 268);");
-    expect(darkThemeCss).toContain("--surface-card: oklch(0.188 0.005 268);");
-    expect(darkThemeCss).toContain("--surface-card-lit: oklch(0.222 0.006 268);");
-    expect(darkThemeCss).toContain("--border-control: oklch(0.540 0.008 268);");
+    expect(darkThemeCss).toContain("--surface-canvas: oklch(0.165 0.006 262);");
+    expect(darkThemeCss).toContain("--surface-card: oklch(0.212 0.007 262);");
+    expect(darkThemeCss).toContain("--surface-card-lit: oklch(0.262 0.008 262);");
+    expect(darkThemeCss).toContain("--border-control: oklch(0.545 0.008 262);");
     expect(darkThemeCss).toContain("--ink-accent: oklch(0.935 0.005 265);");
     expect(darkThemeCss).toContain("--ink-clinical: oklch(0.945 0.005 265);");
     expect(darkThemeCss).toContain("--surface-modal: var(--surface-card-lit);");

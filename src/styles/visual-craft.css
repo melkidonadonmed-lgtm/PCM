@@ -4,11 +4,14 @@
  */
 @layer base {
   :root {
-    /* Panel Borders (Light) */
+    /* Panel Borders & Directional Optical Rims (Light) */
     --panel-border: oklch(0.860 0.012 248);
     --panel-border-top: oklch(0.905 0.008 248);
     --panel-border-bottom: oklch(0.805 0.014 248);
     --panel-border-subtle: color-mix(in oklab, var(--ink-primary) 9%, transparent);
+    --panel-rim-top: oklch(0.22 0.020 252 / 0.08);
+    --panel-rim-edge: oklch(0.22 0.020 252 / 0.11);
+    --panel-rim-bottom: oklch(0.22 0.020 252 / 0.15);
 
     /* SC 1.4.11 Control Borders (Light) */
     --control-border: oklch(0.605 0.018 248);
@@ -40,11 +43,14 @@
   .dark:is(.dark),
   :root[data-mode="dark"],
   [data-theme="dark"]:is([data-theme="dark"]) {
-    /* Panel Borders (Dark Satin) */
+    /* Panel Borders & Directional Optical Rims (Dark Satin) */
     --panel-border: oklch(1 0 0 / 0.08);
     --panel-border-top: oklch(1 0 0 / 0.13);
-    --panel-border-bottom: oklch(0.08 0.008 268 / 0.56);
+    --panel-border-bottom: oklch(0.06 0.008 262 / 0.56);
     --panel-border-subtle: oklch(1 0 0 / 0.06);
+    --panel-rim-top: oklch(1 0 0 / 0.13);
+    --panel-rim-edge: oklch(1 0 0 / 0.04);
+    --panel-rim-bottom: oklch(0.06 0.008 262 / 0.35);
 
     /* SC 1.4.11 Control Borders (Dark >= 3.0:1 across all surfaces) */
     --control-border: oklch(0.515 0.006 268);
@@ -74,76 +80,86 @@
 }
 
 @layer components {
-  /* Plane 0: Studio Zenithal Ambient Canvas Wash */
+  /* Plane 0: Dual OKLCH Zenithal Atmospheric Canvas Wash (--in-oklab) */
   body {
-    background-image: radial-gradient(
-      ellipse 90% 55% at 50% 0% var(--in-oklab),
-      oklch(1 0 0 / 0.65),
-      transparent 70%
-    );
+    background-image:
+      radial-gradient(ellipse 95% 52% at 50% -6% var(--in-oklab), oklch(1 0 0 / 0.78), transparent 68%),
+      radial-gradient(ellipse 65% 40% at 88% 4% var(--in-oklab), oklch(0.90 0.022 195 / 0.22), transparent 65%);
   }
 
   .dark body {
-    background-image: radial-gradient(
-      ellipse 90% 55% at 50% 0% var(--in-oklab),
-      oklch(0.215 0.005 268 / 0.36),
-      transparent 72%
-    );
+    background-image:
+      radial-gradient(ellipse 90% 48% at 50% -8% var(--in-oklab), oklch(0.275 0.024 248 / 0.34), transparent 66%),
+      radial-gradient(ellipse 55% 36% at 86% 0% var(--in-oklab), oklch(0.265 0.028 192 / 0.16), transparent 64%);
   }
 
-  /* Plane 1/2: Machined Satin Card Sheen + Subtle Multi-Layer SVG Grain (Zero Stacking Interference) */
+  /* Plane 1/2: Machined Satin Card Sheen + Subtle Micro-Grain + Directional Optical Border-Box Rim */
   :is(.card-surface, .surface-card-minimal, .tactile-card, .tactile-flat, .ui-card-soft):not(.bg-transparent) {
+    border: 1px solid transparent;
     background-image:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' opacity='0.020'/%3E%3C/svg%3E"),
-      linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.992 0.003 248) 100%);
-    background-size: 128px 128px, 100% 100%;
-    background-repeat: repeat, no-repeat;
-    background-clip: padding-box;
-    border: 1px solid var(--panel-border);
+      linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.992 0.003 248) 100%),
+      linear-gradient(180deg var(--in-oklab), var(--panel-rim-top) 0%, var(--panel-rim-edge) 50%, var(--panel-rim-bottom) 100%);
+    background-size: 128px 128px, 100% 100%, 100% 100%;
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-origin: padding-box, padding-box, border-box;
+    background-clip: padding-box, padding-box, border-box;
     box-shadow: var(--elevation-low);
   }
 
   .dark :is(.card-surface, .surface-card-minimal, .tactile-card, .tactile-flat, .ui-card-soft):not(.bg-transparent) {
+    border: 1px solid transparent;
     background-image:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E"),
-      linear-gradient(180deg var(--in-oklab), oklch(0.198 0.005 268) 0%, oklch(0.184 0.005 268) 100%);
-    background-size: 128px 128px, 100% 100%;
-    background-repeat: repeat, no-repeat;
-    background-clip: padding-box;
-    border: 1px solid var(--panel-border);
+      linear-gradient(180deg var(--in-oklab), oklch(0.220 0.007 262) 0%, oklch(0.206 0.007 262) 100%),
+      linear-gradient(180deg var(--in-oklab), var(--panel-rim-top) 0%, var(--panel-rim-edge) 50%, var(--panel-rim-bottom) 100%);
+    background-size: 128px 128px, 100% 100%, 100% 100%;
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-origin: padding-box, padding-box, border-box;
+    background-clip: padding-box, padding-box, border-box;
     box-shadow: var(--elevation-low);
   }
 
   .tactile-card-interactive:not(.bg-transparent) {
+    border: 1px solid transparent;
     background-image:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' opacity='0.020'/%3E%3C/svg%3E"),
-      linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.992 0.003 248) 100%);
-    background-size: 128px 128px, 100% 100%;
-    background-repeat: repeat, no-repeat;
-    background-clip: padding-box;
-    border: 1px solid var(--panel-border);
+      linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.992 0.003 248) 100%),
+      linear-gradient(180deg var(--in-oklab), var(--panel-rim-top) 0%, var(--panel-rim-edge) 50%, var(--panel-rim-bottom) 100%);
+    background-size: 128px 128px, 100% 100%, 100% 100%;
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-origin: padding-box, padding-box, border-box;
+    background-clip: padding-box, padding-box, border-box;
     box-shadow: var(--elevation-low);
   }
 
   .dark .tactile-card-interactive:not(.bg-transparent) {
+    border: 1px solid transparent;
     background-image:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E"),
-      linear-gradient(180deg var(--in-oklab), oklch(0.198 0.005 268) 0%, oklch(0.184 0.005 268) 100%);
-    background-size: 128px 128px, 100% 100%;
-    background-repeat: repeat, no-repeat;
-    background-clip: padding-box;
-    border: 1px solid var(--panel-border);
+      linear-gradient(180deg var(--in-oklab), oklch(0.220 0.007 262) 0%, oklch(0.206 0.007 262) 100%),
+      linear-gradient(180deg var(--in-oklab), var(--panel-rim-top) 0%, var(--panel-rim-edge) 50%, var(--panel-rim-bottom) 100%);
+    background-size: 128px 128px, 100% 100%, 100% 100%;
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-origin: padding-box, padding-box, border-box;
+    background-clip: padding-box, padding-box, border-box;
     box-shadow: var(--elevation-low);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .tactile-card-interactive:not(.bg-transparent):hover {
-      border-color: var(--control-border-hover);
+      --panel-rim-top: oklch(0.22 0.020 252 / 0.14);
+      --panel-rim-edge: oklch(0.22 0.020 252 / 0.18);
+      --panel-rim-bottom: oklch(0.22 0.020 252 / 0.24);
+      border-color: transparent;
       box-shadow: var(--elevation-medium);
     }
 
     .dark .tactile-card-interactive:not(.bg-transparent):hover {
-      border-color: var(--control-border-hover);
+      --panel-rim-top: oklch(1 0 0 / 0.22);
+      --panel-rim-edge: oklch(1 0 0 / 0.08);
+      --panel-rim-bottom: oklch(0.06 0.008 262 / 0.48);
+      border-color: transparent;
       box-shadow: var(--elevation-medium);
     }
   }

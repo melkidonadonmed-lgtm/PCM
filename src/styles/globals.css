@@ -23,7 +23,7 @@
     --primitive-amber-600: var(--p-amber-700);
     --primitive-rose-700: var(--p-rose-700);
     --primitive-neutral-50: oklch(0.962 0.006 248);
-    --primitive-neutral-100: oklch(0.942 0.008 248);
+    --primitive-neutral-100: oklch(0.938 0.008 248);
     --primitive-neutral-800: oklch(0.295 0.020 248);
     --primitive-neutral-900: oklch(0.185 0.015 248);
 
@@ -106,27 +106,24 @@
     --radius-card: 16px;
     --radius-inner: 10px;
 
-    /* Light Mode 3-Layer Zenithal Elevation */
-    --rim-light: oklch(1 0 0 / 0.75);
+    /* Light Mode Unified 5-Variable Zenithal Elevation (--light-angle-deg: 180) */
+    --light-angle-deg: 180;
+    --light-dir-x: 0;
+    --light-dir-y: 1;
+    --rim-light: oklch(1 0 0 / 0.94);
+    --rim-lit: oklch(1 0 0 / 0.94);
+    --rim-undercut: oklch(0.20 0.026 252 / 0.14);
     --catch-light: inset 0 1px 0 oklch(1 0 0 / 0.16);
+    --shadow-ao: oklch(0.20 0.026 252 / 0.11);
+    --shadow-key: oklch(0.20 0.026 252 / 0.095);
+    --shadow-mid: oklch(0.20 0.026 252 / 0.075);
+    --shadow-penumbra: oklch(0.20 0.026 252 / 0.055);
+    --shadow-glow: transparent;
 
-    --shadow-layer-sm:
-      inset 0 1px 0 oklch(1 0 0 / 0.90),
-      0 1px 2px oklch(0.195 0.024 252 / 0.07),
-      0 4px 12px -2px oklch(0.195 0.024 252 / 0.06),
-      0 12px 24px -8px oklch(0.195 0.024 252 / 0.04);
-    --shadow-layer-md:
-      inset 0 1px 0 oklch(1 0 0 / 0.94),
-      0 2px 4px -1px oklch(0.195 0.024 252 / 0.08),
-      0 10px 22px -4px oklch(0.195 0.024 252 / 0.10),
-      0 18px 34px -10px oklch(0.195 0.024 252 / 0.06);
-    --shadow-layer-lg:
-      inset 0 1px 0 oklch(1 0 0 / 0.96),
-      0 4px 10px -2px oklch(0.195 0.024 252 / 0.09),
-      0 18px 36px -8px oklch(0.195 0.024 252 / 0.13),
-      0 28px 54px -14px oklch(0.195 0.024 252 / 0.08);
-    --shadow-inset-sunken:
-      0 1px 2px oklch(0.195 0.024 252 / 0.05);
+    --shadow-layer-sm: inset 0 1px 0 var(--rim-lit), 0 0 18px -6px var(--shadow-glow), 0 1px 2px 0 var(--shadow-ao), 0 4px 10px -2px var(--shadow-key), 0 12px 24px -6px var(--shadow-mid);
+    --shadow-layer-md: inset 0 1px 0 var(--rim-lit), 0 0 24px -6px var(--shadow-glow), 0 2px 4px 0 var(--shadow-ao), 0 8px 18px -3px var(--shadow-key), 0 18px 34px -6px var(--shadow-mid), 0 26px 46px -10px var(--shadow-penumbra);
+    --shadow-layer-lg: inset 0 1px 0 var(--rim-lit), 0 0 30px -6px var(--shadow-glow), 0 3px 6px 0 var(--shadow-ao), 0 14px 28px -4px var(--shadow-key), 0 28px 52px -8px var(--shadow-mid), 0 42px 72px -14px var(--shadow-penumbra);
+    --shadow-inset-sunken: 0 1px 2px var(--shadow-penumbra);
 
     --shadow-elevation-1: var(--shadow-layer-sm);
     --shadow-elevation-2: var(--shadow-layer-md);

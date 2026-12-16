@@ -1,0 +1,118 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { PRESCMED_TOKENS } from "../config/tokens";
+
+const SRC_ROOT = path.resolve(__dirname, "..");
+
+function readSrc(relPath: string): string {
+  return fs.readFileSync(path.join(SRC_ROOT, relPath), "utf8");
+}
+
+function walkCssFiles(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkCssFiles(full));
+    } else if (entry.name.endsWith(".css")) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+describe("Task 1 — Escada OKLCH, Lavagem de Fundo e Sombras 5 Variáveis", () => {
+  it("calibra tokens semânticos OKLCH no tema Claro (index.css) e no tema Escuro (dark-theme.css)", () => {
+    const indexCss = readSrc("index.css");
+    const darkThemeCss = readSrc("styles/dark-theme.css");
+    const satinSurfaceCss = readSrc("styles/satin-surface.css");
+
+    expect(indexCss).toContain("--surface-canvas: oklch(0.938 0.008 248);");
+    expect(indexCss).toContain("--surface-card-lit: oklch(0.988 0.004 248);");
+    expect(indexCss).toContain("--border-control: oklch(0.560 0.018 248);");
+    expect(indexCss).toContain("--ink-secondary: oklch(0.325 0.020 252);");
+    expect(indexCss).toContain("--ink-muted: oklch(0.415 0.016 248);");
+
+    expect(darkThemeCss).toContain("--surface-canvas: oklch(0.165 0.006 262);");
+    expect(darkThemeCss).toContain("--surface-card: oklch(0.212 0.007 262);");
+    expect(darkThemeCss).toContain("--surface-card-lit: oklch(0.262 0.008 262);");
+    expect(darkThemeCss).toContain("--surface-modal-solid: oklch(0.285 0.008 262);");
+    expect(darkThemeCss).toContain("--surface-sunken: oklch(0.145 0.006 262);");
+    expect(darkThemeCss).toContain("--ink-muted: oklch(0.765 0.006 265);");
+    expect(darkThemeCss).toContain("--border-control: oklch(0.545 0.008 262);");
+
+    expect(satinSurfaceCss).toContain("--satin-canvas: oklch(0.938 0.008 248);");
+    expect(satinSurfaceCss).toContain("--satin-recessed: oklch(0.962 0.006 248);");
+    expect(satinSurfaceCss).toContain("--satin-recessed: oklch(0.145 0.006 262);");
+    expect(satinSurfaceCss).toContain("--satin-canvas: oklch(0.165 0.006 262);");
+    expect(satinSurfaceCss).toContain("--satin-surface-1: oklch(0.212 0.007 262);");
+    expect(satinSurfaceCss).toContain("--satin-surface-2: oklch(0.262 0.008 262);");
+  });
+
+  it("unifica o sistema de sombras em 5 variáveis (--light-angle-deg: 180) sem oklch(0 0 0 /)", () => {
+    const globalsCss = readSrc("styles/globals.css");
+    const darkThemeCss = readSrc("styles/dark-theme.css");
+
+    expect(globalsCss).toContain("--light-angle-deg: 180;");
+    expect(globalsCss).toContain("--light-dir-x: 0;");
+    expect(globalsCss).toContain("--light-dir-y: 1;");
+    expect(globalsCss).toContain("--rim-lit:");
+    expect(globalsCss).toContain("--rim-undercut:");
+    expect(globalsCss).toContain("--shadow-ao: oklch(0.20 0.026 252 / 0.11);");
+    expect(globalsCss).toContain("--shadow-key: oklch(0.20 0.026 252 / 0.095);");
+    expect(globalsCss).toContain("--shadow-mid: oklch(0.20 0.026 252 / 0.075);");
+    expect(globalsCss).toContain("--shadow-penumbra: oklch(0.20 0.026 252 / 0.055);");
+    expect(globalsCss).toContain("--shadow-glow: transparent;");
+    expect(globalsCss).toMatch(
+      /--shadow-layer-sm:[\s\S]*var\(--shadow-ao\)[\s\S]*var\(--shadow-key\)[\s\S]*var\(--shadow-mid\)/,
+    );
+    expect(globalsCss).toMatch(/--shadow-layer-md:[\s\S]*var\(--shadow-penumbra\)/);
+    expect(globalsCss).toMatch(/--shadow-layer-lg:[\s\S]*var\(--shadow-penumbra\)/);
+
+    expect(darkThemeCss).toContain("--shadow-ao: oklch(0.06 0.010 262 / 0.66);");
+    expect(darkThemeCss).toContain("--shadow-key: oklch(0.06 0.010 262 / 0.48);");
+    expect(darkThemeCss).toContain("--shadow-mid: oklch(0.06 0.010 262 / 0.34);");
+    expect(darkThemeCss).toContain("--shadow-penumbra: oklch(0.06 0.010 262 / 0.24);");
+    expect(darkThemeCss).toContain("--shadow-glow: oklch(0.84 0.014 262 / 0.07);");
+    expect(darkThemeCss).not.toContain("oklch(0 0 0 /");
+  });
+
+  it("aplica dupla lavagem radial OKLCH no canvas e contorno óptico border-box nos cards", () => {
+    const visualCraftCss = readSrc("styles/visual-craft.css");
+
+    expect(visualCraftCss).toContain("--panel-rim-top:");
+    expect(visualCraftCss).toContain("--panel-rim-edge:");
+    expect(visualCraftCss).toContain("--panel-rim-bottom:");
+    expect(visualCraftCss).toContain("ellipse 95% 52% at 50% -6% var(--in-oklab)");
+    expect(visualCraftCss).toContain("ellipse 65% 40% at 88% 4% var(--in-oklab)");
+    expect(visualCraftCss).toContain("ellipse 90% 48% at 50% -8% var(--in-oklab)");
+    expect(visualCraftCss).toContain("ellipse 55% 36% at 86% 0% var(--in-oklab)");
+    expect(visualCraftCss).toMatch(
+      /:is\(\.card-surface, \.surface-card-minimal, \.tactile-card, \.tactile-flat, \.ui-card-soft\):not\(\.bg-transparent\)\s*\{[\s\S]*border:\s*1px solid transparent;[\s\S]*background-clip:\s*padding-box,\s*padding-box,\s*border-box;/,
+    );
+  });
+
+  it("sincroniza PRESCMED_TOKENS e garante invariantes globais de CSS (<= 600 linhas, zero light-dark, zero !important, zero oklch(0 0 0 /))", () => {
+    expect(PRESCMED_TOKENS.oklch.light.surfaceCanvas).toBe("oklch(0.938 0.008 248)");
+    expect(PRESCMED_TOKENS.oklch.light.surfaceRecessed).toBe("oklch(0.962 0.006 248)");
+    expect(PRESCMED_TOKENS.oklch.light.surfaceCardLit).toBe("oklch(0.988 0.004 248)");
+    expect(PRESCMED_TOKENS.oklch.light.borderControl).toBe("oklch(0.560 0.018 248)");
+    expect(PRESCMED_TOKENS.oklch.dark.surfaceRecessed).toBe("oklch(0.145 0.006 262)");
+    expect(PRESCMED_TOKENS.oklch.dark.surfaceCanvas).toBe("oklch(0.165 0.006 262)");
+    expect(PRESCMED_TOKENS.oklch.dark.surfaceCard).toBe("oklch(0.212 0.007 262)");
+    expect(PRESCMED_TOKENS.oklch.dark.surfaceCardLit).toBe("oklch(0.262 0.008 262)");
+    expect(PRESCMED_TOKENS.oklch.dark.borderControl).toBe("oklch(0.545 0.008 262)");
+
+    const importantNeedle = ["!", "important"].join("");
+    for (const cssFile of walkCssFiles(SRC_ROOT)) {
+      const content = fs.readFileSync(cssFile, "utf8");
+      const lines = content.split(/\r?\n/).length;
+      expect(lines, `${cssFile} (${lines} lines)`).toBeLessThanOrEqual(600);
+      expect(content, cssFile).not.toContain("light-dark(");
+      expect(content, cssFile).not.toContain(importantNeedle);
+      expect(content, cssFile).not.toContain("oklch(0 0 0 /");
+      expect(content, cssFile).not.toContain("in oklch");
+    }
+  });
+});

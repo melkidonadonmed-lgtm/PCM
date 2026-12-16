@@ -165,18 +165,18 @@
     --transition-smooth: transform 0.24s var(--ease-spring), opacity 0.2s var(--ease-spring), background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
     --transition-snap: transform 0.15s ease-out, opacity 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
 
-    /* Light Mode OKLCH Semantic Palette (WCAG 2.2 AAA >= 7.0:1 & SC 1.4.11 >= 3.0:1) */
-    --surface-canvas: oklch(0.962 0.006 248);
+    /* Light Mode OKLCH Semantic Palette (WCAG 2.2 AAA >= 7.2:1 & SC 1.4.11 >= 3.5:1) */
+    --surface-canvas: oklch(0.938 0.008 248);
     --surface-card: oklch(1.000 0.000 0);
-    --surface-card-lit: oklch(0.985 0.004 248);
+    --surface-card-lit: oklch(0.988 0.004 248);
     --ink-primary: oklch(0.195 0.024 252);
-    --ink-secondary: oklch(0.315 0.022 252);
-    --ink-muted: oklch(0.390 0.016 248);
+    --ink-secondary: oklch(0.325 0.020 252);
+    --ink-muted: oklch(0.415 0.016 248);
     --ink-accent: oklch(0.300 0.036 248);
     --ink-clinical: oklch(0.395 0.068 186);
     --status-danger: oklch(0.445 0.175 18);
-    --border-control: oklch(0.575 0.020 248);
-    --border-control-hover: oklch(0.450 0.024 248);
+    --border-control: oklch(0.560 0.018 248);
+    --border-control-hover: oklch(0.445 0.022 248);
     --hairline: color-mix(in oklab, var(--ink-primary) 10%, transparent);
 
     /* Legacy CSS Aliases Mapped to OKLCH Tokens */
@@ -193,7 +193,7 @@
     --surface-raised: var(--surface-card-lit);
     --surface-modal: var(--surface-card);
     --modal-scrim-bg: oklch(0.14 0.02 252 / 0.54);
-    --surface-sunken: oklch(0.925 0.010 248);
+    --surface-sunken: oklch(0.916 0.010 248);
     --surface-contrast: oklch(0.195 0.024 252);
     --surface-hover: oklch(0.968 0.006 248);
     --surface-active: oklch(0.940 0.010 248);
@@ -296,14 +296,14 @@
     --shadow-card-hover: var(--elevation-medium);
     --shadow-nav: 0 2px 8px -2px oklch(0.195 0.024 252 / 0.09);
     --shadow-sidebar-projected: 2px 0 12px -2px oklch(0.195 0.024 252 / 0.12);
-    --shadow-header-projected: 0 1px 6px -1px oklch(0.195 0.024 252 / 0.07);
-    --shadow-bottomnav-projected: 0 -2px 8px -2px oklch(0.195 0.024 252 / 0.09);
+    --shadow-header-projected: 0 2px 10px -2px var(--shadow-key), 0 8px 22px -8px var(--shadow-mid);
+    --shadow-bottomnav-projected: 0 -2px 8px -2px var(--shadow-key);
 
     --elevation-z0: var(--shadow-control);
     --elevation-z1: var(--elevation-low);
     --elevation-z2: var(--elevation-medium);
     --elevation-z3: var(--elevation-high);
-    --elevation-z4: 0 6px 18px -4px oklch(0.195 0.024 252 / 0.10), 0 18px 36px -8px oklch(0.195 0.024 252 / 0.12);
+    --elevation-z4: var(--elevation-high);
 
     --shadow-pressed: 0 1px 1px oklch(0.195 0.024 252 / 0.12);
   }
