@@ -141,8 +141,6 @@ describe('Ergonomia UI/UX, Acessibilidade WAI-ARIA e Navegação Bidirecional', 
     const patientCardHtml = renderToStaticMarkup(
       <PatientQuickCard
         patient={activePatient}
-        showExtraPatientFields={false}
-        onToggleExtraFields={vi.fn()}
         onUpdatePatient={vi.fn()}
         onOpenPatientModal={vi.fn()}
       />

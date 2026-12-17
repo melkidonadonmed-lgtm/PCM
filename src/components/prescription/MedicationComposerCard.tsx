@@ -70,6 +70,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
   searchSuggestions,
   notificacaoDoFormulario,
   regimeLabels,
+  onOpenPediatricDrawer,
   onCancelEdit,
   onMedNameChange,
   onFocusSearch,
@@ -93,8 +94,19 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <IconMedallion icon="medication" tone="clinical" />
-          <h2 className="text-sm font-semibold text-[var(--ink-primary)]">Prescrição</h2>
+          <h2 className="text-sm font-semibold text-[var(--ink-primary)]">Adicionar medicamento</h2>
         </div>
+        {onOpenPediatricDrawer && (
+          <button
+            type="button"
+            onClick={onOpenPediatricDrawer}
+            className="btn-tactile-secondary min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+            title="Abrir calculadora de doses pediátricas por peso"
+          >
+            <Icon name="child_care" size={16} className="text-[var(--icon-clinical)]" />
+            <span>Dose pediátrica</span>
+          </button>
+        )}
       </div>
 
       {/* Direct Edit Mode Banner */}
@@ -471,11 +483,11 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
           </label>
           <textarea
             id="presc-posology-textarea"
-            rows={1}
+            rows={2}
             value={selectedPosology}
             onChange={(e) => onChangePosology(e.target.value)}
             placeholder="Ex.: Tomar 1 comprimido VO de 8/8h por 5 dias"
-            className="tactile-input block w-full h-11 min-h-[44px] py-3 px-3 rounded-[10px] border border-[var(--border-control)] text-[13px] font-medium text-[var(--ink-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] resize-none leading-tight overflow-hidden"
+            className="tactile-input block w-full min-h-[44px] py-2.5 px-3 rounded-[10px] border border-[var(--border-control)] text-[13px] font-medium text-[var(--ink-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] resize-y leading-snug overflow-y-auto"
           />
         </div>
 
@@ -483,7 +495,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
           className={`flex items-center gap-2 ${editingItemId ? "sm:col-span-5" : "sm:col-span-4"}`}
         >
           <ActionButton
-            variant="primary"
+            variant="clinical"
             iconName={editingItemId ? "check" : "add"}
             onClick={onSubmitMedication}
             className="flex-1 whitespace-nowrap"

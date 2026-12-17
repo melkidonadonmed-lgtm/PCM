@@ -29,7 +29,7 @@ import type {
   SusFilledFormData,
   WorkContext,
 } from "../types";
-import { resolverIdentidade } from "../utils/documentoClinico";
+import { dataLocalISO, resolverIdentidade } from "../utils/documentoClinico";
 import { DOMPurify } from "../utils/sanitizeHtml";
 import {
   clearSusSessionDraft,
@@ -273,7 +273,7 @@ describe("Documentos SUS exclusivamente em Folha A4 Vetorial Editável & Sincron
     const routedWeight = routeSusFieldUpdate("patientWeightKg", "14,");
     expect(routedWeight).toEqual({
       kind: "patient",
-      patch: { weightKg: 14 },
+      patch: { weightKg: 14, weightMeasuredAtIso: dataLocalISO() },
       weightDraft: "14,",
     });
 

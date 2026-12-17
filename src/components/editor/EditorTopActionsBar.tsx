@@ -332,21 +332,23 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setTempModelTitle(currentModel.title);
-                setIsEditingModelTitle(true);
-              }}
-              className="touch-target min-h-[44px] flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none rounded px-1"
-              title={`Documento: ${currentModel.title} (clique para renomear)`}
-            >
-              <h1 className="text-[14px] sm:text-[13px] font-semibold text-[var(--ink-primary)] truncate flex-1 min-w-0">
-                {currentModel.title}
-              </h1>
-              <Pencil className="w-3.5 h-3.5 text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)] shrink-0" />
-            </button>
+            <h1 className="flex-1 min-w-0 m-0">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setTempModelTitle(currentModel.title);
+                  setIsEditingModelTitle(true);
+                }}
+                className="touch-target min-h-[44px] w-full flex items-center gap-1.5 min-w-0 text-left cursor-pointer group focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none rounded px-1"
+                title={`Documento: ${currentModel.title} (clique para renomear)`}
+              >
+                <span className="text-[14px] sm:text-[13px] font-semibold text-[var(--ink-primary)] truncate flex-1 min-w-0">
+                  {currentModel.title}
+                </span>
+                <Pencil className="w-3.5 h-3.5 text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)] shrink-0" />
+              </button>
+            </h1>
           )}
 
           {/* Status de Salvamento Compacto Integrado */}
@@ -547,7 +549,7 @@ export const EditorTopActionsBar: React.FC<EditorTopActionsBarProps> = ({
           type="button"
           onClick={handlePrint}
           aria-label="Imprimir folha A4"
-          className={`touch-target btn-tactile-primary min-h-[44px] px-1.5 sm:px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-[var(--shadow-control)] transition-[transform,box-shadow] duration-150 active:scale-95 shrink-0 whitespace-nowrap ${
+          className={`touch-target btn-tactile-primary min-h-[44px] px-1.5 sm:px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-[var(--shadow-control)] transition-transform duration-150 shrink-0 whitespace-nowrap ${
             !medicoConfigurado(doctor) ? "ring-1 ring-amber-400/50" : ""
           }`}
           title={

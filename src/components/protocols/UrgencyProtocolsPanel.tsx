@@ -10,13 +10,13 @@ export interface UrgencyProtocolsPanelProps {
 
 export const UrgencyProtocolsPanel: React.FC<UrgencyProtocolsPanelProps> = ({
   patientWeight,
-  onNavigateToScores,
+  onNavigateToScores: _onNavigateToScores,
 }) => {
   const hasWeight = patientWeight > 0;
 
   return (
     <div id="urgency-protocols-panel" className="space-y-3">
-      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
           <IconMedallion icon="emergency" tone="danger" />
           <div className="min-w-0">
@@ -24,24 +24,13 @@ export const UrgencyProtocolsPanel: React.FC<UrgencyProtocolsPanelProps> = ({
               Urgência e expansão volêmica por peso
             </h2>
             <p className="text-xs text-[var(--ink-muted)] clinical-tabular-nums">
-              Dengue (Grupos A, C e D), choque séptico (Phoenix 2024 / SSC) e hipoglicemia — peso:{" "}
+              Peso atual:{" "}
               <strong className="text-[var(--ink-clinical)]">
                 {hasWeight ? `${patientWeight.toLocaleString("pt-BR")} kg` : "não informado"}
               </strong>
             </p>
           </div>
         </div>
-
-        {onNavigateToScores && (
-          <button
-            type="button"
-            onClick={onNavigateToScores}
-            className="btn-tactile-secondary touch-target min-h-[44px] px-3 py-2 rounded-[10px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-          >
-            <Icon name="monitor_heart" size={15} className="text-[var(--ink-clinical)]" />
-            <span>Escores & BIC (114)</span>
-          </button>
-        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -82,27 +71,17 @@ export const UrgencyProtocolsPanel: React.FC<UrgencyProtocolsPanelProps> = ({
 
               {calc ? (
                 <div className="panel-recessed p-3 rounded-xl space-y-1 text-center">
-                  <span className="text-xs font-bold uppercase text-[var(--ink-muted)] tracking-wider block clinical-tabular-nums">
-                    Volume Calculado ({patientWeight.toLocaleString("pt-BR")} kg):
-                  </span>
                   <div className="text-lg sm:text-xl font-bold text-[var(--ink-clinical)] clinical-tabular-nums">
                     {calc.volumeText}
                   </div>
                   <div className="text-xs font-semibold clinical-tabular-nums text-[var(--ink-secondary)]">
                     {calc.detail}
+                    {calc.rate ? ` • ${calc.rate}` : ""}
                   </div>
-                  {calc.rate && (
-                    <div className="text-xs font-semibold text-[var(--ink-clinical)] clinical-tabular-nums">
-                      Taxa: {calc.rate}
-                    </div>
-                  )}
                 </div>
               ) : (
-                <div className="p-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] space-y-1 text-center">
-                  <span className="text-xs font-bold uppercase text-[var(--ink-muted)] tracking-wider block">
-                    Volume Calculado:
-                  </span>
-                  <div className="text-xs font-medium py-1.5 text-[var(--ink-muted)]">
+                <div className="p-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] text-center">
+                  <div className="text-xs font-medium py-1 text-[var(--ink-muted)]">
                     Informe o peso do paciente para calcular os volumes.
                   </div>
                 </div>

@@ -282,9 +282,9 @@ describe("Onda 0 — Regressões Visuais e Estruturais Pós-Merge", () => {
     expect(tablistTag).toContain("flex items-center");
     expect(tablistTag).toContain("overflow-x-auto scrollbar-none");
     expect(tablistTag).not.toContain("grid-cols-2");
+    expect(docsHubHtml).toContain('<span class="shrink-0 whitespace-nowrap">Atestados</span>');
     expect(docsHubHtml).toContain(
-      '<span class="shrink-0 whitespace-nowrap">Atestado médico</span>',
+      '<span class="shrink-0 whitespace-nowrap">Encaminhamentos</span>',
     );
-    expect(docsHubHtml).toContain('<span class="shrink-0 whitespace-nowrap">Encaminhamento</span>');
   });
 });

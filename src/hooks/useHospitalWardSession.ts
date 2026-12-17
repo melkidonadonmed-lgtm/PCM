@@ -48,8 +48,12 @@ export function useHospitalWardSession({
   const reconcilingBedIdsRef = useRef<Set<string>>(new Set());
   const queuedReconcileBedRef = useRef<Map<string, HospitalBedPatientRecord>>(new Map());
   const resolvedBedPatientIdRef = useRef<Map<string, string>>(new Map());
+  const deletedBedIdsRef = useRef<Set<string>>(new Set());
+  const wipeGenerationRef = useRef(0);
   const activeClinicIdRef = useRef(activeClinicId);
   activeClinicIdRef.current = activeClinicId;
+  const hospitalBedsRef = useRef(allHospitalBeds);
+  hospitalBedsRef.current = allHospitalBeds;
 
   const reconcileBedPatientLink = useCallback(async (bed: HospitalBedPatientRecord) => {
     if (bed.isDemoSeed || !bed.patientNameOrInitials?.trim() || !clinicalRepository.upsertPatient) {
@@ -60,9 +64,11 @@ export function useHospitalWardSession({
       return;
     }
     reconcilingBedIdsRef.current.add(bed.id);
+    const startGeneration = wipeGenerationRef.current;
     let currentBed: HospitalBedPatientRecord | undefined = bed;
     try {
       while (currentBed) {
+        if (wipeGenerationRef.current !== startGeneration) break;
         const effectivePatientId =
           currentBed.patientId || resolvedBedPatientIdRef.current.get(currentBed.id);
         let existing = effectivePatientId
@@ -78,26 +84,40 @@ export function useHospitalWardSession({
             });
           }
         }
+        if (wipeGenerationRef.current !== startGeneration) break;
         const { entity } = reconcileBedIntoPatientEntity(
           existing ?? null,
           currentBed,
           currentBed.clinicId || activeClinicIdRef.current || "unassigned",
         );
         await clinicalRepository.upsertPatient(entity);
+        if (wipeGenerationRef.current !== startGeneration) break;
         if (entity.id) {
           resolvedBedPatientIdRef.current.set(currentBed.id, entity.id);
         }
-        if (!currentBed.patientId && entity.id && clinicalRepository.saveHospitalBed) {
+        if (
+          !currentBed.patientId &&
+          entity.id &&
+          clinicalRepository.saveHospitalBed &&
+          !deletedBedIdsRef.current.has(currentBed.id) &&
+          wipeGenerationRef.current === startGeneration
+        ) {
           const targetBedId = currentBed.id;
-          const linked = { ...currentBed, patientId: entity.id };
-          const pending = pendingSavesRef.current.get(targetBedId);
-          if (pending && !pending.patientId) {
-            pendingSavesRef.current.set(targetBedId, { ...pending, patientId: entity.id });
+          const liveBed = hospitalBedsRef.current.find((b) => b.id === targetBedId);
+          if (liveBed) {
+            const linked = { ...liveBed, patientId: entity.id };
+            const pending = pendingSavesRef.current.get(targetBedId);
+            if (pending && !pending.patientId) {
+              pendingSavesRef.current.set(targetBedId, { ...pending, patientId: entity.id });
+            }
+            hospitalBedsRef.current = hospitalBedsRef.current.map((b) =>
+              b.id === targetBedId ? linked : b,
+            );
+            setHospitalBeds((prev) =>
+              prev.map((b) => (b.id === targetBedId ? { ...b, patientId: entity.id } : b)),
+            );
+            await clinicalRepository.saveHospitalBed(linked, { skipOutbox: true });
           }
-          setHospitalBeds((prev) =>
-            prev.map((b) => (b.id === targetBedId ? { ...b, patientId: entity.id } : b)),
-          );
-          await clinicalRepository.saveHospitalBed(linked, { skipOutbox: true });
         }
         const nextQueued = queuedReconcileBedRef.current.get(currentBed.id);
         queuedReconcileBedRef.current.delete(currentBed.id);
@@ -186,8 +206,11 @@ export function useHospitalWardSession({
       }
     };
     const handleCleared = () => {
+      wipeGenerationRef.current += 1;
       cancelPendingBedSaves();
+      queuedReconcileBedRef.current.clear();
       resolvedBedPatientIdRef.current.clear();
+      hospitalBedsRef.current = [];
       setHospitalBeds([]);
       setActiveHospitalBedId("");
     };
@@ -212,16 +235,19 @@ export function useHospitalWardSession({
   useEffect(() => {
     let mounted = true;
     if (clinicalRepository.listHospitalBeds) {
-      clinicalRepository.listHospitalBeds().then((stored) => {
-        if (!mounted) return;
-        if (stored && stored.length > 0) {
-          setHospitalBeds(stored);
-          setActiveHospitalBedId(stored[0].id);
-        } else {
-          setHospitalBeds([]);
-          setActiveHospitalBedId("");
-        }
-      });
+      clinicalRepository
+        .listHospitalBeds()
+        .then((stored) => {
+          if (!mounted) return;
+          if (stored && stored.length > 0) {
+            setHospitalBeds(stored);
+            setActiveHospitalBedId(stored[0].id);
+          } else {
+            setHospitalBeds([]);
+            setActiveHospitalBedId("");
+          }
+        })
+        .catch(() => {});
     }
     return () => {
       mounted = false;
@@ -246,6 +272,8 @@ export function useHospitalWardSession({
         clinicId: created.clinicId || activeClinicId || undefined,
         isDemoSeed: false,
       };
+      deletedBedIdsRef.current.delete(normalizedCreated.id);
+      hospitalBedsRef.current = [...hospitalBedsRef.current, normalizedCreated];
       setHospitalBeds((prev) => [...prev, normalizedCreated]);
       setActiveHospitalBedId(normalizedCreated.id);
       clinicalRepository.saveHospitalBed?.(normalizedCreated);
@@ -255,6 +283,7 @@ export function useHospitalWardSession({
   );
 
   const handleDeleteHospitalBed = useCallback((bedId: string) => {
+    deletedBedIdsRef.current.add(bedId);
     const existingTimer = debounceTimersRef.current.get(bedId);
     if (existingTimer) {
       clearTimeout(existingTimer);
@@ -264,47 +293,54 @@ export function useHospitalWardSession({
     queuedReconcileBedRef.current.delete(bedId);
     resolvedBedPatientIdRef.current.delete(bedId);
 
-    setHospitalBeds((prev) => {
-      const next = prev.filter((b) => b.id !== bedId);
-      setActiveHospitalBedId((currId) => (currId === bedId ? next[0]?.id || "" : currId));
-      return next;
-    });
+    const remaining = hospitalBedsRef.current.filter((b) => b.id !== bedId);
+    hospitalBedsRef.current = remaining;
+    setHospitalBeds(remaining);
+    setActiveHospitalBedId((currId) => (currId === bedId ? remaining[0]?.id || "" : currId));
     clinicalRepository.deleteHospitalBed?.(bedId);
   }, []);
 
   const handleRecordScoreToHospitalBed = useCallback(
     (bedId: string, entry: HospitalBedScoreEntry, options?: { appendConductToBed?: boolean }) => {
-      let targetWardAndBed = bedId;
-      setHospitalBeds((prev) =>
-        prev.map((bed) => {
-          if (bed.id !== bedId) return bed;
-          targetWardAndBed = bed.wardAndBed || bedId;
-          const nextScoreEntries = sortScoreEntriesChronologically([
-            ...(bed.scoreEntries || []),
-            entry,
-          ]);
-          const nextConductList =
-            options?.appendConductToBed &&
-            entry.recommendedConducts &&
-            entry.recommendedConducts.length > 0
-              ? [
-                  ...bed.conductList,
-                  ...entry.recommendedConducts.filter((c) => !bed.conductList.includes(c)),
-                ]
-              : bed.conductList;
+      const existingTimer = debounceTimersRef.current.get(bedId);
+      if (existingTimer) {
+        clearTimeout(existingTimer);
+        debounceTimersRef.current.delete(bedId);
+      }
+      const pendingBed = pendingSavesRef.current.get(bedId);
+      pendingSavesRef.current.delete(bedId);
 
-          const updatedBed: HospitalBedPatientRecord = {
-            ...bed,
-            scoreEntries: nextScoreEntries,
-            conductList: nextConductList,
-            updatedAt: Date.now(),
-          };
-          clinicalRepository.saveHospitalBed?.(updatedBed);
-          return updatedBed;
-        }),
+      const targetBed = pendingBed ?? hospitalBedsRef.current.find((b) => b.id === bedId);
+      if (!targetBed) return;
+
+      const nextScoreEntries = sortScoreEntriesChronologically([
+        ...(targetBed.scoreEntries || []),
+        entry,
+      ]);
+      const nextConductList =
+        options?.appendConductToBed &&
+        entry.recommendedConducts &&
+        entry.recommendedConducts.length > 0
+          ? [
+              ...targetBed.conductList,
+              ...entry.recommendedConducts.filter((c) => !targetBed.conductList.includes(c)),
+            ]
+          : targetBed.conductList;
+
+      const updatedBed: HospitalBedPatientRecord = {
+        ...targetBed,
+        scoreEntries: nextScoreEntries,
+        conductList: nextConductList,
+        updatedAt: Date.now(),
+      };
+
+      hospitalBedsRef.current = hospitalBedsRef.current.map((bed) =>
+        bed.id === bedId ? updatedBed : bed,
       );
+      setHospitalBeds((prev) => prev.map((bed) => (bed.id === bedId ? updatedBed : bed)));
+      clinicalRepository.saveHospitalBed?.(updatedBed);
       onShowToast(
-        `Escore ${entry.acronym} (${entry.scoreFormatted} pts) registrado no Leito ${targetWardAndBed}.`,
+        `Escore ${entry.acronym} (${entry.scoreFormatted} pts) registrado no Leito ${updatedBed.wardAndBed || bedId}.`,
       );
     },
     [onShowToast],

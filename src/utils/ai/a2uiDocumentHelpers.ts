@@ -237,9 +237,9 @@ export function mergeImportedPatient(
     ...(ext.birthDate ? { birthDate: ext.birthDate } : {}),
     ...(ext.ageText ? { ageText: ext.ageText } : {}),
     ...(hasValidExtWeight
-      ? { weightKg: ext.weightKg }
+      ? { weightKg: ext.weightKg, weightMeasuredAtIso: dataLocalISO() }
       : shouldZeroInheritedWeight
-        ? { weightKg: 0 }
+        ? { weightKg: 0, weightMeasuredAtIso: "" }
         : {}),
     ...(ext.sex ? { sex: ext.sex } : {}),
     ...(ext.documentNumber ? { documentNumber: ext.documentNumber } : {}),
@@ -269,13 +269,13 @@ export function validateCertificateOrReferralCard(
   const todayIso = dataLocalISO();
 
   if (card.kind === "certificate") {
-    const daysOff = Math.max(1, Math.min(180, Math.round(card.daysOff)));
+    const daysOff = Math.max(0, Math.min(180, Math.round(card.daysOff)));
     const startIso =
       card.startDateIso && /^\d{4}-\d{2}-\d{2}$/.test(card.startDateIso)
         ? card.startDateIso
         : todayIso;
     const [y, m, d] = startIso.split("-").map(Number);
-    const endDateObj = new Date(y, m - 1, d + (daysOff - 1));
+    const endDateObj = new Date(y, m - 1, d + daysOff);
     const endIso = dataLocalISO(endDateObj);
     const periodText = CERTIFICATE_PERIOD_OPTIONS.includes(card.periodText)
       ? card.periodText

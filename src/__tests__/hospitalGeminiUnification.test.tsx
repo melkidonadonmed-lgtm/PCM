@@ -527,9 +527,12 @@ describe("Task 10 — Unificação do Módulo Hospitalar (#hospital/ia no Motor 
       />,
     );
     expect(onlineHtml).toContain("Assistente do Leito");
-    expect(onlineHtml).toContain("Agente Science (Evidências Web)");
-    expect(onlineHtml).toContain("Análise Profunda");
+    expect(onlineHtml).toContain('data-testid="hospital-composer-tools-btn"');
+    expect(onlineHtml).toContain('aria-haspopup="dialog"');
     expect(onlineHtml).toContain("Ditar");
+    expect(onlineHtml).toContain("Enviar");
+    expect(panelSource).toContain("Agente Science (Evidências Web)");
+    expect(panelSource).toContain("Análise Profunda");
 
     const bedWithOfflineMsg: HospitalBedPatientRecord = {
       ...BED_A,

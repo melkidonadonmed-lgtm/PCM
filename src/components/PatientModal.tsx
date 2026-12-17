@@ -10,6 +10,7 @@ import {
 } from "../utils/clinical/pediatricAndIdGuards";
 import { dataLocalISO } from "../utils/documentoClinico";
 import { Icon } from "./Icon";
+import { ToggleSwitch } from "./ui/ToggleSwitch";
 
 /**
  * Modal de Cadastro e Edição Rápida do Paciente.
@@ -197,7 +198,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
           <div>
             <label
               htmlFor="patient-modal-name"
-              className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1 truncate"
+              className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1 truncate"
             >
               Nome do Paciente ou Identificação
             </label>
@@ -233,36 +234,18 @@ export const PatientModal: React.FC<PatientModalProps> = ({
               </span>
             </div>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={formData.weightCalcEnabled}
-              aria-label="Ativar cálculo pediátrico de dose por peso"
-              onClick={() =>
-                setFormData({ ...formData, weightCalcEnabled: !formData.weightCalcEnabled })
-              }
-              className="touch-target relative inline-flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-            >
-              <span
-                aria-hidden="true"
-                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                  formData.weightCalcEnabled ? "bg-[var(--clinical)]" : "bg-[var(--border-control)]"
-                }`}
-              >
-                <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
-                    formData.weightCalcEnabled ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </span>
-            </button>
+            <ToggleSwitch
+              checked={Boolean(formData.weightCalcEnabled)}
+              onChange={(next) => setFormData({ ...formData, weightCalcEnabled: next })}
+              ariaLabel="Ativar cálculo pediátrico de dose por peso"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div className="flex flex-col justify-end min-w-0">
               <label
                 htmlFor="patient-modal-weight"
-                className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1 truncate whitespace-nowrap"
+                className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1 truncate whitespace-nowrap"
               >
                 Peso (kg) {formData.weightCalcEnabled ? "*" : ""}
               </label>
@@ -307,7 +290,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
             <div className="flex flex-col justify-end min-w-0">
               <label
                 htmlFor="patient-modal-age"
-                className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1 truncate whitespace-nowrap"
+                className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1 truncate whitespace-nowrap"
               >
                 Idade / Nasc.
               </label>
@@ -334,7 +317,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
             <div className="flex flex-col justify-end min-w-0">
               <label
                 htmlFor="patient-modal-sex"
-                className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1 truncate whitespace-nowrap"
+                className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1 truncate whitespace-nowrap"
               >
                 Sexo (RDC 471 / SUS)
               </label>
@@ -364,7 +347,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
             <div className="flex flex-col justify-end min-w-0">
               <label
                 htmlFor="patient-modal-doc"
-                className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1 truncate whitespace-nowrap"
+                className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1 truncate whitespace-nowrap"
               >
                 Documento (CPF / RG / CNS)
               </label>
@@ -382,7 +365,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
             <div className="flex flex-col justify-end min-w-0">
               <label
                 htmlFor="patient-modal-phone"
-                className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1 truncate whitespace-nowrap"
+                className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1 truncate whitespace-nowrap"
               >
                 Telefone / Responsável
               </label>
@@ -403,7 +386,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
           <div>
             <label
               htmlFor="patient-modal-allergies"
-              className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1 truncate"
+              className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1 truncate"
             >
               Alergias Conhecidas (Medicamentosas ou Alimentares)
             </label>

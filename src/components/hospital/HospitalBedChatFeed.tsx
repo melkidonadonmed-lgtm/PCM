@@ -201,7 +201,7 @@ export const HospitalBedChatFeed: React.FC<HospitalBedChatFeedProps> = ({
             <button
               type="button"
               onClick={onAbortStream}
-              className="chip-neutral min-h-[36px] px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer"
+              className="touch-target chip-neutral min-h-[44px] px-3 rounded-lg text-[11px] font-semibold cursor-pointer"
             >
               Parar
             </button>

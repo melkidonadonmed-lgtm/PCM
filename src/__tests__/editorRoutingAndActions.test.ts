@@ -162,7 +162,7 @@ describe("Governança de Rotas e Navegação do Editor", () => {
     );
 
     const printIdx = htmlReady.indexOf("Imprimir / Gerar PDF");
-    const editorIdx = htmlReady.indexOf("Editor de Folha A4");
+    const editorIdx = htmlReady.indexOf("Editor A4");
     const whatsappIdx = htmlReady.indexOf("WhatsApp");
     const copyIdx = htmlReady.indexOf("Copiar texto");
 

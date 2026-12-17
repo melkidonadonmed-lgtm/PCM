@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import { Icon } from "../Icon";
+import { useSemicolonListDraft } from "./useSemicolonListDraft";
 
 export interface HospitalPhysicalExamAndConductSectionProps {
   bedRecord: HospitalBedPatientRecord;
@@ -19,6 +20,13 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
   ) => {
     onUpdateBedRecord({ ...bedRecord, [key]: value, updatedAt: Date.now() });
   };
+
+  const pendingsInput = useSemicolonListDraft(bedRecord.id, bedRecord.pendingItemsList, (next) =>
+    updateField("pendingItemsList", next),
+  );
+  const conductInput = useSemicolonListDraft(bedRecord.id, bedRecord.conductList, (next) =>
+    updateField("conductList", next),
+  );
 
   const handleAddFreeCategory = () => {
     if (!newFreeCategoryTitle.trim()) return;
@@ -319,16 +327,9 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
           <input
             id="hosp-pendings"
             type="text"
-            value={bedRecord.pendingItemsList.join("; ")}
-            onChange={(e) =>
-              updateField(
-                "pendingItemsList",
-                e.target.value
-                  .split(";")
-                  .map((s) => s.trim())
-                  .filter(Boolean),
-              )
-            }
+            value={pendingsInput.draft}
+            onChange={(e) => pendingsInput.handleChange(e.target.value)}
+            onBlur={pendingsInput.handleBlur}
             placeholder="Ex.: Avaliar switch oral; Checar cultura"
             aria-label="Pendências"
             className="w-full h-11 min-h-[44px] px-3 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
@@ -345,16 +346,9 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
           <input
             id="hosp-conduct"
             type="text"
-            value={bedRecord.conductList.join("; ")}
-            onChange={(e) =>
-              updateField(
-                "conductList",
-                e.target.value
-                  .split(";")
-                  .map((s) => s.trim())
-                  .filter(Boolean),
-              )
-            }
+            value={conductInput.draft}
+            onChange={(e) => conductInput.handleChange(e.target.value)}
+            onBlur={conductInput.handleBlur}
             placeholder="Ex.: Manter ATB D4/D7; Manter profilaxia TEV"
             aria-label="Condutas"
             className="w-full h-11 min-h-[44px] px-3 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"

@@ -330,13 +330,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           )}
 
-          {/* Mobile/Rail Cloud Auth Card (visível no drawer < 640px e no rail desktop) */}
-          <SidebarCloudAuthCard
-            collapsed={!isOpen}
-            onActionComplete={() => {
-              if (!isDesktop) onClose?.();
-            }}
-          />
+          {/* Mobile Cloud Auth Card (visível apenas < 640px; >= sm usa Header) */}
+          <div className="sm:hidden w-full">
+            <SidebarCloudAuthCard
+              collapsed={!isOpen}
+              onActionComplete={() => {
+                if (!isDesktop) onClose?.();
+              }}
+            />
+          </div>
 
           {/* Context Switcher (SUS Multi-Institution) */}
           {contexts && contexts.length > 0 && activeContext && onSwitchContext && (

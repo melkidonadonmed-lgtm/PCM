@@ -99,7 +99,7 @@ const ExamOrderCardView: React.FC<{
         type="button"
         disabled={applied || originMismatch}
         onClick={handleApply}
-        className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+        className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)]"
       >
         {applied ? <Icon name="check_circle" size={16} /> : <Icon name="add" size={16} />}
         <span>{applied ? "Exames Adicionados" : "Adicionar aos Exames"}</span>
@@ -192,7 +192,7 @@ const CertificateReferralCardView: React.FC<{
         type="button"
         disabled={originMismatch}
         onClick={handleApply}
-        className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+        className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)]"
       >
         <Icon name="fact_check" size={16} />
         <span>
@@ -270,7 +270,7 @@ const FreeDocumentCardView: React.FC<{
               }
               actions.navigateToEditorWithHtml(validated.safeHtml, validated.title, "custom");
             }}
-            className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+            className="w-full min-h-[44px] btn-tactile-primary rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)]"
           >
             <Icon name="edit_document" size={16} />
             <span>{isRevision ? "Aplicar Revisão no Editor A4" : "Abrir no Editor A4"}</span>

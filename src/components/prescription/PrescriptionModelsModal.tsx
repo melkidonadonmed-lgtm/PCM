@@ -258,7 +258,7 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                     className="btn-tactile-secondary min-h-[44px] px-3 py-1.5 text-xs font-bold rounded-xl flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
                   >
                     <Icon name="add" className="text-[14px] text-[var(--ink-clinical)]" />
-                    <span>+ Criar modelo</span>
+                    <span>Criar modelo</span>
                   </button>
                 )}
                 <button
@@ -293,24 +293,11 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                 </div>
 
                 {activeContext && onChangeSaveScope && (
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      aria-pressed={saveScope === "clinic"}
-                      onClick={() => onChangeSaveScope("clinic")}
-                      className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${saveScope === "clinic" ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
-                    >
-                      Apenas {activeContext.clinicName || activeContext.name}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={saveScope === "global"}
-                      onClick={() => onChangeSaveScope("global")}
-                      className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${saveScope === "global" ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
-                    >
-                      Global (todos os locais)
-                    </button>
-                  </div>
+                  <PrescriptionScopeChoice
+                    activeContext={activeContext}
+                    saveScope={saveScope}
+                    onChangeSaveScope={onChangeSaveScope}
+                  />
                 )}
 
                 <div className="relative">
@@ -523,7 +510,7 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                           <button
                             type="button"
                             onClick={() => onApplyPrescriptionModel(model, "replace")}
-                            className="touch-target btn-tactile-primary px-3 py-1 min-h-[44px] rounded-lg text-xs font-bold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+                            className="touch-target btn-tactile-secondary px-3 py-1 min-h-[44px] rounded-lg text-xs font-bold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
                             title="Substituir todos os medicamentos da receita por este modelo"
                           >
                             Substituir receita

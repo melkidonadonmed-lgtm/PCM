@@ -302,22 +302,27 @@ export const AppModuleWorkspaceSection: React.FC<AppModuleWorkspaceSectionProps>
         hasActiveClinicalData={
           Boolean(patient?.name?.trim()) || prescriptionItems.length > 0 || selectedExams.length > 0
         }
+        darkMode={darkMode}
         onOpenLgpdModal={handleOpenLgpdModal}
         onOpenBackupModal={handleOpenBackupModal}
         onSanitizeShiftData={handleSanitizeShiftData}
         onDismiss={handleDismissNoLoginNotice}
       />
-      <ConsultationReadinessBar
-        doctor={doctor}
-        patient={patient}
-        prescriptionCount={prescriptionItems.length}
-        documentsCount={documentsBadgeCount}
-        onOpenDoctorModal={handleOpenDoctorModal}
-        onOpenPatientModal={handleOpenPatientModal}
-        onOpenCommandPalette={handleOpenCommandPalette}
-        compactOnDesktop={true}
-        hideSearchTrigger={true}
-      />
+      {activeTab !== "prescription" &&
+        activeTab !== "pediatric_calc" &&
+        activeTab !== "hospital" && (
+          <ConsultationReadinessBar
+            doctor={doctor}
+            patient={patient}
+            prescriptionCount={prescriptionItems.length}
+            documentsCount={documentsBadgeCount}
+            onOpenDoctorModal={handleOpenDoctorModal}
+            onOpenPatientModal={handleOpenPatientModal}
+            onOpenCommandPalette={handleOpenCommandPalette}
+            compactOnDesktop={true}
+            hideSearchTrigger={true}
+          />
+        )}
       <div key={activeTab} className="animate-tab-fade min-w-0 w-full">
         {activeTab === "prescription" && (
           <PrescriptionBuilder

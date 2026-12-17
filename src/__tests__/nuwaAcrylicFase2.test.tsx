@@ -97,9 +97,14 @@ describe("Fase 2 — Contexto Nüwa, Gatilho na Topbar, Acrílico Lazy & Toasts 
       path.resolve(__dirname, "../components/layout/AppGlobalModalsAndOverlays.tsx"),
       "utf8",
     );
-    expect(overlaysSrc).toContain("ai-toast");
-    expect(overlaysSrc).toContain("data-ai-open");
+    const nuwaHostSrc = fs.readFileSync(
+      path.resolve(__dirname, "../components/layout/NuwaOverlayAndToastHost.tsx"),
+      "utf8",
+    );
+    expect(nuwaHostSrc).toContain("ai-toast");
+    expect(nuwaHostSrc).toContain("data-ai-open");
     expect(overlaysSrc).not.toContain("Copiloto");
+    expect(nuwaHostSrc).not.toContain("Copiloto");
 
     const leafToastFiles = [
       "../components/DocumentEditorView.tsx",
@@ -201,15 +206,21 @@ describe("Fase 2 — Contexto Nüwa, Gatilho na Topbar, Acrílico Lazy & Toasts 
       path.resolve(__dirname, "../components/ai/ClinicalAiAssistantPanel.tsx"),
       "utf8",
     );
-    expect(panelSrc).toContain("pointerdown");
-    expect(panelSrc).toContain("document.body.style.overflow");
-    expect(panelSrc).toContain("stop_circle");
-    expect(panelSrc).toContain("retryLastMessage");
-
-    const overlaysSrc = fs.readFileSync(
-      path.resolve(__dirname, "../components/layout/AppGlobalModalsAndOverlays.tsx"),
+    const composerSrc = fs.readFileSync(
+      path.resolve(__dirname, "../components/ui/ChatComposerBox.tsx"),
       "utf8",
     );
-    expect(overlaysSrc).toContain("hasOpenedAi");
+    expect(panelSrc).toContain("pointerdown");
+    expect(panelSrc).toContain("document.body.style.overflow");
+    expect(panelSrc).toContain("<ChatComposerBox");
+    expect(composerSrc).toContain("stop_circle");
+    expect(composerSrc).toContain("tactile-dropdown");
+    expect(panelSrc).toContain("retryLastMessage");
+
+    const nuwaHostSrc = fs.readFileSync(
+      path.resolve(__dirname, "../components/layout/NuwaOverlayAndToastHost.tsx"),
+      "utf8",
+    );
+    expect(nuwaHostSrc).toContain("hasOpenedAi");
   });
 });

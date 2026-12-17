@@ -44,6 +44,7 @@ import {
   PRINT_PREVIEW_REGIMES,
   resolveInitialPrintDocType,
 } from "./print/printPreviewTabs";
+import { SegmentedControl } from "./ui/SegmentedControl";
 import WatermarkSelector from "./WatermarkSelector";
 
 /**
@@ -283,7 +284,11 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
       setPdfError("Não há conteúdo neste documento para enviar.");
       return;
     }
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
+    window.open(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   const handleCopyFormattedText = async () => {
@@ -310,7 +315,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
   const temTextoCompartilhavel = Boolean(getFormattedDocumentText());
   const tituloAcao = (texto: string) => texto;
   const classeBotaoSecundario =
-    "btn-tactile-secondary touch-target min-h-[44px] px-3.5 rounded-[10px] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none";
+    "btn-tactile-secondary touch-target min-h-[44px] px-3.5 rounded-[10px] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none";
 
   return (
     <div
@@ -337,9 +342,9 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
             <Icon name="arrow_back" className="text-[20px]" />
           </button>
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[var(--ink-primary)]">
+            <h1 className="text-sm sm:text-base font-semibold text-[var(--ink-primary)]">
               Emitir documento
-            </h2>
+            </h1>
             <p className="text-xs text-[var(--ink-muted)] font-medium mt-0.5">
               O PDF e a impressão saem exatamente como a folha abaixo.
             </p>
@@ -453,7 +458,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
               onClick={handlePrint}
               disabled={blockDispensingPrint}
               aria-label="Imprimir a folha"
-              className="btn-tactile-primary touch-target min-h-[44px] px-5 rounded-[10px] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
+              className="btn-tactile-primary touch-target min-h-[44px] px-5 rounded-[10px] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none"
               title={tituloAcao("Imprimir a folha direto na impressora (Ctrl+P)")}
             >
               <Icon name="print" className="text-[16px] shrink-0" />
@@ -465,24 +470,13 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
 
       {/* Tipo de documento, marca d'água e zoom */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 no-print">
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-          {abas.map(({ id, rotulo, icone }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setDocType(id)}
-              aria-pressed={docType === id}
-              className={`touch-target text-xs px-3.5 py-2 min-h-[44px] rounded-[10px] whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
-                docType === id
-                  ? "btn-tactile-primary font-bold"
-                  : "btn-tactile-secondary font-semibold"
-              }`}
-            >
-              <Icon name={icone} className="text-[16px] shrink-0" />
-              <span>{rotulo}</span>
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          mode="toggle"
+          ariaLabel="Tipo de documento para emissão"
+          value={docType}
+          onChange={setDocType}
+          options={abas.map(({ id, rotulo, icone }) => ({ id, label: rotulo, icon: icone }))}
+        />
 
         <div className="flex items-center gap-2 shrink-0 ml-auto">
           <WatermarkSelector currentType={docWatermark} onChange={handleWatermarkChange} />

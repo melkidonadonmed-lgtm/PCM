@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOptionalPatientsWorkspace } from '../contexts/PatientsWorkspaceContext';
 import { PEDIATRIC_MEDICATIONS } from '../data/pediatricMeds';
 import type { Patient, PediatricMedication, PrescriptionItem } from '../types';
@@ -47,29 +47,44 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
   const [addedMedsMap, setAddedMedsMap] = useState<{ [id: string]: boolean }>({});
   const [weightDraft, setWeightDraft] = useState<string | null>(null);
   const [previewPresetWeight, setPreviewPresetWeight] = useState<number | null>(null);
+  const [hasFreshTypedWeight, setHasFreshTypedWeight] = useState(false);
+  const pendingConfirmWeightRef = useRef<number | null>(null);
+  const confirmWeightFnRef = useRef(patientsWs?.confirmActivePediatricWeight);
+  confirmWeightFnRef.current = patientsWs?.confirmActivePediatricWeight;
+
+  const flushPendingTypedWeight = useCallback((explicitWeight?: number) => {
+    const target = explicitWeight ?? pendingConfirmWeightRef.current;
+    pendingConfirmWeightRef.current = null;
+    if (target && target > 0 && confirmWeightFnRef.current) void confirmWeightFnRef.current(target);
+  }, []);
+
+  useEffect(() => () => flushPendingTypedWeight(), [flushPendingTypedWeight]);
 
   useEffect(() => {
     void patient?.id;
     void encounterRevision;
+    pendingConfirmWeightRef.current = null;
+    setHasFreshTypedWeight(false);
     setPreviewPresetWeight(null);
     setWeightDraft(null);
     setAddedMedsMap({});
   }, [patient?.id, encounterRevision]);
 
+  const effectiveWeightStale = isWeightStale && !hasFreshTypedWeight;
   const confirmedWeight =
-    !isWeightStale && patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : 0;
+    !effectiveWeightStale && patient?.weightKg && patient.weightKg > 0 ? patient.weightKg : 0;
   const patientWeight = previewPresetWeight !== null ? previewPresetWeight : confirmedWeight;
   const isSimulationMode = previewPresetWeight !== null;
   const canPrescribe = confirmedWeight > 0 && !isSimulationMode;
   const patientName = patient?.name?.trim() || 'Não identificado';
 
   const handleWeightDirectChange = (nextWeight: number) => {
+    pendingConfirmWeightRef.current = null;
+    setHasFreshTypedWeight(nextWeight > 0);
     setWeightDraft(null);
     setPreviewPresetWeight(null);
     onUpdatePatientWeight(nextWeight);
-    if (nextWeight > 0 && patientsWs?.confirmActivePediatricWeight) {
-      void patientsWs.confirmActivePediatricWeight(nextWeight);
-    }
+    if (nextWeight > 0 && confirmWeightFnRef.current) void confirmWeightFnRef.current(nextWeight);
   };
 
   const categories = useMemo(() => {
@@ -89,11 +104,57 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
 
   const handleAddMedication = (med: PediatricMedication) => {
     if (!canPrescribe) return;
+    flushPendingTypedWeight();
+    const calc = calculatePediatricDose(med, confirmedWeight);
+    if (med.unitType === 'drops' && calc.calculatedDrops === 0) return;
     onAddPrescriptionItem(buildPediatricPrescriptionItem(med, confirmedWeight));
     setAddedMedsMap((prev) => ({ ...prev, [med.id]: true }));
     setTimeout(() => {
       setAddedMedsMap((prev) => ({ ...prev, [med.id]: false }));
     }, 1800);
+  };
+
+  const renderPrescribeButton = (
+    med: PediatricMedication,
+    calc: ReturnType<typeof calculatePediatricDose>,
+    isAdded: boolean,
+    extraClass: string,
+  ) => {
+    const isIncompatibleDrops =
+      patientWeight > 0 && med.unitType === 'drops' && calc.calculatedDrops === 0;
+    return (
+      <button
+        type="button"
+        onClick={() => handleAddMedication(med)}
+        disabled={!canPrescribe || isIncompatibleDrops}
+        title={
+          isIncompatibleDrops
+            ? 'Apresentação concentrada incompatível para este peso (< 1 gota)'
+            : undefined
+        }
+        aria-describedby={
+          !canPrescribe
+            ? isSimulationMode
+              ? 'aviso-simulacao-faixa'
+              : 'aviso-peso-obrigatorio'
+            : undefined
+        }
+        className={`${extraClass} py-1.5 min-h-[44px] rounded-[10px] font-semibold text-xs items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none btn-anti-squish ${
+          isAdded
+            ? 'pill-tactile-clinical'
+            : 'btn-tactile-secondary cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
+        }`}
+      >
+        {isIncompatibleDrops ? (
+          <span>&lt; 1 gota</span>
+        ) : (
+          <>
+            {isAdded ? <Icon name="check" size={14} /> : <Icon name="add" size={14} />}
+            <span>{isAdded ? 'Adicionado' : 'Prescrever'}</span>
+          </>
+        )}
+      </button>
+    );
   };
 
   return (
@@ -106,17 +167,15 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
       {/* Top Controller: Weight Hero Tactile Card */}
       <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl relative overflow-hidden w-full">
         <div className="flex flex-col @3xl:flex-row @3xl:items-center justify-between gap-2.5">
-          {/* Left: Info Enxuto */}
+          {/* Left: Info Enxuto (suprime título duplicado quando aberto no Drawer lateral) */}
           <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
-            <IconMedallion icon="calculate" tone="clinical" />
-            {isDrawer ? (
-              <h2 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
-                Calculadora de doses pediátricas
-              </h2>
-            ) : (
-              <h1 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
-                Calculadora de doses pediátricas
-              </h1>
+            {!isDrawer && (
+              <>
+                <IconMedallion icon="calculate" tone="clinical" />
+                <h1 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
+                  Calculadora de doses pediátricas
+                </h1>
+              </>
             )}
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border border-[var(--hairline)] truncate">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0" aria-hidden="true" />
@@ -128,24 +187,18 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
 
           {/* Right: Interactive Weight Stepper & Display (Compact & Ergonomic) */}
           <div className="flex items-center justify-between sm:justify-center gap-1.5 px-2 py-1.5 rounded-xl border w-full @3xl:w-auto shrink-0 tactile-flat bg-[var(--surface-card-lit)] border-[var(--hairline)] clinical-tabular-nums">
-            <button
-              type="button"
-              onClick={() => handleWeightDirectChange(Math.max(0, +(patientWeight - 1).toFixed(1)))}
-              aria-label="Diminuir 1 kg"
-              className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 font-bold text-xs flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums shrink-0"
-              title="Diminuir 1 kg"
-            >
-              -1
-            </button>
-            <button
-              type="button"
-              onClick={() => handleWeightDirectChange(Math.max(0, +(patientWeight - 0.5).toFixed(1)))}
-              aria-label="Diminuir 0,5 kg"
-              className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 font-semibold text-xs text-[var(--ink-secondary)] flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums shrink-0"
-              title="Diminuir 0.5 kg"
-            >
-              -0.5
-            </button>
+            {([-1, -0.5] as const).map((delta) => (
+              <button
+                key={delta}
+                type="button"
+                onClick={() => handleWeightDirectChange(Math.max(0, +(patientWeight + delta).toFixed(1)))}
+                aria-label={`Diminuir ${String(Math.abs(delta)).replace('.', ',')} kg`}
+                title={`Diminuir ${Math.abs(delta)} kg`}
+                className={`touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 text-xs flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums shrink-0 ${delta === -1 ? 'font-bold' : 'font-semibold text-[var(--ink-secondary)]'}`}
+              >
+                {delta}
+              </button>
+            ))}
 
             {/* Bloco do Peso com Rótulo Associado */}
             <div className="px-2 text-center min-w-[88px]">
@@ -171,14 +224,14 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                     setPreviewPresetWeight(null);
                     const parsed = parseFloat(raw.replace(',', '.'));
                     const nextVal = Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
+                    setHasFreshTypedWeight(nextVal > 0);
+                    pendingConfirmWeightRef.current = nextVal > 0 ? nextVal : null;
                     onUpdatePatientWeight(nextVal);
                   }}
                   onBlur={() => {
                     if (weightDraft !== null) {
                       const parsed = parseFloat(weightDraft.replace(',', '.'));
-                      if (!Number.isNaN(parsed) && parsed > 0 && patientsWs?.confirmActivePediatricWeight) {
-                        void patientsWs.confirmActivePediatricWeight(parsed);
-                      }
+                      flushPendingTypedWeight(!Number.isNaN(parsed) && parsed > 0 ? parsed : undefined);
                     }
                     setWeightDraft(null);
                   }}
@@ -188,24 +241,18 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => handleWeightDirectChange(Math.min(120, +(patientWeight + 0.5).toFixed(1)))}
-              aria-label="Aumentar 0,5 kg"
-              className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 font-semibold text-xs text-[var(--ink-secondary)] flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums shrink-0"
-              title="Aumentar 0.5 kg"
-            >
-              +0.5
-            </button>
-            <button
-              type="button"
-              onClick={() => handleWeightDirectChange(Math.min(120, +(patientWeight + 1).toFixed(1)))}
-              aria-label="Aumentar 1 kg"
-              className="touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 font-bold text-xs flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums shrink-0"
-              title="Aumentar 1 kg"
-            >
-              +1
-            </button>
+            {([0.5, 1] as const).map((delta) => (
+              <button
+                key={delta}
+                type="button"
+                onClick={() => handleWeightDirectChange(Math.min(120, +(patientWeight + delta).toFixed(1)))}
+                aria-label={`Aumentar ${String(delta).replace('.', ',')} kg`}
+                title={`Aumentar ${delta} kg`}
+                className={`touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 text-xs flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none clinical-tabular-nums shrink-0 ${delta === 1 ? 'font-bold' : 'font-semibold text-[var(--ink-secondary)]'}`}
+              >
+                +{delta}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -272,7 +319,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
         <button
           type="button"
           onClick={isDrawer && onClose ? onClose : onNavigateToPrescription}
-          className="touch-target tactile-btn-primary px-3.5 sm:px-4 min-h-[44px] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+          className="touch-target tactile-btn-primary px-3.5 sm:px-4 min-h-[44px] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
         >
           <span>{isDrawer ? 'Voltar à receita' : 'Ir para receita'}</span>
           <Icon name="arrow_forward" size={15} />
@@ -300,7 +347,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
       </div>
 
       {/* Alerta de peso pediátrico vencido / simulação / peso obrigatório */}
-      {isWeightStale && activeWeightGuard && (
+      {effectiveWeightStale && activeWeightGuard && (
         <div
           role="alert"
           className="no-print px-3.5 py-2.5 rounded-xl border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-primary)]"
@@ -337,7 +384,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
         </div>
       )}
 
-      {patientWeight <= 0 && !isWeightStale && (
+      {patientWeight <= 0 && !effectiveWeightStale && (
         <div id="aviso-peso-obrigatorio" role="alert" aria-live="assertive" className="px-3.5 py-2.5 rounded-xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--surface-card-lit)] text-[var(--ink-secondary)]">
           <div className="flex items-center gap-2.5">
             <span className="w-2 h-2 rounded-full bg-[var(--accent-amber)] flex-shrink-0" aria-hidden="true" />
@@ -457,29 +504,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                       </div>
                     </td>
                     <td className="py-2.5 px-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleAddMedication(med)}
-                        disabled={!canPrescribe}
-                        aria-describedby={!canPrescribe ? (isSimulationMode ? 'aviso-simulacao-faixa' : 'aviso-peso-obrigatorio') : undefined}
-                        className={`px-2.5 py-1.5 min-h-[44px] rounded-[10px] font-semibold text-xs inline-flex items-center justify-center gap-1 ml-auto focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none btn-anti-squish ${
-                          isAdded
-                            ? 'pill-tactile-clinical'
-                            : 'btn-tactile-secondary cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
-                        }`}
-                      >
-                        {isAdded ? (
-                          <>
-                            <Icon name="check" size={14} />
-                            <span>Adicionado</span>
-                          </>
-                        ) : (
-                          <>
-                            <Icon name="add" size={14} />
-                            <span>Prescrever</span>
-                          </>
-                        )}
-                      </button>
+                      {renderPrescribeButton(med, calc, isAdded, 'px-2.5 inline-flex gap-1 ml-auto')}
                     </td>
                   </tr>
                 );
@@ -518,20 +543,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
                     <p className="text-xs font-semibold text-[var(--ink-clinical)]">{med.presentation}</p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleAddMedication(med)}
-                    disabled={!canPrescribe}
-                    aria-describedby={!canPrescribe ? (isSimulationMode ? 'aviso-simulacao-faixa' : 'aviso-peso-obrigatorio') : undefined}
-                    className={`px-3 py-1.5 min-h-[44px] rounded-[10px] font-semibold text-xs flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none btn-anti-squish ${
-                      isAdded
-                        ? 'pill-tactile-clinical'
-                        : 'btn-tactile-secondary cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
-                    }`}
-                  >
-                    {isAdded ? <Icon name="check" size={14} /> : <Icon name="add" size={14} />}
-                    <span>{isAdded ? 'Adicionado' : 'Prescrever'}</span>
-                  </button>
+                  {renderPrescribeButton(med, calc, isAdded, 'px-3 flex gap-1.5')}
                 </div>
 
                 {/* Calculation Badges Grid */}

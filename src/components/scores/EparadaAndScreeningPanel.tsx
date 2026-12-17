@@ -8,6 +8,7 @@ import {
   REVERSIBLE_CAUSES_5H5T,
 } from "../../utils/scores/eparadaAndScreeningEngine";
 import { Icon } from "../Icon";
+import { SegmentedControl } from "../ui/SegmentedControl";
 import { OncologyScreeningSubPanel } from "./OncologyScreeningSubPanel";
 
 interface EparadaAndScreeningPanelProps {
@@ -68,12 +69,12 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
 
   const handleCopyText = async (text: string, tag: string) => {
     try {
+      if (!navigator.clipboard?.writeText) return;
       await navigator.clipboard.writeText(text);
       setCopiedFeedback(tag);
       setTimeout(() => setCopiedFeedback(null), 2000);
     } catch {
-      setCopiedFeedback(tag);
-      setTimeout(() => setCopiedFeedback(null), 2000);
+      setCopiedFeedback(null);
     }
   };
 
@@ -81,7 +82,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
     if (!onSendToA4Editor) return;
     const html = buildPcrSummaryHtmlForA4({
       rhythm,
-      weightKg: patientWeightKg,
+      weightKg: effectiveWeightKg,
       elapsedSeconds,
       cyclesCount,
       shocksCount,
@@ -97,37 +98,25 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
     <div className="space-y-4" data-state="idle">
       {/* Seletor entre EPARADA (PCR ACLS/PALS) e Rastreio Oncológico Rápido */}
       <div className="card-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--hairline)] p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={subMode === "EPARADA"}
-            onClick={() => setSubMode("EPARADA")}
-            className={`touch-target min-h-[44px] inline-flex items-center gap-2 rounded-[10px] px-4 py-2 text-xs font-bold cursor-pointer ${
-              subMode === "EPARADA" ? "btn-tactile-primary" : "btn-tactile-secondary"
-            }`}
-          >
-            <Icon
-              name="emergency"
-              className={`text-base ${subMode === "EPARADA" ? "text-white" : "text-[var(--status-danger)]"}`}
-            />
-            Painel EPARADA (PCR ACLS / PALS & 5H/5T)
-          </button>
-          <button
-            type="button"
-            aria-pressed={subMode === "ONCO_SCREENING"}
-            onClick={() => setSubMode("ONCO_SCREENING")}
-            className={`touch-target min-h-[44px] inline-flex items-center gap-2 rounded-[10px] px-4 py-2 text-xs font-bold cursor-pointer ${
-              subMode === "ONCO_SCREENING" ? "btn-tactile-primary" : "btn-tactile-secondary"
-            }`}
-          >
-            <Icon name="fact_check" className="text-base" />
-            Rastreio Oncológico Rápido (Mama, Colo e Próstata — INCA/MS)
-          </button>
-        </div>
-
-        <span className="text-xs text-[var(--ink-muted)]">
-          Cálculo determinístico com tetos de segurança e exportação direta A4
-        </span>
+        <SegmentedControl
+          mode="toggle"
+          ariaLabel="Modo de emergência e rastreio"
+          value={subMode}
+          onChange={setSubMode}
+          options={[
+            {
+              id: "EPARADA",
+              label: "Painel EPARADA (PCR ACLS / PALS & 5H/5T)",
+              icon: "emergency",
+              tone: "danger",
+            },
+            {
+              id: "ONCO_SCREENING",
+              label: "Rastreio Oncológico Rápido (Mama, Colo e Próstata — INCA/MS)",
+              icon: "fact_check",
+            },
+          ]}
+        />
       </div>
 
       {subMode === "EPARADA" ? (
@@ -249,28 +238,16 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
                   Parâmetros da Reanimação (ACLS Adulto & PALS Pediátrico)
                 </h3>
-                <div className="flex items-center gap-1.5 text-xs">
-                  <button
-                    type="button"
-                    aria-pressed={!isPediatricMode}
-                    onClick={() => setIsPediatricMode(false)}
-                    className={`touch-target min-h-[44px] rounded-[10px] px-3 py-1.5 font-semibold cursor-pointer ${
-                      !isPediatricMode ? "btn-tactile-primary" : "btn-tactile-secondary"
-                    }`}
-                  >
-                    Adulto (ACLS)
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={isPediatricMode}
-                    onClick={() => setIsPediatricMode(true)}
-                    className={`touch-target min-h-[44px] rounded-[10px] px-3 py-1.5 font-semibold cursor-pointer ${
-                      isPediatricMode ? "btn-tactile-primary" : "btn-tactile-secondary"
-                    }`}
-                  >
-                    Pediátrico (PALS)
-                  </button>
-                </div>
+                <SegmentedControl
+                  mode="toggle"
+                  ariaLabel="Faixa etária da reanimação"
+                  value={isPediatricMode ? "PALS" : "ACLS"}
+                  onChange={(next) => setIsPediatricMode(next === "PALS")}
+                  options={[
+                    { id: "ACLS", label: "Adulto (ACLS)" },
+                    { id: "PALS", label: "Pediátrico (PALS)" },
+                  ]}
+                />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -287,7 +264,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
                     min={0}
                     max={250}
                     placeholder="Informe peso"
-                    value={patientWeightKg > 0 ? patientWeightKg : ""}
+                    value={effectiveWeightKg > 0 ? effectiveWeightKg : ""}
                     onChange={(e) => {
                       const v = parseFloat(e.target.value);
                       onWeightChange(Number.isFinite(v) && v > 0 ? Math.min(250, v) : 0);
@@ -398,7 +375,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
                     handleCopyText(
                       formatPcrSummaryNote({
                         rhythm,
-                        weightKg: patientWeightKg,
+                        weightKg: effectiveWeightKg,
                         elapsedSeconds,
                         cyclesCount,
                         shocksCount,
@@ -422,7 +399,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
                   <button
                     type="button"
                     onClick={handleExportPcrToA4}
-                    className="touch-target btn-tactile-primary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold cursor-pointer"
+                    className="touch-target btn-tactile-secondary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold cursor-pointer"
                   >
                     <Icon name="description" className="text-sm" />
                     Enviar Registro de PCR ao Editor A4

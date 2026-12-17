@@ -225,28 +225,36 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
         )}
 
         {/* Navigation Tabs: Presets vs Generator */}
-        <div className="px-4 sm:px-6 py-2 border-b border-[var(--hairline)] flex items-center gap-2 bg-[var(--surface-modal-subbar)]">
-          <button
-            type="button"
-            onClick={() => setActiveModalTab("presets")}
-            className={`touch-target min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
-              activeModalTab === "presets" ? "btn-tactile-primary" : "btn-tactile-secondary"
-            }`}
-          >
-            <Shield className="w-4 h-4" />
-            <span>Logos Oficiais Salvos (SEMUSA / SESAU / SUS)</span>
-          </button>
+        <div className="px-4 sm:px-6 py-2 border-b border-[var(--hairline)] flex items-center gap-1.5 bg-[var(--surface-modal-subbar)]">
+          <div className="nav-segmented-tray flex items-center gap-1 p-1 rounded-xl">
+            <button
+              type="button"
+              aria-pressed={activeModalTab === "presets"}
+              onClick={() => setActiveModalTab("presets")}
+              className={`touch-target min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none cursor-pointer ${
+                activeModalTab === "presets"
+                  ? "nav-segmented-pill-active font-bold"
+                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+              }`}
+            >
+              <Shield className="w-4 h-4" />
+              <span>Logos Oficiais Salvos (SEMUSA / SESAU / SUS)</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveModalTab("generator")}
-            className={`touch-target min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
-              activeModalTab === "generator" ? "btn-tactile-primary" : "btn-tactile-secondary"
-            }`}
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>Criador Procedural SVG</span>
-          </button>
+            <button
+              type="button"
+              aria-pressed={activeModalTab === "generator"}
+              onClick={() => setActiveModalTab("generator")}
+              className={`touch-target min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none cursor-pointer ${
+                activeModalTab === "generator"
+                  ? "nav-segmented-pill-active font-bold"
+                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+              }`}
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Criador Procedural SVG</span>
+            </button>
+          </div>
         </div>
 
         {activeModalTab === "presets" ? (
@@ -313,16 +321,17 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
                           handleApplyPreset(logo);
                         }}
                         disabled={isApplying}
-                        className="btn-tactile-primary min-h-[44px] flex-1 py-2 px-3 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="btn-tactile-clinical min-h-[44px] flex-1 py-2 px-3 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>Aplicar ao Contexto</span>
                       </button>
                       <a
                         href={logo.publicUrl}
-                        download={`${logo.id}.png`}
+                        download={`${logo.id}.${logo.publicUrl.toLowerCase().endsWith(".svg") ? "svg" : "png"}`}
                         onClick={(e) => e.stopPropagation()}
                         className="btn-tactile-icon text-xs text-[var(--ink-secondary)]"
+                        aria-label={`Baixar imagem de ${logo.name}`}
                         title="Baixar arquivo de imagem"
                       >
                         <Download className="w-4 h-4" />

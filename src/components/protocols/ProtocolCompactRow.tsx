@@ -73,7 +73,7 @@ export const ProtocolCompactRow: React.FC<ProtocolCompactRowProps> = ({
             }
           }}
           className={`touch-target min-h-[44px] px-3 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 rounded-[10px] cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-            justAdded ? "pill-tactile-clinical" : "btn-tactile-clinical"
+            justAdded ? "pill-tactile-clinical" : "btn-tactile-secondary"
           }`}
         >
           <Icon name={justAdded ? "check" : "add_circle"} size={15} />

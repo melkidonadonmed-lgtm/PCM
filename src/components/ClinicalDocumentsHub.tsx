@@ -113,14 +113,14 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
   }[] = [
     {
       id: "certificate",
-      label: "Atestado médico",
+      label: "Atestados",
       regulatoryTag: "Res. CFM 2.381/2024",
       icon: "atestado",
       badge: certificateBadge,
     },
     {
       id: "referral",
-      label: "Encaminhamento",
+      label: "Encaminhamentos",
       regulatoryTag: "Regulação Clínica",
       icon: "encaminhamento",
       badge: referralBadge,
@@ -285,6 +285,7 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
             onNavigateToPrint={(docType) => onNavigateToPrint(docType)}
             onNavigateToEditorWithHtml={onNavigateToEditorWithHtml}
             hideSubNav={true}
+            embedded={true}
           />
         )}
 
@@ -299,6 +300,7 @@ export const ClinicalDocumentsHub: React.FC<ClinicalDocumentsHubProps> = ({
             onUpdateClinicalIndication={onUpdateClinicalIndication}
             onNavigateToPrint={() => onNavigateToPrint("exams")}
             onNavigateToEditorWithHtml={onNavigateToEditorWithHtml}
+            embedded={true}
           />
         )}
 

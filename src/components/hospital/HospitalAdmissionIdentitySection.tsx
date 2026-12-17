@@ -8,6 +8,7 @@ import { calculatePatientAgeYearsFromDate } from "../../utils/hospital/hospitalE
 import { Icon } from "../Icon";
 import { Badge } from "../ui/Badge";
 import { HOSPITAL_SPECIALTY_OPTIONS } from "./HospitalQuickAdmissionModal";
+import { useSemicolonListDraft } from "./useSemicolonListDraft";
 
 export interface HospitalAdmissionIdentitySectionProps {
   bedRecord: HospitalBedPatientRecord;
@@ -20,7 +21,7 @@ export const HospitalAdmissionIdentitySection: React.FC<HospitalAdmissionIdentit
   bedRecord,
   stayDays,
   onUpdateBedRecord,
-  onOpenMultimodalModal,
+  onOpenMultimodalModal: _onOpenMultimodalModal,
 }) => {
   const [isAdmissionSectionOpen, setIsAdmissionSectionOpen] = useState(true);
 
@@ -30,6 +31,12 @@ export const HospitalAdmissionIdentitySection: React.FC<HospitalAdmissionIdentit
   ) => {
     onUpdateBedRecord({ ...bedRecord, [key]: value, updatedAt: Date.now() });
   };
+
+  const hfSocialInput = useSemicolonListDraft(
+    bedRecord.id,
+    bedRecord.familyAndSocialHistory,
+    (next) => updateField("familyAndSocialHistory", next),
+  );
 
   const handleBirthDateChange = (val: string) => {
     const calculatedAge = calculatePatientAgeYearsFromDate(val);
@@ -47,18 +54,13 @@ export const HospitalAdmissionIdentitySection: React.FC<HospitalAdmissionIdentit
   return (
     <section className="card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
-        <button
-          type="button"
-          onClick={() => setIsAdmissionSectionOpen((prev) => !prev)}
-          aria-expanded={isAdmissionSectionOpen}
-          className="flex items-center gap-2 text-left cursor-pointer"
-        >
+        <div className="flex items-center gap-2 min-w-0">
           <Icon
             name={isAdmissionSectionOpen ? "expand_less" : "expand_more"}
             size={18}
-            className="text-[var(--ink-clinical)]"
+            className="text-[var(--ink-clinical)] shrink-0"
           />
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-semibold text-[var(--text-main)]">
               1. Identificação do Leito, Admissão, HDA e Antecedentes
             </h3>
@@ -69,7 +71,7 @@ export const HospitalAdmissionIdentitySection: React.FC<HospitalAdmissionIdentit
               </p>
             )}
           </div>
-        </button>
+        </div>
 
         <div className="flex items-center gap-2">
           {stayDays > 0 && (
@@ -79,16 +81,9 @@ export const HospitalAdmissionIdentitySection: React.FC<HospitalAdmissionIdentit
           )}
           <button
             type="button"
-            onClick={onOpenMultimodalModal}
-            className="touch-target btn-tactile-secondary min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-          >
-            <Icon name="upload" size={14} className="text-[var(--ink-clinical)]" />
-            <span>Importar via IA / Documento</span>
-          </button>
-          <button
-            type="button"
+            aria-expanded={isAdmissionSectionOpen}
             onClick={() => setIsAdmissionSectionOpen((prev) => !prev)}
-            className="touch-target btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-[11px] font-bold cursor-pointer"
+            className="touch-target btn-tactile-secondary min-h-[44px] px-3 rounded-xl text-[11px] font-bold cursor-pointer"
           >
             {isAdmissionSectionOpen ? "Recolher" : "Expandir"}
           </button>
@@ -366,16 +361,9 @@ export const HospitalAdmissionIdentitySection: React.FC<HospitalAdmissionIdentit
               <input
                 id="hosp-hf-social"
                 type="text"
-                value={bedRecord.familyAndSocialHistory.join("; ")}
-                onChange={(e) =>
-                  updateField(
-                    "familyAndSocialHistory",
-                    e.target.value
-                      .split(";")
-                      .map((s) => s.trim())
-                      .filter(Boolean),
-                  )
-                }
+                value={hfSocialInput.draft}
+                onChange={(e) => hfSocialInput.handleChange(e.target.value)}
+                onBlur={hfSocialInput.handleBlur}
                 placeholder="Ex.: Nega tabagismo; Mora com esposa"
                 aria-label="História familiar e social"
                 className="w-full h-11 min-h-[44px] px-3 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"

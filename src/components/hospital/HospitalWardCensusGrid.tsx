@@ -113,7 +113,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
             aria-pressed={selectedSpecialty === "all"}
             onClick={() => setSelectedSpecialty("all")}
             className={`touch-target min-h-[44px] px-3 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer clinical-tabular-nums ${
-              selectedSpecialty === "all" ? "btn-tactile-primary" : "btn-tactile-secondary"
+              selectedSpecialty === "all" ? "pill-tactile-active" : "chip-neutral"
             }`}
           >
             Todos ({beds.length})
@@ -129,7 +129,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
                 aria-pressed={isActive}
                 onClick={() => setSelectedSpecialty(spec.id)}
                 className={`touch-target min-h-[44px] px-3 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer clinical-tabular-nums ${
-                  isActive ? "btn-tactile-primary font-bold" : "btn-tactile-secondary font-semibold"
+                  isActive ? "pill-tactile-active font-bold" : "chip-neutral font-semibold"
                 }`}
               >
                 {spec.label} ({count})
@@ -263,7 +263,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenBedSubView(bed.id, "evolution_form")}
-                  className={`touch-target ${isSelected ? "btn-tactile-primary" : "btn-tactile-secondary"} flex-1 min-h-[44px] px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0`}
+                  className={`touch-target ${isSelected ? "pill-tactile-active" : "btn-tactile-secondary"} flex-1 min-h-[44px] px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0`}
                 >
                   <Icon name="clinical_notes" size={15} />
                   <span>Evoluir Leito</span>

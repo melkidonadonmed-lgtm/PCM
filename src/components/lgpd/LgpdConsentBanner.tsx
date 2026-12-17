@@ -47,17 +47,23 @@ export const LgpdConsentBanner: React.FC<LgpdConsentBannerProps> = ({
                   className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
                   aria-hidden="true"
                 />
-                <span>100% Local-First • Zero Rastreadores</span>
+                <span>100% Local • Zero Rastreadores</span>
               </span>
             </div>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              <strong>Privacidade por padrão (Art. 11 e 46 da LGPD):</strong> Dados de pacientes,
-              receitas, exames e leitos ficam{" "}
-              <strong>exclusivamente no armazenamento local deste navegador</strong> e nunca são
-              enviados a servidores. <strong>Sem login:</strong> seus timbrados e modelos ficam
-              salvos apenas neste dispositivo. Utilizamos apenas armazenamento técnico essencial
-              offline; cookies de autenticação Google (Nuvem) são opcionais.
+              Dados de pacientes ficam <strong>apenas neste navegador</strong> (sem login e sem
+              rastreadores). Cookies de autenticação Google (Nuvem) são opcionais.
             </p>
+            <details className="text-xs text-[var(--ink-muted)]">
+              <summary className="inline-flex items-center min-h-[44px] py-2 cursor-pointer font-semibold text-[var(--ink-clinical)] hover:underline select-none">
+                Base legal (LGPD Art. 11 e 46)
+              </summary>
+              <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">
+                Privacidade por padrão conforme Art. 11 e 46 da Lei nº 13.709/2018: receitas,
+                exames, timbrados e leitos operam localmente offline e só sincronizam se você ativar
+                o login Google e o Cofre E2EE.
+              </p>
+            </details>
           </div>
         </div>
 

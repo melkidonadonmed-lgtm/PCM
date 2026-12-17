@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 import type { PrescriptionStyle, WorkContext } from "../../types";
 import { BookmarkPlus, Check, File, Files, FileText, Icon, Stethoscope, X } from "../Icon";
+import type { BadgeTone } from "../ui/Badge";
 import {
   DEFAULT_PRESCRIPTION_STYLES,
   FONT_OPTIONS,
@@ -17,70 +18,70 @@ export const PRESET_STANDARD_MODELS: Array<{
   badge: string;
   title: string;
   desc: string;
-  badgeColor: string;
+  badgeTone: BadgeTone;
 }> = [
   {
     id: "receita_especial",
     badge: "Portaria 344/98 • 2 Vias",
     title: "Receituário de Controle Especial (2 Vias)",
     desc: "Receita Lista C1 (Portaria 344/98) em 2 vias lado a lado para retenção da farmácia e orientação do paciente.",
-    badgeColor: "bg-amber-600",
+    badgeTone: "warning",
   },
   {
     id: "receita",
     badge: "Ambulatorial",
     title: "Receita Ambulatorial Livre Padrão",
     desc: "Prescrição ambulatorial livre em 1 via com espaçamento limpo.",
-    badgeColor: "bg-[var(--primary)]",
+    badgeTone: "navy",
   },
   {
     id: "relatorio_circunstanciado",
     badge: "SUS / Perícia / INSS",
     title: "Relatório Médico Circunstanciado",
     desc: "Para perícia médica, regulação do SUS ou INSS com anamnese dirigida e terapêutica em curso.",
-    badgeColor: "bg-[var(--clinical)]",
+    badgeTone: "clinical",
   },
   {
     id: "laudo_com_receita",
     badge: "Consulta Ativa",
     title: "Laudo com Prescrição Anexa",
     desc: "Avaliação clínica estruturada acompanhada dos medicamentos prescritos na consulta atual.",
-    badgeColor: "bg-[var(--primary)]",
+    badgeTone: "navy",
   },
   {
     id: "declaracao_comparecimento",
     badge: "Declaração",
     title: "Declaração de Comparecimento com Receita",
     desc: "Comprovação de horário de atendimento com prescrição dos fármacos indicados.",
-    badgeColor: "bg-[var(--primary)]",
+    badgeTone: "navy",
   },
   {
     id: "laudo",
     badge: "Clínico",
     title: "Laudo de Avaliação Clínica",
     desc: "Sumário de atendimento, hipótese diagnóstica e conduta terapêutica.",
-    badgeColor: "bg-slate-600",
+    badgeTone: "neutral",
   },
   {
     id: "risco",
     badge: "Cardiológico",
     title: "Risco Cirúrgico Pré-Operatório",
     desc: "Avaliação pré-anestésica com estratificação ASA e recomendações clínicas.",
-    badgeColor: "bg-rose-700",
+    badgeTone: "danger",
   },
   {
     id: "parecer",
     badge: "Especialista",
     title: "Parecer Especializado / Contra-Referência",
     desc: "Resposta ao médico da Atenção Básica com plano terapêutico e seguimento.",
-    badgeColor: "bg-[var(--primary)]",
+    badgeTone: "navy",
   },
   {
     id: "atestado",
     badge: "Aptidão",
     title: "Atestado de Aptidão Física",
     desc: "Declaração de aptidão para esportes e academia conforme diretrizes do CFM.",
-    badgeColor: "bg-[var(--clinical)]",
+    badgeTone: "clinical",
   },
 ];
 
@@ -166,7 +167,7 @@ export const EditorStylesDrawerTab: React.FC<EditorStylesDrawerTabProps> = ({
                 handleApplyStyle(st);
                 setIsModelsDrawerOpen(false);
               }}
-              className="mt-2.5 btn-tactile-primary w-full min-h-[44px] py-1.5 px-3 text-xs font-semibold cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+              className="mt-2.5 btn-tactile-secondary w-full min-h-[44px] py-1.5 px-3 text-xs font-semibold cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
             >
               Aplicar Estilo
             </button>
@@ -271,7 +272,7 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
                   type="button"
                   aria-pressed={newModelScope === "clinic"}
                   onClick={() => setNewModelScope("clinic")}
-                  className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${newModelScope === "clinic" ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
+                  className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${newModelScope === "clinic" ? "nav-segmented-pill-active font-bold" : "btn-tactile-secondary"}`}
                 >
                   Apenas {activeContext.clinicName || activeContext.name}
                 </button>
@@ -279,7 +280,7 @@ export const EditorSaveModelAndStyleModals: React.FC<EditorSaveModelAndStyleModa
                   type="button"
                   aria-pressed={newModelScope === "global"}
                   onClick={() => setNewModelScope("global")}
-                  className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${newModelScope === "global" ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
+                  className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${newModelScope === "global" ? "nav-segmented-pill-active font-bold" : "btn-tactile-secondary"}`}
                 >
                   Global (todos os locais)
                 </button>

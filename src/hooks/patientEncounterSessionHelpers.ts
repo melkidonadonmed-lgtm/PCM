@@ -39,11 +39,12 @@ export function buildBlankCertificate(): MedicalCertificate {
     daysOff: 1,
     startDate: dataLocalISO(hoje),
     endDate: dataLocalISO(retorno),
-    periodText: "a partir desta data",
+    periodText: "por motivo de doença e necessidade de repouso",
     includeCID: false,
     cid10Code: "",
     cid10Description: "",
     observations: "",
+    cityDateText: "",
   };
 }
 

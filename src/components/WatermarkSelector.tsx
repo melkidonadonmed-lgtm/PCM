@@ -60,7 +60,7 @@ export const WatermarkSelector: React.FC<WatermarkSelectorProps> = ({
         <div
           data-state="idle"
           aria-busy={false}
-          className="absolute right-0 top-full mt-1.5 w-72 rounded-2xl bg-[var(--surface-card)] border border-[var(--hairline)] shadow-[var(--elevation-high)] p-2 z-50 animate-tab-fade font-sans surface-raised"
+          className="tactile-dropdown absolute right-0 top-full mt-1.5 w-72 rounded-2xl p-2 z-50 animate-tab-fade font-sans"
         >
           <div className="px-2.5 py-1.5 mb-1 border-b border-[var(--hairline)]">
             <p className="text-xs font-bold text-[var(--ink-primary)] uppercase tracking-wider">

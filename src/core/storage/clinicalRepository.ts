@@ -1,6 +1,6 @@
 import { ensureBootMigration, isBootMigrationRunning } from "../../services/configMigrationService";
 import { db } from "../../services/db";
-import { storageService } from "../../services/storageService";
+import { STORAGE_QUOTA_EXCEEDED_EVENT, storageService } from "../../services/storageService";
 import type {
   DoctorProfile,
   Patient,
@@ -210,8 +210,14 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
             record.updatedAt || Date.now(),
           );
         }
-      } catch {
-        // Silencioso em SSR/Vitest sem IndexedDB
+      } catch (err) {
+        const errName = err instanceof Error ? err.name : "";
+        if (
+          typeof window !== "undefined" &&
+          (errName === "QuotaExceededError" || errName === "NS_ERROR_DOM_QUOTA_REACHED")
+        ) {
+          window.dispatchEvent(new Event(STORAGE_QUOTA_EXCEEDED_EVENT));
+        }
       }
     }
   }
@@ -232,8 +238,14 @@ class LocalDexieClinicalRepository implements IClinicalRepository {
         ) {
           await patientEncounterStore.enqueueOutbox("hospital_bed", bedId, "delete");
         }
-      } catch {
-        // Silencioso em SSR/Vitest sem IndexedDB
+      } catch (err) {
+        const errName = err instanceof Error ? err.name : "";
+        if (
+          typeof window !== "undefined" &&
+          (errName === "QuotaExceededError" || errName === "NS_ERROR_DOM_QUOTA_REACHED")
+        ) {
+          window.dispatchEvent(new Event(STORAGE_QUOTA_EXCEEDED_EVENT));
+        }
       }
     }
   }

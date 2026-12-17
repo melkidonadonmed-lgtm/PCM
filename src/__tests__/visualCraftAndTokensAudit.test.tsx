@@ -200,8 +200,8 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
       /@supports not \(scrollbar-color: auto\)\s*\{\s*:root,\s*\.custom-scrollbar/,
     );
 
-    expect(PRESCMED_TOKENS.colors.neutral).toBe("#F2F4F8");
-    expect(PRESCMED_TOKENS.colors.obsidian).toBe("#0B0C0E");
+    expect(PRESCMED_TOKENS.colors.neutral).toBe("#E6EBF0");
+    expect(PRESCMED_TOKENS.colors.obsidian).toBe("#0D0E11");
     expect(PRESCMED_TOKENS.radii).toEqual({
       badge: "6px",
       sm: "6px",
@@ -358,7 +358,6 @@ describe("Visual Craft Layer (5 Eixos) & Token Contract Audit", () => {
         onOpenSaveModelModal={vi.fn()}
         onOpenCreateCustomModel={vi.fn()}
         onStartEdit={vi.fn()}
-        onEscalateItemRegime={vi.fn()}
         onMoveItem={vi.fn()}
         onRemoveItem={vi.fn()}
         onNavigateToPrint={vi.fn()}

@@ -16,6 +16,8 @@ export interface LgpdLocalModeNoticeProps {
   isDismissed: boolean;
   /** Se existe algum dado de paciente ou item prescrito na consulta atual */
   hasActiveClinicalData: boolean;
+  /** Tema escuro ativo (para renderizar o modal de confirmação alinhado ao tema atual) */
+  darkMode?: boolean;
   onOpenLgpdModal: () => void;
   onOpenBackupModal: () => void;
   onSanitizeShiftData: () => void;
@@ -27,12 +29,16 @@ export const LgpdLocalModeNotice: React.FC<LgpdLocalModeNoticeProps> = ({
   sharedComputerMode,
   isDismissed,
   hasActiveClinicalData,
+  darkMode,
   onOpenLgpdModal,
   onOpenBackupModal,
   onSanitizeShiftData,
   onDismiss,
 }) => {
   const [confirmEndShiftOpen, setConfirmEndShiftOpen] = useState(false);
+  const resolvedDarkMode =
+    darkMode ??
+    (typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
 
   // Exibe quando: (1) Modo Computador Compartilhado está ativo, OU (2) Médico não fez login e não recolheu o aviso
   const shouldRender = sharedComputerMode || (!isCloudAuthenticated && !isDismissed);
@@ -148,7 +154,7 @@ export const LgpdLocalModeNotice: React.FC<LgpdLocalModeNoticeProps> = ({
         confirmLabel="Apagar Histórico Local do Plantão"
         cancelLabel="Cancelar"
         variant="danger"
-        darkMode={false}
+        darkMode={resolvedDarkMode}
         onConfirm={() => {
           setConfirmEndShiftOpen(false);
           onSanitizeShiftData();

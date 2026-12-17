@@ -9,15 +9,9 @@ import { IconMedallion } from "../ui/IconMedallion";
 
 export interface PatientQuickCardProps {
   patient: Patient;
-  showExtraPatientFields?: boolean;
-  onToggleExtraFields?: () => void;
   onUpdatePatient: (patient: Patient) => void;
   onOpenPatientModal: () => void;
   onRequestClearPatient?: () => void;
-  onNavigateToCertificate?: () => void;
-  onNavigateToReferral?: () => void;
-  onNavigateToExams?: () => void;
-  onNavigateToSus?: () => void;
 }
 
 /**

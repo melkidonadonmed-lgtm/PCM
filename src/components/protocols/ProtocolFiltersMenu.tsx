@@ -117,7 +117,7 @@ export const ProtocolFiltersMenu: React.FC<ProtocolFiltersMenuProps> = ({
             <button
               type="button"
               onClick={onClearAll}
-              className="chip-neutral min-h-[36px] px-2.5 py-1 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="touch-target chip-neutral min-h-[44px] px-3 py-1 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <Icon name="close" size={13} />
               <span>Limpar</span>
@@ -165,7 +165,7 @@ export const ProtocolFiltersMenu: React.FC<ProtocolFiltersMenuProps> = ({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => onSelectRegime(option.id)}
-                  className={`min-h-[40px] px-2.5 py-1.5 rounded-[10px] text-xs font-semibold flex items-center justify-between gap-2 text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
+                  className={`touch-target min-h-[44px] px-2.5 py-1.5 rounded-[10px] text-xs font-semibold flex items-center justify-between gap-2 text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
                     isSelected
                       ? "pill-tactile-active"
                       : "satin-soft text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -198,7 +198,7 @@ export const ProtocolFiltersMenu: React.FC<ProtocolFiltersMenuProps> = ({
                       onSelectCategory(category);
                       setIsOpen(false);
                     }}
-                    className={`w-full min-h-[40px] px-2.5 py-1.5 rounded-[10px] text-xs font-semibold flex items-center justify-between gap-2 text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
+                    className={`touch-target w-full min-h-[44px] px-2.5 py-1.5 rounded-[10px] text-xs font-semibold flex items-center justify-between gap-2 text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] ${
                       isSelected
                         ? "pill-tactile-active"
                         : "bg-transparent hover:bg-[var(--surface-hover)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -219,7 +219,7 @@ export const ProtocolFiltersMenu: React.FC<ProtocolFiltersMenuProps> = ({
           <button
             type="button"
             onClick={() => setIsOpen(false)}
-            className="btn-tactile-primary min-h-[40px] px-3.5 py-1.5 text-xs font-semibold rounded-[10px] cursor-pointer"
+            className="touch-target btn-tactile-primary min-h-[44px] px-3.5 py-1.5 text-xs font-semibold rounded-[10px] cursor-pointer"
           >
             Fechar filtros
           </button>
@@ -261,7 +261,7 @@ export const ProtocolActiveFilterChips: React.FC<ProtocolActiveFilterChipsProps>
         <button
           type="button"
           onClick={onClearCategory}
-          className="chip-neutral min-h-[36px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          className="touch-target chip-neutral min-h-[44px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <span>{selectedCategory}</span>
           <Icon name="close" size={13} />
@@ -271,7 +271,7 @@ export const ProtocolActiveFilterChips: React.FC<ProtocolActiveFilterChipsProps>
         <button
           type="button"
           onClick={onClearPediatric}
-          className="chip-neutral min-h-[36px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          className="touch-target chip-neutral min-h-[44px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Icon name="child_care" size={13} />
           <span>Pediátrico</span>
@@ -282,7 +282,7 @@ export const ProtocolActiveFilterChips: React.FC<ProtocolActiveFilterChipsProps>
         <button
           type="button"
           onClick={onClearRegime}
-          className="chip-neutral min-h-[36px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          className="touch-target chip-neutral min-h-[44px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <span>{selectedRegimeLabel}</span>
           <Icon name="close" size={13} />
@@ -292,7 +292,7 @@ export const ProtocolActiveFilterChips: React.FC<ProtocolActiveFilterChipsProps>
         <button
           type="button"
           onClick={onClearLetter}
-          className="chip-neutral min-h-[36px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          className="touch-target chip-neutral min-h-[44px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <span>Letra {selectedLetter}</span>
           <Icon name="close" size={13} />
@@ -301,7 +301,7 @@ export const ProtocolActiveFilterChips: React.FC<ProtocolActiveFilterChipsProps>
       <button
         type="button"
         onClick={onClearAll}
-        className="chip-neutral min-h-[36px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+        className="touch-target chip-neutral min-h-[44px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
       >
         <Icon name="close" size={13} />
         <span>Limpar filtros</span>

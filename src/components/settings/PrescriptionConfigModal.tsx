@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 import type { DoctorProfile, WorkContext } from "../../types";
 import { Icon } from "../Icon";
+import { SegmentedControl } from "../ui/SegmentedControl";
 import { DoctorIdentityTab } from "./DoctorIdentityTab";
 import { SheetAppearanceTab } from "./SheetAppearanceTab";
 import { WorkContextsTab } from "./WorkContextsTab";
@@ -123,32 +124,20 @@ export const PrescriptionConfigModal: React.FC<PrescriptionConfigModalProps> = (
           </button>
         </div>
 
-        {/* Barra de 3 Abas */}
-        <div
-          role="tablist"
-          aria-label="Seções de configuração"
-          className="px-3.5 sm:px-4 py-2 border-b border-[var(--hairline)] bg-[var(--surface-modal-subbar)] flex items-center gap-2 overflow-x-auto"
-        >
-          {TABS.map((tab) => {
-            const disabled = tab.id !== "doctor" && effectiveContexts.length === 0;
-            const isSelected = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                disabled={disabled}
-                onClick={() => setActiveTab(tab.id)}
-                className={`touch-target min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-40 ${
-                  isSelected ? "btn-tactile-primary" : "btn-tactile-secondary"
-                }`}
-              >
-                <Icon name={tab.icon} size={16} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* Barra de 3 Abas com roving focus WAI-ARIA */}
+        <div className="px-3.5 sm:px-4 py-2 border-b border-[var(--hairline)] bg-[var(--surface-modal-subbar)]">
+          <SegmentedControl
+            mode="tablist"
+            ariaLabel="Seções de configuração"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={TABS.map((tab) => ({
+              id: tab.id,
+              label: tab.label,
+              icon: tab.icon,
+              disabled: tab.id !== "doctor" && effectiveContexts.length === 0,
+            }))}
+          />
         </div>
 
         {feedback && (

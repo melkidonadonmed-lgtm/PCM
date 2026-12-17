@@ -33,6 +33,7 @@ import {
 import type { Calculator } from "../../utils/scores/scoreTypes";
 import { Icon } from "../Icon";
 import { IconMedallion } from "../ui/IconMedallion";
+import { SegmentedControl } from "../ui/SegmentedControl";
 import { EparadaAndScreeningPanel } from "./EparadaAndScreeningPanel";
 import { ScoreBicInfusionCard } from "./ScoreBicInfusionCard";
 import { ScoreCalculatorDetailView } from "./ScoreCalculatorDetailView";
@@ -174,16 +175,50 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
     }
   }, [selectedBlockId]);
 
+  const [hasFreshTypedWeight, setHasFreshTypedWeight] = useState(false);
+  const pendingConfirmWeightRef = useRef<number | null>(null);
+  const weightConfirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const confirmWeightFnRef = useRef(patientsWs?.confirmActivePediatricWeight);
+  confirmWeightFnRef.current = patientsWs?.confirmActivePediatricWeight;
+
+  const flushPendingTypedWeight = useCallback(() => {
+    if (weightConfirmTimerRef.current) {
+      clearTimeout(weightConfirmTimerRef.current);
+      weightConfirmTimerRef.current = null;
+    }
+    const target = pendingConfirmWeightRef.current;
+    pendingConfirmWeightRef.current = null;
+    if (target && target > 0 && confirmWeightFnRef.current) {
+      void confirmWeightFnRef.current(target);
+    }
+  }, []);
+
+  useEffect(() => () => flushPendingTypedWeight(), [flushPendingTypedWeight]);
+
+  useEffect(() => {
+    void patient.id;
+    void encounterRevision;
+    void patientResetNonce;
+    if (weightConfirmTimerRef.current) {
+      clearTimeout(weightConfirmTimerRef.current);
+      weightConfirmTimerRef.current = null;
+    }
+    pendingConfirmWeightRef.current = null;
+    setHasFreshTypedWeight(false);
+  }, [patient.id, encounterRevision, patientResetNonce]);
+
+  const effectiveWeightStale = isWeightStale && !hasFreshTypedWeight;
+
   useEffect(() => {
     void patient.id;
     void encounterRevision;
     void patientResetNonce;
     const nextWeight =
-      !isWeightStale && Number.isFinite(patient.weightKg) && patient.weightKg > 0
+      !effectiveWeightStale && Number.isFinite(patient.weightKg) && patient.weightKg > 0
         ? patient.weightKg
         : 0;
     setLocalWeightKg(nextWeight);
-  }, [patient.weightKg, patient.id, encounterRevision, patientResetNonce, isWeightStale]);
+  }, [patient.weightKg, patient.id, encounterRevision, patientResetNonce, effectiveWeightStale]);
 
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
@@ -197,12 +232,22 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
 
   const handleWeightUpdate = (newWeight: number) => {
     const safeWeight = Number.isFinite(newWeight) && newWeight > 0 ? newWeight : 0;
+    setHasFreshTypedWeight(safeWeight > 0);
     setLocalWeightKg(safeWeight);
     if (onUpdatePatientWeight) {
       onUpdatePatientWeight(safeWeight);
     }
-    if (safeWeight > 0 && patientsWs?.confirmActivePediatricWeight) {
-      void patientsWs.confirmActivePediatricWeight(safeWeight);
+    if (weightConfirmTimerRef.current) {
+      clearTimeout(weightConfirmTimerRef.current);
+      weightConfirmTimerRef.current = null;
+    }
+    if (safeWeight > 0 && confirmWeightFnRef.current) {
+      pendingConfirmWeightRef.current = safeWeight;
+      weightConfirmTimerRef.current = setTimeout(() => {
+        flushPendingTypedWeight();
+      }, 700);
+    } else {
+      pendingConfirmWeightRef.current = null;
     }
   };
 
@@ -245,57 +290,36 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
           </div>
 
           {/* Navegação Segmentada da Bancada */}
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1 rounded-xl nav-segmented-tray p-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => setTabMode("CALCULATOR")}
-              className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-lg min-h-[44px] px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                tabMode === "CALCULATOR"
-                  ? "nav-segmented-pill-active text-[var(--ink-clinical)] font-bold"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-              }`}
-            >
-              <Icon name="calculate" size={14} filled={tabMode === "CALCULATOR"} />
-              <span>Calculadora ({activeCalculator.acronym})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTabMode("CATALOG")}
-              className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-lg min-h-[44px] px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                tabMode === "CATALOG"
-                  ? "nav-segmented-pill-active text-[var(--ink-clinical)] font-bold"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-              }`}
-            >
-              <Icon name="apps" size={14} filled={tabMode === "CATALOG"} />
-              <span>Catálogo ({SCOREBOARD_TOTAL_COUNT})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTabMode("BIC_DVA")}
-              className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-lg min-h-[44px] px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                tabMode === "BIC_DVA"
-                  ? "nav-segmented-pill-active text-[var(--ink-clinical)] font-bold"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-              }`}
-            >
-              <Icon name="vaccines" size={14} filled={tabMode === "BIC_DVA"} />
-              <span>Drogas Vasoativas (BIC)</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={tabMode === "EPARADA_ONCO"}
-              onClick={() => setTabMode("EPARADA_ONCO")}
-              className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-[10px] min-h-[44px] px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                tabMode === "EPARADA_ONCO"
-                  ? "pill-tactile-danger"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-              }`}
-            >
-              <Icon name="emergency" size={14} filled={tabMode === "EPARADA_ONCO"} />
-              <span>EPARADA & INCA</span>
-            </button>
-          </div>
+          <SegmentedControl
+            mode="toggle"
+            ariaLabel="Seções do Scoreboard CDSS"
+            value={tabMode}
+            onChange={setTabMode}
+            className="shrink-0"
+            options={[
+              {
+                id: "CALCULATOR",
+                label: `Calculadora (${activeCalculator.acronym})`,
+                icon: "calculate",
+              },
+              {
+                id: "CATALOG",
+                label: `Catálogo (${SCOREBOARD_TOTAL_COUNT})`,
+                icon: "apps",
+              },
+              {
+                id: "BIC_DVA",
+                label: "Drogas Vasoativas (BIC)",
+                icon: "vaccines",
+              },
+              {
+                id: "EPARADA_ONCO",
+                label: "EPARADA & INCA",
+                icon: "emergency",
+                tone: "danger",
+              },
+            ]}
+          />
         </div>
 
         {/* Barra de Acesso Rápido (Quick-Pins Favoritos) em Linha Única */}
@@ -325,7 +349,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
 
           <div className="flex items-center gap-1.5 shrink-0">
             {hospitalBeds.length > 0 && activeHospitalBed && onSelectHospitalBed ? (
-              <div className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--border-control)] bg-[var(--surface-inset)] min-h-[44px] px-2.5 text-[11px] font-semibold text-[var(--text-main)]">
+              <div className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--border-control)] bg-[var(--surface-inset)] min-h-[44px] px-2.5 text-[11px] font-semibold text-[var(--text-main)] focus-within:ring-2 focus-within:ring-[var(--accent-focus)] focus-within:ring-offset-1">
                 <Icon
                   name="local_hospital"
                   size={14}
@@ -356,15 +380,6 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                 </div>
               </div>
             ) : null}
-
-            <button
-              type="button"
-              onClick={() => setTabMode("CATALOG")}
-              className="touch-target btn-tactile-secondary inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-            >
-              <Icon name="search" size={14} className="text-[var(--ink-clinical)]" />
-              <span>Buscar ({SCOREBOARD_TOTAL_COUNT})</span>
-            </button>
           </div>
         </div>
       </div>
@@ -377,6 +392,8 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
           isFavorite={favoriteSet.has(activeCalculator.id)}
           onToggleFavorite={handleToggleFavorite}
           patientWeightKg={localWeightKg}
+          isWeightStale={effectiveWeightStale}
+          weightStaleReason={activeWeightGuard?.reason}
           onWeightChange={handleWeightUpdate}
           bedIdentifier={bedIdentifier}
           onBedIdentifierChange={setBedIdentifier}
@@ -444,6 +461,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                   const v = parseFloat(e.target.value);
                   handleWeightUpdate(Number.isFinite(v) && v > 0 ? Math.min(300, v) : 0);
                 }}
+                onBlur={flushPendingTypedWeight}
                 className="w-24 h-11 min-h-[44px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--text-main)] clinical-tabular-nums"
               />
               <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">kg</span>
@@ -461,8 +479,9 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
                 key={`${proto.drugId ?? proto.drugName}:${patient.id}:${encounterRevision}:${patientResetNonce}`}
                 protocol={proto}
                 patientWeightKg={localWeightKg}
-                isWeightStale={isWeightStale}
+                isWeightStale={effectiveWeightStale}
                 weightStaleReason={activeWeightGuard?.reason}
+                useGlobalWeight={true}
                 onWeightChange={handleWeightUpdate}
                 onAddPrescriptionItem={onAddPrescriptionItem}
                 onSendToA4Editor={onSendToA4Editor}
@@ -478,7 +497,7 @@ export const ScoreboardModuleView: React.FC<ScoreboardModuleViewProps> = ({
           key={`${patient.id}:${encounterRevision}:${patientResetNonce}`}
           patientWeightKg={localWeightKg}
           patientAgeYears={patientAgeYears}
-          isWeightStale={isWeightStale}
+          isWeightStale={effectiveWeightStale}
           weightStaleReason={activeWeightGuard?.reason}
           onWeightChange={handleWeightUpdate}
           onAddExamById={onAddExamById}

@@ -46,7 +46,7 @@ export async function downloadPdfDoc(doc: jsPDF, filename: string): Promise<void
     }, 10000);
   } catch {
     // Fallback final: exibe o PDF numa aba (navegadores plenos)
-    window.open(url, "_blank");
+    window.open(url, "_blank", "noopener,noreferrer");
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 }

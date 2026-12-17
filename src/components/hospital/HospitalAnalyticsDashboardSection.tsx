@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import {
   analyzeConductVsEvolution,
@@ -11,6 +11,7 @@ import {
 } from "../../utils/hospital/hospitalEvolutionFormatter";
 import { Icon } from "../Icon";
 import { Badge } from "../ui/Badge";
+import { SegmentedControl } from "../ui/SegmentedControl";
 import type { DashboardMetricSource } from "./HospitalLabsAndAnalyticsPanel";
 
 export interface HospitalAnalyticsDashboardSectionProps {
@@ -33,14 +34,24 @@ export const HospitalAnalyticsDashboardSection: React.FC<
   const [selectedTrendKey, setSelectedTrendKey] = useState<string>("PCR");
   const [metricSource, setMetricSource] = useState<DashboardMetricSource>(initialMetricSource);
 
-  const sortedLabs = sortLabPanelsChronologically(bedRecord.labPanels);
-  const sortedScores = sortScoreEntriesChronologically(bedRecord.scoreEntries || []);
-  const scoreDeltas = computeLongitudinalScoreDeltas(bedRecord.scoreEntries || []);
-  const correlations = analyzeConductVsEvolution(bedRecord);
+  const sortedLabs = useMemo(
+    () => sortLabPanelsChronologically(bedRecord.labPanels),
+    [bedRecord.labPanels],
+  );
+  const sortedScores = useMemo(
+    () => sortScoreEntriesChronologically(bedRecord.scoreEntries || []),
+    [bedRecord.scoreEntries],
+  );
+  const scoreDeltas = useMemo(
+    () => computeLongitudinalScoreDeltas(bedRecord.scoreEntries || []),
+    [bedRecord.scoreEntries],
+  );
+  const correlations = useMemo(() => analyzeConductVsEvolution(bedRecord), [bedRecord]);
 
   const [selectedScoreAcronym, setSelectedScoreAcronym] = useState<string>(
     initialScoreAcronym || scoreDeltas[0]?.acronym || "CURB-65",
   );
+  const lastAppliedInitialScoreRef = useRef<string | null>(initialScoreAcronym);
 
   useEffect(() => {
     if (initialMetricSource) {
@@ -49,17 +60,24 @@ export const HospitalAnalyticsDashboardSection: React.FC<
   }, [initialMetricSource]);
 
   useEffect(() => {
-    void bedRecord.id;
-    if (initialScoreAcronym) {
+    if (initialScoreAcronym && initialScoreAcronym !== lastAppliedInitialScoreRef.current) {
+      lastAppliedInitialScoreRef.current = initialScoreAcronym;
       setSelectedScoreAcronym(initialScoreAcronym);
       setMetricSource("scores");
-    } else if (
+    } else if (!initialScoreAcronym) {
+      lastAppliedInitialScoreRef.current = null;
+    }
+  }, [initialScoreAcronym]);
+
+  useEffect(() => {
+    void bedRecord.id;
+    if (
       scoreDeltas.length > 0 &&
       !scoreDeltas.some((s) => s.acronym.toUpperCase() === selectedScoreAcronym.toUpperCase())
     ) {
       setSelectedScoreAcronym(scoreDeltas[0].acronym);
     }
-  }, [initialScoreAcronym, bedRecord.id, scoreDeltas, selectedScoreAcronym]);
+  }, [bedRecord.id, scoreDeltas, selectedScoreAcronym]);
 
   const trendPoints = sortedLabs
     .map((p) => {
@@ -147,39 +165,32 @@ export const HospitalAnalyticsDashboardSection: React.FC<
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-            <fieldset
-              aria-label="Fonte de métrica do Dashboard Hospitalar"
-              className="border-0 p-0 m-0 flex flex-wrap items-center gap-1.5 min-w-0 max-w-full"
-            >
-              <button
-                type="button"
-                onClick={() => setMetricSource("labs")}
-                className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                  metricSource === "labs" ? "btn-tactile-primary" : "btn-tactile-secondary"
-                }`}
-              >
-                <Icon name="biotech" size={14} />
-                <span>Marcadores Lab ({CANONICAL_LAB_MARKERS.length})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setMetricSource("scores")}
-                className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                  metricSource === "scores" ? "btn-tactile-primary" : "btn-tactile-secondary"
-                }`}
-              >
-                <Icon name="monitor_heart" size={14} />
-                <span>Escores Clínicos CDSS ({scoreDeltas.length})</span>
-              </button>
-            </fieldset>
+            <SegmentedControl
+              mode="toggle"
+              ariaLabel="Fonte de métrica do Dashboard Hospitalar"
+              value={metricSource}
+              onChange={setMetricSource}
+              options={[
+                {
+                  id: "labs",
+                  label: `Marcadores Lab (${CANONICAL_LAB_MARKERS.length})`,
+                  icon: "biotech",
+                },
+                {
+                  id: "scores",
+                  label: `Escores Clínicos CDSS (${scoreDeltas.length})`,
+                  icon: "monitor_heart",
+                },
+              ]}
+            />
 
             {onOpenScoreboardForBed && (
               <button
                 type="button"
                 onClick={() => onOpenScoreboardForBed()}
-                className="btn-tactile-primary touch-target min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
+                className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
               >
-                <Icon name="calculate" size={14} />
+                <Icon name="calculate" size={14} className="text-[var(--ink-clinical)]" />
                 <span>+ Calcular Escore p/ Leito</span>
               </button>
             )}
@@ -193,9 +204,10 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                 <button
                   key={m.key}
                   type="button"
+                  aria-pressed={selectedTrendKey === m.key}
                   onClick={() => setSelectedTrendKey(m.key)}
                   className={`touch-target min-h-[44px] px-3 py-1.5 inline-flex items-center rounded-xl text-xs font-bold cursor-pointer clinical-tabular-nums ${
-                    selectedTrendKey === m.key ? "btn-tactile-primary" : "btn-tactile-secondary"
+                    selectedTrendKey === m.key ? "pill-tactile-active" : "chip-neutral"
                   }`}
                 >
                   {m.label}
@@ -234,11 +246,11 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                             y1={y}
                             x2={nextX}
                             y2={nextY}
-                            stroke="#0284c7"
+                            stroke="var(--ink-clinical)"
                             strokeWidth="2.5"
                           />
                         )}
-                        <circle cx={x} cy={y} r="5" fill="#0284c7" />
+                        <circle cx={x} cy={y} r="5" fill="var(--ink-clinical)" />
                         <text
                           x={x}
                           y={y - 10}
@@ -278,7 +290,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                   <button
                     type="button"
                     onClick={() => onOpenScoreboardForBed("calc_qsofa")}
-                    className="btn-tactile-primary touch-target min-h-[44px] px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="btn-tactile-secondary touch-target min-h-[44px] px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Icon name="calculate" size={14} />
                     <span>Abrir Scoreboard Vinculado ao Leito {bedRecord.wardAndBed}</span>
@@ -311,7 +323,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                           type="button"
                           onClick={() => setSelectedScoreAcronym(sd.acronym)}
                           aria-pressed={isSelected}
-                          className="w-full text-left cursor-pointer space-y-1.5 rounded focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                          className="w-full min-h-[44px] text-left cursor-pointer space-y-1.5 rounded focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-extrabold text-[var(--ink-clinical)] font-mono">
@@ -351,7 +363,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                             <button
                               type="button"
                               onClick={() => onOpenScoreboardForBed(sd.calculatorId)}
-                              className="text-[11px] font-bold text-[var(--ink-accent)] hover:underline cursor-pointer shrink-0"
+                              className="touch-target min-h-[44px] px-2 rounded-lg text-[11px] font-bold text-[var(--ink-accent)] hover:underline cursor-pointer shrink-0"
                             >
                               Recalcular
                             </button>
@@ -417,11 +429,11 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                                   y1={y}
                                   x2={nextX}
                                   y2={nextY}
-                                  stroke="#2563eb"
+                                  stroke="var(--ink-accent)"
                                   strokeWidth="2.5"
                                 />
                               )}
-                              <circle cx={x} cy={y} r="5.5" fill="#2563eb" />
+                              <circle cx={x} cy={y} r="5.5" fill="var(--ink-accent)" />
                               <text
                                 x={x}
                                 y={y - 10}

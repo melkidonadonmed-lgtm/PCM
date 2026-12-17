@@ -1,6 +1,5 @@
 import type React from "react";
 import type { ParameterGroup, ScoreInputValue } from "../../utils/scores/scoreTypes";
-import { Icon } from "../Icon";
 
 interface ScoreParameterGroupInputProps {
   group: ParameterGroup;
@@ -76,7 +75,7 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                 key={opt.id}
                 className={`group flex w-full min-h-[44px] items-center justify-between gap-3 rounded-[10px] border px-3 py-2 text-left text-xs transition cursor-pointer focus-within:ring-2 focus-within:ring-[var(--accent-focus)] ${
                   isSelected
-                    ? "nav-segmented-pill-active text-[var(--ink-primary)]"
+                    ? "satin-latched text-[var(--ink-primary)]"
                     : "border-[var(--hairline)] bg-[var(--surface-card-lit)] text-[var(--ink-secondary)] hover:border-[var(--border-control)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
                 }`}
               >
@@ -89,15 +88,24 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                 />
                 <div className="flex items-start gap-2.5">
                   <span
-                    className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                    aria-hidden="true"
+                    className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                       isSelected
                         ? opt.isNormalBaseline
-                          ? "border-[var(--clinical)] bg-[var(--clinical)] text-white"
-                          : "border-[var(--primary)] bg-[var(--primary)] text-white"
+                          ? "border-[var(--ink-clinical)] bg-[var(--surface-clinical-subtle)]"
+                          : "border-[var(--ink-accent)] bg-[var(--accent-primary-subtle)]"
                         : "border-[var(--border-control)] bg-transparent"
                     }`}
                   >
-                    {isSelected ? <Icon name="check" className="text-[11px]" /> : null}
+                    {isSelected ? (
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          opt.isNormalBaseline
+                            ? "bg-[var(--ink-clinical)]"
+                            : "bg-[var(--ink-accent)]"
+                        }`}
+                      />
+                    ) : null}
                   </span>
                   <div>
                     <div className="font-semibold leading-snug">{opt.label}</div>

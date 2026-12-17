@@ -90,7 +90,7 @@ export const AcoesDaReceita: React.FC<AcoesDaReceitaProps> = ({
             className="w-full whitespace-nowrap"
             title="Abrir no Editor visual A4 para ajustes de texto livre, layout ou timbrados"
           >
-            Editor de Folha A4
+            Editor A4
           </ActionButton>
         )}
 

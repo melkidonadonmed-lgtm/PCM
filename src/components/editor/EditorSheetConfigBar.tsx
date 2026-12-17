@@ -15,7 +15,6 @@ import {
   Icon,
   RectangleHorizontal,
   RectangleVertical,
-  RotateCcw,
   Type,
   X,
 } from "../Icon";
@@ -63,8 +62,8 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
   onOpenConfigModal,
   headerConfig,
   handleHeaderFieldChange,
-  handleLoadActivePrescription,
-  prescriptionItems,
+  handleLoadActivePrescription: _handleLoadActivePrescription,
+  prescriptionItems: _prescriptionItems,
   docWatermark,
   handleWatermarkChange,
   isLayoutLockedByRegulation = false,
@@ -259,23 +258,6 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
         )}
         <span>Rodapé</span>
         <span className="text-xs opacity-75">({headerConfig.showFooter ? "Sim" : "Não"})</span>
-      </button>
-
-      {/* Carregar Receita Atual */}
-      <button
-        type="button"
-        onClick={() => handleLoadActivePrescription(true)}
-        className="touch-target btn-tactile-secondary min-h-[44px] px-3 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-        title="Preencher a folha A4 com os medicamentos da consulta ativa"
-      >
-        <RotateCcw className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
-        <span className="hidden sm:inline">Carregar Receita Atual</span>
-        <span className="sm:hidden">Receita</span>
-        {prescriptionItems && prescriptionItems.length > 0 && (
-          <span className="w-4 h-4 rounded-full bg-[var(--primary)] text-white text-xs font-bold flex items-center justify-center tabular-nums">
-            {prescriptionItems.length}
-          </span>
-        )}
       </button>
 
       {/* Marca d'água (override local do documento) */}

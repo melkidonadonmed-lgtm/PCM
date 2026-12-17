@@ -206,7 +206,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         id: "nav-nuwa-ai",
         group: "Navegação Rápida",
         title: AI_BRAND.fullTitle,
-        subtitle: "Abrir painel acrílico clínico lateral para prescrições, laudos e revisão",
+        subtitle: "Abrir assistente clínico lateral para prescrições, laudos e revisão",
         shortcut: AI_BRAND.shortcut,
         icon: "auto_awesome",
         action: () => {
@@ -409,7 +409,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         className="w-full max-w-2xl tactile-modal modal-content modal-surface-spring overflow-hidden"
       >
         {/* Barra de Pesquisa */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--hairline)] bg-transparent">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--hairline)] bg-transparent focus-within:ring-2 focus-within:ring-inset focus-within:ring-[var(--accent-focus)]">
           <Icon name="search" size={20} className="text-[var(--ink-clinical)] shrink-0" />
           <input
             ref={inputRef}

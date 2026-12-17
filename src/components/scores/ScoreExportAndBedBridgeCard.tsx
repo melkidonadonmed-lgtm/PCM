@@ -44,9 +44,9 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
   onCopyText,
   onSendToA4Editor,
   onSendScoreToA4,
-  hospitalBeds,
+  hospitalBeds: _hospitalBeds,
   selectedHospitalBed,
-  onSelectHospitalBed,
+  onSelectHospitalBed: _onSelectHospitalBed,
   appendConductToBed,
   onToggleAppendConductToBed,
   onRecordScoreToBed,
@@ -109,36 +109,36 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 items-end">
           <div>
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="score-bed-id"
-                className="block text-[11px] font-semibold text-[var(--ink-muted)]"
-              >
-                Identificador de Leito
-              </label>
+            <label
+              htmlFor="score-bed-id"
+              className="block text-[11px] font-semibold text-[var(--ink-muted)]"
+            >
+              Identificador de Leito
+            </label>
+            <div className="mt-1 flex items-center gap-1.5">
+              <input
+                id="score-bed-id"
+                name="scoreBedId"
+                type="text"
+                placeholder="Ex.: UTI-04, Sala Vermelha"
+                value={bedIdentifier}
+                onChange={(e) => onBedIdentifierChange(e.target.value)}
+                className="tactile-input w-full min-w-0 h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-2.5 py-1.5 text-xs text-[var(--ink-primary)]"
+              />
               {bedIdentifier && (
                 <button
                   type="button"
                   onClick={() => onBedIdentifierChange("")}
-                  className="touch-target btn-tactile-danger min-h-[44px] min-w-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                  className="touch-target btn-tactile-danger h-11 min-h-[44px] min-w-[44px] px-2.5 rounded-[10px] text-xs font-semibold inline-flex items-center justify-center cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
                   title="Limpar identificador de leito"
+                  aria-label="Limpar identificador de leito"
                 >
                   <Icon name="close" size={14} />
-                  <span>Limpar</span>
                 </button>
               )}
             </div>
-            <input
-              id="score-bed-id"
-              name="scoreBedId"
-              type="text"
-              placeholder="Ex.: UTI-04, Sala Vermelha"
-              value={bedIdentifier}
-              onChange={(e) => onBedIdentifierChange(e.target.value)}
-              className="tactile-input mt-1 w-full h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-2.5 py-1.5 text-xs text-[var(--ink-primary)]"
-            />
           </div>
           <div>
             <label
@@ -218,36 +218,6 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
               </span>
             </div>
 
-            {hospitalBeds.length > 1 && onSelectHospitalBed ? (
-              <div>
-                <label
-                  htmlFor="score-hospital-bed-select"
-                  className="block text-[11px] font-semibold text-[var(--ink-muted)] mb-1"
-                >
-                  Leito Hospitalar Alvo (MOD-03)
-                </label>
-                <select
-                  id="score-hospital-bed-select"
-                  name="scoreHospitalBed"
-                  value={selectedHospitalBed.id}
-                  onChange={(e) => {
-                    onSelectHospitalBed(e.target.value);
-                    const chosen = hospitalBeds.find((b) => b.id === e.target.value);
-                    if (chosen) {
-                      onBedIdentifierChange(chosen.wardAndBed);
-                    }
-                  }}
-                  className="tactile-input w-full h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-2.5 text-xs font-semibold text-[var(--ink-primary)] clinical-tabular-nums"
-                >
-                  {hospitalBeds.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      EF/LT {b.wardAndBed} — {b.patientNameOrInitials || "Leito sem ID"}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
             <label
               htmlFor="score-append-conduct-checkbox"
               className="flex items-center gap-2 text-xs text-[var(--ink-secondary)] cursor-pointer"
@@ -270,7 +240,7 @@ export const ScoreExportAndBedBridgeCard: React.FC<ScoreExportAndBedBridgeCardPr
               <button
                 type="button"
                 onClick={onRecordScoreInHospitalBed}
-                className="touch-target btn-tactile-primary flex-1 flex items-center justify-center gap-1.5 text-xs"
+                className="touch-target btn-tactile-clinical flex-1 flex items-center justify-center gap-1.5 text-xs"
               >
                 <Icon name={copyFeedback === "BED_RECORDED" ? "check" : "add_chart"} size={15} />
                 <span>

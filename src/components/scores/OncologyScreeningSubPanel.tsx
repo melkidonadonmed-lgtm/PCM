@@ -20,8 +20,8 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
   onAddExamById,
   onSendToA4Editor,
 }) => {
-  const [screeningAge, setScreeningAge] = useState<number>(
-    initialAgeYears > 0 ? initialAgeYears : 54,
+  const [screeningAgeInput, setScreeningAgeInput] = useState<string>(
+    initialAgeYears > 0 ? String(initialAgeYears) : "54",
   );
   const [birads, setBirads] = useState<BiradsCategory>("SEM_EXAME_PREVIO");
   const [breastHighRisk, setBreastHighRisk] = useState<boolean>(false);
@@ -31,10 +31,21 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
   const [twoConsecutiveNormals, setTwoConsecutiveNormals] = useState<boolean>(true);
   const [cervicalImmunosuppressed, setCervicalImmunosuppressed] = useState<boolean>(false);
 
-  const [psaTotal, setPsaTotal] = useState<number>(1.8);
-  const [psaFreeRatio, setPsaFreeRatio] = useState<number>(22);
+  const [psaTotalInput, setPsaTotalInput] = useState<string>("1.8");
+  const [psaFreeRatioInput, setPsaFreeRatioInput] = useState<string>("22");
   const [prostateHighRisk, setProstateHighRisk] = useState<boolean>(false);
   const [abnormalDre, setAbnormalDre] = useState<boolean>(false);
+
+  const parsedAge = Number.parseInt(screeningAgeInput.trim(), 10);
+  const screeningAge = Number.isFinite(parsedAge) ? Math.max(18, Math.min(105, parsedAge)) : 50;
+
+  const parsedPsaTotal = Number.parseFloat(psaTotalInput.replace(",", "."));
+  const psaTotal = Number.isFinite(parsedPsaTotal) && parsedPsaTotal >= 0 ? parsedPsaTotal : 0;
+
+  const parsedPsaFreeRatio = Number.parseFloat(psaFreeRatioInput.replace(",", "."));
+  const psaFreeRatio = Number.isFinite(parsedPsaFreeRatio)
+    ? Math.max(0, Math.min(100, parsedPsaFreeRatio))
+    : 20;
 
   const breastRec = evaluateBreastScreening({
     ageYears: screeningAge,
@@ -84,8 +95,8 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
             min={18}
             max={105}
             placeholder="Ex.: 54"
-            value={screeningAge}
-            onChange={(e) => setScreeningAge(Math.max(18, parseInt(e.target.value, 10) || 50))}
+            value={screeningAgeInput}
+            onChange={(e) => setScreeningAgeInput(e.target.value)}
             className="tactile-input w-20 min-h-[44px] px-2.5 py-1 font-mono text-xs font-bold text-[var(--ink-primary)] clinical-tabular-nums"
           />
           <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">anos</span>
@@ -131,7 +142,7 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
             </div>
 
             <div className="space-y-1 text-xs text-[var(--ink-secondary)]">
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 min-h-[44px] py-1 cursor-pointer">
                 <input
                   name="breastHighRisk"
                   type="checkbox"
@@ -140,7 +151,7 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
                 />
                 <span>Alto risco familiar/genético (parente 1º grau &lt; 50a / BRCA)</span>
               </label>
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 min-h-[44px] py-1 cursor-pointer">
                 <input
                   name="breastRedFlag"
                   type="checkbox"
@@ -165,9 +176,11 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
               <button
                 type="button"
                 onClick={() => onAddExamById(breastRec.presetExamId)}
-                className="touch-target btn-tactile-primary flex-1 min-h-[44px] px-3 py-1.5 text-xs font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                className="touch-target btn-tactile-clinical flex-1 min-h-[44px] px-3 py-1.5 text-xs font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
-                + Solicitar Exame ({breastRec.presetExamId})
+                {breastRec.presetExamId === "usg_mamas"
+                  ? "+ Solicitar USG de Mamas"
+                  : "+ Solicitar Mamografia"}
               </button>
             ) : null}
             {onSendToA4Editor ? (
@@ -225,7 +238,7 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
             </div>
 
             <div className="space-y-1 text-xs text-[var(--ink-secondary)]">
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 min-h-[44px] py-1 cursor-pointer">
                 <input
                   name="twoConsecutiveNormals"
                   type="checkbox"
@@ -234,7 +247,7 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
                 />
                 <span>Possui 2 exames anuais consecutivos anteriores normais</span>
               </label>
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 min-h-[44px] py-1 cursor-pointer">
                 <input
                   name="cervicalImmunosuppressed"
                   type="checkbox"
@@ -259,7 +272,7 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
               <button
                 type="button"
                 onClick={() => onAddExamById(cervicalRec.presetExamId)}
-                className="touch-target btn-tactile-primary flex-1 min-h-[44px] px-3 py-1.5 text-xs font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                className="touch-target btn-tactile-clinical flex-1 min-h-[44px] px-3 py-1.5 text-xs font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
                 + Solicitar Papanicolaou
               </button>
@@ -307,8 +320,8 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
                   step={0.1}
                   min={0}
                   placeholder="Ex.: 1.8"
-                  value={psaTotal}
-                  onChange={(e) => setPsaTotal(parseFloat(e.target.value) || 0)}
+                  value={psaTotalInput}
+                  onChange={(e) => setPsaTotalInput(e.target.value)}
                   className="tactile-input mt-1 w-full min-h-[44px] px-2.5 py-1 font-mono text-xs font-bold text-[var(--ink-primary)] clinical-tabular-nums"
                 />
               </div>
@@ -323,18 +336,18 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
                   id="psa-ratio-input"
                   type="number"
                   step={1}
-                  min={1}
+                  min={0}
                   max={100}
                   placeholder="Ex.: 22"
-                  value={psaFreeRatio}
-                  onChange={(e) => setPsaFreeRatio(parseFloat(e.target.value) || 20)}
+                  value={psaFreeRatioInput}
+                  onChange={(e) => setPsaFreeRatioInput(e.target.value)}
                   className="tactile-input mt-1 w-full min-h-[44px] px-2.5 py-1 font-mono text-xs font-bold text-[var(--ink-primary)] clinical-tabular-nums"
                 />
               </div>
             </div>
 
             <div className="space-y-1 text-xs text-[var(--ink-secondary)]">
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 min-h-[44px] py-1 cursor-pointer">
                 <input
                   name="prostateHighRisk"
                   type="checkbox"
@@ -343,7 +356,7 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
                 />
                 <span>História familiar 1º grau (&lt; 65a) ou homem negro (&gt;= 45a)</span>
               </label>
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 min-h-[44px] py-1 cursor-pointer">
                 <input
                   name="abnormalDre"
                   type="checkbox"
@@ -368,9 +381,9 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
               <button
                 type="button"
                 onClick={() => onAddExamById(prostateRec.presetExamId)}
-                className="touch-target btn-tactile-primary flex-1 min-h-[44px] px-3 py-1.5 text-xs font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                className="touch-target btn-tactile-clinical flex-1 min-h-[44px] px-3 py-1.5 text-xs font-bold inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
               >
-                + Solicitar PSA ({prostateRec.presetExamId})
+                + Solicitar PSA Total e Livre
               </button>
             ) : null}
             {onSendToA4Editor ? (

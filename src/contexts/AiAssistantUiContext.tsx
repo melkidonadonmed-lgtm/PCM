@@ -14,11 +14,14 @@ export type AiAssistantLayoutMode = "drawer" | "docked";
 export const NUWA_DEFAULT_WIDTH_CSS = "clamp(440px, 34vw, 500px)";
 export const NUWA_EXPANDED_WIDTH_CSS = "clamp(580px, 46vw, 720px)";
 
-export interface AiAssistantUiContextValue {
+export interface AiAssistantUiStateValue {
   isAiOpen: boolean;
   layoutMode: AiAssistantLayoutMode;
-  setLayoutMode: React.Dispatch<React.SetStateAction<AiAssistantLayoutMode>>;
   isExpandedWidth: boolean;
+}
+
+export interface AiAssistantUiActionsValue {
+  setLayoutMode: React.Dispatch<React.SetStateAction<AiAssistantLayoutMode>>;
   toggleExpandedWidth: () => void;
   openAi: (opts?: { focusPanel?: boolean }) => void;
   closeAi: (opts?: { restoreFocus?: boolean }) => void;
@@ -27,11 +30,18 @@ export interface AiAssistantUiContextValue {
   focusPanelOnOpenRef: React.MutableRefObject<boolean>;
 }
 
-const NOOP_UI_VALUE: AiAssistantUiContextValue = {
+export interface AiAssistantUiContextValue
+  extends AiAssistantUiStateValue,
+    AiAssistantUiActionsValue {}
+
+const NOOP_UI_STATE: AiAssistantUiStateValue = {
   isAiOpen: false,
   layoutMode: "drawer",
-  setLayoutMode: () => {},
   isExpandedWidth: false,
+};
+
+const NOOP_UI_ACTIONS: AiAssistantUiActionsValue = {
+  setLayoutMode: () => {},
   toggleExpandedWidth: () => {},
   openAi: () => {},
   closeAi: () => {},
@@ -40,7 +50,8 @@ const NOOP_UI_VALUE: AiAssistantUiContextValue = {
   focusPanelOnOpenRef: { current: false },
 };
 
-const AiAssistantUiContext = createContext<AiAssistantUiContextValue>(NOOP_UI_VALUE);
+const AiAssistantUiStateContext = createContext<AiAssistantUiStateValue>(NOOP_UI_STATE);
+const AiAssistantUiActionsContext = createContext<AiAssistantUiActionsValue>(NOOP_UI_ACTIONS);
 
 export interface AiAssistantUiProviderProps {
   children: React.ReactNode;
@@ -104,12 +115,18 @@ export const AiAssistantUiProvider: React.FC<AiAssistantUiProviderProps> = ({
     openAi({ focusPanel: true });
   }, [openAi, closeAi]);
 
-  const value = useMemo<AiAssistantUiContextValue>(
+  const stateValue = useMemo<AiAssistantUiStateValue>(
     () => ({
       isAiOpen,
       layoutMode,
-      setLayoutMode,
       isExpandedWidth,
+    }),
+    [isAiOpen, layoutMode, isExpandedWidth],
+  );
+
+  const actionsValue = useMemo<AiAssistantUiActionsValue>(
+    () => ({
+      setLayoutMode,
       toggleExpandedWidth,
       openAi,
       closeAi,
@@ -117,14 +134,30 @@ export const AiAssistantUiProvider: React.FC<AiAssistantUiProviderProps> = ({
       triggerRef,
       focusPanelOnOpenRef,
     }),
-    [isAiOpen, layoutMode, isExpandedWidth, toggleExpandedWidth, openAi, closeAi, toggleAi],
+    [toggleExpandedWidth, openAi, closeAi, toggleAi],
   );
 
-  return <AiAssistantUiContext.Provider value={value}>{children}</AiAssistantUiContext.Provider>;
+  return (
+    <AiAssistantUiActionsContext.Provider value={actionsValue}>
+      <AiAssistantUiStateContext.Provider value={stateValue}>
+        {children}
+      </AiAssistantUiStateContext.Provider>
+    </AiAssistantUiActionsContext.Provider>
+  );
 };
 
+export function useAiAssistantUiState(): AiAssistantUiStateValue {
+  return useContext(AiAssistantUiStateContext);
+}
+
+export function useAiAssistantUiActions(): AiAssistantUiActionsValue {
+  return useContext(AiAssistantUiActionsContext);
+}
+
 export function useAiAssistantUi(): AiAssistantUiContextValue {
-  return useContext(AiAssistantUiContext);
+  const state = useContext(AiAssistantUiStateContext);
+  const actions = useContext(AiAssistantUiActionsContext);
+  return useMemo(() => ({ ...state, ...actions }), [state, actions]);
 }
 
 export interface NuwaDockedWorkspaceContainerProps {

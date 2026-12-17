@@ -6,6 +6,7 @@ import { invokeVaultLockCallback, lgpdConsentService } from "../../services/lgpd
 import type { LgpdConsentPreferences } from "../../types";
 import { ConfirmationModal } from "../ConfirmationModal";
 import { Icon } from "../Icon";
+import { ToggleSwitch } from "../ui/ToggleSwitch";
 import { VaultLgpdSection } from "../vault/VaultLgpdSection";
 
 export interface LgpdSecurityModalProps {
@@ -56,28 +57,19 @@ const LgpdSwitchCard: React.FC<{
           {label}
         </label>
       </div>
-      <button
+      <ToggleSwitch
         id={id}
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={onToggle}
-        className="touch-target relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-      >
-        <span className="sr-only">{srLabel}</span>
-        <span
-          aria-hidden="true"
-          className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${
-            checked ? activeBgClass : "bg-[var(--border-control)]"
-          }`}
-        >
-          <span
-            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ${
-              checked ? "translate-x-5" : "translate-x-0"
-            }`}
-          />
-        </span>
-      </button>
+        checked={checked}
+        onChange={onToggle}
+        srLabel={srLabel}
+        tone={
+          activeBgClass.includes("amber") || activeBgClass.includes("warning")
+            ? "warning"
+            : activeBgClass.includes("primary")
+              ? "primary"
+              : "clinical"
+        }
+      />
     </div>
     <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{children}</p>
   </div>
@@ -150,7 +142,7 @@ export const LgpdSecurityModal: React.FC<LgpdSecurityModalProps> = ({
     }
     onSavePreferences({
       cloudAuthCookies: cloudCookiesEnabled,
-      aiCloudProcessing: aiProcessingEnabled,
+      aiCloudProcessing: cloudCookiesEnabled ? aiProcessingEnabled : false,
       vaultE2eeSync: nextVaultE2ee,
       vaultAutoSync: nextVaultE2ee ? vaultAutoSyncEnabled : false,
       keepLocalPhiOnTrustedDevice: sharedPcEnabled ? false : keepLocalPhiOnTrustedDevice,

@@ -287,8 +287,11 @@ describe("Scoreboard CDSS & Ferramentas de Apoio Clínico Integradas ao PCM", ()
 
     const ped15kg = calculateEparadaDoses(15, true);
     expect(ped15kg.isValidWeight).toBe(true);
-    expect(ped15kg.doses[0].calculatedDose).toContain("0.15 mg");
+    expect(ped15kg.doses[0].calculatedDose).toContain("0,15 mg");
     expect(ped15kg.doses[1].calculatedDose).toContain("1º Choque: 30 J");
+    for (const d of ped15kg.doses) {
+      expect(d.calculatedDose).not.toMatch(/\d\.\d+(?=\s*(?:mg|mL|g)\b)/);
+    }
 
     const pcrText = formatPcrSummaryNote({
       rhythm: "FV",
@@ -312,6 +315,24 @@ describe("Scoreboard CDSS & Ferramentas de Apoio Clínico Integradas ao PCM", ()
     });
     expect(birads4.riskLevel).toBe("critical");
     expect(birads4.conductSummary).toContain("Core Biopsy");
+
+    const breastOutOfAgeYoung = evaluateBreastScreening({
+      ageYears: 38,
+      highFamilyOrGeneticRisk: false,
+      palpableNoduleOrRedFlag: false,
+      birads: "SEM_EXAME_PREVIO",
+    });
+    expect(breastOutOfAgeYoung.soapSnippet).not.toContain("Rastreamento mamográfico bienal");
+    expect(breastOutOfAgeYoung.soapSnippet).toContain("Fora da faixa etária padrão");
+
+    const breastOutOfAgeSenior = evaluateBreastScreening({
+      ageYears: 75,
+      highFamilyOrGeneticRisk: false,
+      palpableNoduleOrRedFlag: false,
+      birads: "1",
+    });
+    expect(breastOutOfAgeSenior.soapSnippet).not.toContain("Rastreamento mamográfico bienal");
+    expect(breastOutOfAgeSenior.soapSnippet).toContain("Fora da faixa etária padrão");
 
     const cervicalHsil = evaluateCervicalScreening({
       ageYears: 34,

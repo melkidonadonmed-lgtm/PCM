@@ -1,5 +1,5 @@
 import type React from "react";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 import {
@@ -49,6 +49,40 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
   const modalRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const recognitionRef = useRef<{ stop?: () => void; abort?: () => void } | null>(null);
+  const lastBedCodeRef = useRef(activeBedCode);
+
+  const stopVoiceRecognition = useCallback(() => {
+    const rec = recognitionRef.current;
+    recognitionRef.current = null;
+    if (rec) {
+      try {
+        rec.stop?.();
+      } catch {
+        try {
+          rec.abort?.();
+        } catch {
+          // ignore
+        }
+      }
+    }
+    setIsRecordingVoice(false);
+  }, []);
+
+  useEffect(() => {
+    lastBedCodeRef.current = activeBedCode;
+    if (!isOpen) {
+      stopVoiceRecognition();
+      return;
+    }
+    setRawInputText("");
+    setSourceLabel("Texto Colado / Prontuário");
+    setVoiceStatusMessage(null);
+    setExtractionPreview(null);
+    stopVoiceRecognition();
+  }, [isOpen, activeBedCode, stopVoiceRecognition]);
+
+  useEffect(() => () => stopVoiceRecognition(), [stopVoiceRecognition]);
 
   useModalAccessibility(isOpen, onClose, modalRef, textareaRef);
 
@@ -63,36 +97,23 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setSourceLabel(`Arquivo: ${file.name}`);
 
     if (file.type.startsWith("text/") || /\.(txt|md|csv|json|html)$/i.test(file.name)) {
       const content = await file.text();
       setRawInputText(content);
+      setVoiceStatusMessage(null);
       handleRunDeterministicExtraction(content, `Arquivo: ${file.name}`);
       return;
     }
 
-    // Para arquivos binários (.pdf, .doc, .docx, imagens/fotos), extrai texto legível do buffer quando disponível
-    try {
-      const buffer = await file.arrayBuffer();
-      const decoder = new TextDecoder("utf-8", { fatal: false });
-      const decoded = decoder
-        .decode(buffer)
-        .replace(/[^\x20-\x7E\xA0-\xFF\n\r\t]/g, " ")
-        .replace(/\s{2,}/g, " ")
-        .trim();
-      const headerNote = `[Fonte Multimodal: ${file.name} (${Math.round(file.size / 1024)} KB)]\n`;
-      const combined = rawInputText
-        ? `${rawInputText}\n${headerNote}`
-        : `${headerNote}${decoded.slice(0, 2500)}`;
-      setRawInputText(combined);
-      handleRunDeterministicExtraction(combined, `Documento Multimodal: ${file.name}`);
-    } catch {
-      setVoiceStatusMessage(
-        `Arquivo ${file.name} carregado. Cole ou complemente os achados para validação estruturada.`,
-      );
-    }
+    // Arquivos binários (.pdf, .doc, .docx, imagens) não podem ser decodificados como UTF-8 puro:
+    // orienta o médico a usar o leitor multimodal Gemini no Assistente IA do Leito ou colar o texto.
+    setVoiceStatusMessage(
+      `Arquivo binário "${file.name}" requer leitura multimodal na nuvem. Envie PDF/DOCX/imagem pela aba Assistente IA do Leito ou cole o texto extraído abaixo.`,
+    );
   };
 
   const handlePasteFromClipboard = async () => {
@@ -121,6 +142,8 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
         onerror: (() => void) | null;
         onend: (() => void) | null;
         start: () => void;
+        stop: () => void;
+        abort: () => void;
       };
       webkitSpeechRecognition?: new () => {
         lang: string;
@@ -130,6 +153,8 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
         onerror: (() => void) | null;
         onend: (() => void) | null;
         start: () => void;
+        stop: () => void;
+        abort: () => void;
       };
     };
 
@@ -142,13 +167,15 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
     }
 
     if (isRecordingVoice) {
-      setIsRecordingVoice(false);
+      stopVoiceRecognition();
       setVoiceStatusMessage("Ditado finalizado.");
       return;
     }
 
     try {
+      stopVoiceRecognition();
       const recognition = new SpeechCtor();
+      recognitionRef.current = recognition;
       recognition.lang = "pt-BR";
       recognition.continuous = false;
       recognition.interimResults = false;
@@ -167,14 +194,17 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
         }
       };
       recognition.onerror = () => {
+        if (recognitionRef.current === recognition) recognitionRef.current = null;
         setIsRecordingVoice(false);
         setVoiceStatusMessage("Não foi possível capturar o áudio do microfone.");
       };
       recognition.onend = () => {
+        if (recognitionRef.current === recognition) recognitionRef.current = null;
         setIsRecordingVoice(false);
       };
       recognition.start();
     } catch {
+      recognitionRef.current = null;
       setIsRecordingVoice(false);
     }
   };
@@ -264,7 +294,7 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
                 type="button"
                 onClick={handleToggleVoiceDictation}
                 className={`touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-                  isRecordingVoice ? "btn-tactile-primary" : "btn-tactile-secondary"
+                  isRecordingVoice ? "pill-tactile-danger" : "btn-tactile-secondary"
                 }`}
               >
                 {isRecordingVoice && (
@@ -273,7 +303,7 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
                     className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0"
                   />
                 )}
-                <Icon name="call" size={15} />
+                <Icon name="mic" size={15} />
                 <span>{isRecordingVoice ? "Ouvindo Ditado..." : "Ditado por Voz"}</span>
               </button>
 
@@ -324,7 +354,7 @@ export const HospitalMultimodalImportModal: React.FC<HospitalMultimodalImportMod
               <button
                 type="button"
                 onClick={() => handleRunDeterministicExtraction()}
-                className="touch-target btn-tactile-primary h-11 min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
+                className="touch-target btn-tactile-clinical h-11 min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
                 <Icon name="fact_check" size={16} />
                 <span>Processar e Organizar em Ordem Cronológica</span>

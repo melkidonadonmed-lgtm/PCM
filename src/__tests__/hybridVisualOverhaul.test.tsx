@@ -70,11 +70,14 @@ describe("Task 1 — Escada OKLCH, Lavagem de Fundo e Sombras 5 Variáveis", () 
     expect(globalsCss).toMatch(/--shadow-layer-md:[\s\S]*var\(--shadow-penumbra\)/);
     expect(globalsCss).toMatch(/--shadow-layer-lg:[\s\S]*var\(--shadow-penumbra\)/);
 
-    expect(darkThemeCss).toContain("--shadow-ao: oklch(0.06 0.010 262 / 0.66);");
-    expect(darkThemeCss).toContain("--shadow-key: oklch(0.06 0.010 262 / 0.48);");
-    expect(darkThemeCss).toContain("--shadow-mid: oklch(0.06 0.010 262 / 0.34);");
-    expect(darkThemeCss).toContain("--shadow-penumbra: oklch(0.06 0.010 262 / 0.24);");
-    expect(darkThemeCss).toContain("--shadow-glow: oklch(0.84 0.014 262 / 0.07);");
+    expect(darkThemeCss).toContain("--shadow-ao: oklch(0.085 0.010 262 / 0.66);");
+    expect(darkThemeCss).toContain("--shadow-key: oklch(0.085 0.010 262 / 0.48);");
+    expect(darkThemeCss).toContain("--shadow-mid: oklch(0.085 0.010 262 / 0.34);");
+    expect(darkThemeCss).toContain("--shadow-penumbra: oklch(0.085 0.010 262 / 0.24);");
+    expect(darkThemeCss).toContain("--shadow-glow: oklch(0.86 0.022 252 / 0.14);");
+    expect(darkThemeCss).toContain("--floating-backlight-rim: oklch(0.90 0.026 242 / 0.18);");
+    expect(darkThemeCss).toContain("--floating-backlight-aura: oklch(0.68 0.058 232 / 0.22);");
+    expect(darkThemeCss).toContain("--text-placeholder: oklch(0.495 0.006 262);");
     expect(darkThemeCss).not.toContain("oklch(0 0 0 /");
   });
 
@@ -142,7 +145,7 @@ describe("Task 2 — Contornos Ópticos Direcionais & Drop-Shadow 3 Camadas nos 
 
     expect(darkBlock).toContain("--btn-rim-top: oklch(1 0 0 / 0.24);");
     expect(darkBlock).toContain("--btn-rim-mid: oklch(1 0 0 / 0.07);");
-    expect(darkBlock).toContain("--btn-rim-bottom: oklch(0.06 0.008 262 / 0.50);");
+    expect(darkBlock).toContain("--btn-rim-bottom: oklch(0.085 0.008 262 / 0.50);");
   });
 
   it("elimina contornos sólidos --control-border nos botões, preserva --border-control em inputs e proíbe transição de box-shadow", () => {
@@ -162,9 +165,9 @@ describe("Task 2 — Contornos Ópticos Direcionais & Drop-Shadow 3 Camadas nos 
     expect(tactileCss).toContain("box-shadow: var(--btn-shadow-hover);");
     expect(tactileCss).toContain("box-shadow: var(--btn-shadow-press);");
 
-    // SC 1.4.11 exclusivo para campos de escrita
+    // SC 1.4.11 exclusivo para campos de escrita (input/textarea/select)
     expect(tactileCss).toMatch(
-      /\.tactile-input,\s*\.tactile-inset\s*\{[\s\S]*border:\s*1px solid var\(--border-control\);/,
+      /input\.tactile-input,\s*textarea\.tactile-input,\s*select\.tactile-input,\s*input\.tactile-inset,\s*textarea\.tactile-inset,\s*select\.tactile-inset\s*\{[\s\S]*border:\s*1px solid var\(--border-control\);/,
     );
 
     // Primários, clínicos e pills seguem a mesma linguagem óptica
@@ -222,9 +225,9 @@ describe("Task 3 — Iced Glass Canônico em Topo, Modais e Popovers + Fallbacks
     const hybridGlassCss = readSrc("styles/hybrid-glass.css");
     const darkThemeCss = readSrc("styles/dark-theme.css");
 
-    expect(hybridGlassCss).toContain("--surface-topbar-glass: oklch(0.992 0.004 248 / 0.86);");
+    expect(hybridGlassCss).toContain("--surface-topbar-glass: oklch(0.990 0.003 248 / 0.86);");
     expect(hybridGlassCss).toContain("--surface-topbar-glass: oklch(0.195 0.007 262 / 0.84);");
-    expect(hybridGlassCss).toContain("--surface-modal: oklch(0.992 0.004 248 / 0.86);");
+    expect(hybridGlassCss).toContain("--surface-modal: oklch(0.990 0.003 248 / 0.86);");
     expect(hybridGlassCss).toContain("--surface-modal: oklch(0.235 0.008 262 / 0.84);");
     expect(hybridGlassCss).toContain("--surface-modal-subbar:");
     expect(hybridGlassCss).toContain("#prescmed-header.surface-glass-topbar");

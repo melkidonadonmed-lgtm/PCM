@@ -39,19 +39,24 @@ export function buildCertificateEditorHtml(
   const pDoc = escapeHtml(
     certificate.documentNumber || patient?.documentNumber || "____________________",
   );
-  const days = certificate.daysOff || 1;
+  const days =
+    typeof certificate.daysOff === "number" && Number.isFinite(certificate.daysOff)
+      ? Math.max(0, Math.floor(certificate.daysOff))
+      : 1;
   const daysText = escapeHtml(days === 1 ? "1 (um) dia" : `${days} dias`);
   const period = escapeHtml(
     certificate.periodText || "por motivo de doença e necessidade de repouso",
   );
-  const today = escapeHtml(
-    certificate.date ||
+  const rawDate = certificate.startDate?.trim() || certificate.date?.trim() || dataLocalISO();
+  const formattedDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+    ? `${rawDate.slice(8, 10)}/${rawDate.slice(5, 7)}/${rawDate.slice(0, 4)}`
+    : rawDate ||
       new Date().toLocaleDateString("pt-BR", {
         day: "2-digit",
         month: "long",
         year: "numeric",
-      }),
-  );
+      });
+  const today = escapeHtml(formattedDate);
   const cidAllowed =
     certificate.includeCID &&
     Boolean(certificate.cid10Code) &&
@@ -65,12 +70,16 @@ export function buildCertificateEditorHtml(
   const obsText = certificate.observations
     ? `<p><strong>Observações:</strong> ${escapeHtml(certificate.observations)}</p><p></p>`
     : "";
+  const bodyParagraph =
+    days === 0
+      ? `Atesto para os devidos fins que o(a) paciente <strong>${pName}</strong>, inscrito(a) no documento nº <strong>${pDoc}</strong>, compareceu a atendimento médico nesta data, ${period}.`
+      : `Atesto para os devidos fins que o(a) paciente <strong>${pName}</strong>, inscrito(a) no documento nº <strong>${pDoc}</strong>, foi submetido(a) a atendimento médico nesta data e deve permanecer afastado(a) de suas atividades laborais e habituais pelo período de <strong>${daysText}</strong>, a contar desta data, ${period}.`;
 
   return `
       <p style="text-align: center;"><strong>ATESTADO MÉDICO</strong></p>
       <p></p>
       <p style="text-align: justify; line-height: 1.8;">
-        Atesto para os devidos fins que o(a) paciente <strong>${pName}</strong>, inscrito(a) no documento nº <strong>${pDoc}</strong>, foi submetido(a) a atendimento médico nesta data e deve permanecer afastado(a) de suas atividades laborais e habituais pelo período de <strong>${daysText}</strong>, a contar desta data, ${period}.
+        ${bodyParagraph}
       </p>
       <p></p>
       ${cidText}
@@ -103,6 +112,8 @@ interface CertificateAndReferralProps {
     type?: "referral" | "certificate",
   ) => void;
   hideSubNav?: boolean;
+  /** Suprime cabeçalho interno duplicado quando embutido na Central de Documentos */
+  embedded?: boolean;
 }
 
 export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
@@ -120,6 +131,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
   onNavigateToPrint,
   onNavigateToEditorWithHtml,
   hideSubNav = false,
+  embedded = false,
 }) => {
   const [internalSubTab, setInternalSubTab] = useState<"certificate" | "referral">(
     initialSubTab || activeSubTab || "certificate",
@@ -189,7 +201,11 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
   const handleSendCertificateWhatsApp = () => {
     if (!medicoConfigurado(doctor)) return;
     const msg = formatarAtestadoWhatsAppTexto(doctor, patient, certificate);
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank");
+    window.open(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   const handleOpenCertificateInEditor = () => {
@@ -219,7 +235,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
             }`}
           >
             <Award className="w-4 h-4 icon-sculpted" strokeWidth={1.75} />
-            <span>Atestado Médico</span>
+            <span>Atestados</span>
           </button>
 
           <button
@@ -233,7 +249,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
             }`}
           >
             <Share2 className="w-4 h-4 icon-sculpted" strokeWidth={1.75} />
-            <span>Encaminhamento</span>
+            <span>Encaminhamentos</span>
           </button>
         </div>
       )}
@@ -243,13 +259,19 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
         <div className="flex flex-col gap-3">
           <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col gap-3">
             {/* Header Enxuto */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[var(--hairline)] pb-2.5">
-              <div className="flex items-center gap-2 min-w-0">
-                <IconMedallion icon="atestado" tone="clinical" />
-                <h2 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
-                  Emissão de Atestado Médico
-                </h2>
-              </div>
+            <div
+              className={`flex flex-col sm:flex-row sm:items-center gap-2.5 border-b border-[var(--hairline)] pb-2.5 ${
+                embedded ? "justify-end" : "justify-between"
+              }`}
+            >
+              {!embedded && (
+                <div className="flex items-center gap-2 min-w-0">
+                  <IconMedallion icon="atestado" tone="clinical" />
+                  <h2 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
+                    Atestados
+                  </h2>
+                </div>
+              )}
 
               <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
                 <button
@@ -567,6 +589,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
           onPatientDocChange={handlePatientDocChange}
           onNavigateToPrint={onNavigateToPrint}
           onNavigateToEditorWithHtml={onNavigateToEditorWithHtml}
+          embedded={embedded}
         />
       )}
     </div>

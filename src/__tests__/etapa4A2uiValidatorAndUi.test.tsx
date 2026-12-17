@@ -399,7 +399,8 @@ describe("Etapa 4 — Validador Clínico A2UI YMYL, Decisões HITL & UI Mineral 
     );
     expect(panelHtml).toContain("no-print");
     expect(panelHtml).toContain("z-[60]");
-    expect(panelHtml).toContain('aria-pressed="true"');
+    expect(panelHtml).toContain('data-testid="nuwa-composer-tools-btn"');
+    expect(panelHtml).toContain('aria-haspopup="dialog"');
     expect(panelHtml).toContain("disabled:opacity-50");
     expect(panelHtml).not.toContain("focus-visible:outline-none");
     expect(panelHtml).toContain(AI_BRAND.fullTitle);

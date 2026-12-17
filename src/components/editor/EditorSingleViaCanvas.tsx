@@ -252,7 +252,7 @@ export const EditorSingleViaCanvas: React.FC<EditorSingleViaCanvasProps> = ({
                   fontFamily: "inherit",
                   width: `${Math.max(12, (headerConfig.badgeText || "TIPO DE DOCUMENTO").length) * 0.72 + 2}em`,
                 }}
-                className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-medium text-left hover:bg-slate-200/80 focus:bg-teal-50 focus:border-[var(--accent-focus)] outline-none transition max-w-[65%] min-h-[44px] print:min-h-0 print:py-0"
+                className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-medium text-left hover:bg-slate-200/80 focus:bg-teal-50 focus:border-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none transition max-w-[65%] min-h-[44px] print:min-h-0 print:py-0"
                 title="Clique para personalizar o tipo do documento (ex: RELATÓRIO MÉDICO, LAUDO, RECEITUÁRIO)"
               />
 

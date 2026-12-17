@@ -368,7 +368,6 @@ describe("Sanitização, Configuração Unificada de Receitas e Limites Adversar
         onOpenSaveModelModal={vi.fn()}
         onOpenCreateCustomModel={vi.fn()}
         onStartEdit={vi.fn()}
-        onEscalateItemRegime={vi.fn()}
         onMoveItem={vi.fn()}
         onRemoveItem={vi.fn()}
         onNavigateToPrint={vi.fn()}

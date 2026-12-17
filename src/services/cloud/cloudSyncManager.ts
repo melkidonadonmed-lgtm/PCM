@@ -129,13 +129,21 @@ class CloudSyncManager {
     if (typeof window === "undefined") return;
 
     cloudAuthService.subscribe((user) => {
+      const hadUser = Boolean(this.currentUser);
       this.currentUser = user;
       if (user && navigator.onLine) {
         this.triggerSyncDebounced(1500);
-      } else if (!navigator.onLine) {
-        this.setStatus("offline");
       } else {
-        this.setStatus("idle");
+        if (!user && hadUser) {
+          this.pendingDeletedIds.work_contexts.clear();
+          this.pendingDeletedIds.prescription_models.clear();
+          this.recalculatePendingCount();
+        }
+        if (!navigator.onLine) {
+          this.setStatus("offline");
+        } else {
+          this.setStatus("idle");
+        }
       }
     });
 
@@ -175,6 +183,9 @@ class CloudSyncManager {
 
       db.workContexts.hook("deleting", (primKey) => {
         if (this.isApplyingRemoteChanges || isBootMigrationRunning()) return;
+        if (!this.currentUser && !storageService.loadRawString(LAST_SYNCED_UID_STORAGE_KEY, null)) {
+          return;
+        }
         this.recordPendingDelete("work_contexts", String(primKey));
         this.triggerSyncDebounced();
       });
@@ -203,6 +214,12 @@ class CloudSyncManager {
       db.savedDocuments.hook("deleting", (primKey, obj) => {
         if (this.isApplyingRemoteChanges || isBootMigrationRunning()) return;
         if (obj?.isTemplate) {
+          if (
+            !this.currentUser &&
+            !storageService.loadRawString(LAST_SYNCED_UID_STORAGE_KEY, null)
+          ) {
+            return;
+          }
           this.recordPendingDelete("prescription_models", String(primKey));
           this.triggerSyncDebounced();
         }

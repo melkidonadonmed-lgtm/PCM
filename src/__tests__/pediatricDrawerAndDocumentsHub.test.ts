@@ -94,8 +94,9 @@ describe("Integração da Calculadora Pediátrica em Drawer e Ilhas de Documento
 
     expect(htmlWithSubNav).toContain("max-w-sm mx-auto");
     expect(htmlHiddenSubNav).not.toContain("max-w-sm mx-auto");
-    expect(htmlHiddenSubNav).toContain("Emissão de Atestado Médico");
-    expect(htmlReferralSubTab).toContain("Guia de Encaminhamento &amp; Referência Especializada");
+    expect(htmlHiddenSubNav).toContain("Atestados");
+    expect(htmlReferralSubTab).toContain("Encaminhamentos");
+    expect(htmlReferralSubTab).toContain("Prioritário");
     expect(htmlReferralSubTab).toContain('id="referral-destination-specialty"');
   });
 

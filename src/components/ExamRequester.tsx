@@ -50,6 +50,8 @@ interface ExamRequesterProps {
     title: string,
     type?: "prescription" | "referral" | "certificate" | "sus" | "custom",
   ) => void;
+  /** Suprime cabeçalho e CTA PDF duplicados quando embutido na Central de Documentos */
+  embedded?: boolean;
 }
 
 export const ExamRequester: React.FC<ExamRequesterProps> = ({
@@ -61,6 +63,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
   onUpdateClinicalIndication,
   onNavigateToPrint,
   onNavigateToEditorWithHtml,
+  embedded = false,
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Todos");
@@ -151,31 +154,33 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
       id="exam-requester-section"
       className="flex flex-col gap-3"
     >
-      {/* Top Header Card Compacto */}
-      <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          <IconMedallion icon="science" tone="clinical" />
-          <h2 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
-            Solicitação de exames complementares
-          </h2>
-          <span className="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] font-semibold clinical-tabular-nums shrink-0">
-            <span
-              className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
-              aria-hidden="true"
-            />
-            <span>{selectedExams.length} selecionado(s)</span>
-          </span>
-        </div>
+      {/* Top Header Card Compacto (suprimido quando embutido na Central de Documentos) */}
+      {!embedded && (
+        <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            <IconMedallion icon="science" tone="clinical" />
+            <h2 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
+              Solicitação de exames complementares
+            </h2>
+            <span className="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-[6px] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] border border-[var(--hairline)] font-semibold clinical-tabular-nums shrink-0">
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-[var(--ink-clinical)] shrink-0"
+                aria-hidden="true"
+              />
+              <span>{selectedExams.length} selecionado(s)</span>
+            </span>
+          </div>
 
-        <button
-          type="button"
-          onClick={onNavigateToPrint}
-          className="touch-target btn-tactile-primary text-xs font-semibold px-3 min-h-[44px] rounded-lg flex items-center justify-center gap-1.5 cursor-pointer shrink-0 clinical-tabular-nums"
-        >
-          <Icon name="download" size={14} />
-          <span>Visualizar e baixar PDF ({selectedExams.length})</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={onNavigateToPrint}
+            className="touch-target btn-tactile-primary text-xs font-semibold px-3 min-h-[44px] rounded-lg flex items-center justify-center gap-1.5 cursor-pointer shrink-0 clinical-tabular-nums"
+          >
+            <Icon name="download" size={14} />
+            <span>Visualizar e baixar PDF ({selectedExams.length})</span>
+          </button>
+        </div>
+      )}
 
       {/* Main Grid: Catálogo Individual & Menu de Kits à Esquerda (2 Cols) + Pedido & Indicação à Direita (1 Col) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
@@ -224,7 +229,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                   <div
                     role="dialog"
                     aria-label="Kits e painéis clínicos de exames"
-                    className="absolute right-0 left-auto z-40 top-full mt-1.5 w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--hairline)] bg-[var(--surface-card)] shadow-[var(--elevation-high)] overflow-hidden animate-tab-fade"
+                    className="tactile-dropdown absolute right-0 left-auto z-40 top-full mt-1.5 w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden animate-tab-fade"
                   >
                     <div className="px-3 py-2 border-b border-[var(--hairline)] bg-[var(--surface-card-lit)] flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
@@ -337,7 +342,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                   type="submit"
                   aria-label="Adicionar exame avulso"
                   title="Adicionar exame avulso digitado"
-                  className="tactile-btn-primary min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0"
+                  className="btn-tactile-secondary min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none shrink-0 cursor-pointer"
                 >
                   + Avulso
                 </button>
@@ -390,10 +395,10 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                   />
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span
-                      className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition ${
+                      className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                         selected
                           ? "bg-[var(--pill-active-bg)] border-[var(--pill-active-border)] text-white"
-                          : "border-[var(--control-border)]"
+                          : "border-[var(--border-control)]"
                       }`}
                     >
                       {selected && <Icon name="check" size={12} />}
@@ -534,7 +539,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       const lines = [
                         "SOLICITAÇÃO DE EXAMES COMPLEMENTARES",
                         patient?.name?.trim() ? `Paciente: ${patient.name.trim()}` : "",
@@ -544,9 +549,14 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                         "",
                         ...selectedExams.map((ex, i) => `${i + 1}. ${ex.name}`),
                       ].filter(Boolean);
-                      navigator.clipboard?.writeText(lines.join("\n")).catch(() => {});
-                      setCopiedExams(true);
-                      setTimeout(() => setCopiedExams(false), 2000);
+                      try {
+                        if (!navigator.clipboard?.writeText) return;
+                        await navigator.clipboard.writeText(lines.join("\n"));
+                        setCopiedExams(true);
+                        setTimeout(() => setCopiedExams(false), 2000);
+                      } catch {
+                        setCopiedExams(false);
+                      }
                     }}
                     className={`btn-tactile-secondary min-h-[44px] py-2 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                       onNavigateToEditorWithHtml ? "" : "col-span-2"

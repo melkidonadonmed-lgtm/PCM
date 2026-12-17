@@ -20,6 +20,7 @@ interface CidSearchBarProps {
   onSelectCid: (cid: { code: string; description: string; category?: string }) => void;
   onClearCid?: () => void;
   label?: string;
+  hideLabel?: boolean;
   placeholder?: string;
   showQuickChips?: boolean;
   allowCustomEntry?: boolean;
@@ -33,6 +34,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
   onSelectCid,
   onClearCid,
   label = "Buscador de Diagnóstico & Código CID-10",
+  hideLabel = false,
   placeholder = "Ex.: Asma, Lombalgia, J00, Dengue, A09, Cefaleia, ITU...",
   showQuickChips = true,
   allowCustomEntry = true,
@@ -123,115 +125,127 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
   return (
     <div data-state="idle" aria-busy={false} ref={containerRef} className="space-y-2.5">
       {/* Label and Quick Diagnoses Pop-up Trigger */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label
-          htmlFor={cidInputId}
-          className="text-xs font-bold uppercase tracking-wide flex items-center gap-1.5 text-[var(--ink-muted)]"
-        >
-          <Icon name="search" className="text-[14px] text-[var(--ink-clinical)]" />
-          <span>{label}</span>
+      {hideLabel && !showQuickChips ? (
+        <label htmlFor={cidInputId} className="sr-only">
+          {label}
         </label>
-
-        {showQuickChips && (
-          <div className="relative">
-            <button
-              id="btn-cid-frequent-popup"
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={isQuickListOpen}
-              onClick={() => {
-                setIsQuickListOpen((prev) => !prev);
-                setIsOpen(false);
-              }}
-              className="touch-target chip-neutral min-h-[44px] px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-              title="Abrir lista rápida de diagnósticos mais frequentes"
-            >
-              <Icon name="sell" size={14} className="text-[var(--ink-clinical)] shrink-0" />
-              <span>Diagnósticos frequentes</span>
-              <Icon
-                name="expand_more"
-                size={15}
-                className={`text-[var(--ink-muted)] transition-transform duration-150 ${isQuickListOpen ? "rotate-180" : ""}`}
-              />
-            </button>
-
-            {isQuickListOpen && (
-              <div
-                role="dialog"
-                aria-label="Diagnósticos mais frequentes"
-                className="absolute right-0 left-auto z-40 top-full mt-1.5 w-72 sm:w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-[var(--hairline)] bg-[var(--surface-card)] shadow-[var(--elevation-high)] overflow-hidden animate-tab-fade"
-              >
-                <div className="px-3 py-2 border-b border-[var(--hairline)] bg-[var(--surface-card-lit)] flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                    Diagnósticos frequentes (1 clique)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsQuickListOpen(false)}
-                    aria-label="Fechar lista de diagnósticos frequentes"
-                    className="btn-tactile-icon -my-1 -mr-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-                  >
-                    <Icon name="close" size={14} />
-                  </button>
-                </div>
-
-                <div
-                  className="max-h-64 overflow-y-auto divide-y divide-slate-500/10"
-                  role="listbox"
-                  aria-label="Lista de diagnósticos mais frequentes"
-                >
-                  {quickPicks.map((pick) => {
-                    const isSelected = selectedCode.toUpperCase() === pick.code.toUpperCase();
-                    return (
-                      <button
-                        key={pick.code}
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => {
-                          onSelectCid({
-                            code: pick.code,
-                            description: pick.description,
-                            category: pick.category,
-                          });
-                          setIsQuickListOpen(false);
-                        }}
-                        className={`w-full min-h-[44px] px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-focus)] outline-none ${
-                          isSelected
-                            ? "bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-inset ring-[var(--accent-focus)]/30"
-                            : "hover:bg-[var(--surface-hover)]"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`px-1.5 py-0.5 rounded font-mono font-bold text-xs shrink-0 clinical-tabular-nums border ${
-                              isSelected
-                                ? "bg-[var(--primary)] text-white border-transparent"
-                                : "bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border-[var(--hairline)]"
-                            }`}
-                          >
-                            {pick.code}
-                          </span>
-                          <span className="text-xs font-medium text-[var(--ink-primary)] truncate">
-                            {pick.description}
-                          </span>
-                        </div>
-                        {isSelected && (
-                          <Icon
-                            name="check"
-                            size={15}
-                            className="text-[var(--ink-clinical)] shrink-0"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label
+            htmlFor={cidInputId}
+            className={
+              hideLabel
+                ? "sr-only"
+                : "text-xs font-semibold flex items-center gap-1.5 text-[var(--ink-secondary)]"
+            }
+          >
+            {!hideLabel && (
+              <Icon name="search" className="text-[14px] text-[var(--ink-clinical)]" />
             )}
-          </div>
-        )}
-      </div>
+            <span>{label}</span>
+          </label>
+
+          {showQuickChips && (
+            <div className="relative">
+              <button
+                id="btn-cid-frequent-popup"
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={isQuickListOpen}
+                onClick={() => {
+                  setIsQuickListOpen((prev) => !prev);
+                  setIsOpen(false);
+                }}
+                className="touch-target chip-neutral min-h-[44px] px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                title="Abrir lista rápida de diagnósticos mais frequentes"
+              >
+                <Icon name="sell" size={14} className="text-[var(--ink-clinical)] shrink-0" />
+                <span>Diagnósticos frequentes</span>
+                <Icon
+                  name="expand_more"
+                  size={15}
+                  className={`text-[var(--ink-muted)] transition-transform duration-150 ${isQuickListOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+
+              {isQuickListOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Diagnósticos mais frequentes"
+                  className="tactile-dropdown absolute right-0 left-auto z-40 top-full mt-1.5 w-72 sm:w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl overflow-hidden animate-tab-fade"
+                >
+                  <div className="px-3 py-2 border-b border-[var(--hairline)] bg-[var(--surface-card-lit)] flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                      Diagnósticos frequentes (1 clique)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsQuickListOpen(false)}
+                      aria-label="Fechar lista de diagnósticos frequentes"
+                      className="btn-tactile-icon -my-1 -mr-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  </div>
+
+                  <div
+                    className="max-h-64 overflow-y-auto divide-y divide-slate-500/10"
+                    role="listbox"
+                    aria-label="Lista de diagnósticos mais frequentes"
+                  >
+                    {quickPicks.map((pick) => {
+                      const isSelected = selectedCode.toUpperCase() === pick.code.toUpperCase();
+                      return (
+                        <button
+                          key={pick.code}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            onSelectCid({
+                              code: pick.code,
+                              description: pick.description,
+                              category: pick.category,
+                            });
+                            setIsQuickListOpen(false);
+                          }}
+                          className={`w-full min-h-[44px] px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-focus)] outline-none ${
+                            isSelected
+                              ? "bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-inset ring-[var(--accent-focus)]/30"
+                              : "hover:bg-[var(--surface-hover)]"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={`px-1.5 py-0.5 rounded font-mono font-bold text-xs shrink-0 clinical-tabular-nums border ${
+                                isSelected
+                                  ? "bg-[var(--primary)] text-white border-transparent"
+                                  : "bg-[var(--surface-chip-muted)] text-[var(--ink-clinical)] border-[var(--hairline)]"
+                              }`}
+                            >
+                              {pick.code}
+                            </span>
+                            <span className="text-xs font-medium text-[var(--ink-primary)] truncate">
+                              {pick.description}
+                            </span>
+                          </div>
+                          {isSelected && (
+                            <Icon
+                              name="check"
+                              size={15}
+                              className="text-[var(--ink-clinical)] shrink-0"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Selected CID Visual Summary Card (if present and in single selection mode) */}
       {selectedCode && (
@@ -343,7 +357,7 @@ export const CidSearchBar: React.FC<CidSearchBarProps> = ({
 
         {/* Dropdown Floating Results Panel */}
         {isOpen && (
-          <div className="absolute z-30 top-full left-0 right-0 mt-1.5 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-card)] shadow-[var(--elevation-high)] overflow-hidden animate-tab-fade">
+          <div className="tactile-dropdown absolute z-30 top-full left-0 right-0 mt-1.5 rounded-2xl overflow-hidden animate-tab-fade">
             {/* Category Filter Pills in Dropdown Header */}
             <div className="p-2 border-b border-[var(--hairline)] bg-[var(--surface-card-lit)] overflow-x-auto flex items-center gap-1.5">
               <div className="flex items-center gap-1 text-xs font-bold uppercase text-[var(--ink-muted)] pl-1 pr-1 flex-shrink-0">

@@ -237,7 +237,7 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
     <div
       ref={sheetRef}
       id="printable-a4-sheet"
-      className={`a4-editor-canvas shrink-0 bg-white text-slate-900 rounded-lg folha-a4-shadow relative transition-[box-shadow] duration-200 ${
+      className={`a4-editor-canvas shrink-0 bg-white text-slate-900 rounded-lg folha-a4-shadow relative ${
         effectiveOrientation === "landscape" ? "canvas-landscape" : "canvas-portrait"
       } ${viaLayout === "2-vias" ? "vias-2" : ""}`}
       style={
@@ -287,7 +287,7 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
                 setLogoSelected(true);
               }
             }}
-            className={`border-0 m-0 absolute select-none z-30 group touch-none cursor-move transition-shadow ${
+            className={`border-0 m-0 absolute select-none z-30 group touch-none cursor-move ${
               logoSelected ? "ring-2 ring-[var(--accent-focus)] rounded p-1" : "p-0"
             }`}
             style={{
@@ -319,34 +319,9 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
           </fieldset>
         )}
 
-      {/* AVISO E RESTAURAÇÃO DE CABEÇALHO OCULTADO (no-print) */}
-      {!headerConfig.showHeader && (
-        <>
-          <div className="no-print mb-4 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Icon
-                name="visibility_off"
-                size={16}
-                className="text-[var(--accent-amber)] shrink-0"
-              />
-              <span>
-                <strong className="text-[var(--ink-primary)]">Cabeçalho Ocultado:</strong> Espaço
-                superior reservado para papel pré-timbrado.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleHeaderFieldChange("showHeader", true)}
-              className="btn-tactile-secondary min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
-            >
-              <Icon name="visibility" size={14} />
-              <span>Restaurar Cabeçalho</span>
-            </button>
-          </div>
-          {viaLayout === "1-via" && headerSpacerMm > 0 && (
-            <div aria-hidden="true" style={{ height: `${headerSpacerMm}mm`, flexShrink: 0 }} />
-          )}
-        </>
+      {/* Espaço superior físico reservado para papel pré-timbrado quando cabeçalho está oculto */}
+      {!headerConfig.showHeader && viaLayout === "1-via" && headerSpacerMm > 0 && (
+        <div aria-hidden="true" style={{ height: `${headerSpacerMm}mm`, flexShrink: 0 }} />
       )}
 
       {viaLayout === "1-via" && (
@@ -382,27 +357,6 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
           baseFontSize={baseFontSize}
           readOnlyMirror={readOnlyMirror || offscreenForExport}
         />
-      )}
-
-      {/* AVISO E RESTAURAÇÃO DE RODAPÉ OCULTADO (no-print) */}
-      {!headerConfig.showFooter && viaLayout === "1-via" && (
-        <div className="no-print mt-4 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--border-control)] text-[var(--ink-secondary)] text-xs flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Icon name="visibility_off" size={14} className="text-[var(--ink-muted)] shrink-0" />
-            <span>
-              <strong className="text-[var(--ink-primary)]">Rodapé Ocultado:</strong> Carimbo e
-              assinatura não serão impressos.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => handleHeaderFieldChange("showFooter", true)}
-            className="btn-tactile-secondary min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
-          >
-            <Icon name="visibility" size={14} />
-            <span>Restaurar Rodapé</span>
-          </button>
-        </div>
       )}
     </div>
   );
@@ -472,6 +426,25 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
           </fieldset>
         </div>
       )}
+      {!headerConfig.showHeader && (
+        <div className="no-print mb-2 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent-amber)] text-[var(--ink-secondary)] text-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Icon name="visibility_off" size={16} className="text-[var(--accent-amber)] shrink-0" />
+            <span>
+              <strong className="text-[var(--ink-primary)]">Cabeçalho Ocultado:</strong> Espaço
+              superior reservado para papel pré-timbrado.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleHeaderFieldChange("showHeader", true)}
+            className="btn-tactile-secondary min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Icon name="visibility" size={14} />
+            <span>Restaurar Cabeçalho</span>
+          </button>
+        </div>
+      )}
       <div
         ref={molduraEditorRef}
         className={`w-0 min-w-full max-w-full py-2 ${
@@ -480,6 +453,25 @@ export const EditorSheetViewport: React.FC<EditorSheetViewportProps> = ({
       >
         {sheetNode}
       </div>
+      {!headerConfig.showFooter && viaLayout === "1-via" && (
+        <div className="no-print mt-2 p-2.5 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--border-control)] text-[var(--ink-secondary)] text-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Icon name="visibility_off" size={14} className="text-[var(--ink-muted)] shrink-0" />
+            <span>
+              <strong className="text-[var(--ink-primary)]">Rodapé Ocultado:</strong> Carimbo e
+              assinatura não serão impressos.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleHeaderFieldChange("showFooter", true)}
+            className="btn-tactile-secondary min-h-[44px] px-3 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Icon name="visibility" size={14} />
+            <span>Restaurar Rodapé</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };

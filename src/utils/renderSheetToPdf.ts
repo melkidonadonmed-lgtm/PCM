@@ -21,12 +21,15 @@ let enginesPromise: Promise<PdfCanvasEngines> | null = null;
  */
 export function loadPdfCanvasEngines(): Promise<PdfCanvasEngines> {
   if (!enginesPromise) {
-    enginesPromise = Promise.all([import("jspdf"), import("html2canvas-pro")]).then(
-      ([jspdfMod, html2canvasMod]) => ({
+    enginesPromise = Promise.all([import("jspdf"), import("html2canvas-pro")])
+      .then(([jspdfMod, html2canvasMod]) => ({
         jsPDF: jspdfMod.default,
         html2canvas: html2canvasMod.default,
-      }),
-    );
+      }))
+      .catch((err) => {
+        enginesPromise = null;
+        throw err;
+      });
   }
   return enginesPromise;
 }
@@ -209,46 +212,62 @@ function adicionarCanvasAoPdf(
   }
 
   // Estourou uma página: fatia em páginas A4 consecutivas, cortando em linhas em branco.
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) {
-    throw new Error("Contexto 2D indisponível ao paginar a folha A4 para PDF.");
-  }
-  let y = 0;
-  let indice = 0;
-  while (y < canvas.height) {
-    const topoMm = indice === 0 ? 0 : MARGEM_QUEBRA_MM;
-    const areaUtilPx = Math.floor((pageHmm - topoMm - MARGEM_QUEBRA_MM) * pxPorMm);
-    let fim = Math.min(y + areaUtilPx, canvas.height);
-    if (fim < canvas.height) fim = ajustarCorte(ctx, fim, y, canvas.width);
-
-    const fatia = document.createElement("canvas");
-    fatia.width = canvas.width;
-    fatia.height = fim - y;
-    const fatiaCtx = fatia.getContext("2d");
-    if (!fatiaCtx) {
-      throw new Error("Contexto 2D indisponível ao renderizar página fatiada do PDF.");
+  try {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) {
+      throw new Error("Contexto 2D indisponível ao paginar a folha A4 para PDF.");
     }
-    fatiaCtx.fillStyle = "#FFFFFF";
-    fatiaCtx.fillRect(0, 0, fatia.width, fatia.height);
-    fatiaCtx.drawImage(canvas, 0, y, canvas.width, fatia.height, 0, 0, canvas.width, fatia.height);
+    let y = 0;
+    let indice = 0;
+    while (y < canvas.height) {
+      const topoMm = indice === 0 ? 0 : MARGEM_QUEBRA_MM;
+      const areaUtilPx = Math.floor((pageHmm - topoMm - MARGEM_QUEBRA_MM) * pxPorMm);
+      let fim = Math.min(y + areaUtilPx, canvas.height);
+      if (fim < canvas.height) fim = ajustarCorte(ctx, fim, y, canvas.width);
 
-    if (indice > 0) pdf.addPage("a4", orientation);
-    pdf.addImage(
-      fatia.toDataURL("image/jpeg", 0.94),
-      "JPEG",
-      0,
-      topoMm,
-      pageWmm,
-      fatia.height / pxPorMm,
-      undefined,
-      "FAST",
-    );
-    liberarMemoriaCanvas(fatia);
+      const fatia = document.createElement("canvas");
+      fatia.width = canvas.width;
+      fatia.height = fim - y;
+      try {
+        const fatiaCtx = fatia.getContext("2d");
+        if (!fatiaCtx) {
+          throw new Error("Contexto 2D indisponível ao renderizar página fatiada do PDF.");
+        }
+        fatiaCtx.fillStyle = "#FFFFFF";
+        fatiaCtx.fillRect(0, 0, fatia.width, fatia.height);
+        fatiaCtx.drawImage(
+          canvas,
+          0,
+          y,
+          canvas.width,
+          fatia.height,
+          0,
+          0,
+          canvas.width,
+          fatia.height,
+        );
 
-    y = fim;
-    indice += 1;
+        if (indice > 0) pdf.addPage("a4", orientation);
+        pdf.addImage(
+          fatia.toDataURL("image/jpeg", 0.94),
+          "JPEG",
+          0,
+          topoMm,
+          pageWmm,
+          fatia.height / pxPorMm,
+          undefined,
+          "FAST",
+        );
+      } finally {
+        liberarMemoriaCanvas(fatia);
+      }
+
+      y = fim;
+      indice += 1;
+    }
+  } finally {
+    liberarMemoriaCanvas(canvas);
   }
-  liberarMemoriaCanvas(canvas);
 }
 
 /**
@@ -276,6 +295,10 @@ export async function sheetsToPdf(
       liberarMemoriaCanvas(canvas);
       // Aparelhos com pouca memória recusam canvas grandes: refaz em escala menor.
       canvas = await capturarFolha(html2canvas, folhas[i], orientation, 2);
+      if (!canvasPossuiDimensoesValidas(canvas)) {
+        liberarMemoriaCanvas(canvas);
+        throw new Error("Não foi possível rasterizar a folha A4 (dimensões inválidas).");
+      }
     }
     adicionarCanvasAoPdf(pdf, canvas, orientation, i === 0);
   }

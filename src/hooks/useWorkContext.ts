@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import type { VaultOutboxEntry } from "../core/domain/patientDomain";
 import { clinicalRepository } from "../core/storage/clinicalRepository";
+import { buildOutboxKey } from "../core/storage/patientEncounterStore";
 import { dispatchHospitalBedsSyncedEvent } from "../hooks/patientEncounterEventBus";
 import {
   PRESCRIPTION_MODELS_SYNCED_EVENT,
@@ -176,9 +178,17 @@ export function useWorkContext(_doctorProfile?: {
 
       await db.transaction(
         "rw",
-        [db.workContexts, db.savedDocuments, db.hospitalBeds, db.patients, db.encounters],
+        [
+          db.workContexts,
+          db.savedDocuments,
+          db.hospitalBeds,
+          db.patients,
+          db.encounters,
+          db.vaultOutbox,
+        ],
         async () => {
           await db.workContexts.delete(contextId);
+          const outboxEntries: VaultOutboxEntry[] = [];
 
           const orphanedDocs = await db.savedDocuments
             .where("contextId")
@@ -198,46 +208,74 @@ export function useWorkContext(_doctorProfile?: {
           const orphanedBeds = await db.hospitalBeds.where("clinicId").equals(contextId).toArray();
           if (orphanedBeds.length > 0) {
             reparentedBeds = true;
-            await db.hospitalBeds.bulkPut(
-              orphanedBeds.map((bed) => ({
-                ...bed,
-                clinicId: fallbackClinicId,
-                updatedAt: Math.max(bed.updatedAt || 0, promotedAt),
-              })),
-            );
+            const nextBeds = orphanedBeds.map((bed) => ({
+              ...bed,
+              clinicId: fallbackClinicId,
+              updatedAt: Math.max(bed.updatedAt || 0, promotedAt),
+            }));
+            await db.hospitalBeds.bulkPut(nextBeds);
+            for (const bed of nextBeds) {
+              if (!bed.isDemoSeed) {
+                outboxEntries.push({
+                  key: buildOutboxKey("hospital_bed", bed.id),
+                  entityType: "hospital_bed",
+                  entityId: bed.id,
+                  op: "upsert",
+                  updatedAt: bed.updatedAt,
+                });
+              }
+            }
           }
 
           const clinicPatients = await db.patients.where("clinicIds").equals(contextId).toArray();
           if (clinicPatients.length > 0) {
-            await db.patients.bulkPut(
-              clinicPatients.map((pat) => {
-                const nextClinicIds = pat.clinicIds.filter((cid) => cid !== contextId);
-                if (nextClinicIds.length === 0) nextClinicIds.push(fallbackClinicId);
-                return {
-                  ...pat,
-                  clinicIds: nextClinicIds,
-                  primaryClinicId:
-                    pat.primaryClinicId === contextId ? nextClinicIds[0] : pat.primaryClinicId,
-                  updatedAt: Math.max(pat.updatedAt || 0, promotedAt),
-                };
-              }),
-            );
+            const nextPatients = clinicPatients.map((pat) => {
+              const nextClinicIds = pat.clinicIds.filter((cid) => cid !== contextId);
+              if (nextClinicIds.length === 0) nextClinicIds.push(fallbackClinicId);
+              return {
+                ...pat,
+                clinicIds: nextClinicIds,
+                primaryClinicId:
+                  pat.primaryClinicId === contextId ? nextClinicIds[0] : pat.primaryClinicId,
+                updatedAt: Math.max(pat.updatedAt || 0, promotedAt),
+              };
+            });
+            await db.patients.bulkPut(nextPatients);
+            for (const pat of nextPatients) {
+              outboxEntries.push({
+                key: buildOutboxKey("patient", pat.id),
+                entityType: "patient",
+                entityId: pat.id,
+                op: "upsert",
+                updatedAt: pat.updatedAt,
+              });
+            }
           }
 
-          const openEncounters = await db.encounters
-            .where("status")
-            .anyOf(["waiting", "in_progress"])
+          const clinicEncounters = await db.encounters
             .filter((e) => (e.clinicId || e.workContextId) === contextId)
             .toArray();
-          if (openEncounters.length > 0) {
-            await db.encounters.bulkPut(
-              openEncounters.map((enc) => ({
-                ...enc,
-                clinicId: fallbackClinicId,
-                workContextId: fallbackClinicId,
-                updatedAt: Math.max(enc.updatedAt || 0, promotedAt),
-              })),
-            );
+          if (clinicEncounters.length > 0) {
+            const nextEncounters = clinicEncounters.map((enc) => ({
+              ...enc,
+              clinicId: fallbackClinicId,
+              workContextId: fallbackClinicId,
+              updatedAt: Math.max(enc.updatedAt || 0, promotedAt),
+            }));
+            await db.encounters.bulkPut(nextEncounters);
+            for (const enc of nextEncounters) {
+              outboxEntries.push({
+                key: buildOutboxKey("encounter", enc.id),
+                entityType: "encounter",
+                entityId: enc.id,
+                op: "upsert",
+                updatedAt: enc.updatedAt,
+              });
+            }
+          }
+
+          if (outboxEntries.length > 0) {
+            await db.vaultOutbox.bulkPut(outboxEntries);
           }
         },
       );
@@ -271,6 +309,11 @@ export function useWorkContext(_doctorProfile?: {
     [loadContexts],
   );
 
+  const clearContextsState = useCallback(() => {
+    setContexts([]);
+    setActiveContext(null);
+  }, []);
+
   return {
     contexts,
     activeContext,
@@ -279,6 +322,7 @@ export function useWorkContext(_doctorProfile?: {
     createContext,
     deleteContext,
     loadContexts,
+    clearContextsState,
     loading,
   };
 }

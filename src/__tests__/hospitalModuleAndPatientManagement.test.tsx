@@ -254,9 +254,10 @@ describe("Módulo Hospitalar e Gestão de Pacientes (MOD-03) — Rigor Terapêut
         onUpdateBed={vi.fn()}
       />,
     );
-    expect(chatHtml).toContain("Agente Science (Evidências Web)");
+    expect(chatHtml).toContain("Assistente do Leito");
+    expect(chatHtml).toContain("Agente Science — Diretrizes");
+    expect(chatHtml).toContain('data-testid="hospital-composer-tools-btn"');
     expect(chatHtml).toContain("Ditar");
-    expect(chatHtml).toContain("Análise Profunda");
     expect(chatHtml).toContain("Modo Offline / Local");
 
     const modalHtml = renderToStaticMarkup(

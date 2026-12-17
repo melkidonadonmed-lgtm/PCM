@@ -119,7 +119,9 @@ describe("Fase 3 — Sanitização Mobile (390px), :hover em Toque, 100dvh & Aco
 
     expect(topHtml).toContain('aria-label="Voltar para Documentos"');
     expect(topHtml).toContain("Documentos");
-    expect(topHtml).toContain(">Modelo Ambulatorial HAS</h1>");
+    expect(topHtml).toMatch(
+      /<h1\b[^>]*><button\b[^>]*>[\s\S]*?>Modelo Ambulatorial HAS<\/span>[\s\S]*?<\/button><\/h1>/,
+    );
 
     const topSrc = fs.readFileSync(
       path.resolve(__dirname, "../components/editor/EditorTopActionsBar.tsx"),

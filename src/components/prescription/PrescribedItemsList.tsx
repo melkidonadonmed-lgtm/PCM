@@ -24,7 +24,6 @@ export interface PrescribedItemsListProps {
   onOpenCreateCustomModel: () => void;
   onClearPrescription?: () => void;
   onStartEdit: (item: PrescriptionItem) => void;
-  onEscalateItemRegime?: (itemId: string, targetRegime: RegimeReceita) => void;
   onMoveItem: (index: number, direction: "up" | "down") => void;
   onRemoveItem: (id: string) => void;
   onNavigateToPrint: () => void;

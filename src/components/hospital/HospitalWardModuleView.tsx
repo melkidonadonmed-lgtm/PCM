@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import { clinicalRepository } from "../../core/storage/clinicalRepository";
 import type { DoctorProfile, Patient } from "../../types";
@@ -9,8 +9,10 @@ import {
   type MultimodalExtractionResult,
   mergeExtractedHospitalDataIntoBed,
 } from "../../utils/hospital/hospitalMultimodalIngestor";
+import { ConfirmationModal } from "../ConfirmationModal";
 import { Icon } from "../Icon";
 import { IconMedallion } from "../ui/IconMedallion";
+import { SegmentedControl } from "../ui/SegmentedControl";
 import { HospitalBedChatAndSciencePanel } from "./HospitalBedChatAndSciencePanel";
 import { HospitalEvolutionFormPanel } from "./HospitalEvolutionFormPanel";
 import {
@@ -54,6 +56,7 @@ export interface HospitalWardModuleViewProps {
 }
 
 export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
+  darkMode,
   doctor,
   onSendToA4Editor,
   beds: externalBeds,
@@ -84,6 +87,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
   const [isMultimodalModalOpen, setIsMultimodalModalOpen] = useState(false);
   const [isQuickAdmissionOpen, setIsQuickAdmissionOpen] = useState(false);
   const [quickAdmissionMode, setQuickAdmissionMode] = useState<QuickAdmissionMode>("manual");
+  const bedTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const beds = externalBeds !== undefined ? externalBeds : internalBeds;
   const activeBedId = externalActiveBedId || internalActiveBedId;
@@ -98,16 +102,19 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
     if (externalBeds !== undefined) return;
     let mounted = true;
     if (clinicalRepository.listHospitalBeds) {
-      clinicalRepository.listHospitalBeds().then((stored) => {
-        if (!mounted) return;
-        if (stored && stored.length > 0) {
-          setInternalBeds(stored);
-          setInternalActiveBedId(stored[0].id);
-        } else {
-          setInternalBeds([]);
-          setInternalActiveBedId("");
-        }
-      });
+      clinicalRepository
+        .listHospitalBeds()
+        .then((stored) => {
+          if (!mounted) return;
+          if (stored && stored.length > 0) {
+            setInternalBeds(stored);
+            setInternalActiveBedId(stored[0].id);
+          } else {
+            setInternalBeds([]);
+            setInternalActiveBedId("");
+          }
+        })
+        .catch(() => {});
     }
     return () => {
       mounted = false;
@@ -166,12 +173,24 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
     selectSubView("evolution_form");
   };
 
-  const handleDeleteBedRecord = (bedId: string) => {
+  const [bedPendingDeleteId, setBedPendingDeleteId] = useState<string | null>(null);
+  const bedPendingDelete = bedPendingDeleteId
+    ? beds.find((b) => b.id === bedPendingDeleteId) || null
+    : null;
+
+  const handleRequestDeleteBedRecord = (bedId: string) => {
+    setBedPendingDeleteId(bedId);
+  };
+
+  const handleConfirmDeleteBedRecord = () => {
+    if (!bedPendingDeleteId) return;
+    const targetId = bedPendingDeleteId;
+    setBedPendingDeleteId(null);
     if (onDeleteBed) {
-      onDeleteBed(bedId);
+      onDeleteBed(targetId);
     } else {
-      setInternalBeds((prev) => prev.filter((b) => b.id !== bedId));
-      clinicalRepository.deleteHospitalBed?.(bedId);
+      setInternalBeds((prev) => prev.filter((b) => b.id !== targetId));
+      clinicalRepository.deleteHospitalBed?.(targetId);
     }
   };
 
@@ -253,7 +272,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
                   aria-pressed={showAllClinicsBeds}
                   onClick={onToggleShowAllClinicsBeds}
                   className={`touch-target min-h-[44px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-                    showAllClinicsBeds ? "btn-tactile-primary" : "btn-tactile-secondary"
+                    showAllClinicsBeds ? "nav-segmented-pill-active" : "btn-tactile-secondary"
                   }`}
                 >
                   <Icon name="domain" size={14} />
@@ -267,120 +286,97 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
           </div>
         </div>
 
-        {/* Navegação limpa das 5 Visões Hospitalares sem entalhe (iniciando no Mapa de Leitos) */}
-        <div
-          role="tablist"
-          aria-label="Visões do Módulo Hospitalar"
-          className="flex items-center gap-1.5 pt-2 border-t border-[var(--hairline)] min-w-0 max-w-full nav-segmented-tray overflow-x-auto scrollbar-none"
-        >
-          {subNavItems.map((tab) => {
-            const isActive = activeSubView === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => selectSubView(tab.id)}
-                aria-current={isActive ? "page" : undefined}
-                className={`touch-target shrink-0 whitespace-nowrap lg:flex-1 min-h-[44px] px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                  isActive
-                    ? "nav-segmented-pill-active font-bold"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
-                }`}
-              >
-                <Icon
-                  name={tab.icon}
-                  size={14}
-                  filled={isActive}
-                  className={isActive ? "text-[var(--ink-clinical)]" : "text-[var(--icon-muted)]"}
-                />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* Navegação limpa das 5 Visões Hospitalares com roving focus WAI-ARIA */}
+        <div className="pt-2 border-t border-[var(--hairline)] min-w-0 max-w-full">
+          <SegmentedControl
+            mode="tablist"
+            ariaLabel="Visões do Módulo Hospitalar"
+            value={activeSubView}
+            onChange={selectSubView}
+            stretch
+            options={subNavItems.map((tab) => ({
+              id: tab.id,
+              label: tab.label,
+              icon: tab.icon,
+            }))}
+          />
         </div>
 
-        {/* Barra de Contexto do Paciente Ativo e Troca Rápida (exibida ao entrar em um leito) */}
+        {/* Barra Única de Contexto do Paciente Ativo + Troca Rápida */}
         {activeSubView !== "ward_map" && activeBed && (
-          <div className="pt-2 border-t border-[var(--hairline)] space-y-2 min-w-0 max-w-full">
-            <section aria-label="Caminho de navegação" className="min-w-0 max-w-full">
+          <div className="pt-2 border-t border-[var(--hairline)] flex flex-col lg:flex-row lg:items-center justify-between gap-2 min-w-0 max-w-full">
+            <nav aria-label="Caminho de navegação" className="min-w-0 shrink-0">
               <ol className="breadcrumbsList">
                 <li>
                   <button
                     type="button"
                     onClick={() => selectSubView("ward_map")}
-                    className="bg-transparent border-0 p-0 text-[var(--ink-secondary)] hover:text-[var(--ink-accent)] hover:font-bold focus-visible:text-[var(--ink-accent)] focus-visible:font-bold focus-visible:outline-none whitespace-nowrap cursor-pointer"
+                    className="bg-transparent border-0 p-0 text-[var(--ink-secondary)] hover:text-[var(--ink-accent)] hover:font-bold focus-visible:text-[var(--ink-accent)] focus-visible:font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] rounded whitespace-nowrap cursor-pointer"
                   >
-                    Hospitalar (MOD-03) · Mapa de Leitos
+                    Mapa de Leitos
                   </button>
                 </li>
                 <li>
                   <span aria-current="page" className="font-semibold text-[var(--ink-primary)]">
-                    Leito {activeBed.wardAndBed} ({activeBed.patientNameOrInitials || "Sem ID"})
+                    EF/LT {activeBed.wardAndBed} ({activeBed.patientNameOrInitials || "Sem ID"})
                   </span>
                 </li>
               </ol>
-            </section>
+            </nav>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2">
-                <div className="min-w-0">
-                  <span className="text-xs font-extrabold text-[var(--ink-clinical)] clinical-tabular-nums">
-                    Leito Ativo: EF/LT {activeBed.wardAndBed}
-                  </span>
-                  <span className="text-xs font-semibold text-[var(--text-main)] ml-1.5">
-                    — {activeBed.patientNameOrInitials || "Sem identificação"}
-                  </span>
-                </div>
-              </div>
-
-              <div
-                role="tablist"
-                aria-label="Seletor instantâneo de leitos da unidade"
-                className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none"
-              >
-                {beds.map((bed) => {
-                  const isSelected = bed.id === activeBed.id;
-                  const stayDays = calculateHospitalStayDays(bed.dihDateBr);
-                  return (
-                    <button
-                      key={bed.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      onClick={() => handleSelectBed(bed.id)}
-                      className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-left cursor-pointer shrink-0 ${
-                        isSelected
-                          ? "btn-tactile-primary font-bold"
-                          : "btn-tactile-secondary font-medium"
-                      }`}
-                    >
-                      <span
-                        className={`text-xs font-extrabold clinical-tabular-nums ${
-                          isSelected ? "text-white" : "text-[var(--ink-clinical)]"
-                        }`}
-                      >
-                        EF/LT {bed.wardAndBed}
+            <div
+              role="tablist"
+              aria-label="Seletor instantâneo de leitos da unidade"
+              className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none min-w-0"
+            >
+              {beds.map((bed, idx) => {
+                const isSelected = bed.id === activeBed.id;
+                const stayDays = calculateHospitalStayDays(bed.dihDateBr);
+                return (
+                  <button
+                    key={bed.id}
+                    ref={(el) => {
+                      bedTabRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    tabIndex={isSelected ? 0 : -1}
+                    onClick={() => handleSelectBed(bed.id)}
+                    onKeyDown={(e) => {
+                      if (beds.length <= 1) return;
+                      let nextIdx = -1;
+                      if (e.key === "ArrowRight") nextIdx = (idx + 1) % beds.length;
+                      else if (e.key === "ArrowLeft")
+                        nextIdx = (idx - 1 + beds.length) % beds.length;
+                      else if (e.key === "Home") nextIdx = 0;
+                      else if (e.key === "End") nextIdx = beds.length - 1;
+                      if (nextIdx >= 0) {
+                        e.preventDefault();
+                        handleSelectBed(beds[nextIdx].id);
+                        bedTabRefs.current[nextIdx]?.focus();
+                      }
+                    }}
+                    className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-left cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                      isSelected
+                        ? "nav-segmented-pill-active font-bold"
+                        : "btn-tactile-secondary font-medium"
+                    }`}
+                  >
+                    <span className="text-xs font-extrabold clinical-tabular-nums text-[var(--ink-clinical)]">
+                      EF/LT {bed.wardAndBed}
+                    </span>
+                    <span className="text-xs ml-1.5 truncate max-w-36 inline-block align-bottom">
+                      {bed.patientNameOrInitials || "Sem ID"}
+                    </span>
+                    {stayDays > 0 && (
+                      <span className="ml-1.5 text-[11px] font-bold px-1.5 py-0.5 rounded-[6px] border border-[var(--hairline)] bg-[var(--surface-chip-muted)] text-[var(--ink-primary)] clinical-tabular-nums">
+                        D{stayDays}
                       </span>
-                      <span className="text-xs ml-1.5 truncate max-w-44 inline-block align-bottom">
-                        {bed.patientNameOrInitials || "Sem ID"}
-                      </span>
-                      {stayDays > 0 && (
-                        <span
-                          className={`ml-1.5 text-[11px] font-bold px-1.5 py-0.5 rounded-[6px] border clinical-tabular-nums ${
-                            isSelected
-                              ? "bg-white/15 border-white/20 text-white"
-                              : "bg-[var(--surface-chip-muted)] border-[var(--hairline)] text-[var(--ink-primary)]"
-                          }`}
-                        >
-                          D{stayDays}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -420,7 +416,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
           activeBedId={activeBed?.id ?? ""}
           onOpenBedSubView={handleOpenBedSubView}
           onOpenQuickAdmissionModal={handleOpenQuickAdmissionModal}
-          onDeleteBed={handleDeleteBedRecord}
+          onDeleteBed={handleRequestDeleteBedRecord}
         />
       )}
 
@@ -480,6 +476,23 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
           onApplyExtraction={handleApplyMultimodalExtraction}
         />
       )}
+
+      {/* Confirmação explícita antes de dar alta ou excluir leito */}
+      <ConfirmationModal
+        isOpen={Boolean(bedPendingDelete)}
+        title="Dar alta ou remover leito?"
+        description={
+          bedPendingDelete
+            ? `Tem certeza que deseja remover o leito ${bedPendingDelete.wardAndBed}${bedPendingDelete.patientNameOrInitials ? ` (${bedPendingDelete.patientNameOrInitials})` : ""} do mapa da enfermaria?`
+            : ""
+        }
+        confirmLabel="Remover leito"
+        cancelLabel="Cancelar"
+        variant="danger"
+        darkMode={darkMode}
+        onConfirm={handleConfirmDeleteBedRecord}
+        onCancel={() => setBedPendingDeleteId(null)}
+      />
     </div>
   );
 };

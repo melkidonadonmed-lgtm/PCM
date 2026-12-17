@@ -8,8 +8,8 @@ import type { ClinicalEncounterEntity } from "../../core/domain/clinicalEntities
 import type { CloneEncounterResult } from "../../core/domain/patientAdapters";
 import type { PatientEntity } from "../../core/domain/patientDomain";
 import type { DoctorProfile } from "../../types";
-import { Icon } from "../Icon";
-import { IconMedallion } from "../ui/IconMedallion";
+import { PageHeader } from "../ui/PageHeader";
+import { SegmentedControl } from "../ui/SegmentedControl";
 import { DailyQueuePanel } from "./DailyQueuePanel";
 import { PatientDirectoryPanel } from "./PatientDirectoryPanel";
 import { PatientTimelinePanel } from "./PatientTimelinePanel";
@@ -84,73 +84,42 @@ export const PatientsHubView: React.FC<PatientsHubViewProps> = ({
     onNavigateToPrescription();
   };
 
-  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-      e.preventDefault();
-      selectSubTab(subTab === "queue" ? "directory" : "queue");
-    }
-  };
-
   return (
     <section
       id="patients-hub-root"
       aria-label="Gestão de Pacientes, Fila do Dia e Histórico"
-      className="w-full min-w-0 max-w-6xl mx-auto space-y-3"
+      className="w-full min-w-0 max-w-7xl mx-auto space-y-3"
     >
-      <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <IconMedallion icon="groups" tone="clinical" />
-          <div className="min-w-0">
-            <h1 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
-              Pacientes &amp; Histórico Longitudinal
-            </h1>
-            <p className="text-xs text-[var(--ink-muted)] truncate">
-              {activeContext?.clinicName || activeContext?.name || "Atendimento Local"}
-            </p>
-          </div>
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Subseções de Pacientes"
-          onKeyDown={handleTabKeyDown}
-          className="flex flex-wrap items-center gap-1 p-1 rounded-xl nav-segmented-tray max-w-full"
-        >
-          <button
-            type="button"
-            role="tab"
-            id="patients-tab-queue"
-            aria-controls="patients-panel-queue"
-            aria-selected={subTab === "queue" && !timelinePatient}
-            onClick={() => selectSubTab("queue")}
-            className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer clinical-tabular-nums ${
-              subTab === "queue" && !timelinePatient
-                ? "btn-tactile-primary font-bold"
-                : "text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)]"
-            }`}
-          >
-            <Icon name="calendar_today" size={15} />
-            <span>Fila do Dia ({todayEncounters.length})</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            id="patients-tab-directory"
-            aria-controls="patients-panel-directory"
-            aria-selected={subTab === "directory" || Boolean(timelinePatient)}
-            onClick={() => selectSubTab("directory")}
-            className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer clinical-tabular-nums ${
-              subTab === "directory" || timelinePatient
-                ? "btn-tactile-primary font-bold"
-                : "text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)]"
-            }`}
-          >
-            <Icon name="history" size={15} />
-            <span>Diretório &amp; Histórico ({scopedDirectoryCount})</span>
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Pacientes & Histórico Longitudinal"
+        subtitle={activeContext?.clinicName || activeContext?.name || "Atendimento Local"}
+        icon="groups"
+        iconTone="clinical"
+        actions={
+          <SegmentedControl
+            mode="tablist"
+            ariaLabel="Subseções de Pacientes"
+            value={timelinePatient ? "directory" : subTab}
+            onChange={(next) => selectSubTab(next)}
+            options={[
+              {
+                id: "queue",
+                label: `Fila do Dia (${todayEncounters.length})`,
+                icon: "calendar_today",
+                buttonId: "patients-tab-queue",
+                ariaControls: "patients-panel-queue",
+              },
+              {
+                id: "directory",
+                label: `Diretório & Histórico (${scopedDirectoryCount})`,
+                icon: "history",
+                buttonId: "patients-tab-directory",
+                ariaControls: "patients-panel-directory",
+              },
+            ]}
+          />
+        }
+      />
 
       {timelinePatient ? (
         <div id="patients-panel-directory" role="tabpanel" aria-labelledby="patients-tab-directory">

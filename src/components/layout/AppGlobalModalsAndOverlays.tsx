@@ -1,15 +1,13 @@
-import React, { Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
-import { useAiAssistantUi } from "../../contexts/AiAssistantUiContext";
-import {
-  useClinicalSessionActions,
-  useClinicalSessionState,
-} from "../../contexts/ClinicalSessionContext";
+import React, { Suspense } from "react";
 import type { NavPatientsSubTab } from "../../contexts/PatientsWorkspaceContext";
 import type { HospitalBedPatientRecord } from "../../core/domain/clinicalEntities";
 import type { UnifiedMedication } from "../../data/medicationDatabase";
-import { cloudAuthService, type DoctorUserProfile } from "../../services/cloud/cloudAuthService";
-import { lgpdConsentService } from "../../services/lgpdConsentService";
-import { storageService } from "../../services/storageService";
+import {
+  type UseAppLgpdAndCloudGovernanceParams,
+  useAppLgpdAndCloudGovernance,
+  useAppThemeAndSidebarViewport,
+} from "../../hooks/useAppThemeAndLgpdGovernance";
+import type { DoctorUserProfile } from "../../services/cloud/cloudAuthService";
 import type {
   ActiveTab,
   DoctorProfile,
@@ -22,8 +20,12 @@ import type { HospitalSubViewId } from "../hospital/HospitalWardModuleView";
 import { Icon } from "../Icon";
 import { LgpdConsentBanner } from "../lgpd/LgpdConsentBanner";
 import type { ProtocolsSubTab } from "../PrescriptionsAndProtocolsView";
-
 import type { PrescriptionConfigTab } from "../settings/PrescriptionConfigModal";
+import { VaultModalsHost } from "../vault/VaultModalsHost";
+import { NuwaOverlayAndToastHost } from "./NuwaOverlayAndToastHost";
+
+export type { UseAppLgpdAndCloudGovernanceParams };
+export { useAppLgpdAndCloudGovernance, useAppThemeAndSidebarViewport };
 
 const CommandPaletteModal = React.lazy(() =>
   import("./CommandPaletteModal").then((m) => ({ default: m.CommandPaletteModal })),
@@ -32,236 +34,6 @@ const PatientModal = React.lazy(() => import("../PatientModal"));
 const PrescriptionConfigModal = React.lazy(() => import("../settings/PrescriptionConfigModal"));
 const BackupModal = React.lazy(() => import("../BackupModal"));
 const LgpdSecurityModal = React.lazy(() => import("../lgpd/LgpdSecurityModal"));
-const ClinicalAiAssistantPanel = React.lazy(() => import("../ai/ClinicalAiAssistantPanel"));
-
-import { VaultModalsHost } from "../vault/VaultModalsHost";
-
-const useIsomorphicLayoutEffect = typeof document !== "undefined" ? useLayoutEffect : useEffect;
-
-export function useAppThemeAndSidebarViewport(onIdlePreload?: () => void) {
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
-    const saved = storageService.loadRawString("prescmed_theme");
-    return saved !== null ? saved === "dark" : false;
-  });
-
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      return window.innerWidth >= 1024;
-    }
-    return false;
-  });
-
-  useIsomorphicLayoutEffect(() => {
-    storageService.saveRawString("prescmed_theme", darkMode ? "dark" : "light");
-    if (typeof document === "undefined" || typeof window === "undefined") return;
-    const root = document.documentElement;
-    root.classList.add("theme-switching");
-    root.setAttribute("data-theme", "satin");
-    root.setAttribute("data-mode", darkMode ? "dark" : "light");
-    if (darkMode) {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
-    void root.offsetHeight;
-    const rafId = window.requestAnimationFrame(() => {
-      root.classList.remove("theme-switching");
-    });
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      root.classList.remove("theme-switching");
-    };
-  }, [darkMode]);
-
-  useEffect(() => {
-    const DESKTOP_BREAKPOINT = 1024;
-    let wasDesktop = window.innerWidth >= DESKTOP_BREAKPOINT;
-
-    const handleBreakpointChange = () => {
-      const isDesktop = window.innerWidth >= DESKTOP_BREAKPOINT;
-      if (isDesktop !== wasDesktop) {
-        wasDesktop = isDesktop;
-        setSidebarOpen(isDesktop);
-      }
-    };
-
-    handleBreakpointChange();
-    window.addEventListener("resize", handleBreakpointChange);
-    return () => window.removeEventListener("resize", handleBreakpointChange);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const isMobile = window.innerWidth < 1024;
-    if (isMobile && sidebarOpen) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
-    }
-    return undefined;
-  }, [sidebarOpen]);
-
-  useEffect(() => {
-    if (!onIdlePreload || typeof window === "undefined") return;
-    const idleWin = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-    };
-    if (typeof idleWin.requestIdleCallback === "function") {
-      idleWin.requestIdleCallback(onIdlePreload, { timeout: 2500 });
-    } else {
-      setTimeout(onIdlePreload, 1200);
-    }
-  }, [onIdlePreload]);
-
-  return {
-    darkMode,
-    setDarkMode,
-    sidebarOpen,
-    setSidebarOpen,
-  };
-}
-
-export interface UseAppLgpdAndCloudGovernanceParams {
-  startNewConsultation: () => void;
-  setDoctor: React.Dispatch<React.SetStateAction<DoctorProfile>>;
-  loadContexts: () => Promise<void>;
-  reloadHospitalBedsFromStorage: () => Promise<void>;
-  onShowToast: (msg: string) => void;
-}
-
-export function useAppLgpdAndCloudGovernance({
-  startNewConsultation,
-  setDoctor,
-  loadContexts,
-  reloadHospitalBedsFromStorage,
-  onShowToast,
-}: UseAppLgpdAndCloudGovernanceParams) {
-  const [lgpdConsent, setLgpdConsent] = useState<LgpdConsentPreferences>(() =>
-    lgpdConsentService.loadConsent(),
-  );
-  const [cloudUser, setCloudUser] = useState<DoctorUserProfile | null>(() =>
-    cloudAuthService.getCurrentUser(),
-  );
-
-  useEffect(() => {
-    const unsubscribeLgpd = lgpdConsentService.subscribe((nextPrefs) => {
-      setLgpdConsent(nextPrefs);
-    });
-    let unsubscribeAuth: (() => void) | undefined;
-    cloudAuthService
-      .subscribe((userProfile) => {
-        setCloudUser(userProfile);
-      })
-      .then((unsub) => {
-        unsubscribeAuth = unsub;
-      });
-
-    const handleDbVersionChange = () => {
-      onShowToast("Banco local atualizado em outra aba. Recarregue a página para continuar.");
-    };
-    window.addEventListener("prescmed:db-versionchange", handleDbVersionChange);
-
-    return () => {
-      unsubscribeLgpd();
-      if (unsubscribeAuth) unsubscribeAuth();
-      window.removeEventListener("prescmed:db-versionchange", handleDbVersionChange);
-    };
-  }, [onShowToast]);
-
-  const handleAcceptEssentialCookies = useCallback(() => {
-    const updated = lgpdConsentService.acceptEssentialOnly();
-    setLgpdConsent(updated);
-    if (cloudUser) {
-      cloudAuthService.logout().catch(() => {});
-    }
-    onShowToast("Modo 100% Local ativado: apenas armazenamento essencial offline permitido.");
-  }, [cloudUser, onShowToast]);
-
-  const handleAcceptAllCookies = useCallback(() => {
-    const updated = lgpdConsentService.acceptAllCookies();
-    setLgpdConsent(updated);
-    onShowToast("Preferências LGPD salvas: armazenamento local e nuvem opcional habilitados.");
-  }, [onShowToast]);
-
-  const handleSaveLgpdPreferences = useCallback(
-    (prefs: {
-      cloudAuthCookies: boolean;
-      aiCloudProcessing?: boolean;
-      vaultE2eeSync?: boolean;
-      vaultAutoSync?: boolean;
-      keepLocalPhiOnTrustedDevice?: boolean;
-      sharedComputerMode: boolean;
-      dismissedNoLoginNotice?: boolean;
-    }) => {
-      const updated = lgpdConsentService.saveConsent(prefs, { markConsentedNow: true });
-      setLgpdConsent(updated);
-      if (!prefs.cloudAuthCookies && cloudUser) {
-        cloudAuthService.logout().catch(() => {});
-      }
-      onShowToast("Configurações de segurança e cookies LGPD atualizadas.");
-    },
-    [cloudUser, onShowToast],
-  );
-
-  const handleClearActiveConsultationOnly = useCallback(async () => {
-    await lgpdConsentService.clearActiveConsultationOnly();
-    onShowToast("Consulta ativa limpa na tela. Diretório, histórico e leitos locais preservados.");
-  }, [onShowToast]);
-
-  const handleSanitizeShiftData = useCallback(async () => {
-    await lgpdConsentService.sanitizeSharedShiftClinicalData();
-    startNewConsultation();
-    await reloadHospitalBedsFromStorage();
-    onShowToast("Plantão encerrado: histórico local, fila e leitos removidos deste navegador.");
-  }, [startNewConsultation, reloadHospitalBedsFromStorage, onShowToast]);
-
-  const handleEraseAllLocalData = useCallback(async () => {
-    if (cloudUser) await cloudAuthService.logout({ clearLocalSession: true });
-    await lgpdConsentService.eraseAllLocalData();
-    startNewConsultation();
-    setDoctor({
-      name: "",
-      crm: "",
-      crmState: "SP",
-      specialty: "",
-      clinicName: "",
-      address: "",
-      cityState: "",
-      phone: "",
-      email: "",
-      showSignature: true,
-    });
-    await loadContexts();
-    await reloadHospitalBedsFromStorage();
-    onShowToast("Base local eliminada com sucesso conforme Art. 18, VI da LGPD.");
-  }, [
-    cloudUser,
-    startNewConsultation,
-    setDoctor,
-    loadContexts,
-    reloadHospitalBedsFromStorage,
-    onShowToast,
-  ]);
-
-  const handleDismissNoLoginNotice = useCallback(() => {
-    const updated = lgpdConsentService.setNoLoginNoticeDismissed(true);
-    setLgpdConsent(updated);
-  }, []);
-
-  return {
-    lgpdConsent,
-    cloudUser,
-    handleAcceptEssentialCookies,
-    handleAcceptAllCookies,
-    handleSaveLgpdPreferences,
-    handleClearActiveConsultationOnly,
-    handleSanitizeShiftData,
-    handleEraseAllLocalData,
-    handleDismissNoLoginNotice,
-  };
-}
 
 export interface AppGlobalModalsAndOverlaysProps {
   darkMode: boolean;
@@ -385,17 +157,6 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
   kitToast,
   isKitToastUndoable,
 }) => {
-  const { isAiOpen, closeAi } = useAiAssistantUi();
-  const { canUndoAiAction } = useClinicalSessionState();
-  const clinicalActions = useClinicalSessionActions();
-  const [hasOpenedAi, setHasOpenedAi] = useState(isAiOpen);
-
-  useEffect(() => {
-    if (isAiOpen) {
-      setHasOpenedAi(true);
-    }
-  }, [isAiOpen]);
-
   return (
     <>
       {isCommandPaletteOpen && (
@@ -561,39 +322,9 @@ export const AppGlobalModalsAndOverlays: React.FC<AppGlobalModalsAndOverlaysProp
         </div>
       )}
 
-      {hasOpenedAi && (
-        <Suspense fallback={null}>
-          <ClinicalAiAssistantPanel
-            isOpen={isAiOpen}
-            onClose={(opts) => closeAi(opts ?? { restoreFocus: true })}
-          />
-        </Suspense>
-      )}
-
       <VaultModalsHost cloudUser={cloudUser} />
 
-      {kitToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          data-ai-open={isAiOpen ? "true" : "false"}
-          className="ai-toast no-print flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[var(--sidebar-surface-elevated)] text-[var(--sidebar-text-primary)] text-xs font-semibold shadow-tactile-lg border border-[var(--surface-panel-border)]"
-        >
-          <span className="w-2 h-2 rounded-full bg-[var(--status-dot-clinical)] shrink-0" />
-          <span>{kitToast}</span>
-          {canUndoAiAction && (isKitToastUndoable ?? true) && (
-            <button
-              type="button"
-              onClick={clinicalActions.undoLastAiAction}
-              aria-label="Desfazer última alteração do assistente"
-              className="ml-1 inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] text-xs font-semibold cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
-            >
-              <Icon name="undo" size={15} />
-              <span>Desfazer</span>
-            </button>
-          )}
-        </div>
-      )}
+      <NuwaOverlayAndToastHost kitToast={kitToast} isKitToastUndoable={isKitToastUndoable} />
     </>
   );
 };

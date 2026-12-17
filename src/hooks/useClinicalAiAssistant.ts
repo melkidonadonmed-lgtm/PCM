@@ -71,6 +71,8 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
   const [activeSession, setActiveSession] = useState<LocalAiSessionRecord>(() =>
     createEmptyAiSession(),
   );
+  const activeSessionRef = useRef(activeSession);
+  activeSessionRef.current = activeSession;
   const [composerText, setComposerText] = useState("");
   const [enableGrounding, setEnableGrounding] = useState(false);
   const [reasoningMode, setReasoningMode] = useState<AiReasoningMode>("fast");
@@ -153,6 +155,8 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
       setSessions([]);
       setActiveSession(createEmptyAiSession());
       setComposerText("");
+      piiSessionRef.current?.dispose();
+      piiSessionRef.current = createPiiRedactionSession();
     };
     const onPatientSwitch = () => {
       streamAbortRef.current?.abort();
@@ -316,6 +320,7 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
             clinicalContext,
           },
           (ev) => {
+            if (abortController.signal.aborted) return;
             if (ev.event === "status") {
               setStreamStatus(ev.data);
             } else if (ev.event === "grounding_warning") {
@@ -379,11 +384,14 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
           );
         }
       } finally {
-        setIsStreaming(false);
-        setStreamStatus(null);
-        setStreamingText("");
-        setStreamingCards([]);
-        streamAbortRef.current = null;
+        if (streamAbortRef.current === abortController) {
+          setIsStreaming(false);
+          setStreamStatus(null);
+          setStreamingText("");
+          setStreamingCards([]);
+          setStreamingCitations([]);
+          streamAbortRef.current = null;
+        }
       }
     },
     [
@@ -457,6 +465,7 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
         return;
       }
       const originSnapshot: AiCardOriginToken = { ...currentOriginRef.current };
+      const targetSessionId = activeSessionRef.current.id;
       const ctrl = new AbortController();
       auxAbortControllersRef.current.add(ctrl);
       setErrorMessage(null);
@@ -471,6 +480,9 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
         );
         if (ctrl.signal.aborted) return;
 
+        const currentSession = activeSessionRef.current;
+        if (currentSession.id !== targetSessionId) return;
+
         const userTurn: AiChatTurnStep = {
           role: "user",
           text: `Documento enviado para extração clínica: ${file.name}`,
@@ -484,12 +496,12 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
           cards: [res.card],
         };
         const updated: LocalAiSessionRecord = {
-          ...activeSession,
+          ...currentSession,
           title:
-            activeSession.turns.length === 0
+            currentSession.turns.length === 0
               ? `Importação: ${res.card.sourceLabel.slice(0, 32)}`
-              : activeSession.title,
-          turns: [...activeSession.turns, userTurn, modelTurn],
+              : currentSession.title,
+          turns: [...currentSession.turns, userTurn, modelTurn],
           updatedAt: Date.now(),
         };
         setActiveSession(updated);
@@ -507,7 +519,7 @@ export function useClinicalAiAssistant(isOpen: boolean, options?: UseClinicalAiA
         if (!ctrl.signal.aborted) setIsImportingDoc(false);
       }
     },
-    [activeSession, refreshEntitlements, refreshSessions],
+    [refreshEntitlements, refreshSessions],
   );
 
   return {

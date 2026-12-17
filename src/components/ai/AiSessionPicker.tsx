@@ -51,7 +51,7 @@ export function AiSessionPickerMenu({
     <section
       id={popoverId}
       aria-label="Conversas salvas neste navegador"
-      className="absolute right-0 top-full mt-1.5 z-[70] w-[min(320px,calc(100vw-2.5rem))] rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] shadow-[var(--elevation-2)] p-2 space-y-1.5"
+      className="tactile-dropdown absolute right-0 top-full mt-1.5 z-[70] w-[min(320px,calc(100vw-2.5rem))] rounded-xl p-2 space-y-1.5"
     >
       <div className="flex items-center justify-between gap-2 px-1.5 pb-1 border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -69,7 +69,7 @@ export function AiSessionPickerMenu({
                 onClose();
               }}
               aria-label="Iniciar nova conversa clínica"
-              className="chip-neutral min-h-[44px] px-2 text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+              className="chip-neutral min-h-[44px] px-2 text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)]"
             >
               <Icon name="add" size={14} />
               <span>Nova</span>
@@ -79,7 +79,7 @@ export function AiSessionPickerMenu({
             type="button"
             onClick={onClose}
             aria-label="Fechar seletor de sessões"
-            className="touch-target btn-tactile-icon min-h-[44px] min-w-[44px] text-[var(--ink-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+            className="touch-target btn-tactile-icon min-h-[44px] min-w-[44px] text-[var(--ink-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)]"
           >
             <Icon name="close" size={16} />
           </button>
@@ -113,7 +113,7 @@ export function AiSessionPickerMenu({
                     onSelectSession(session.id);
                     onClose();
                   }}
-                  className="flex-1 min-w-0 min-h-[44px] px-2.5 py-1.5 text-left cursor-pointer rounded-l-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                  className="flex-1 min-w-0 min-h-[44px] px-2.5 py-1.5 text-left cursor-pointer rounded-l-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)]"
                 >
                   <div className="text-xs font-semibold text-[var(--ink-primary)] truncate">
                     {label}
@@ -133,7 +133,7 @@ export function AiSessionPickerMenu({
                   }}
                   aria-label={`Excluir conversa ${label}`}
                   title="Excluir esta conversa"
-                  className="touch-target btn-tactile-icon min-h-[44px] min-w-[44px] shrink-0 text-[var(--ink-muted)] hover:text-[var(--status-danger)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                  className="touch-target btn-tactile-icon min-h-[44px] min-w-[44px] shrink-0 text-[var(--ink-muted)] hover:text-[var(--status-danger)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)]"
                 >
                   <Icon name="delete" size={16} />
                 </button>
@@ -152,7 +152,7 @@ export function AiSessionPickerMenu({
               onClose();
             }}
             aria-label="Apagar histórico local de conversas IA"
-            className="w-full min-h-[44px] px-2.5 rounded-lg text-xs font-medium text-[var(--status-danger)] hover:bg-[var(--accent-rose-subtle)] flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+            className="w-full min-h-[44px] px-2.5 rounded-lg text-xs font-medium text-[var(--status-danger)] hover:bg-[var(--accent-rose-subtle)] flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)]"
           >
             <Icon name="delete" size={16} />
             <span>Apagar histórico local</span>
@@ -225,7 +225,7 @@ export const AiSessionPicker: React.FC<AiSessionPickerProps> = ({
         aria-controls={popoverId}
         aria-label={`Histórico de conversas locais (${sessions.length})`}
         data-active={isOpen}
-        className="chip-neutral min-h-[44px] px-2.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+        className="chip-neutral min-h-[44px] px-2.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)]"
       >
         <Icon name="history" size={16} />
         <span className="tabular-nums">{sessions.length}</span>

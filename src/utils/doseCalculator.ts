@@ -53,6 +53,7 @@ export function calculatePediatricDose(
       dosePhrase,
       route: med.route,
       frequencyText: med.frequency,
+      durationDays: med.defaultDays,
     });
     return {
       medicationId: med.id,
@@ -75,8 +76,10 @@ export function calculatePediatricDose(
   let targetMg = safeWeight * med.standardDoseMgKg;
   let isMaxDoseReached = false;
 
-  if (med.maxDoseMg > 0 && targetMg > med.maxDoseMg) {
-    targetMg = med.maxDoseMg;
+  if (med.maxDoseMg > 0 && targetMg >= med.maxDoseMg) {
+    if (targetMg > med.maxDoseMg) {
+      targetMg = med.maxDoseMg;
+    }
     isMaxDoseReached = true;
   }
 
@@ -86,47 +89,39 @@ export function calculatePediatricDose(
     volumeMl = targetMg / med.concentrationMgPerMl;
   }
 
-  // Calculate drops if drop-based medication
+  // Calculate drops deterministically from targetMg/volumeMl without unsafe floors,
+  // enforcing maxDoseMg post-rounding and synchronizing finalMg/volumeMl with delivered drops.
   const dropsPerMl = med.dropsPerMl || 20;
   let calculatedDrops: number | undefined;
+  let finalMg = targetMg;
 
   if (med.unitType === "drops") {
-    // Exact or clinically standard drop counts
-    if (med.id === "paracetamol-gotas") {
-      // 1 gota / kg / dose (200 mg/mL -> 1 mL = 20 gotas = 200 mg -> 1 gota = 10 mg; 15 mg/kg -> 1.5 gotas/kg or clinically 1 gota/kg/dose)
-      const drops = Math.min(100, Math.round(safeWeight * 1.0)); // standard pediatric practice in Brazil: 1 gota/kg
-      calculatedDrops = drops;
-      volumeMl = drops / 20;
-    } else if (med.id === "dipirona-gotas") {
-      // 500 mg/mL (1 gota = 25 mg). Dose 20 mg/kg -> for 12 kg = 240 mg -> approx 10 a 12 gotas (0.5 a 1 gota/kg)
-      const drops = Math.min(40, Math.max(4, Math.round((targetMg / 500) * 20)));
-      calculatedDrops = drops;
-      volumeMl = drops / 20;
-    } else if (med.id === "ibuprofeno-gotas-50") {
-      // 50 mg/mL (1 gota = 2.5 mg). 10 mg/kg -> 4 gotas/kg
-      const drops = Math.min(160, Math.round(safeWeight * 3));
-      calculatedDrops = drops;
-      volumeMl = drops / 20;
-    } else if (med.id === "ibuprofeno-gotas-100") {
-      // 100 mg/mL (1 gota = 5 mg). 10 mg/kg -> 2 gotas/kg (1 a 2 gotas por kg)
-      const drops = Math.min(80, Math.max(3, Math.round(safeWeight * 1.5)));
-      calculatedDrops = drops;
-      volumeMl = drops / 20;
-    } else if (med.id === "simeticona-gotas") {
-      const drops = safeWeight < 12 ? 8 : 16;
-      calculatedDrops = drops;
-      volumeMl = drops / 25;
-    } else {
-      calculatedDrops = Math.round(volumeMl * dropsPerMl);
+    let drops = Math.round(volumeMl * dropsPerMl);
+    if (med.maxDoseMg > 0 && med.concentrationMgPerMl > 0) {
+      const maxAllowedDrops = Math.floor(
+        (med.maxDoseMg / med.concentrationMgPerMl) * dropsPerMl + 1e-9,
+      );
+      if (drops > maxAllowedDrops) {
+        drops = maxAllowedDrops;
+        isMaxDoseReached = true;
+      }
+    }
+    calculatedDrops = drops;
+    volumeMl = drops / dropsPerMl;
+    if (med.concentrationMgPerMl > 0) {
+      finalMg = Number((volumeMl * med.concentrationMgPerMl).toFixed(4));
+      if (med.maxDoseMg > 0 && finalMg >= med.maxDoseMg - 1e-6) {
+        isMaxDoseReached = true;
+      }
     }
   }
 
   // Format texts
   // Vírgula decimal sem separador de milhar: "1.000 mg" seria lido como 1 mg.
   const mgFormatted =
-    targetMg >= 1
-      ? (Math.round(targetMg * 10) / 10).toLocaleString("pt-BR", { useGrouping: false })
-      : Number(targetMg.toFixed(2)).toLocaleString("pt-BR", {
+    finalMg >= 1
+      ? (Math.round(finalMg * 10) / 10).toLocaleString("pt-BR", { useGrouping: false })
+      : Number(finalMg.toFixed(2)).toLocaleString("pt-BR", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
           useGrouping: false,
@@ -142,21 +137,28 @@ export function calculatePediatricDose(
   // Build high-fidelity prescription text
   let posologyDetail = "";
   if (med.unitType === "drops" && calculatedDrops !== undefined) {
-    posologyDetail = `Dar ${calculatedDrops} ${dropsUnit} (${mlText})`;
+    posologyDetail =
+      calculatedDrops === 0
+        ? "Apresentação concentrada incompatível para este peso (< 1 gota) — utilizar solução oral ou via parenteral"
+        : `Dar ${calculatedDrops} ${dropsUnit} (${mlText})`;
   } else {
     posologyDetail = `Administrar ${mlText} (${mgText})`;
   }
 
-  const formattedPrescriptionText = buildDosePrescriptionText({
-    dosePhrase: posologyDetail,
-    route: med.route,
-    frequencyText: med.frequency,
-    durationDays: med.defaultDays,
-  });
+  const formattedPrescriptionText =
+    med.unitType === "drops" && calculatedDrops === 0
+      ? posologyDetail
+      : buildDosePrescriptionText({
+          dosePhrase: posologyDetail,
+          route: med.route,
+          frequencyText: med.frequency,
+          durationDays: med.defaultDays,
+        });
 
   let summaryBadge = "";
   if (med.unitType === "drops" && calculatedDrops !== undefined) {
-    summaryBadge = `${calculatedDrops} gts (${mlText})`;
+    summaryBadge =
+      calculatedDrops === 0 ? "Incompatível (< 1 gota)" : `${calculatedDrops} gts (${mlText})`;
   } else {
     summaryBadge = `${mlText} (${mgText})`;
   }
@@ -164,7 +166,7 @@ export function calculatePediatricDose(
   return {
     medicationId: med.id,
     weightKg: safeWeight,
-    calculatedMg: targetMg,
+    calculatedMg: finalMg,
     calculatedMl: volumeMl,
     calculatedDrops,
     isMaxDoseReached,

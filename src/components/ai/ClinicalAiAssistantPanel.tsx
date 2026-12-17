@@ -8,6 +8,7 @@ import "../../styles/ai-acrylic.css";
 import type { AiCardOriginToken } from "../../utils/ai/a2uiCardOrigin";
 import { SafeClinicalMarkdown } from "../../utils/ai/safeMarkdown";
 import { Icon } from "../Icon";
+import { ChatComposerBox } from "../ui/ChatComposerBox";
 import { AiAssistantCardRenderer } from "./AiAssistantCards";
 import { AiCitationsBar, AiGroundingWarningBanner } from "./AiCitationsBar";
 import { AiSessionPicker } from "./AiSessionPicker";
@@ -18,10 +19,8 @@ export interface ClinicalAiAssistantPanelProps {
 }
 
 const FOCUS_RING =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)]";
 const PANEL_ICON_BTN_CLASS = `touch-target satin-soft min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer transition-colors ${FOCUS_RING}`;
-const SUBBAR_CHIP_CLASS = `satin-soft min-h-[44px] px-2.5 font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] data-[active=true]:border-[var(--ink-accent)] data-[active=true]:text-[var(--ink-primary)] data-[active=true]:font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${FOCUS_RING}`;
-const FOOTER_ACTION_BTN_CLASS = `satin-soft min-h-[44px] px-2.5 rounded-xl text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors ${FOCUS_RING}`;
 
 export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> = ({
   isOpen,
@@ -185,24 +184,48 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
         data-nuwa-expanded={isExpandedWidth ? "true" : "false"}
         className={`no-print flex flex-col overscroll-contain surface-ai-acrylic text-[var(--ink-primary)] overflow-hidden transition-[width] duration-150 ${panelPositionClass}`}
       >
-        {/* Header compacto */}
-        <header className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[var(--border-subtle)] surface-ai-acrylic-header">
+        {/* Header único compacto: marca, cota, histórico e controles de janela */}
+        <header className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border-subtle)] surface-ai-acrylic-header">
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="auto_awesome" size={18} className="text-[var(--ink-clinical)] shrink-0" />
             <h2
               id={AI_BRAND.titleId}
+              title={AI_BRAND.fullTitle}
               className="text-sm font-semibold truncate text-[var(--ink-primary)]"
             >
-              {AI_BRAND.fullTitle}
+              {isExpandedWidth ? (
+                AI_BRAND.fullTitle
+              ) : (
+                <>
+                  <span>{AI_BRAND.name}</span>
+                  <span className="sr-only"> ({AI_BRAND.fullTitle})</span>
+                </>
+              )}
             </h2>
+            {ai.entitlements && (
+              <span
+                title="Consultas utilizadas neste mês"
+                className="hidden sm:inline-flex items-center rounded-md border border-[var(--hairline)] bg-[var(--surface-chip-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)] clinical-tabular-nums shrink-0"
+              >
+                {ai.entitlements.monthlyRequestsUsed}/{ai.entitlements.monthlyRequestLimit}
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 shrink-0">
+            <AiSessionPicker
+              sessions={ai.sessions}
+              activeSessionId={ai.activeSession.id}
+              onSelectSession={(id) => void ai.selectSession(id)}
+              onDeleteSession={(id) => void ai.deleteSession(id)}
+              onNewSession={ai.startNewSession}
+              onClearAll={() => void ai.handleClearAllSessions()}
+            />
             <button
               type="button"
               onClick={ai.startNewSession}
               aria-label="Nova conversa"
-              className="satin-soft min-h-[44px] px-2.5 text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+              className={`touch-target satin-soft min-h-[44px] px-2.5 text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1 cursor-pointer transition-colors ${FOCUS_RING}`}
             >
               <Icon name="add" size={16} />
               <span>Nova</span>
@@ -247,66 +270,6 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
           </div>
         </header>
 
-        {/* Controles compactos em 1 barra: privacidade, grounding, análise profunda, cota e sessões */}
-        <div className="flex items-center justify-between gap-1.5 px-3 py-1.5 border-b border-[var(--border-subtle)] surface-ai-acrylic-subbar text-xs overflow-x-auto scrollbar-none">
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => ai.setPiiRedactionEnabled((v) => !v)}
-              aria-pressed={ai.piiRedactionEnabled}
-              data-active={ai.piiRedactionEnabled}
-              title={ai.piiRedactionEnabled ? "PII Oculta (redação LGPD ativa)" : "PII Visível"}
-              className={SUBBAR_CHIP_CLASS}
-            >
-              <Icon name="verified_user" size={14} />
-              <span>{ai.piiRedactionEnabled ? "PII Oculta" : "PII Visível"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => ai.setEnableGrounding((v) => !v)}
-              aria-pressed={ai.enableGrounding}
-              data-active={ai.enableGrounding}
-              title="Fontes Web (Tier 1/2)"
-              className={SUBBAR_CHIP_CLASS}
-            >
-              <Icon name="search" size={14} />
-              <span>Web</span>
-            </button>
-            <button
-              type="button"
-              data-testid="nuwa-deep-mode-toggle"
-              onClick={() => ai.setReasoningMode((m) => (m === "deep" ? "fast" : "deep"))}
-              aria-pressed={ai.reasoningMode === "deep"}
-              data-active={ai.reasoningMode === "deep"}
-              title={
-                ai.reasoningMode === "deep"
-                  ? "Análise Profunda ativa (raciocínio clínico estendido)"
-                  : "Ativar Análise Profunda (raciocínio clínico estendido)"
-              }
-              className={SUBBAR_CHIP_CLASS}
-            >
-              <Icon name="neurology" size={14} />
-              <span>Profunda</span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {ai.entitlements && (
-              <span className="text-[var(--ink-muted)] font-medium tabular-nums">
-                {ai.entitlements.monthlyRequestsUsed}/{ai.entitlements.monthlyRequestLimit}
-              </span>
-            )}
-            <AiSessionPicker
-              sessions={ai.sessions}
-              activeSessionId={ai.activeSession.id}
-              onSelectSession={(id) => void ai.selectSession(id)}
-              onDeleteSession={(id) => void ai.deleteSession(id)}
-              onNewSession={ai.startNewSession}
-              onClearAll={() => void ai.handleClearAllSessions()}
-            />
-          </div>
-        </div>
-
         {/* Estado de pré-condição (Offline / Login / Consentimento LGPD Art. 11) */}
         {(!ai.isOnline || !ai.state.cloudUser || !ai.state.lgpdConsent.aiCloudProcessing) && (
           <div className="m-3 rounded-xl border border-[var(--border-medium)] surface-ai-acrylic-card p-3 text-xs space-y-2">
@@ -324,7 +287,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                   type="button"
                   disabled={isSigningIn}
                   onClick={() => void handleGoogleLogin()}
-                  className="min-h-[44px] btn-tactile-secondary rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                  className={`min-h-[44px] btn-tactile-secondary rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${FOCUS_RING}`}
                 >
                   <Icon name="cloud" size={16} />
                   <span>{isSigningIn ? "Conectando..." : "Entrar com Google"}</span>
@@ -339,7 +302,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                 <button
                   type="button"
                   onClick={ai.actions.openLgpdModal}
-                  className="min-h-[44px] btn-tactile-secondary rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                  className={`min-h-[44px] btn-tactile-secondary rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer ${FOCUS_RING}`}
                 >
                   Configurar Consentimento LGPD
                 </button>
@@ -442,7 +405,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                   <button
                     type="button"
                     onClick={() => void ai.retryLastMessage()}
-                    className="btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                    className={`btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer ${FOCUS_RING}`}
                   >
                     Tentar novamente
                   </button>
@@ -460,8 +423,8 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
           )}
         </div>
 
-        {/* Barra inferior: anexo, ditado clínico e envio */}
-        <footer className="border-t border-[var(--border-subtle)] surface-ai-acrylic-footer p-3 space-y-2">
+        {/* Barra inferior unificada estilo Google AI Studio */}
+        <footer className="border-t border-[var(--border-subtle)] surface-ai-acrylic-footer p-2.5">
           <input
             ref={fileInputRef}
             type="file"
@@ -472,116 +435,85 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
             aria-label="Selecionar arquivo clínico para importação"
           />
 
-          <textarea
-            ref={textareaRef}
-            rows={2}
+          <ChatComposerBox
+            textareaRef={textareaRef}
+            textareaId="nuwa-chat-composer"
             value={ai.composerText}
-            onChange={(e) => ai.setComposerText(e.target.value)}
+            onChange={ai.setComposerText}
             onKeyDown={handleKeyDown}
             disabled={ai.isStreaming}
             placeholder="Ex.: Prescrever amoxicilina adulto ou importar laudo em PDF..."
-            aria-label="Mensagem para a assistente clínica Nüwa"
-            className="w-full resize-none overflow-y-auto rounded-xl border border-[var(--border-control)] surface-ai-recessed px-3 py-2 text-base sm:text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+            ariaLabel="Mensagem para a assistente clínica Nüwa"
+            containerSurfaceClass="surface-ai-recessed"
+            toolsButtonTestId="nuwa-composer-tools-btn"
+            attachAction={{
+              label: "Enviar arquivo",
+              description: "PDF, DOCX ou foto (até 15 MB)",
+              busyLabel: "Lendo arquivo...",
+              isBusy: ai.isImportingDoc,
+              disabled: !canSendCloudAi || ai.isImportingDoc || ai.isStreaming,
+              title: missingPreconditionMessage ?? "Importar documento clínico (PDF, DOCX ou foto)",
+              onClick: () => fileInputRef.current?.click(),
+              testId: "nuwa-composer-upload-btn",
+            }}
+            toggles={[
+              {
+                id: "web",
+                label: "Busca na Web",
+                description: "Fontes científicas Tier 1/2",
+                activeChipLabel: "Web",
+                icon: "search",
+                checked: ai.enableGrounding,
+                onToggle: () => ai.setEnableGrounding((v) => !v),
+                showActiveChip: true,
+                testId: "nuwa-web-mode-toggle",
+                switchTestId: "nuwa-web-switch",
+              },
+              {
+                id: "thinking",
+                label: "Thinking",
+                description: "Análise Profunda (raciocínio estendido)",
+                activeChipLabel: "Thinking",
+                icon: "neurology",
+                checked: ai.reasoningMode === "deep",
+                onToggle: () => ai.setReasoningMode((m) => (m === "deep" ? "fast" : "deep")),
+                showActiveChip: true,
+                testId: "nuwa-deep-mode-toggle",
+                switchTestId: "nuwa-thinking-switch",
+              },
+              {
+                id: "pii",
+                label: "Ocultar PII (LGPD)",
+                description: "Remove nome e CPF antes do envio",
+                activeChipLabel: "PII Oculta",
+                offChipLabel: "PII Visível",
+                icon: "verified_user",
+                checked: ai.piiRedactionEnabled,
+                onToggle: () => ai.setPiiRedactionEnabled((v) => !v),
+                showActiveChip: false,
+                showWarningChipWhenOff: true,
+                testId: "nuwa-pii-mode-toggle",
+                switchTestId: "nuwa-pii-switch",
+              },
+            ]}
+            dictation={{
+              isRecording: ai.isRecording,
+              isTranscribing: ai.isTranscribing,
+              recordingSec: ai.recordingSec,
+              disabled: !canSendCloudAi || ai.isTranscribing || ai.isStreaming,
+              title:
+                missingPreconditionMessage ??
+                (ai.isRecording ? "Finalizar gravação e transcrever" : "Ditar por voz (até 2 min)"),
+              testId: "nuwa-dictate-btn",
+              onToggle: () => void ai.toggleRecording(),
+              onCancel: ai.cancelRecording,
+            }}
+            isStreaming={ai.isStreaming}
+            canSend={canSendCloudAi && Boolean(ai.composerText.trim())}
+            sendTitle={missingPreconditionMessage ?? "Enviar mensagem (Enter)"}
+            onSend={() => void ai.sendMessage()}
+            onAbort={ai.abortActiveStream}
           />
-
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={!canSendCloudAi || ai.isImportingDoc || ai.isStreaming}
-                onClick={() => fileInputRef.current?.click()}
-                title={
-                  missingPreconditionMessage ?? "Importar documento clínico (PDF, DOCX ou foto)"
-                }
-                aria-label="Importar documento clínico"
-                className={FOOTER_ACTION_BTN_CLASS}
-              >
-                <Icon name="upload" size={16} />
-                <span>{ai.isImportingDoc ? "Lendo..." : "Anexo"}</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={!canSendCloudAi || ai.isTranscribing || ai.isStreaming}
-                onClick={() => void ai.toggleRecording()}
-                aria-pressed={ai.isRecording}
-                title={
-                  missingPreconditionMessage ??
-                  (ai.isRecording
-                    ? "Finalizar gravação e transcrever"
-                    : "Ditar por voz (até 2 min)")
-                }
-                aria-label={
-                  ai.isRecording ? "Parar ditado clínico" : "Iniciar ditado clínico por voz"
-                }
-                className={`${FOOTER_ACTION_BTN_CLASS} ${
-                  ai.isRecording
-                    ? "border-[var(--accent-rose-border)] bg-[var(--accent-rose-subtle)] text-[var(--status-danger)]"
-                    : ""
-                }`}
-              >
-                {ai.isTranscribing ? (
-                  <Icon name="progress_activity" size={18} spin />
-                ) : ai.isRecording ? (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="w-2 h-2 rounded-full bg-[var(--status-danger)] animate-pulse shrink-0"
-                    />
-                    <Icon
-                      name="stop_circle"
-                      size={18}
-                      filled
-                      className="text-[var(--status-danger)]"
-                    />
-                  </>
-                ) : (
-                  <Icon name="mic" size={18} />
-                )}
-                <span className={ai.isRecording ? "tabular-nums" : ""}>
-                  {ai.isTranscribing
-                    ? "Transcrevendo..."
-                    : ai.isRecording
-                      ? `Parar (${ai.recordingSec}s)`
-                      : "Ditar"}
-                </span>
-              </button>
-
-              {ai.isRecording && (
-                <button
-                  type="button"
-                  onClick={ai.cancelRecording}
-                  aria-label="Cancelar gravação de áudio"
-                  title="Cancelar gravação"
-                  className={PANEL_ICON_BTN_CLASS}
-                >
-                  <Icon name="close" size={16} />
-                </button>
-              )}
-            </div>
-
-            {ai.isStreaming ? (
-              <button
-                type="button"
-                onClick={ai.abortActiveStream}
-                className="btn-tactile-secondary min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
-              >
-                <Icon name="close" size={16} />
-                <span>Parar</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={!canSendCloudAi || !ai.composerText.trim()}
-                onClick={() => void ai.sendMessage()}
-                title={missingPreconditionMessage ?? "Enviar mensagem (Enter)"}
-                className="btn-tactile-primary min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
-              >
-                <Icon name="send" size={16} />
-                <span>Enviar</span>
-              </button>
-            )}
-          </div>
         </footer>
       </section>
     </>

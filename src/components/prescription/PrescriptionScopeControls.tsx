@@ -23,7 +23,7 @@ export const PrescriptionScopeChoice: React.FC<{
           aria-pressed={saveScope === "clinic"}
           onClick={() => onChangeSaveScope("clinic")}
           className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-            saveScope === "clinic" ? "btn-tactile-primary" : "btn-tactile-secondary"
+            saveScope === "clinic" ? "nav-segmented-pill-active font-bold" : "btn-tactile-secondary"
           }`}
         >
           Somente {clinicLabel}
@@ -33,7 +33,7 @@ export const PrescriptionScopeChoice: React.FC<{
           aria-pressed={saveScope === "global"}
           onClick={() => onChangeSaveScope("global")}
           className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-            saveScope === "global" ? "btn-tactile-primary" : "btn-tactile-secondary"
+            saveScope === "global" ? "nav-segmented-pill-active font-bold" : "btn-tactile-secondary"
           }`}
         >
           Global (todos os locais)
@@ -71,7 +71,7 @@ export const PrescriptionScopeFilterBar: React.FC<{
         disabled={opt.id === "clinic" && !activeContext}
         onClick={() => onChangeScopeFilter(opt.id)}
         className={`min-h-[44px] px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40 ${
-          scopeFilter === opt.id ? "btn-tactile-primary" : "btn-tactile-secondary"
+          scopeFilter === opt.id ? "nav-segmented-pill-active font-bold" : "btn-tactile-secondary"
         }`}
       >
         {opt.label}

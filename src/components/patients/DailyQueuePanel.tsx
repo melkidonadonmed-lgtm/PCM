@@ -197,6 +197,8 @@ export const DailyQueuePanel: React.FC<DailyQueuePanelProps> = ({
                   <button
                     key={pat.id}
                     type="button"
+                    role="option"
+                    aria-selected={selectedExistingPatient?.id === pat.id}
                     onClick={() => {
                       setSelectedExistingPatient(pat);
                       setQuickName(pat.name);
@@ -322,7 +324,7 @@ export const DailyQueuePanel: React.FC<DailyQueuePanelProps> = ({
               type="button"
               disabled={isTransitioning}
               onClick={() => void finalizeActiveEncounter()}
-              className="btn-tactile-primary min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="btn-tactile-clinical min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Icon name="check_circle" size={15} />
               <span>Finalizar Ativo</span>
@@ -384,62 +386,65 @@ export const DailyQueuePanel: React.FC<DailyQueuePanelProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {enc.status === "finalized" && onReprintHistoricalEncounter && (
-                      <button
-                        type="button"
-                        onClick={() => onReprintHistoricalEncounter(enc)}
-                        className="btn-tactile-secondary min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Icon name="print" size={15} />
-                        <span>2ª Via</span>
-                      </button>
-                    )}
-
-                    {enc.status !== "finalized" && enc.status !== "voided" && (
-                      <>
+                    {(enc.status === "finalized" || enc.status === "signed") &&
+                      onReprintHistoricalEncounter && (
                         <button
                           type="button"
-                          disabled={isTransitioning}
-                          onClick={() => void handleOpenInRx(enc.id)}
-                          className="btn-tactile-secondary text-[var(--ink-clinical)] min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          onClick={() => onReprintHistoricalEncounter(enc)}
+                          className="btn-tactile-secondary min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Icon name="clinical_notes" size={15} />
-                          <span>{isActive ? "Ir para Receita" : "Atender"}</span>
+                          <Icon name="print" size={15} />
+                          <span>2ª Via</span>
                         </button>
+                      )}
 
-                        {pendingDeleteId === enc.id ? (
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPendingDeleteId(null);
-                                void removeQueueEncounter(enc.id);
-                              }}
-                              className="btn-tactile-danger min-h-[44px] px-2.5 rounded-xl text-xs font-bold cursor-pointer"
-                            >
-                              Confirmar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPendingDeleteId(null)}
-                              className="btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer"
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        ) : (
+                    {enc.status !== "finalized" &&
+                      enc.status !== "signed" &&
+                      enc.status !== "voided" && (
+                        <>
                           <button
                             type="button"
-                            onClick={() => setPendingDeleteId(enc.id)}
-                            aria-label={`Remover ${enc.patient.name} da fila`}
-                            className="btn-tactile-danger min-h-[44px] min-w-[44px] px-2.5 rounded-xl inline-flex items-center justify-center cursor-pointer"
-                            title="Remover da fila (apenas atendimentos ainda não finalizados)"
+                            disabled={isTransitioning}
+                            onClick={() => void handleOpenInRx(enc.id)}
+                            className="btn-tactile-secondary text-[var(--ink-clinical)] min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                           >
-                            <Icon name="delete" size={16} />
+                            <Icon name="clinical_notes" size={15} />
+                            <span>{isActive ? "Ir para Receita" : "Atender"}</span>
                           </button>
-                        )}
-                      </>
-                    )}
+
+                          {pendingDeleteId === enc.id ? (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPendingDeleteId(null);
+                                  void removeQueueEncounter(enc.id);
+                                }}
+                                className="btn-tactile-danger min-h-[44px] px-2.5 rounded-xl text-xs font-bold cursor-pointer"
+                              >
+                                Confirmar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPendingDeleteId(null)}
+                                className="btn-tactile-secondary min-h-[44px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteId(enc.id)}
+                              aria-label={`Remover ${enc.patient.name} da fila`}
+                              className="btn-tactile-danger min-h-[44px] min-w-[44px] px-2.5 rounded-xl inline-flex items-center justify-center cursor-pointer"
+                              title="Remover da fila (apenas atendimentos ainda não finalizados)"
+                            >
+                              <Icon name="delete" size={16} />
+                            </button>
+                          )}
+                        </>
+                      )}
                   </div>
                 </div>
               );

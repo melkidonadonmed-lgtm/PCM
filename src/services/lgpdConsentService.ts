@@ -21,6 +21,7 @@ export const CLINICAL_SESSION_STORAGE_KEYS = [
   "prescmed_draft_referral",
   "prescmed_draft_certificate",
   "prescmed_hospital_beds_v3",
+  "pcm_sus_patient_case_v4",
 ] as const;
 
 export const LGPD_CANCEL_AUTOSAVE_EVENT = "prescmed:cancel-pending-autosaves";
@@ -39,8 +40,10 @@ export const ALL_PRESCMED_STORAGE_KEYS = [
   "prescmed_show_kits",
   "prescmed_custom_styles",
   "prescmed_cloud_auth_active",
+  "prescmed_cloud_auth_last_uid",
   "prescmed_cloud_last_uid",
   "prescmed_cloud_pending_deletes",
+  "pcm_sus_doctor_unit_v4",
   "prescmed_prescription_models",
   "prescmed_logo_left",
   "prescmed_logo_right",

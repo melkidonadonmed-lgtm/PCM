@@ -146,6 +146,10 @@ export const SheetAppearanceTab: React.FC<SheetAppearanceTabProps> = ({
     try {
       await onSaveContext(draft);
       onSavedFeedback(`Configuração da folha salva para "${draft.name}".`);
+    } catch (err) {
+      onSavedFeedback(
+        err instanceof Error ? err.message : "Não foi possível salvar a configuração da folha.",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -162,9 +166,10 @@ export const SheetAppearanceTab: React.FC<SheetAppearanceTabProps> = ({
           <button
             key={ctx.id}
             type="button"
+            aria-pressed={ctx.id === draft.id}
             onClick={() => onSelectEditingContextId(ctx.id)}
             className={`touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold cursor-pointer ${
-              ctx.id === draft.id ? "btn-tactile-primary" : "btn-tactile-secondary"
+              ctx.id === draft.id ? "pill-tactile-active font-bold" : "btn-tactile-secondary"
             }`}
           >
             {ctx.name}
@@ -211,7 +216,7 @@ export const SheetAppearanceTab: React.FC<SheetAppearanceTabProps> = ({
                   onClick={() => updateSheet({ simpleRxLayout: opt.id })}
                   className={`touch-target min-h-[44px] p-2.5 rounded-xl text-left flex items-start gap-2 cursor-pointer ${
                     sheet.simpleRxLayout === opt.id
-                      ? "btn-tactile-primary"
+                      ? "pill-tactile-active font-bold"
                       : "btn-tactile-secondary"
                   }`}
                 >
@@ -275,7 +280,9 @@ export const SheetAppearanceTab: React.FC<SheetAppearanceTabProps> = ({
                     aria-pressed={sheet.baseFontSize === pt}
                     onClick={() => updateSheet({ baseFontSize: pt })}
                     className={`touch-target min-h-[44px] rounded-xl text-xs font-bold cursor-pointer ${
-                      sheet.baseFontSize === pt ? "btn-tactile-primary" : "btn-tactile-secondary"
+                      sheet.baseFontSize === pt
+                        ? "nav-segmented-pill-active"
+                        : "btn-tactile-secondary"
                     }`}
                   >
                     {pt}pt

@@ -436,7 +436,7 @@ export const PrescriptionsAndProtocolsView: React.FC<PrescriptionsAndProtocolsVi
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Ex.: Amigdalite, Asma, Dengue, HAS, Amoxicilina, J03..."
                   aria-label="Filtrar prescrições e protocolos por patologia, CID-10 ou medicação"
-                  className="tactile-input w-full h-11 min-h-[44px] pl-9 pr-20 text-base sm:text-xs font-medium text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                  className="tactile-input w-full h-11 min-h-[44px] pl-9 pr-20 text-base sm:text-xs font-medium text-[var(--ink-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
                 />
                 {searchQuery.trim().length > 0 ? (
                   <button

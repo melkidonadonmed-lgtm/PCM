@@ -32,6 +32,8 @@ interface ScoreCalculatorDetailViewProps {
   isFavorite: boolean;
   onToggleFavorite: (id: string) => void;
   patientWeightKg: number;
+  isWeightStale?: boolean;
+  weightStaleReason?: string;
   onWeightChange: (w: number) => void;
   bedIdentifier: string;
   onBedIdentifierChange: (b: string) => void;
@@ -63,6 +65,8 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
   isFavorite,
   onToggleFavorite,
   patientWeightKg,
+  isWeightStale = false,
+  weightStaleReason,
   onWeightChange,
   bedIdentifier,
   onBedIdentifierChange,
@@ -123,7 +127,9 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
 
   const buildExportContext = () => {
     const validWeightKg =
-      Number.isFinite(patientWeightKg) && patientWeightKg > 0 ? patientWeightKg : 0;
+      !isWeightStale && Number.isFinite(patientWeightKg) && patientWeightKg > 0
+        ? patientWeightKg
+        : 0;
     const activeInfusions =
       validWeightKg > 0
         ? activeTier.pharmacologicalActions
@@ -153,12 +159,12 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
     const ctx = buildExportContext();
     const noteText = mode === "PEP" ? generatePepNote(ctx) : generateSbarNote(ctx);
     try {
+      if (!navigator.clipboard?.writeText) return;
       await navigator.clipboard.writeText(noteText);
       setCopyFeedback(mode);
       setTimeout(() => setCopyFeedback(null), 2200);
     } catch {
-      setCopyFeedback(mode);
-      setTimeout(() => setCopyFeedback(null), 2200);
+      setCopyFeedback(null);
     }
   };
 
@@ -261,7 +267,7 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
                       : `Fixar ${calculator.acronym} nos favoritos`
                   }
                   className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1 text-xs font-semibold cursor-pointer ${
-                    isFavorite ? "btn-tactile-primary" : "btn-tactile-secondary"
+                    isFavorite ? "nav-segmented-pill-active font-bold" : "btn-tactile-secondary"
                   }`}
                 >
                   <Icon name="bookmark_add" size={13} filled={isFavorite} />
@@ -347,12 +353,9 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
           {/* Parâmetros Clínicos */}
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between px-1">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+              <h3 className="text-xs font-semibold text-[var(--ink-secondary)]">
                 1. Parâmetros Clínicos à Beira do Leito ({sortedGroups.length} domínios)
               </h3>
-              <span className="text-[11px] text-[var(--ink-muted)]">
-                Cálculo determinístico instantâneo
-              </span>
             </div>
 
             {sortedGroups.map((group) => (
@@ -477,7 +480,7 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
                               type="button"
                               onClick={() => handlePrescribeDrug(rx)}
                               className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1 text-xs font-semibold cursor-pointer ${
-                                alreadyPrescribed ? "btn-tactile-clinical" : "btn-tactile-primary"
+                                alreadyPrescribed ? "pill-tactile-clinical" : "btn-tactile-clinical"
                               }`}
                             >
                               <Icon name={alreadyPrescribed ? "check" : "add_circle"} size={14} />
@@ -488,9 +491,12 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
                           {hasBic ? (
                             <button
                               type="button"
+                              aria-pressed={isBicOpen}
                               onClick={() => setOpenBicDrugId(isBicOpen ? null : rx.id)}
                               className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1 text-xs font-semibold cursor-pointer ${
-                                isBicOpen ? "btn-tactile-primary" : "btn-tactile-secondary"
+                                isBicOpen
+                                  ? "nav-segmented-pill-active font-bold"
+                                  : "btn-tactile-secondary"
                               }`}
                             >
                               <Icon name="calculate" size={14} />
@@ -521,6 +527,8 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
                           <ScoreBicInfusionCard
                             protocol={rx.infusionProtocol}
                             patientWeightKg={patientWeightKg}
+                            isWeightStale={isWeightStale}
+                            weightStaleReason={weightStaleReason}
                             onWeightChange={onWeightChange}
                             onAddPrescriptionItem={onAddPrescriptionItem}
                             onSendToA4Editor={onSendToA4Editor}
@@ -537,7 +545,7 @@ export const ScoreCalculatorDetailView: React.FC<ScoreCalculatorDetailViewProps>
 
         {/* Coluna Direita: Radar Fisiológico + Faixas + Exportação PEP/SBAR/A4 */}
         <div className="flex flex-col gap-3 lg:col-span-5">
-          <div className="sticky top-4 flex flex-col gap-3">
+          <div className="sticky top-20 flex flex-col gap-3">
             <ScorePhysiologicalRadar
               axes={calculator.radarAxes}
               values={result.radarValues}

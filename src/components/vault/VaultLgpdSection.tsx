@@ -8,6 +8,7 @@ import {
 } from "../../services/vault/vaultSessionManager";
 import { Icon } from "../Icon";
 import { Badge } from "../ui/Badge";
+import { ToggleSwitch } from "../ui/ToggleSwitch";
 
 export interface VaultPasswordInputProps {
   id: string;
@@ -86,38 +87,20 @@ export const VaultAutoSyncSwitch: React.FC<VaultAutoSyncSwitchProps> = ({
         <span className="text-[11px] text-[var(--ink-muted)] block">
           {checked
             ? compactDescription
-              ? "Ligado (ON) — sincroniza em segundo plano"
-              : "Ligado (ON) — sincroniza alterações automaticamente enquanto o cofre estiver desbloqueado"
+              ? "Sincroniza em segundo plano"
+              : "Sincroniza alterações automaticamente enquanto o cofre estiver desbloqueado"
             : compactDescription
-              ? "Desligado (OFF) — apenas manual"
-              : "Desligado (OFF) — sincronização apenas manual pelo botão Sincronizar Agora"}
+              ? "Sincronização apenas manual"
+              : "Sincronização apenas manual pelo botão Sincronizar Agora"}
         </span>
       </div>
     </div>
-    <button
+    <ToggleSwitch
       id={id}
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={onToggle}
-      className="touch-target inline-flex min-h-[44px] px-2 items-center gap-2 shrink-0 cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-    >
-      <span className="text-[11px] font-bold text-[var(--ink-secondary)]">
-        {checked ? "Ligado (ON)" : "Desligado (OFF)"}
-      </span>
-      <span
-        aria-hidden="true"
-        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${
-          checked ? "bg-[var(--clinical)]" : "bg-[var(--border-control)]"
-        }`}
-      >
-        <span
-          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ${
-            checked ? "translate-x-5" : "translate-x-0"
-          }`}
-        />
-      </span>
-    </button>
+      checked={checked}
+      onChange={onToggle}
+      statusText={checked ? "Ligado (ON)" : "Desligado (OFF)"}
+    />
   </div>
 );
 
@@ -185,31 +168,13 @@ export const VaultLgpdSection: React.FC<VaultLgpdSectionProps> = ({
           <Badge tone={stateBadge.tone}>{stateBadge.label}</Badge>
         </div>
 
-        <button
+        <ToggleSwitch
           id="switch-vault-e2ee-sync"
-          type="button"
-          role="switch"
-          aria-checked={vaultE2eeSync}
+          checked={vaultE2eeSync && isCloudAuthenticated}
           disabled={!isCloudAuthenticated}
-          onClick={() => onChangeVaultE2eeSync(!vaultE2eeSync)}
-          className="touch-target relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center cursor-pointer disabled:opacity-45 rounded-full focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none"
-        >
-          <span className="sr-only">Ativar Cofre E2EE Zero-Knowledge</span>
-          <span
-            aria-hidden="true"
-            className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${
-              vaultE2eeSync && isCloudAuthenticated
-                ? "bg-[var(--clinical)]"
-                : "bg-[var(--border-control)]"
-            }`}
-          >
-            <span
-              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ${
-                vaultE2eeSync && isCloudAuthenticated ? "translate-x-5" : "translate-x-0"
-              }`}
-            />
-          </span>
-        </button>
+          onChange={onChangeVaultE2eeSync}
+          srLabel="Ativar Cofre E2EE Zero-Knowledge"
+        />
       </div>
 
       <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -261,3 +226,73 @@ export const VaultLgpdSection: React.FC<VaultLgpdSectionProps> = ({
     </div>
   );
 };
+
+export interface VaultRecoveryKeyCardProps {
+  recoveryKey: string;
+  recoveryAck: boolean;
+  copyStatus: "idle" | "copied" | "error";
+  onCopyKey: () => void;
+  onChangeAck: (checked: boolean) => void;
+  onContinue: () => void;
+}
+
+export const VaultRecoveryKeyCard: React.FC<VaultRecoveryKeyCardProps> = ({
+  recoveryKey,
+  recoveryAck,
+  copyStatus,
+  onCopyKey,
+  onChangeAck,
+  onContinue,
+}) => (
+  <div className="space-y-3">
+    <div className="rounded-xl border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] p-3 text-xs space-y-2.5">
+      <p className="font-bold text-[var(--ink-primary)]">
+        Sua Chave de Recuperação Única (Zero-Knowledge):
+      </p>
+      <code className="block break-all font-mono text-xs p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--hairline)]">
+        {recoveryKey}
+      </code>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onCopyKey}
+          className="btn-tactile-secondary min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          {copyStatus === "copied" ? (
+            <Icon name="check" size={15} />
+          ) : (
+            <Icon name="content_copy" size={15} />
+          )}
+          <span>Copiar chave</span>
+        </button>
+        <span
+          role="status"
+          aria-live="polite"
+          className="text-xs font-semibold text-[var(--ink-clinical)]"
+        >
+          {copyStatus === "copied"
+            ? "Chave copiada!"
+            : copyStatus === "error"
+              ? "Não foi possível copiar automaticamente."
+              : ""}
+        </span>
+      </div>
+    </div>
+    <label className="flex items-center gap-2.5 min-h-[44px] text-xs text-[var(--ink-primary)] cursor-pointer">
+      <input
+        type="checkbox"
+        checked={recoveryAck}
+        onChange={(e) => onChangeAck(e.target.checked)}
+      />
+      <span>Confirmo que salvei esta Chave de Recuperação em local seguro fora do sistema.</span>
+    </label>
+    <button
+      type="button"
+      disabled={!recoveryAck}
+      onClick={onContinue}
+      className="btn-tactile-primary w-full min-h-[44px] rounded-xl text-xs font-bold cursor-pointer disabled:opacity-45"
+    >
+      Continuar para o Cofre
+    </button>
+  </div>
+);

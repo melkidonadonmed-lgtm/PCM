@@ -81,7 +81,7 @@ function isSafeHref(rawHref: string): boolean {
     normalized.startsWith("http://") ||
     normalized.startsWith("mailto:") ||
     normalized.startsWith("#") ||
-    normalized.startsWith("/")
+    (normalized.startsWith("/") && !normalized.startsWith("//"))
   );
 }
 

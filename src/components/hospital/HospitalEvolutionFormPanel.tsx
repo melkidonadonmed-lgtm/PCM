@@ -101,9 +101,8 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
 
   const handleCopyEvolutionText = async () => {
     try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(formattedStandardText);
-      }
+      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) return;
+      await navigator.clipboard.writeText(formattedStandardText);
       setCopiedFeedback(true);
       setTimeout(() => setCopiedFeedback(false), 2200);
     } catch {
@@ -233,7 +232,7 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
               type="button"
               onClick={handleAddMedicationOrDevice}
               aria-label="Adicionar medicação ou dispositivo"
-              className="touch-target sm:col-span-1 btn-tactile-primary min-h-[44px] min-w-[44px] rounded-xl text-xs font-bold flex items-center justify-center cursor-pointer"
+              className="touch-target sm:col-span-1 btn-tactile-secondary min-h-[44px] min-w-[44px] rounded-xl text-xs font-bold flex items-center justify-center cursor-pointer"
             >
               <Icon name="add" size={16} />
             </button>
@@ -349,7 +348,7 @@ export const HospitalEvolutionFormPanel: React.FC<HospitalEvolutionFormPanelProp
             <button
               type="button"
               onClick={handleCopyEvolutionText}
-              className="touch-target btn-tactile-primary min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="touch-target btn-tactile-clinical min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
             >
               <Icon name={copiedFeedback ? "check" : "content_copy"} size={14} />
               <span>{copiedFeedback ? "Copiado!" : "Copiar Evolução"}</span>

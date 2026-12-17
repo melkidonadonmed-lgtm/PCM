@@ -3,9 +3,11 @@ import type {
   DoctorProfile,
   Patient,
   SusDocumentId,
+  SusDocumentItem,
   SusFilledFormData,
   WorkContext,
 } from "../types";
+import { dataLocalISO } from "./documentoClinico";
 
 export const EMPTY_SUS_PATIENT_EXTRAS: SusPatientExtras = {
   patientRaceColor: "",
@@ -270,9 +272,14 @@ export function routeSusFieldUpdate<K extends keyof SusFilledFormData>(
     };
   }
   if (field === "patientWeightKg") {
+    const parsed = parseFloat(strVal.replace(",", "."));
+    const validWeight = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
     return {
       kind: "patient",
-      patch: { weightKg: parseFloat(strVal.replace(",", ".")) || 0 },
+      patch: {
+        weightKg: validWeight,
+        weightMeasuredAtIso: validWeight > 0 ? dataLocalISO() : "",
+      },
       weightDraft: strVal,
     };
   }
@@ -434,4 +441,39 @@ export function camposIniciaisDoDocumento(_doc?: unknown): Partial<SusFilledForm
     lmeIncapable: "",
     lmeResponsibleName: "",
   };
+}
+
+export function buildSusDocsSpecificMap(
+  catalog: readonly SusDocumentItem[],
+  savedMap?: Record<string, Partial<SusFilledFormData>>,
+): Record<string, Partial<SusFilledFormData>> {
+  const map: Record<string, Partial<SusFilledFormData>> = {};
+  for (const doc of catalog) {
+    map[doc.id] = {
+      ...camposIniciaisDoDocumento(doc),
+      ...(savedMap?.[doc.id] || {}),
+    };
+  }
+  return map;
+}
+
+export function isSusDraftPristine(params: {
+  viewMode: "list" | "form";
+  selectedDocIds: readonly SusDocumentId[];
+  susPatientExtras: SusPatientExtras;
+  clinicOverride: SusClinicOverride;
+}): boolean {
+  return (
+    params.viewMode === "list" &&
+    params.selectedDocIds.length === 0 &&
+    Object.values(params.susPatientExtras).every((v) => !v) &&
+    Object.keys(params.clinicOverride).length === 0
+  );
+}
+
+export function joinSusDocumentsHtml(htmlBlocks: readonly string[]): string {
+  const valid = htmlBlocks.filter(Boolean);
+  return valid.join(
+    '<div class="page-break" style="page-break-after: always; break-after: page; margin-bottom: 24px;"></div>',
+  );
 }

@@ -53,15 +53,103 @@ describe("Calculadora de Doses Pediátricas por Peso (YMYL / Segurança Clínica
   describe("Dipirona Gotas (500 mg/mL)", () => {
     const dipirona = getMed("dipirona-gotas");
 
-    it("deve calcular gotas com posologia segura de 20 mg/kg/dose (mínimo de 4 gotas)", () => {
-      const result = calculatePediatricDose(dipirona, 3);
-      expect(result.calculatedDrops).toBeGreaterThanOrEqual(4);
+    it("deve calcular gotas proporcionalmente a 20 mg/kg/dose sem piso de superdose neonatal", () => {
+      const result3kg = calculatePediatricDose(dipirona, 3);
+      expect(result3kg.calculatedDrops).toBe(2);
+      expect(result3kg.calculatedMg).toBe(50);
+      expect(result3kg.rawDoseText).toBe("50 mg");
+
+      const resultRn = calculatePediatricDose(dipirona, 3.5);
+      expect(resultRn.calculatedDrops).toBe(3);
+      expect(resultRn.calculatedMg).toBe(75);
+      expect(resultRn.rawDoseText).toBe("75 mg");
     });
 
     it("não deve exceder o teto máximo seguro de 40 gotas (1000 mg/dose)", () => {
       const result = calculatePediatricDose(dipirona, 80);
       expect(result.calculatedDrops).toBeLessThanOrEqual(40);
       expect(result.calculatedMg).toBeLessThanOrEqual(1000);
+      expect(result.isMaxDoseReached).toBe(true);
+    });
+  });
+
+  describe("Coerência YMYL de Todo o Catálogo Pediátrico (Gotas, Tetos e Concentrações)", () => {
+    it("nunca apresenta contradição entre mg, mL e gotas nem viola maxDoseMg após arredondamento em nenhum fármaco", () => {
+      const testWeights = [0.5, 2, 3.5, 10, 12, 20, 40, 80, 120];
+      for (const med of PEDIATRIC_MEDICATIONS) {
+        if (med.unitType === "fixed" || med.standardDoseMgKg === 0) continue;
+        for (const w of testWeights) {
+          const res = calculatePediatricDose(med, w);
+          expect(res.rawDoseText).not.toMatch(/\d\.\d{3}/);
+          if (med.maxDoseMg > 0) {
+            expect(
+              res.calculatedMg,
+              `${med.id} (${w} kg) excedeu maxDoseMg=${med.maxDoseMg}: ${res.calculatedMg}`,
+            ).toBeLessThanOrEqual(med.maxDoseMg + 1e-4);
+          }
+          if (med.unitType === "drops" && med.concentrationMgPerMl > 0) {
+            const dropsPerMl = med.dropsPerMl || 20;
+            expect(res.calculatedDrops).toBeDefined();
+            const expectedMl = (res.calculatedDrops ?? 0) / dropsPerMl;
+            expect(res.calculatedMl).toBeCloseTo(expectedMl, 5);
+            const expectedMg = Number((expectedMl * med.concentrationMgPerMl).toFixed(4));
+            expect(res.calculatedMg).toBeCloseTo(expectedMg, 4);
+          }
+        }
+      }
+    });
+
+    it("corrige ibuprofeno-suspensao (20 mg/mL sem 30 mg/mL), simeticona-gotas (teto 40 mg = 16 gts) e hidrocortisona-manutencao (2 mg/kg)", () => {
+      const ibuSusp = getMed("ibuprofeno-suspensao");
+      expect(ibuSusp.concentrationMgPerMl).toBe(20);
+      expect(ibuSusp.presentation).toContain("20 mg/mL");
+      expect(ibuSusp.presentation).not.toContain("30 mg/mL");
+
+      const simeticona = getMed("simeticona-gotas");
+      expect(simeticona.dropsPerMl).toBe(30);
+      const sim20 = calculatePediatricDose(simeticona, 20);
+      expect(sim20.calculatedDrops).toBe(16);
+      expect(sim20.calculatedMg).toBe(40);
+      expect(sim20.isMaxDoseReached).toBe(true);
+      const sim40 = calculatePediatricDose(simeticona, 40);
+      expect(sim40.calculatedDrops).toBe(16);
+      expect(sim40.calculatedMg).toBe(40);
+      expect(sim40.isMaxDoseReached).toBe(true);
+
+      const hidroMaint = getMed("hidrocortisona-manutencao");
+      expect(hidroMaint.standardDoseMgKg).toBe(2);
+      const hidro10 = calculatePediatricDose(hidroMaint, 10);
+      expect(hidro10.calculatedMg).toBe(20);
+      expect(hidro10.rawDoseText).toBe("20 mg");
+
+      const ibu50Med = getMed("ibuprofeno-gotas-50");
+      expect(ibu50Med.dropsPerMl).toBe(10);
+      const ibu50 = calculatePediatricDose(ibu50Med, 10);
+      expect(ibu50.calculatedDrops).toBe(20);
+      expect(ibu50.calculatedMg).toBe(100);
+      expect(ibu50.rawDoseText).toBe("100 mg");
+      const ibu50Max = calculatePediatricDose(ibu50Med, 50);
+      expect(ibu50Max.calculatedDrops).toBe(80);
+      expect(ibu50Max.calculatedMg).toBe(400);
+      expect(ibu50Max.isMaxDoseReached).toBe(true);
+
+      const ibu100Med = getMed("ibuprofeno-gotas-100");
+      expect(ibu100Med.dropsPerMl).toBe(10);
+      const ibu100 = calculatePediatricDose(ibu100Med, 10);
+      expect(ibu100.calculatedDrops).toBe(10);
+      expect(ibu100.calculatedMg).toBe(100);
+      const ibu100Small = calculatePediatricDose(ibu100Med, 1);
+      expect(ibu100Small.calculatedDrops).toBe(1);
+      expect(ibu100Small.calculatedMg).toBe(10);
+      const ibu100Max = calculatePediatricDose(ibu100Med, 50);
+      expect(ibu100Max.calculatedDrops).toBe(40);
+      expect(ibu100Max.calculatedMg).toBe(400);
+      expect(ibu100Max.isMaxDoseReached).toBe(true);
+
+      // Peso extremo 0,5 kg em dipirona gotas (25 mg/gota): alerta de incompatibilidade sem forçar superdose
+      const dipTiny = calculatePediatricDose(getMed("dipirona-gotas"), 0.5);
+      expect(dipTiny.calculatedDrops).toBe(0);
+      expect(dipTiny.formattedPrescriptionText).toContain("incompatível");
     });
   });
 
@@ -122,9 +210,9 @@ describe("Calculadora de Doses Pediátricas por Peso (YMYL / Segurança Clínica
 
   describe("Formatação de Doses e Textos Clínicos em pt-BR (Vírgula decimal e Concordância de Gotas)", () => {
     it("deve formatar mg com vírgula decimal para doses >= 1 mg com fração (ex: 7,5 mg)", () => {
-      // Paracetamol gotas (15 mg/kg): para 0.5 kg -> 0.5 * 15 = 7.5 mg -> '7,5 mg'
-      const paracetamol = getMed("paracetamol-gotas");
-      const result = calculatePediatricDose(paracetamol, 0.5);
+      // Paracetamol solução oral (15 mg/kg): para 0.5 kg -> 0.5 * 15 = 7.5 mg -> '7,5 mg'
+      const paracetamolSol = getMed("paracetamol-solucao");
+      const result = calculatePediatricDose(paracetamolSol, 0.5);
       expect(result.rawDoseText).toBe("7,5 mg");
 
       // Ondansetrona solução oral (0.15 mg/kg): para 10 kg -> 10 * 0.15 = 1.5 mg -> '1,5 mg'
@@ -423,6 +511,7 @@ describe("Integridade dos Catálogos Clínicos Modularizados (TASK-10 / YMYL)", 
       expect(verifyDistChunkGraph(tmpRoot)).toEqual({
         entryIndexFile: "index-abc123.js",
         precachedJsCount: 2,
+        totalPrecacheMiB: "0.00",
       });
 
       // 3. Adversarial: vazamento de modulepreload de vendor-firebase falha

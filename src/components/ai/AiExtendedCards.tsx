@@ -18,6 +18,7 @@ import {
   validateHospitalActionCard,
   validateSusFormDraftCard,
 } from "../../utils/ai/a2uiExtendedValidators";
+import { loadSusSessionDraft } from "../../utils/susFormSync";
 import { Icon } from "../Icon";
 import {
   AI_CARD_FOCUS_RING,
@@ -71,7 +72,18 @@ export const SusFormDraftCardView: React.FC<{
   const [overwriteExisting, setOverwriteExisting] = useState(false);
   const [applied, setApplied] = useState(false);
 
-  const validated = useMemo(() => validateSusFormDraftCard(card), [card]);
+  const currentSusData = useMemo(() => {
+    const draft = loadSusSessionDraft(patient.id || "", false, {
+      encounterId: patientsWs?.activeEncounterId ?? null,
+      encounterRevision: patientsWs?.encounterRevision ?? 0,
+    });
+    return draft?.docsSpecificData?.[card.docId];
+  }, [card.docId, patient.id, patientsWs?.activeEncounterId, patientsWs?.encounterRevision]);
+
+  const validated = useMemo(
+    () => validateSusFormDraftCard(card, currentSusData),
+    [card, currentSusData],
+  );
   const originMismatch = isCardOriginMismatched(originToken, {
     encounterId: patientsWs?.activeEncounterId ?? null,
     revision: patientsWs?.encounterRevision ?? 0,

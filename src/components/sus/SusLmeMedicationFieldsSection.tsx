@@ -82,7 +82,7 @@ export const SusLmeMedicationFieldsSection: React.FC<SusLmeMedicationFieldsSecti
                       }))
                     }
                     placeholder={`Ex.: ${mes}`}
-                    className="w-full px-1.5 py-1 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] text-[var(--text-main)] text-center outline-none focus:border-info clinical-tabular-nums"
+                    className="w-full min-h-[44px] px-1.5 py-1 rounded-lg bg-[var(--surface-card)] border border-[var(--border-control)] text-[var(--text-main)] text-center outline-none focus:border-info clinical-tabular-nums"
                   />
                 ))}
               </div>

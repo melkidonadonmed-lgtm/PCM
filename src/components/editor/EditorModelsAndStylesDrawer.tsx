@@ -18,6 +18,7 @@ import {
   Trash2,
   X,
 } from "../Icon";
+import { Badge } from "../ui/Badge";
 import {
   EditorSaveModelAndStyleModals,
   EditorStylesDrawerTab,
@@ -161,18 +162,17 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                   "estilos",
                 ];
                 const currentIdx = order.indexOf(drawerTab);
-                if (e.key === "ArrowRight") {
+                let nextIdx = -1;
+                if (e.key === "ArrowRight") nextIdx = (currentIdx + 1) % order.length;
+                else if (e.key === "ArrowLeft")
+                  nextIdx = (currentIdx - 1 + order.length) % order.length;
+                else if (e.key === "Home") nextIdx = 0;
+                else if (e.key === "End") nextIdx = order.length - 1;
+                if (nextIdx >= 0) {
                   e.preventDefault();
-                  setDrawerTab(order[(currentIdx + 1) % order.length]);
-                } else if (e.key === "ArrowLeft") {
-                  e.preventDefault();
-                  setDrawerTab(order[(currentIdx - 1 + order.length) % order.length]);
-                } else if (e.key === "Home") {
-                  e.preventDefault();
-                  setDrawerTab("padrao");
-                } else if (e.key === "End") {
-                  e.preventDefault();
-                  setDrawerTab("estilos");
+                  setDrawerTab(order[nextIdx]);
+                  const tabs = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                  tabs[nextIdx]?.focus();
                 }
               }}
               className="grid grid-cols-3 p-1.5 bg-[var(--surface-canvas)] border-b border-[var(--hairline)] gap-1"
@@ -181,6 +181,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                 type="button"
                 role="tab"
                 aria-selected={drawerTab === "padrao"}
+                tabIndex={drawerTab === "padrao" ? 0 : -1}
                 onClick={() => setDrawerTab("padrao")}
                 className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition-[background-color,color,border-color] duration-150 cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none border-b-2 ${
                   drawerTab === "padrao"
@@ -196,6 +197,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                 type="button"
                 role="tab"
                 aria-selected={drawerTab === "salvos"}
+                tabIndex={drawerTab === "salvos" ? 0 : -1}
                 onClick={() => setDrawerTab("salvos")}
                 className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition-[background-color,color,border-color] duration-150 cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none border-b-2 ${
                   drawerTab === "salvos"
@@ -215,6 +217,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                 type="button"
                 role="tab"
                 aria-selected={drawerTab === "estilos"}
+                tabIndex={drawerTab === "estilos" ? 0 : -1}
                 onClick={() => setDrawerTab("estilos")}
                 className={`min-h-[44px] py-2 px-1 text-center text-xs font-bold rounded-xl transition-[background-color,color,border-color] duration-150 cursor-pointer flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none border-b-2 ${
                   drawerTab === "estilos"
@@ -253,12 +256,8 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                       key={item.id}
                       className="p-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-control)] transition flex flex-col gap-1.5 shadow-[var(--elevation-low)]"
                     >
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-white text-xs font-extrabold uppercase ${item.badgeColor}`}
-                        >
-                          {item.badge}
-                        </span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <Badge tone={item.badgeTone}>{item.badge}</Badge>
                         <h4 className="text-xs font-bold text-[var(--ink-primary)]">
                           {item.title}
                         </h4>
@@ -335,7 +334,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                             aria-pressed={drawerScopeProps.templateScopeFilter === opt.id}
                             disabled={opt.id === "clinic" && !drawerScopeProps.activeContext}
                             onClick={() => drawerScopeProps.setTemplateScopeFilter(opt.id)}
-                            className={`min-h-[44px] px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40 ${drawerScopeProps.templateScopeFilter === opt.id ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
+                            className={`min-h-[44px] px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40 ${drawerScopeProps.templateScopeFilter === opt.id ? "nav-segmented-pill-active font-bold" : "btn-tactile-secondary"}`}
                           >
                             {opt.label}
                           </button>

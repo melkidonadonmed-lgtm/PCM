@@ -48,12 +48,14 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isLogoGeneratorOpen, setIsLogoGeneratorOpen] = useState(false);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     if (isCreatingNew) return;
     if (selectedCtx) {
       setDraft(normalizeWorkContext(selectedCtx));
       setUploadError(null);
+      setConfirmingDeleteId(null);
     }
   }, [selectedCtx, isCreatingNew]);
 
@@ -133,6 +135,10 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
         });
         onSavedFeedback(`Local "${draft.name.trim()}" salvo.`);
       }
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Não foi possível salvar o local de atendimento.",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -140,11 +146,19 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
 
   const handleDelete = async () => {
     if (!onDeleteContext || isCreatingNew || contexts.length <= 1) return;
-    const deleted = await onDeleteContext(draft.id);
-    if (deleted) {
-      const next = contexts.find((c) => c.id !== draft.id);
-      if (next) onSelectEditingContextId(next.id);
-      onSavedFeedback("Local excluído.");
+    setConfirmingDeleteId(null);
+    setUploadError(null);
+    try {
+      const deleted = await onDeleteContext(draft.id);
+      if (deleted) {
+        const next = contexts.find((c) => c.id !== draft.id);
+        if (next) onSelectEditingContextId(next.id);
+        onSavedFeedback("Local excluído.");
+      }
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Não foi possível excluir o local de atendimento.",
+      );
     }
   };
 
@@ -167,7 +181,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
                 onSelectEditingContextId(ctx.id);
               }}
               className={`touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-                isSelected ? "btn-tactile-primary" : "btn-tactile-secondary"
+                isSelected ? "nav-segmented-pill-active font-bold" : "btn-tactile-secondary"
               }`}
             >
               {ctx.isDefault && <Icon name="star" size={14} />}
@@ -181,7 +195,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
             type="button"
             onClick={handleStartNew}
             className={`touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-              isCreatingNew ? "btn-tactile-primary" : "chip-neutral"
+              isCreatingNew ? "nav-segmented-pill-active font-bold" : "chip-neutral"
             }`}
           >
             <Icon name="add" size={16} />
@@ -193,7 +207,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
       {uploadError && (
         <div
           role="alert"
-          className="p-3 rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--status-danger)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-2"
+          className="p-3 rounded-xl bg-[var(--accent-rose-subtle)] border border-[var(--accent-rose-border)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-2"
         >
           <Icon name="warning" size={16} className="text-[var(--status-danger)] shrink-0" />
           <span>{uploadError}</span>
@@ -369,7 +383,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
               <button
                 type="button"
                 onClick={() => setDraft({ ...draft, logoDataUrl: "" })}
-                className="chip-neutral px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer"
+                className="touch-target chip-neutral min-h-[44px] px-3 py-1 rounded-lg text-[11px] font-semibold cursor-pointer"
               >
                 Remover
               </button>
@@ -384,19 +398,23 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <span className="text-[11px] text-slate-400">Sem logotipo principal</span>
+              <span className="text-[11px] text-slate-600">Sem logotipo principal</span>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <label className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+            <label className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent-focus)]">
               <Icon name="upload" size={15} />
               <span>Enviar imagem</span>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                className="hidden"
-                onChange={(e) => handleUploadLogo("primary", e.target.files?.[0])}
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.currentTarget.value = "";
+                  void handleUploadLogo("primary", file);
+                }}
               />
             </label>
             <button
@@ -415,12 +433,28 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
               <button
                 key={align}
                 type="button"
+                aria-pressed={draft.logoAlignment === align}
                 onClick={() => setDraft({ ...draft, logoAlignment: align })}
-                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
-                  draft.logoAlignment === align ? "btn-tactile-primary" : "chip-neutral"
+                className={`touch-target min-h-[44px] px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                  draft.logoAlignment === align
+                    ? "nav-segmented-pill-active font-bold"
+                    : "chip-neutral"
                 }`}
               >
                 {align === "left" ? "Esquerda" : align === "center" ? "Centro" : "Direita"}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {Object.values(PRESET_LOGOS).map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => setDraft({ ...draft, logoDataUrl: preset.publicUrl })}
+                className="chip-neutral min-h-[44px] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer"
+                title={`Aplicar ${preset.name} no logotipo principal`}
+              >
+                {preset.name.split("—")[0].trim()}
               </button>
             ))}
           </div>
@@ -436,7 +470,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
             <button
               type="button"
               onClick={() => setDraft({ ...draft, secondaryLogoDataUrl: null })}
-              className="chip-neutral px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer"
+              className="chip-neutral touch-target min-h-[44px] px-3 rounded-lg text-[11px] font-semibold cursor-pointer"
             >
               Ocultar
             </button>
@@ -450,7 +484,7 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <span className="text-[11px] text-slate-400">Oculto neste local</span>
+              <span className="text-[11px] text-slate-600">Oculto neste local</span>
             )}
           </div>
 
@@ -462,30 +496,20 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
             >
               Usar logo SUS
             </button>
-            <label className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+            <label className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent-focus)]">
               <Icon name="upload" size={15} />
               <span>Enviar</span>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                className="hidden"
-                onChange={(e) => handleUploadLogo("secondary", e.target.files?.[0])}
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.currentTarget.value = "";
+                  void handleUploadLogo("secondary", file);
+                }}
               />
             </label>
-          </div>
-
-          <div className="flex flex-wrap gap-1">
-            {Object.values(PRESET_LOGOS).map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => setDraft({ ...draft, logoDataUrl: preset.publicUrl })}
-                className="chip-neutral px-2 py-1 rounded-lg text-[10px] font-medium cursor-pointer"
-                title={`Aplicar ${preset.name} no logotipo principal`}
-              >
-                {preset.name.split("—")[0].trim()}
-              </button>
-            ))}
           </div>
         </div>
       </div>
@@ -493,28 +517,48 @@ export const WorkContextsTab: React.FC<WorkContextsTabProps> = ({
       {/* Rodapé de ações do local */}
       <div className="pt-3 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          {!isCreatingNew && onDeleteContext && (
-            <button
-              type="button"
-              onClick={handleDelete}
-              disabled={contexts.length <= 1}
-              title={
-                contexts.length <= 1
-                  ? "Mantenha pelo menos 1 local cadastrado"
-                  : "Excluir este local"
-              }
-              className="chip-neutral touch-target min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <Icon name="delete" size={16} />
-              <span>Excluir local</span>
-            </button>
+          {!isCreatingNew && onDeleteContext && confirmingDeleteId === draft.id ? (
+            <>
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="btn-tactile-danger touch-target min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Icon name="delete" size={16} />
+                <span>Confirmar exclusão</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingDeleteId(null)}
+                className="btn-tactile-secondary touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </>
+          ) : (
+            !isCreatingNew &&
+            onDeleteContext && (
+              <button
+                type="button"
+                onClick={() => setConfirmingDeleteId(draft.id)}
+                disabled={contexts.length <= 1}
+                title={
+                  contexts.length <= 1
+                    ? "Mantenha pelo menos 1 local cadastrado"
+                    : "Excluir este local"
+                }
+                className="chip-neutral touch-target min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Icon name="delete" size={16} />
+                <span>Excluir local</span>
+              </button>
+            )
           )}
           {!isCreatingNew && onSwitchContext && (
             <button
               type="button"
               onClick={() => {
                 onSwitchContext(draft.id);
-                onSavedFeedback(`Local ativo alterado para "${draft.name}".`);
               }}
               className="btn-tactile-secondary touch-target min-h-[44px] px-3.5 rounded-xl text-xs font-semibold cursor-pointer"
             >

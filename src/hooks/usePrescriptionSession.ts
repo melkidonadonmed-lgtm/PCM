@@ -247,7 +247,13 @@ export function usePrescriptionSession() {
   const isApplyingRemoteDoctorRef = useRef(false);
 
   // Sincronização automática com localStorage e disparo de CloudSync ao editar o perfil médico
+  const suppressDoctorPersistRef = useRef(false);
+
   useEffect(() => {
+    if (suppressDoctorPersistRef.current) {
+      suppressDoctorPersistRef.current = false;
+      return;
+    }
     if (doctorMountRef.current) {
       doctorMountRef.current = false;
       storageService.saveItem("prescmed_doctor", doctor);
@@ -281,6 +287,7 @@ export function usePrescriptionSession() {
   }, [setDoctor]);
 
   const suppressClinicalPersistRef = useRef(false);
+  const [clearPersistEpoch, setClearPersistEpoch] = useState(0);
 
   useEffect(() => {
     if (suppressClinicalPersistRef.current) return;
@@ -311,6 +318,14 @@ export function usePrescriptionSession() {
     if (suppressClinicalPersistRef.current) return;
     storageService.saveItem("prescmed_referral", referral);
   }, [referral]);
+
+  // Runs strictly after the 6 clinical persistence effects in the same commit
+  // so LGPD/logout wipes never re-persist cleared state before React flushes effects.
+  useEffect(() => {
+    if (clearPersistEpoch > 0) {
+      suppressClinicalPersistRef.current = false;
+    }
+  }, [clearPersistEpoch]);
 
   const clearPersistedConsultationStorage = useCallback(() => {
     storageService.removeItem("prescmed_patient");
@@ -363,9 +378,7 @@ export function usePrescriptionSession() {
       setCertificate(cleanState.certificate);
       setReferral(cleanState.referral);
       clearPersistedConsultationStorage();
-      queueMicrotask(() => {
-        suppressClinicalPersistRef.current = false;
-      });
+      setClearPersistEpoch((epoch) => epoch + 1);
     };
     window.addEventListener(CLINICAL_DATA_CLEARED_EVENT, handleClearClinicalReactState);
     window.addEventListener(ACTIVE_CONSULTATION_CLEARED_EVENT, handleClearClinicalReactState);
@@ -384,9 +397,28 @@ export function usePrescriptionSession() {
     });
   }, [doctor.cityState, hydrateConsultationState]);
 
+  const resetDoctorSilently = useCallback(() => {
+    suppressDoctorPersistRef.current = true;
+    const emptyDoctor: DoctorProfile = {
+      name: "",
+      crm: "",
+      crmState: "SP",
+      specialty: "",
+      clinicName: "",
+      address: "",
+      cityState: "",
+      phone: "",
+      email: "",
+      showSignature: true,
+    };
+    doctorRef.current = emptyDoctor;
+    setDoctor(emptyDoctor);
+  }, [setDoctor]);
+
   return {
     doctor,
     setDoctor,
+    resetDoctorSilently,
     patient,
     setPatient,
     prescriptionItems,

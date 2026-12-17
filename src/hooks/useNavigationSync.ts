@@ -9,7 +9,7 @@ import {
   parseRouteFromHash,
   VALID_DIRECT_TABS,
 } from "../config/navigation";
-import { useAiAssistantUi } from "../contexts/AiAssistantUiContext";
+import { useAiAssistantUiActions } from "../contexts/AiAssistantUiContext";
 import type { ActiveTab } from "../types";
 
 export { parseRouteFromHash, VALID_DIRECT_TABS };
@@ -113,7 +113,7 @@ export function useNavigationSync({
   onOpenCommandPalette,
   isAnyModalOpen,
 }: UseNavigationSyncOptions) {
-  const { toggleAi } = useAiAssistantUi();
+  const { toggleAi } = useAiAssistantUiActions();
   const onSelectTabRef = useRef(onSelectTab);
   onSelectTabRef.current = onSelectTab;
   const onSelectHospitalSubViewRef = useRef(onSelectHospitalSubView);
@@ -257,6 +257,13 @@ export function useNavigationSync({
     (e: KeyboardEvent) => {
       // Command Palette Global: Ctrl+K ou Cmd+K
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        if (isAnyModalOpen) return;
+        if (
+          typeof document !== "undefined" &&
+          document.querySelector('[role="dialog"][aria-modal="true"], [aria-modal="true"]')
+        ) {
+          return;
+        }
         const activeEl = typeof document !== "undefined" ? document.activeElement : null;
         if (
           activeEl &&

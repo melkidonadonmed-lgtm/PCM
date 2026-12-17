@@ -527,7 +527,7 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
     await clearLocalAiSessions();
   });
 
-  it("6. AppGlobalModalsAndOverlays exibe 'Desfazer' (min-h-[36px]) apenas quando canUndoAiAction && isKitToastUndoable", () => {
+  it("6. AppGlobalModalsAndOverlays exibe 'Desfazer' (min-h-[44px]) apenas quando canUndoAiAction && isKitToastUndoable", () => {
     const base = makeBaseBridgeParams({
       lgpdConsent: { ...DEFAULT_LGPD_CONSENT, consentedAt: Date.now() },
     });
@@ -581,7 +581,7 @@ describe("Task 6 — ClinicalSessionContext AI Bridge, Zero-PII Context, SSE v2 
       );
 
     expect(renderToast(true, true)).toContain("Desfazer");
-    expect(renderToast(true, true)).toContain("min-h-[36px]");
+    expect(renderToast(true, true)).toContain("min-h-[44px]");
     expect(renderToast(true, false)).not.toContain("Desfazer");
     expect(renderToast(false, true)).not.toContain("Desfazer");
     controller.dispose();

@@ -128,7 +128,7 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
                 id="btn-sidebar-lgpd-security"
                 type="button"
                 onClick={onOpenLgpd}
-                className="min-h-[44px] min-w-[44px] px-2 rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] active:translate-y-px transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-white/40 shrink-0"
+                className="sm:hidden min-h-[44px] min-w-[44px] px-2 rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] active:translate-y-px transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-white/40 shrink-0"
                 title="Segurança, Seleção de Cookies e Conformidade LGPD"
                 aria-label="Segurança, Seleção de Cookies e LGPD"
               >
@@ -145,7 +145,7 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
                   onInstallApp();
                   if (!isDesktop) onClose?.();
                 }}
-                className="min-h-[44px] min-w-[44px] px-2 rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] active:translate-y-px transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white/40 shrink-0"
+                className="2xl:hidden min-h-[44px] min-w-[44px] px-2 rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] active:translate-y-px transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white/40 shrink-0"
                 title="Baixar e instalar PresCMed como aplicativo offline no celular ou computador"
                 aria-label="Baixar / Instalar App"
               >
@@ -183,25 +183,11 @@ export const SidebarPinnedFooterSection: React.FC<SidebarPinnedFooterSectionProp
             </button>
           )}
 
-          {onOpenLgpdModal && (
-            <button
-              type="button"
-              onClick={onOpenLgpd}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] flex items-center justify-center transition-colors duration-150 active:translate-y-px cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
-              aria-label="Segurança, Cookies e LGPD"
-            >
-              <Icon name="shield" size={20} />
-              <span className="absolute left-[calc(100%+10px)] bg-[var(--sidebar-surface-elevated)] border border-white/15 text-[var(--sidebar-text-primary)] text-xs px-2.5 py-1.5 rounded-[10px] opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 whitespace-nowrap shadow-tactile-md z-50">
-                Segurança, Cookies &amp; LGPD
-              </span>
-            </button>
-          )}
-
           {isInstallable && onInstallApp && (
             <button
               type="button"
               onClick={onInstallApp}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] flex items-center justify-center transition-colors duration-150 active:translate-y-px cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
+              className="2xl:hidden w-11 h-11 min-w-[44px] min-h-[44px] mx-auto rounded-[10px] text-[var(--sidebar-text-muted)] hover:text-[var(--sidebar-text-primary)] hover:bg-[var(--sidebar-chip-hover)] flex items-center justify-center transition-colors duration-150 active:translate-y-px cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 outline-none relative group"
               aria-label="Instalar App Offline"
             >
               <Icon name="download" size={20} />

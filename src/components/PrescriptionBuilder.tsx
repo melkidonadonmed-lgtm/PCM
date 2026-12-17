@@ -9,13 +9,14 @@ import { detectAllergyConflicts } from '../utils/clinical/allergySafetyCore';
 import { formatarReceitaCopiaTexto, formatarReceitaWhatsAppTexto } from '../utils/compartilhamentoTexto';
 import {
   DOCUMENTO_DO_REGIME,
+  dataLocalISO,
   orientacaoDoDocumento,
   separarPorRegime,
   type TipoDocumento,
 } from '../utils/documentoClinico';
 import { acionarImpressaoDiretaDaBancada } from '../utils/folhaA4';
 import { searchUnifiedMedicationsFuzzy } from '../utils/fuzzySearch';
-import { classificarReceita, escalarRegimeItem, type RegimeReceita } from '../utils/isSpecialControlOrAntibiotic';
+import { classificarReceita, type RegimeReceita } from '../utils/isSpecialControlOrAntibiotic';
 import { medicoConfigurado } from '../utils/medicoConfigurado';
 import { notificacaoExigida } from '../utils/notificacaoDeReceita';
 import { calcularPrescricaoRapida, type FrequenciaHorario, type UnidadeDose } from '../utils/prescricaoRapida';
@@ -31,6 +32,7 @@ import {
   REGIMES, resolveMedicationKeyAction, usePrescriptionSearchHotkeys,
 } from './prescription/prescriptionComposerHelpers';
 import { AiToastSlot } from './ui/AiToastSlot';
+import { PageHeader } from './ui/PageHeader';
 
 export { acionarImpressaoDiretaDaBancada, resolveMedicationKeyAction };
 
@@ -73,10 +75,6 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
   onClearPatient,
   onNavigateToPrint,
   onNavigateToEditor,
-  onNavigateToCertificate,
-  onNavigateToReferral,
-  onNavigateToExams,
-  onNavigateToSus,
   onOpenDoctorModal,
   onOpenPatientModal,
   medicamentoPendente,
@@ -137,10 +135,6 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
     setIsCreatingCustomModel, setCustomModelDraftTitle, setCustomModelDraftItems,
     loadPrescriptionModels, modelsModalProps,
   } = usePrescriptionModels({ items, onUpdateItems, setConfirmAction, activeContext, patient });
-
-  const [showExtraPatientFields, setShowExtraPatientFields] = useState(() =>
-    Boolean((patient?.documentNumber && patient.documentNumber.trim()) || (patient?.weightKg && patient.weightKg > 0))
-  );
 
   const patientName = patient?.name?.trim() || '';
   const porRegime = useMemo(() => separarPorRegime(items), [items]);
@@ -290,12 +284,6 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
     }
   };
 
-  const handleEscalateItemRegime = (itemId: string, targetRegime: RegimeReceita) => {
-    const updated = items.map((it) => (it.id === itemId ? escalarRegimeItem(it, targetRegime) : it));
-    onUpdateItems(updated);
-    setPreviewRegime(targetRegime);
-  };
-
   const handleAddMedicationToPrescription = () => {
     if (!selectedMedName.trim()) {
       showNotice('Por favor, informe o nome do medicamento.');
@@ -333,9 +321,19 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
   const handleCopyText = () => {
     if (items.length === 0 || !medicoConfigurado(doctor)) return;
     const text = formatarReceitaCopiaTexto(items, regimesComItens, porRegime);
-    navigator.clipboard.writeText(text);
-    setCopiedSuccess(true);
-    setTimeout(() => setCopiedSuccess(false), 2000);
+    if (!navigator.clipboard?.writeText) {
+      showNotice('Não foi possível copiar o texto automaticamente neste navegador.');
+      return;
+    }
+    void navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        setCopiedSuccess(true);
+        setTimeout(() => setCopiedSuccess(false), 2000);
+      })
+      .catch(() => {
+        showNotice('Não foi possível copiar o texto para a área de transferência.');
+      });
   };
 
   const handleSendWhatsApp = () => {
@@ -345,19 +343,25 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
       showNotice('Adicione pelo menos um medicamento à receita antes de enviar.');
       return;
     }
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
   };
 
   return (
     <div data-state="idle" aria-busy={false} className="w-full max-w-7xl mx-auto flex flex-col gap-3 sm:gap-3.5 surface-raised">
-      <header className="hidden lg:flex items-baseline justify-between gap-4 pb-2.5 border-b border-[var(--hairline)]">
-        <h1 className="font-sans text-[clamp(1.375rem,1.2rem+0.45vw,1.5625rem)] font-semibold tracking-[-0.02em] leading-tight text-[var(--ink-primary)]">
-          Prescrição Médica
-        </h1>
-        <span className="text-xs font-semibold tabular-nums clinical-tabular-nums text-[var(--ink-clinical)] shrink-0">
-          {items.length} {items.length === 1 ? 'item prescrito' : 'itens prescritos'}
-        </span>
-      </header>
+      <PageHeader
+        title="Prescrição Médica"
+        icon="medication"
+        iconTone="clinical"
+        badge={
+          <span className="text-xs font-semibold tabular-nums clinical-tabular-nums text-[var(--ink-clinical)] shrink-0">
+            {items.length} {items.length === 1 ? 'item prescrito' : 'itens prescritos'}
+          </span>
+        }
+      />
       <div className="flex md:hidden items-center justify-between p-1 rounded-[12px] nav-segmented-tray gap-1">
         <button
           type="button"
@@ -385,8 +389,6 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
         <div className={`@[960px]/workspace:col-span-7 flex flex-col gap-3 ${mobileSection === 'preview' ? 'hidden md:flex' : 'flex'}`}>
           <PatientQuickCard
             patient={patient}
-            showExtraPatientFields={showExtraPatientFields}
-            onToggleExtraFields={() => setShowExtraPatientFields((prev) => !prev)}
             onUpdatePatient={onUpdatePatient}
             onOpenPatientModal={onOpenPatientModal}
             onRequestClearPatient={
@@ -404,10 +406,6 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
                   }
                 : undefined
             }
-            onNavigateToCertificate={onNavigateToCertificate}
-            onNavigateToReferral={onNavigateToReferral}
-            onNavigateToExams={onNavigateToExams}
-            onNavigateToSus={onNavigateToSus}
           />
 
           {allergyConflicts.length > 0 && (
@@ -491,7 +489,6 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
             }}
             onClearPrescription={onClearPrescription}
             onStartEdit={handleStartEdit}
-            onEscalateItemRegime={handleEscalateItemRegime}
             onMoveItem={handleMoveItem}
             onRemoveItem={handleRemoveItem}
             onNavigateToPrint={handlePrintClick}
@@ -526,7 +523,13 @@ export const PrescriptionBuilder: React.FC<PrescriptionBuilderProps> = ({
           onCopyText={handleCopyText}
           onAbrirPerfilMedico={handleAbrirPerfilMedico}
           onClosePediatricDrawer={() => setIsPediatricDrawerOpen(false)}
-          onUpdatePatientWeight={(newWeight) => onUpdatePatient({ ...patient, weightKg: newWeight })}
+          onUpdatePatientWeight={(newWeight) =>
+            onUpdatePatient({
+              ...patient,
+              weightKg: newWeight,
+              weightMeasuredAtIso: newWeight > 0 ? dataLocalISO() : undefined,
+            })
+          }
           onAddPediatricItem={(item) => {
             onUpdateItems([...items, item]);
             setItemAddedToast(true);

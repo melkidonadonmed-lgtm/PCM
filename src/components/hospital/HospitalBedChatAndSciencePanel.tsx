@@ -28,6 +28,7 @@ import {
   mergeExtractedHospitalDataIntoBed,
 } from "../../utils/hospital/hospitalMultimodalIngestor";
 import { Icon } from "../Icon";
+import { ChatComposerBox } from "../ui/ChatComposerBox";
 import { HospitalBedChatFeed } from "./HospitalBedChatFeed";
 
 export interface HospitalBedChatAndSciencePanelProps {
@@ -67,8 +68,10 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== "undefined" ? navigator.onLine !== false : true,
   );
+  const [isImporting, setIsImporting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
   const feedRef = useRef<HTMLDivElement | null>(null);
   const activeBedRef = useRef(activeBed);
   activeBedRef.current = activeBed;
@@ -126,14 +129,22 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
 
   useEffect(() => controller.mount(), [controller]);
 
-  // Aborta stream/ditado imediatamente ao trocar de leito para impedir vazamento entre pacientes
+  // Aborta stream/ditado/upload imediatamente ao trocar de leito para impedir vazamento entre pacientes
   const prevBedIdRef = useRef(activeBed.id);
   useEffect(() => {
     if (prevBedIdRef.current !== activeBed.id) {
       prevBedIdRef.current = activeBed.id;
+      uploadAbortRef.current?.abort();
+      uploadAbortRef.current = null;
+      setIsImporting(false);
+      setAttachedFileName(null);
       controller.handleBedChanged(activeBed.id);
     }
-    return () => controller.abortStream();
+    return () => {
+      uploadAbortRef.current?.abort();
+      uploadAbortRef.current = null;
+      controller.abortStream();
+    };
   }, [activeBed.id, controller]);
 
   useEffect(() => {
@@ -177,26 +188,32 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
   const handleAttachFileInChat = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!file || isImporting) return;
     const originBedId = activeBedRef.current.id;
     setAttachedFileName(file.name);
     setErrorMessage(null);
 
-    const isBinaryDocument = /\.(pdf|docx?|png|jpe?g|webp)$/i.test(file.name);
+    const isBinaryDocument = /\.(pdf|docx|png|jpe?g|webp|heic|heif)$/i.test(file.name);
     if (isBinaryDocument) {
       if (!availability.canUseCloudAi) {
+        setAttachedFileName(null);
         setErrorMessage(
           `Anexo "${file.name}" (PDF/DOCX/imagem) requer login Google e consentimento IA ativo para leitura multimodal.`,
         );
         return;
       }
+      const uploadController = new AbortController();
+      uploadAbortRef.current?.abort();
+      uploadAbortRef.current = uploadController;
+      setIsImporting(true);
       try {
         const [{ apiClient }, { AI_LIMITS }] = await Promise.all([
           import("../../services/api/apiClient"),
           import("../../../shared/contracts/ai"),
         ]);
-        if (activeBedRef.current.id !== originBedId) return;
+        if (activeBedRef.current.id !== originBedId || uploadController.signal.aborted) return;
         if (file.size > AI_LIMITS.MAX_UPLOAD_BYTES) {
+          setAttachedFileName(null);
           setErrorMessage("Arquivo excede o limite máximo de 15 MB.");
           return;
         }
@@ -204,12 +221,22 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
         formData.append("file", file);
         const imported = await apiClient.postMultipart<
           import("../../../shared/contracts/ai").AiImportDocumentResponse
-        >("/api/v1/ai/import-document", formData);
-        if (activeBedRef.current.id !== originBedId) return;
+        >("/api/v1/ai/import-document", formData, uploadController.signal);
+        if (activeBedRef.current.id !== originBedId || uploadController.signal.aborted) return;
         const summaryParts: string[] = [];
         if (imported.card.extractedSummary) summaryParts.push(imported.card.extractedSummary);
         if (imported.card.extractedExams?.length) {
-          summaryParts.push(`Exames extraídos: ${imported.card.extractedExams.join(", ")}`);
+          const examSummary = imported.card.extractedExams
+            .map((ex) =>
+              typeof ex === "string"
+                ? ex
+                : [ex.name, ex.resultSummary, ex.dateBr].filter(Boolean).join(" — "),
+            )
+            .filter(Boolean)
+            .join(", ");
+          if (examSummary) {
+            summaryParts.push(`Exames extraídos: ${examSummary}`);
+          }
         }
         const sysMsg: HospitalBedChatMessage = {
           id: `sys-${Date.now()}`,
@@ -232,12 +259,18 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
         });
         setAttachedFileName(null);
       } catch (err) {
-        if (activeBedRef.current.id !== originBedId) return;
+        if (activeBedRef.current.id !== originBedId || uploadController.signal.aborted) return;
+        setAttachedFileName(null);
         setErrorMessage(
           err instanceof Error && err.message
             ? err.message
             : `Não foi possível ler o anexo "${file.name}" via motor multimodal.`,
         );
+      } finally {
+        if (uploadAbortRef.current === uploadController) {
+          uploadAbortRef.current = null;
+          setIsImporting(false);
+        }
       }
       return;
     }
@@ -267,12 +300,20 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
           chatMessages: [...merged.chatMessages, sysMsg].slice(-50),
         });
         setAttachedFileName(null);
+      } else {
+        setAttachedFileName(null);
+        setErrorMessage(
+          `Nenhum campo clínico estruturado reconhecido no arquivo "${file.name}". Cole os dados no chat para análise.`,
+        );
       }
     } catch {
       if (activeBedRef.current.id !== originBedId) return;
+      setAttachedFileName(null);
       setErrorMessage(`Não foi possível ler o arquivo "${file.name}".`);
     }
   };
+
+  const activeChannelIcon = channel === "science_protocol" ? "science" : "clinical_notes";
 
   return (
     <div
@@ -291,91 +332,40 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
             >
               Leito Ativo:
             </label>
-            <select
-              id="chat-instant-bed-selector"
-              value={activeBed.id}
-              onChange={(e) => onSelectBed(e.target.value)}
-              className="h-11 min-h-[44px] px-3 rounded-lg border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs font-bold text-[var(--text-main)] clinical-tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
-            >
-              {allBeds.map((b) => (
-                <option key={b.id} value={b.id}>
-                  EF/LT {b.wardAndBed} — {b.patientNameOrInitials || "Sem ID"}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="chat-instant-bed-selector"
+                value={activeBed.id}
+                onChange={(e) => onSelectBed(e.target.value)}
+                className="pcm-select tactile-input appearance-none h-11 min-h-[44px] pl-3 pr-9 rounded-lg text-xs font-bold text-[var(--text-main)] clinical-tabular-nums cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+              >
+                {allBeds.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    EF/LT {b.wardAndBed} — {b.patientNameOrInitials || "Sem ID"}
+                  </option>
+                ))}
+              </select>
+              <Icon
+                name="expand_more"
+                size={16}
+                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+              />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setChannel("bed_copilot")}
-              aria-pressed={channel === "bed_copilot"}
-              className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                channel === "bed_copilot" ? "btn-tactile-primary" : "btn-tactile-secondary"
-              }`}
-            >
-              Assistente do Leito
-            </button>
-            <button
-              type="button"
-              onClick={() => setChannel("science_protocol")}
-              aria-pressed={channel === "science_protocol"}
-              className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                channel === "science_protocol" ? "btn-tactile-primary" : "btn-tactile-secondary"
-              }`}
-            >
-              Agente Science (Evidências Web)
-            </button>
-            <button
-              type="button"
-              data-testid="hospital-deep-mode-toggle"
-              onClick={() => setReasoningMode((m) => (m === "deep" ? "fast" : "deep"))}
-              aria-pressed={reasoningMode === "deep"}
-              data-active={reasoningMode === "deep"}
-              className="chip-neutral touch-target min-h-[44px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
-            >
-              <Icon name="neurology" size={14} />
-              <span>Análise Profunda</span>
-            </button>
-            <button
-              type="button"
-              data-testid="hospital-dictate-btn"
-              disabled={recordingState.isTranscribing}
-              onClick={() => void controller.toggleDictation()}
-              aria-pressed={recordingState.isRecording}
-              className={`touch-target min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
-                recordingState.isRecording ? "btn-tactile-primary" : "btn-tactile-secondary"
-              }`}
-            >
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--surface-chip-muted)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-secondary)]">
               <Icon
-                name={
-                  recordingState.isTranscribing
-                    ? "progress_activity"
-                    : recordingState.isRecording
-                      ? "stop_circle"
-                      : "mic"
-                }
+                name={activeChannelIcon}
                 size={14}
-                spin={recordingState.isTranscribing}
+                className="text-[var(--ink-clinical)] shrink-0"
               />
-              <span className="clinical-tabular-nums">
-                {recordingState.isTranscribing
-                  ? "Transcrevendo..."
-                  : recordingState.isRecording
-                    ? `Parar (${recordingState.recordingSec}s)`
-                    : "Ditar"}
+              <span>
+                {channel === "science_protocol"
+                  ? "Agente Science (Evidências Web)"
+                  : "Assistente do Leito"}
               </span>
-            </button>
-            {recordingState.isRecording && (
-              <button
-                type="button"
-                onClick={controller.cancelDictation}
-                aria-label="Cancelar ditado"
-                className="chip-neutral touch-target min-h-[44px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer"
-              >
-                Cancelar
-              </button>
-            )}
+            </span>
             {activeBed.chatMessages.length > 0 && (
               <button
                 type="button"
@@ -384,7 +374,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
                 onClick={handleClearBedChat}
                 title="Limpar conversa deste leito (mantém prontuário, exames e condutas)"
                 aria-label="Limpar conversa do leito"
-                className="chip-neutral touch-target min-h-[44px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
+                className="chip-neutral touch-target min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)]"
               >
                 <Icon name="ink_eraser" size={14} />
                 <span>Limpar conversa</span>
@@ -438,70 +428,94 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
           onDismissError={() => setErrorMessage(null)}
         />
 
-        {/* Caixa de Entrada com Upload e Disparo Rápido */}
-        <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
-          {attachedFileName && (
-            <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] px-1">
-              <span>Anexo pendente: {attachedFileName}</span>
-              <button
-                type="button"
-                onClick={() => setAttachedFileName(null)}
-                className="underline cursor-pointer"
-              >
-                Remover
-              </button>
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <input
-              id="hospital-chat-file-upload"
-              name="hospitalChatFile"
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
-              onChange={handleAttachFileInChat}
-              className="hidden"
-              aria-label="Anexar arquivo ao chat do leito"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              title="Enviar arquivo de exame ou evolução no chat"
-              aria-label="Anexar arquivo no chat"
-              className="touch-target btn-tactile-icon text-[var(--ink-clinical)] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)]"
-            >
-              <Icon name="upload" size={18} />
-            </button>
-            <textarea
-              id="hospital-chat-prompt-input"
-              name="hospitalChatPrompt"
-              rows={2}
-              value={promptInput}
-              onChange={(e) => setPromptInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSendMessage();
-                }
-              }}
-              placeholder={
-                channel === "science_protocol"
-                  ? "Ex.: Critérios SBPT/IDSA de switch oral ou ajuste KDIGO (Shift+Enter para nova linha)..."
-                  : "Ex.: Avaliar evolução das 24h, sugerir conduta ou preparar pendências (Shift+Enter para nova linha)..."
+        {/* Caixa de Entrada Unificada estilo Google AI Studio */}
+        <div className="pt-2 border-t border-[var(--border-subtle)]">
+          <input
+            id="hospital-chat-file-upload"
+            name="hospitalChatFile"
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp,.heic,.heif"
+            onChange={handleAttachFileInChat}
+            className="hidden"
+            tabIndex={-1}
+            aria-label="Anexar arquivo ao chat do leito"
+          />
+
+          <ChatComposerBox
+            textareaId="hospital-chat-prompt-input"
+            textareaName="hospitalChatPrompt"
+            value={promptInput}
+            onChange={setPromptInput}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                handleSendMessage();
               }
-              aria-label="Mensagem para o assistente do leito ou Agente Science"
-              className="flex-1 min-h-[44px] max-h-36 py-2.5 px-3.5 rounded-xl border border-[var(--border-control)] bg-[var(--surface-inset)] text-xs text-[var(--text-main)] resize-y focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus:outline-none"
-            />
-            <button
-              type="button"
-              disabled={isStreaming}
-              onClick={() => handleSendMessage()}
-              className="touch-target btn-tactile-primary h-11 min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
-            >
-              <Icon name="send" size={15} />
-              <span>Enviar</span>
-            </button>
-          </div>
+            }}
+            placeholder={
+              channel === "science_protocol"
+                ? "Ex.: Critérios SBPT/IDSA de switch oral ou ajuste KDIGO (Shift+Enter para nova linha)..."
+                : "Ex.: Avaliar evolução das 24h, sugerir conduta ou preparar pendências (Shift+Enter para nova linha)..."
+            }
+            ariaLabel="Mensagem para o assistente do leito ou Agente Science"
+            pendingAttachment={
+              attachedFileName
+                ? { name: attachedFileName, onRemove: () => setAttachedFileName(null) }
+                : null
+            }
+            toolsButtonTestId="hospital-composer-tools-btn"
+            attachAction={{
+              label: isImporting ? "Processando arquivo..." : "Enviar arquivo",
+              description: "Exame, evolução, DOCX, imagem ou PDF do leito",
+              disabled: isStreaming || isImporting,
+              title: "Enviar arquivo de exame ou evolução no chat",
+              onClick: () => fileInputRef.current?.click(),
+              testId: "hospital-composer-upload-btn",
+            }}
+            toggles={[
+              {
+                id: "web",
+                label: "Busca na Web (Agente Science)",
+                description: "Diretrizes Tier 1/2 e evidências médicas",
+                activeChipLabel: "Web · Science",
+                icon: "science",
+                checked: channel === "science_protocol",
+                onToggle: () =>
+                  setChannel((c) =>
+                    c === "science_protocol" ? "bed_copilot" : "science_protocol",
+                  ),
+                showActiveChip: true,
+                testId: "hospital-web-mode-toggle",
+                switchTestId: "hospital-web-switch",
+              },
+              {
+                id: "thinking",
+                label: "Thinking",
+                description: "Análise Profunda (raciocínio estendido no leito)",
+                activeChipLabel: "Thinking",
+                icon: "neurology",
+                checked: reasoningMode === "deep",
+                onToggle: () => setReasoningMode((m) => (m === "deep" ? "fast" : "deep")),
+                showActiveChip: true,
+                testId: "hospital-deep-mode-toggle",
+                switchTestId: "hospital-thinking-switch",
+              },
+            ]}
+            dictation={{
+              isRecording: recordingState.isRecording,
+              isTranscribing: recordingState.isTranscribing,
+              recordingSec: recordingState.recordingSec,
+              disabled: recordingState.isTranscribing || isStreaming || isImporting,
+              testId: "hospital-dictate-btn",
+              onToggle: () => void controller.toggleDictation(),
+              onCancel: controller.cancelDictation,
+            }}
+            isStreaming={isStreaming}
+            canSend={!isStreaming && Boolean(promptInput.trim())}
+            onSend={() => handleSendMessage()}
+            onAbort={controller.abortStream}
+          />
         </div>
       </div>
 

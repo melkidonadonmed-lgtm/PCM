@@ -92,7 +92,17 @@ export const HospitalQuickAdmissionModal: React.FC<HospitalQuickAdmissionModalPr
     if (isOpen) {
       setMode(initialMode);
       setWardAndBed(suggestedBedCode);
+      setSpecialty("enfermaria_clinica");
+      setPatientNameOrInitials("");
+      setBirthDateBr("");
+      setAgeYearsText("");
       setDihDateBr(getTodayDateBrLocal());
+      setCns("");
+      setPrimaryHd("");
+      setChiefComplaintQp("");
+      setAllergiesText("");
+      setRawClinicalText("");
+      setExtractionPreview(null);
     }
   }, [isOpen, initialMode, suggestedBedCode]);
 

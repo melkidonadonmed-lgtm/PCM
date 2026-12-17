@@ -54,21 +54,30 @@ const CloudAuthButton: React.FC = () => {
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
+    let disposed = false;
     let unsubscribeAuth: (() => void) | undefined;
     cloudAuthService
       .subscribe((profile) => {
-        setUser(profile);
+        if (!disposed) {
+          setUser(profile);
+        }
       })
       .then((unsub) => {
-        unsubscribeAuth = unsub;
-      });
+        if (disposed) {
+          unsub();
+        } else {
+          unsubscribeAuth = unsub;
+        }
+      })
+      .catch(() => {});
 
     const unsubscribeSync = cloudSyncManager.subscribe((status) => {
       setSyncStatus(status);
     });
 
     return () => {
-      if (unsubscribeAuth) unsubscribeAuth();
+      disposed = true;
+      unsubscribeAuth?.();
       unsubscribeSync();
     };
   }, []);
@@ -405,9 +414,9 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label={isAiOpen ? AI_BRAND.closeLabel : AI_BRAND.openLabel}
             title={`${AI_BRAND.fullTitle} (${AI_BRAND.shortcut})`}
             data-active={isAiOpen ? "true" : "false"}
-            className={`touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 sm:px-2.5 py-0 flex items-center justify-center gap-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] shrink-0 ${
+            className={`touch-target btn-tactile-secondary min-h-[44px] min-w-[44px] px-2 sm:px-2.5 py-0 flex items-center justify-center gap-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-focus)] shrink-0 ${
               isAiOpen
-                ? "border bg-none bg-[var(--surface-clinical-subtle)] text-[var(--ink-clinical)] border-[var(--ink-clinical)]"
+                ? "border bg-none bg-[var(--surface-clinical-subtle)] text-[var(--ink-clinical)] border-[var(--border-clinical-subtle)]"
                 : ""
             }`}
           >

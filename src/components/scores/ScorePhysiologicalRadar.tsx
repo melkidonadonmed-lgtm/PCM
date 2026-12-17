@@ -26,22 +26,29 @@ const formatRadarAxisLabel = (label: string): string => {
   return compact.length > 22 ? `${compact.slice(0, 20)}…` : compact;
 };
 
-const SEVERITY_COLORS: Record<RiskSeverityLevel, { stroke: string; fill: string }> = {
+const SEVERITY_COLORS: Record<
+  RiskSeverityLevel,
+  { stroke: string; fill: string; fillOpacity: number }
+> = {
   low: {
-    stroke: "#0F766E",
-    fill: "rgba(15, 118, 110, 0.20)",
+    stroke: "var(--ink-clinical)",
+    fill: "var(--ink-clinical)",
+    fillOpacity: 0.2,
   },
   intermediate: {
-    stroke: "#B45309",
-    fill: "rgba(180, 83, 9, 0.22)",
+    stroke: "var(--ink-warning)",
+    fill: "var(--accent-amber)",
+    fillOpacity: 0.22,
   },
   high: {
-    stroke: "#C2410C",
-    fill: "rgba(194, 65, 12, 0.24)",
+    stroke: "var(--accent-amber)",
+    fill: "var(--accent-amber)",
+    fillOpacity: 0.26,
   },
   critical: {
-    stroke: "#9F1239",
-    fill: "rgba(159, 18, 57, 0.24)",
+    stroke: "var(--status-danger)",
+    fill: "var(--status-danger)",
+    fillOpacity: 0.24,
   },
 };
 
@@ -112,8 +119,8 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
             key={`ring-${ringPts}`}
             points={ringPts}
             fill="none"
-            stroke="currentColor"
-            className="text-slate-300/70 dark:text-slate-700"
+            stroke="var(--border-control)"
+            strokeOpacity={idx === 0 ? 0.85 : 0.55}
             strokeWidth={idx === 0 ? 1.2 : 0.75}
             strokeDasharray={idx === 0 ? "3 2" : undefined}
           />
@@ -126,16 +133,17 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
             y1={spoke.start.y}
             x2={spoke.end.x}
             y2={spoke.end.y}
-            stroke="currentColor"
-            className="text-slate-300/80 dark:text-slate-700"
+            stroke="var(--border-control)"
+            strokeOpacity={0.65}
             strokeWidth={1}
           />
         ))}
 
         <polygon
           points={baselinePoints}
-          fill="rgba(15, 118, 110, 0.08)"
-          stroke="#0F766E"
+          fill="var(--ink-clinical)"
+          fillOpacity={0.09}
+          stroke="var(--ink-clinical)"
           strokeWidth={1.25}
           strokeDasharray="3 2"
         />
@@ -143,6 +151,7 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
         <polygon
           points={patientPoints}
           fill={colors.fill}
+          fillOpacity={colors.fillOpacity}
           stroke={colors.stroke}
           strokeWidth={2.25}
           style={{
@@ -162,9 +171,9 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
               cx={pt.x}
               cy={pt.y}
               r={val > 0 ? 4 : 3}
-              fill={val > 0 ? colors.stroke : "#0F766E"}
-              stroke="#0f172a"
-              strokeWidth={1.2}
+              fill={val > 0 ? colors.stroke : "var(--ink-clinical)"}
+              stroke="var(--surface-card)"
+              strokeWidth={1.5}
               style={{
                 transition: "cx 240ms ease, cy 240ms ease, fill 200ms ease",
               }}
@@ -181,7 +190,8 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
                 y={lbl.y}
                 textAnchor={lbl.textAnchor}
                 dominantBaseline={lbl.dominantBaseline}
-                className="fill-slate-700 dark:fill-slate-200 text-[11px] font-semibold"
+                fill="var(--ink-primary)"
+                className="text-[11px] font-semibold"
               >
                 {formatRadarAxisLabel(lbl.label)}
               </text>
@@ -190,7 +200,8 @@ export const ScorePhysiologicalRadar: React.FC<ScorePhysiologicalRadarProps> = (
                 y={lbl.y + 11}
                 textAnchor={lbl.textAnchor}
                 dominantBaseline={lbl.dominantBaseline}
-                className="fill-slate-500 dark:fill-slate-400 font-mono text-[11px] clinical-tabular-nums"
+                fill="var(--ink-secondary)"
+                className="font-mono text-[11px] clinical-tabular-nums"
               >
                 {lbl.system} ({valPct}%)
               </text>

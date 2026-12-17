@@ -163,6 +163,7 @@ interface ReferralFormSectionProps {
     title: string,
     type?: "referral" | "certificate",
   ) => void;
+  embedded?: boolean;
 }
 
 export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
@@ -175,6 +176,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
   onPatientDocChange,
   onNavigateToPrint,
   onNavigateToEditorWithHtml,
+  embedded = false,
 }) => {
   const currentSpecialtySuggestions =
     SPECIALTY_CID_SUGGESTIONS[referral.destinationSpecialty] || [];
@@ -200,7 +202,11 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
   const handleSendReferralWhatsApp = () => {
     if (!medicoConfigurado(doctor)) return;
     const msg = formatarEncaminhamentoWhatsAppTexto(doctor, patient, referral);
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank");
+    window.open(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   const handleOpenReferralInEditor = () => {
@@ -213,13 +219,19 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
     <div className="flex flex-col gap-3">
       <div className="cq-card card-surface surface-card-minimal p-3.5 sm:p-4 rounded-2xl flex flex-col gap-3">
         {/* Header Enxuto */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[var(--hairline)] pb-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <IconMedallion icon="encaminhamento" tone="clinical" />
-            <h2 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
-              Guia de Encaminhamento & Referência Especializada
-            </h2>
-          </div>
+        <div
+          className={`flex flex-col sm:flex-row sm:items-center gap-2.5 border-b border-[var(--hairline)] pb-2.5 ${
+            embedded ? "justify-end" : "justify-between"
+          }`}
+        >
+          {!embedded && (
+            <div className="flex items-center gap-2 min-w-0">
+              <IconMedallion icon="encaminhamento" tone="clinical" />
+              <h2 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
+                Encaminhamentos
+              </h2>
+            </div>
+          )}
 
           <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
             <button
@@ -302,32 +314,46 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
         </div>
 
         {/* Specialty & Destination */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
-          <div className="min-w-0">
+        <div className="grid grid-cols-1 @[34rem]:grid-cols-12 gap-2.5">
+          <div className="min-w-0 @[34rem]:col-span-6 @[54rem]:col-span-4">
             <label
               htmlFor="referral-destination-specialty"
               className="block text-xs font-medium text-[var(--text-muted)] mb-1 truncate"
             >
               Especialidade de destino
             </label>
-            <select
-              id="referral-destination-specialty"
-              aria-label="Especialidade de destino"
-              value={referral.destinationSpecialty}
-              onChange={(e) =>
-                onUpdateReferral({ ...referral, destinationSpecialty: e.target.value })
-              }
-              className="w-full h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] text-base sm:text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input cursor-pointer"
-            >
-              {SPECIALTIES_LIST.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="referral-destination-specialty"
+                aria-label="Especialidade de destino"
+                value={referral.destinationSpecialty}
+                onChange={(e) =>
+                  onUpdateReferral({ ...referral, destinationSpecialty: e.target.value })
+                }
+                className="pcm-select tactile-input appearance-none w-full h-11 min-h-[44px] pl-3 pr-9 rounded-lg text-base sm:text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] cursor-pointer"
+              >
+                <option value="">Selecione a especialidade...</option>
+                {referral.destinationSpecialty &&
+                  !SPECIALTIES_LIST.includes(referral.destinationSpecialty) && (
+                    <option value={referral.destinationSpecialty}>
+                      {referral.destinationSpecialty}
+                    </option>
+                  )}
+                {SPECIALTIES_LIST.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              <Icon
+                name="expand_more"
+                size={16}
+                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+              />
+            </div>
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 @[34rem]:col-span-6 @[54rem]:col-span-3">
             <label
               htmlFor="referral-destination-institution"
               className="block text-xs font-medium text-[var(--text-muted)] mb-1 truncate"
@@ -346,12 +372,18 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
             />
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 @[34rem]:col-span-12 @[54rem]:col-span-5">
             <p className="block text-xs font-medium text-[var(--text-muted)] mb-1 truncate">
               Grau de prioridade
             </p>
-            <div className="flex items-center gap-1.5">
-              {(["eletivo", "prioritario", "urgente"] as const).map((p) => {
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: "eletivo", label: "Eletivo" },
+                  { id: "prioritario", label: "Prioritário" },
+                  { id: "urgente", label: "Urgente" },
+                ] as const
+              ).map(({ id: p, label }) => {
                 const isSelected = referral.priority === p;
                 const activeClass = p === "urgente" ? "pill-tactile-danger" : "pill-tactile-active";
                 return (
@@ -360,11 +392,11 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => onUpdateReferral({ ...referral, priority: p })}
-                    className={`touch-target flex-1 min-h-[44px] rounded-[10px] text-xs font-bold capitalize focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
+                    className={`touch-target min-h-[44px] px-2.5 sm:px-3 rounded-[10px] text-xs font-bold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                       isSelected ? activeClass : "chip-neutral"
                     }`}
                   >
-                    {p}
+                    {label}
                   </button>
                 );
               })}
@@ -445,16 +477,9 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
 
         {/* Integrated CID-10 Finder for Referral / Encaminhamento */}
         <div className="panel-recessed p-3 sm:p-3.5 rounded-xl flex flex-col gap-2.5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-[var(--hairline)] pb-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[var(--ink-clinical)] shrink-0" />
-              <h4 className="text-xs font-semibold text-[var(--text-main)]">
-                Buscador de CID-10 para Encaminhamento
-              </h4>
-            </div>
-            <span className="text-xs text-[var(--text-muted)] font-medium">
-              Clique no diagnóstico para preencher ou adicionar à hipótese
-            </span>
+          <div className="flex items-center gap-2 border-b border-[var(--hairline)] pb-2">
+            <Sparkles className="w-4 h-4 text-[var(--ink-clinical)] shrink-0" />
+            <h4 className="text-xs font-semibold text-[var(--text-main)]">CID-10</h4>
           </div>
 
           {/* Specialty suggestions in compact select list */}
@@ -466,27 +491,34 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
               >
                 Sugestões ({referral.destinationSpecialty}):
               </label>
-              <select
-                id="referral-specialty-cid-select"
-                aria-label={`Sugestões de CID-10 para ${referral.destinationSpecialty}`}
-                value=""
-                onChange={(e) => {
-                  const found = currentSpecialtySuggestions.find(
-                    (item) => item.code === e.target.value,
-                  );
-                  if (found) {
-                    handleAppendCidForReferral({ code: found.code, description: found.label });
-                  }
-                }}
-                className="w-full sm:flex-1 h-11 min-h-[44px] px-2.5 rounded-lg border-[var(--border-control)] text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] tactile-input cursor-pointer"
-              >
-                <option value="">Selecionar diagnóstico frequente da especialidade...</option>
-                {currentSpecialtySuggestions.map((item) => (
-                  <option key={item.code} value={item.code}>
-                    {item.code} — {item.label}
-                  </option>
-                ))}
-              </select>
+              <div className="relative w-full sm:flex-1">
+                <select
+                  id="referral-specialty-cid-select"
+                  aria-label={`Sugestões de CID-10 para ${referral.destinationSpecialty}`}
+                  value=""
+                  onChange={(e) => {
+                    const found = currentSpecialtySuggestions.find(
+                      (item) => item.code === e.target.value,
+                    );
+                    if (found) {
+                      handleAppendCidForReferral({ code: found.code, description: found.label });
+                    }
+                  }}
+                  className="pcm-select tactile-input appearance-none w-full h-11 min-h-[44px] pl-3 pr-9 rounded-lg text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] cursor-pointer"
+                >
+                  <option value="">Selecionar diagnóstico frequente da especialidade...</option>
+                  {currentSpecialtySuggestions.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.code} — {item.label}
+                    </option>
+                  ))}
+                </select>
+                <Icon
+                  name="expand_more"
+                  size={16}
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+                />
+              </div>
             </div>
           )}
 
@@ -498,6 +530,7 @@ export const ReferralFormSection: React.FC<ReferralFormSectionProps> = ({
             onSelectCid={handleSelectCidForReferral}
             onAppendCid={handleAppendCidForReferral}
             label="Pesquisar Qualquer Diagnóstico CID-10"
+            hideLabel={true}
             placeholder="Ex.: Pneumonia, Asma, Enxaqueca, Fibromialgia, G43, J45..."
             showQuickChips={false}
             variant="referral"

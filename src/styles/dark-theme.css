@@ -96,7 +96,7 @@
     --surface-panel-muted: var(--sidebar-text-muted);
     --nav-active-bg: oklch(1 0 0 / 0.10);
     --nav-active-text: #FFFFFF;
-    --nav-active-glow: inset 0 1px 0 oklch(1 0 0 / 0.10);
+    --nav-active-glow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.10);
 
     /* Legacy Text Aliases (AAA >= 7.0:1; #FFFFFF on CTAs via --text-inverse) */
     --text-primary: var(--ink-primary);
@@ -105,7 +105,7 @@
     --text-secondary: var(--ink-secondary);
     --text-body: var(--ink-secondary);
     --text-muted: var(--ink-muted);
-    --text-placeholder: var(--ink-muted);
+    --text-placeholder: oklch(0.495 0.006 262);
     --text-subtle: var(--ink-muted);
     --text-inverse: #FFFFFF;
 
@@ -117,6 +117,9 @@
     --oklch-primary-hover: var(--p-navy-800);
     --clinical: var(--p-teal-600);
     --clinical-hover: var(--p-teal-700);
+    --switch-track-clinical: oklch(0.590 0.092 186);
+    --switch-track-primary: oklch(0.585 0.055 248);
+    --switch-track-warning: oklch(0.820 0.105 76);
 
     --accent: var(--ink-accent);
     --accent-hover: var(--ink-primary);
@@ -155,34 +158,37 @@
     /* Neutral Satin Optical Elevation (Unified 5-Variable Dark Shadows) */
     --rim-light: oklch(1 0 0 / 0.13);
     --rim-lit: oklch(1 0 0 / 0.13);
-    --rim-undercut: oklch(0.06 0.008 262 / 0.56);
-    --catch-light: inset 0 1px 0 oklch(1 0 0 / 0.11);
-    --rim-light-top: inset 0 1px 0 oklch(1 0 0 / 0.12);
-    --tactile-bevel: inset 0 1px 0 oklch(1 0 0 / 0.14);
-    --bevel-tactile-nav: inset 0 1px 0 oklch(1 0 0 / 0.08);
+    --rim-undercut: oklch(0.085 0.008 262 / 0.56);
+    --catch-light: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.11);
+    --rim-light-top: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.12);
+    --tactile-bevel: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.14);
+    --bevel-tactile-nav: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.08);
 
-    --shadow-ao: oklch(0.06 0.010 262 / 0.66);
-    --shadow-key: oklch(0.06 0.010 262 / 0.48);
-    --shadow-mid: oklch(0.06 0.010 262 / 0.34);
-    --shadow-penumbra: oklch(0.06 0.010 262 / 0.24);
-    --shadow-glow: oklch(0.84 0.014 262 / 0.07);
+    --shadow-ao: oklch(0.085 0.010 262 / 0.66);
+    --shadow-key: oklch(0.085 0.010 262 / 0.48);
+    --shadow-mid: oklch(0.085 0.010 262 / 0.34);
+    --shadow-penumbra: oklch(0.085 0.010 262 / 0.24);
+    --shadow-glow: oklch(0.86 0.022 252 / 0.14);
     --shadow-glow-dark: var(--shadow-glow);
+    --floating-backlight-rim: oklch(0.90 0.026 242 / 0.18);
+    --floating-backlight-aura: oklch(0.68 0.058 232 / 0.22);
+    --surface-pressed: oklch(0.155 0.006 262);
 
     --shadow-elevation-1:
-      inset 0 1px 0 var(--rim-lit),
+      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 var(--rim-lit),
       0 0 18px -6px var(--shadow-glow),
       0 1px 2px 0 var(--shadow-ao),
       0 4px 10px -2px var(--shadow-key),
       0 12px 24px -6px var(--shadow-mid);
     --shadow-elevation-2:
-      inset 0 1px 0 var(--rim-lit),
+      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 var(--rim-lit),
       0 0 24px -6px var(--shadow-glow),
       0 2px 4px 0 var(--shadow-ao),
       0 8px 18px -3px var(--shadow-key),
       0 18px 34px -6px var(--shadow-mid),
       0 26px 46px -10px var(--shadow-penumbra);
     --shadow-elevation-3:
-      inset 0 1px 0 var(--rim-lit),
+      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 var(--rim-lit),
       0 0 30px -6px var(--shadow-glow),
       0 3px 6px 0 var(--shadow-ao),
       0 14px 28px -4px var(--shadow-key),
@@ -200,18 +206,18 @@
     --sunken-recess: var(--shadow-inset-sunken);
     --shadow-sculpted: var(--shadow-elevation-1);
 
-    --shadow-control: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 2px oklch(0.08 0.008 268 / 0.32);
+    --shadow-control: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.08), 0 1px 2px oklch(0.08 0.008 268 / 0.32);
     --shadow-control-focus: 0 0 0 3px color-mix(in oklab, var(--accent-focus) 22%, transparent);
     --elev-tactile: var(--elevation-low);
-    --elev-tactile-sm: inset 0 1px 0 oklch(1 0 0 / 0.09), 0 1px 2px oklch(0.08 0.008 268 / 0.34);
+    --elev-tactile-sm: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.09), 0 1px 2px oklch(0.08 0.008 268 / 0.34);
     --elev-tactile-lg: var(--elevation-high);
     --elev-tactile-navy: 0 4px 16px -4px oklch(0.08 0.008 268 / 0.44);
     --elev-tactile-dark: var(--elevation-low);
-    --elev-tactile-btn: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 1px 3px oklch(0.08 0.008 268 / 0.38);
+    --elev-tactile-btn: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.12), 0 1px 3px oklch(0.08 0.008 268 / 0.38);
     --elev-tactile-inset: var(--shadow-control);
     --elev-tactile-blue: 0 2px 6px -2px oklch(0.08 0.008 268 / 0.36);
 
-    --shadow-subtle: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 3px oklch(0.08 0.008 268 / 0.32);
+    --shadow-subtle: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.08), 0 1px 3px oklch(0.08 0.008 268 / 0.32);
     --shadow-projected: var(--elevation-medium);
     --shadow-card-projected: var(--elevation-low);
     --shadow-card-hover: var(--elevation-medium);
@@ -226,7 +232,8 @@
     --elevation-z3: var(--elevation-high);
     --elevation-z4: var(--elevation-high);
 
-    --shadow-pressed: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 2px oklch(0.08 0.008 268 / 0.40);
+    --shadow-pressed: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.08), 0 1px 2px oklch(0.08 0.008 268 / 0.40);
+    --shadow-latched: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(0.085 0.008 262 / 0.62), inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(1 0 0 / 0.12), 0 0 0 1px oklch(1 0 0 / 0.14);
   }
 
   /* Adaptive Compact Mobile Depth */
@@ -240,10 +247,10 @@
     :root.dark,
     .dark:is(.dark),
     :root[data-mode="dark"] {
-      --elevation-z1: inset 0 1px 0 oklch(1 0 0 / 0.09), 0 2px 6px -1px oklch(0.08 0.008 268 / 0.36);
-      --elevation-z2: inset 0 1px 0 oklch(1 0 0 / 0.11), 0 6px 14px -2px oklch(0.08 0.008 268 / 0.40);
-      --elevation-z3: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 10px 22px -4px oklch(0.08 0.008 268 / 0.46);
-      --elevation-z4: inset 0 1px 0 oklch(1 0 0 / 0.13), 0 16px 32px -6px oklch(0.08 0.008 268 / 0.52);
+      --elevation-z1: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.09), 0 2px 6px -1px oklch(0.08 0.008 268 / 0.36);
+      --elevation-z2: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.11), 0 6px 14px -2px oklch(0.08 0.008 268 / 0.40);
+      --elevation-z3: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.12), 0 10px 22px -4px oklch(0.08 0.008 268 / 0.46);
+      --elevation-z4: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.13), 0 16px 32px -6px oklch(0.08 0.008 268 / 0.52);
     }
   }
 }

@@ -99,6 +99,14 @@ export function formatarReceitaWhatsAppTexto(params: {
 const CFM_CID_CONSENT_CLAUSE =
   "(mediante autorização expressa do(a) paciente — Resolução CFM nº 2.381/2024)";
 
+function formatIsoOrBrDate(value?: string): string {
+  const trimmed = value?.trim() || "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return `${trimmed.slice(8, 10)}/${trimmed.slice(5, 7)}/${trimmed.slice(0, 4)}`;
+  }
+  return trimmed || new Date().toLocaleDateString("pt-BR");
+}
+
 function canIncludeCertificateCid(
   certificate: (MedicalCertificate & { authorizedByPatient?: boolean }) | undefined,
 ): boolean {
@@ -118,7 +126,7 @@ export function formatarAtestadoWhatsAppTexto(
   certificate: MedicalCertificate & { authorizedByPatient?: boolean },
 ): string {
   const pName = certificate.patientName?.trim() || patient?.name?.trim() || "Paciente";
-  const dateStr = certificate.date || new Date().toLocaleDateString("pt-BR");
+  const dateStr = formatIsoOrBrDate(certificate.startDate?.trim() || certificate.date?.trim());
   const docLine = doctor?.name?.trim()
     ? `*${doctor.name.trim()}* — CRM ${doctor.crm || "------"}/${doctor.crmState || "SP"}\n`
     : "";
@@ -147,7 +155,7 @@ export function formatarEncaminhamentoWhatsAppTexto(
   referral: MedicalReferral,
 ): string {
   const pName = referral.patientName?.trim() || patient?.name?.trim() || "Paciente";
-  const dateStr = referral.date || new Date().toLocaleDateString("pt-BR");
+  const dateStr = formatIsoOrBrDate(referral.date);
   const docLine = doctor?.name?.trim()
     ? `*${doctor.name.trim()}* — CRM ${doctor.crm || "------"}/${doctor.crmState || "SP"}\n`
     : "";

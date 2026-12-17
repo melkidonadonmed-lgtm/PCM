@@ -26,13 +26,13 @@
     --btn-rim-hover-top: oklch(0.24 0.020 252 / 0.11);
     --btn-rim-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-top) 0%, var(--btn-rim-mid) 48%, var(--btn-rim-bottom) 100%);
     --btn-rim-hover-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-hover-top) 0%, var(--btn-rim-mid) 48%, oklch(0.24 0.020 252 / 0.24) 100%);
-    --btn-shadow-rest: inset 0 1px 0 oklch(1 0 0 / 0.98), 0 1px 2px 0 oklch(0.20 0.026 252 / 0.11), 0 3px 8px -2px oklch(0.20 0.026 252 / 0.10), 0 8px 16px -6px oklch(0.20 0.026 252 / 0.07);
-    --btn-shadow-hover: inset 0 1px 0 oklch(1 0 0), 0 2px 4px 0 oklch(0.20 0.026 252 / 0.13), 0 6px 14px -2px oklch(0.20 0.026 252 / 0.12), 0 12px 24px -6px oklch(0.20 0.026 252 / 0.09);
-    --btn-shadow-press: inset 0 1px 0 oklch(1 0 0 / 0.92), 0 1px 2px 0 oklch(0.20 0.026 252 / 0.12);
+    --btn-shadow-rest: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.98), 0 1px 2px 0 oklch(0.20 0.026 252 / 0.11), 0 3px 8px -2px oklch(0.20 0.026 252 / 0.10), 0 8px 16px -6px oklch(0.20 0.026 252 / 0.07);
+    --btn-shadow-hover: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0), 0 2px 4px 0 oklch(0.20 0.026 252 / 0.13), 0 6px 14px -2px oklch(0.20 0.026 252 / 0.12), 0 12px 24px -6px oklch(0.20 0.026 252 / 0.09);
+    --btn-shadow-press: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.92), 0 1px 2px 0 oklch(0.20 0.026 252 / 0.12);
 
     /* Recessed Surface & Bench (Light — soft tonal boundary, zero concave inset groove) */
     --surface-recessed: var(--satin-recessed);
-    --bench-recess-shadow: inset 0 1px 0 oklch(0.195 0.024 252 / 0.06);
+    --bench-recess-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(0.195 0.024 252 / 0.06);
 
     /* Semantic Icon Tokens (Light — AAA & sRGB-verified) */
     --icon-primary: var(--ink-primary);
@@ -57,14 +57,14 @@
     /* Panel Borders & Directional Optical Rims (Dark Satin) */
     --panel-border: oklch(1 0 0 / 0.08);
     --panel-border-top: oklch(1 0 0 / 0.13);
-    --panel-border-bottom: oklch(0.06 0.008 262 / 0.56);
+    --panel-border-bottom: oklch(0.085 0.008 262 / 0.56);
     --panel-border-subtle: oklch(1 0 0 / 0.06);
     --panel-rim-top: oklch(1 0 0 / 0.13);
     --panel-rim-edge: oklch(1 0 0 / 0.04);
-    --panel-rim-bottom: oklch(0.06 0.008 262 / 0.35);
+    --panel-rim-bottom: oklch(0.085 0.008 262 / 0.35);
 
     /* SC 1.4.11 Control Borders (Dark >= 3.0:1 across all surfaces) */
-    --control-border: oklch(0.515 0.006 268);
+    --control-border: oklch(0.545 0.008 262);
     --control-border-top: var(--control-border);
     --control-border-bottom: var(--control-border);
     --control-border-hover: oklch(0.635 0.010 268);
@@ -72,17 +72,17 @@
     /* Directional Optical Button Rims & 3-Layer Drop Shadows (Dark — Top White Specular Light Only) */
     --btn-rim-top: oklch(1 0 0 / 0.24);
     --btn-rim-mid: oklch(1 0 0 / 0.07);
-    --btn-rim-bottom: oklch(0.06 0.008 262 / 0.50);
+    --btn-rim-bottom: oklch(0.085 0.008 262 / 0.50);
     --btn-rim-hover-top: oklch(1 0 0 / 0.34);
     --btn-rim-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-top) 0%, var(--btn-rim-mid) 48%, var(--btn-rim-bottom) 100%);
     --btn-rim-hover-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-hover-top) 0%, oklch(1 0 0 / 0.11) 48%, var(--btn-rim-bottom) 100%);
-    --btn-shadow-rest: inset 0 1px 0 oklch(1 0 0 / 0.14), inset 0 -1px 0 oklch(0.06 0.008 262 / 0.55), 0 1px 2px 0 oklch(0.06 0.010 262 / 0.65), 0 4px 10px -2px oklch(0.06 0.010 262 / 0.48), 0 10px 20px -6px oklch(0.06 0.010 262 / 0.34);
-    --btn-shadow-hover: inset 0 1px 0 oklch(1 0 0 / 0.20), inset 0 -1px 0 oklch(0.06 0.008 262 / 0.55), 0 2px 4px 0 oklch(0.06 0.010 262 / 0.70), 0 6px 14px -2px oklch(0.06 0.010 262 / 0.54), 0 14px 26px -6px oklch(0.06 0.010 262 / 0.40);
-    --btn-shadow-press: inset 0 1px 0 oklch(1 0 0 / 0.10), 0 1px 2px 0 oklch(0.06 0.010 262 / 0.52);
+    --btn-shadow-rest: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.14), inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(0.085 0.008 262 / 0.55), 0 1px 2px 0 oklch(0.085 0.010 262 / 0.65), 0 4px 10px -2px oklch(0.085 0.010 262 / 0.48), 0 10px 20px -6px oklch(0.085 0.010 262 / 0.34);
+    --btn-shadow-hover: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.20), inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(0.085 0.008 262 / 0.55), 0 2px 4px 0 oklch(0.085 0.010 262 / 0.70), 0 6px 14px -2px oklch(0.085 0.010 262 / 0.54), 0 14px 26px -6px oklch(0.085 0.010 262 / 0.40);
+    --btn-shadow-press: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.10), 0 1px 2px 0 oklch(0.085 0.010 262 / 0.52);
 
     /* Recessed Surface & Bench (Dark — soft tonal boundary, zero concave inset groove) */
     --surface-recessed: var(--satin-recessed);
-    --bench-recess-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06);
+    --bench-recess-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.06);
 
     /* Semantic Icon Tokens (Dark Satin Platinum — ZERO mint/baby-blue text or icons) */
     --icon-primary: var(--ink-primary);
@@ -180,7 +180,7 @@
     .dark .tactile-card-interactive:not(.bg-transparent):hover {
       --panel-rim-top: oklch(1 0 0 / 0.22);
       --panel-rim-edge: oklch(1 0 0 / 0.08);
-      --panel-rim-bottom: oklch(0.06 0.008 262 / 0.48);
+      --panel-rim-bottom: oklch(0.085 0.008 262 / 0.48);
       border-color: transparent;
       box-shadow: var(--elevation-medium);
     }
@@ -234,13 +234,13 @@
     flex-shrink: 0;
     border: 1px solid var(--hairline);
     box-shadow:
-      inset 0 1px 0 oklch(1 0 0 / 0.72),
+      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.72),
       0 1px 2px oklch(0.195 0.024 252 / 0.05);
   }
 
   .dark .icon-medallion {
     box-shadow:
-      inset 0 1px 0 oklch(1 0 0 / 0.14),
+      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.14),
       0 1px 2px oklch(0.08 0.008 268 / 0.42);
   }
 
@@ -338,5 +338,34 @@
     .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"])
   ) {
     border: 1px solid var(--ink-primary);
+  }
+}
+
+/* Reduced Effects / Transparency / Forced Colors / Print Degradation for SVG Micro-Grain */
+:root[data-fx="reduced"] :is(.card-surface, .surface-card-minimal, .tactile-card, .tactile-flat, .ui-card-soft, .tactile-card-interactive):not(.bg-transparent) {
+  background-image: none;
+  border-color: var(--hairline);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :is(.card-surface, .surface-card-minimal, .tactile-card, .tactile-flat, .ui-card-soft, .tactile-card-interactive):not(.bg-transparent) {
+    background-image: none;
+    border-color: var(--hairline);
+  }
+}
+
+@media (forced-colors: active) {
+  :is(.card-surface, .surface-card-minimal, .tactile-card, .tactile-flat, .ui-card-soft, .tactile-card-interactive):not(.bg-transparent) {
+    background-image: none;
+    background-color: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+}
+
+@media print {
+  :is(.card-surface, .surface-card-minimal, .tactile-card, .tactile-flat, .ui-card-soft, .tactile-card-interactive):not(.bg-transparent) {
+    background-image: none;
+    box-shadow: none;
   }
 }

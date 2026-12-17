@@ -49,7 +49,7 @@ export const VectorCell: React.FC<VectorCellProps> = ({
 
   return (
     <div
-      className={`${colClass} relative group/suscell border-r border-b border-[#0F172A] p-1.5 flex flex-col justify-between bg-white focus-within:bg-teal-50/70 transition-colors`}
+      className={`${colClass} relative group/suscell border-r border-b border-[#0F172A] p-1.5 flex flex-col justify-between bg-white focus-within:bg-teal-50/70 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[#243447] print:ring-0 transition-colors`}
     >
       <div className="flex items-center justify-between gap-1 mb-0.5">
         <span
@@ -81,8 +81,8 @@ export const VectorCell: React.FC<VectorCellProps> = ({
               : { minHeight: "16px" }
           }
           className={`w-full text-[11px] font-semibold text-slate-950 leading-snug break-words ${
-            mono ? "font-mono clinical-tabular-nums tracking-tight" : "font-sans"
-          }`}
+            multiline ? "whitespace-pre-wrap " : ""
+          }${mono ? "font-mono clinical-tabular-nums tracking-tight" : "font-sans"}`}
         >
           {value}
         </div>
@@ -198,7 +198,7 @@ export const SusVectorLmeBlock: React.FC<SusVectorLmeBlockProps> = ({
         const row = rows[idx];
         return (
           <React.Fragment key={`lme-vec-slot-${slotNum}`}>
-            <div className="col-span-6 border-r border-b border-[#0F172A] p-1.5 bg-white focus-within:bg-teal-50/70">
+            <div className="col-span-6 border-r border-b border-[#0F172A] p-1.5 bg-white focus-within:bg-teal-50/70 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[#243447] print:ring-0">
               {staticPrintMode ? (
                 <div className="text-[11px] font-semibold text-slate-950 min-h-[16px]">
                   {row.name ? `${idx + 1}. ${row.name}` : `${idx + 1}.`}
@@ -226,7 +226,7 @@ export const SusVectorLmeBlock: React.FC<SusVectorLmeBlockProps> = ({
               return (
                 <div
                   key={mIdx}
-                  className="col-span-1 border-r border-b border-[#0F172A] p-1 bg-white flex items-center justify-center focus-within:bg-teal-50/70"
+                  className="col-span-1 border-r border-b border-[#0F172A] p-1 bg-white flex items-center justify-center focus-within:bg-teal-50/70 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[#243447] print:ring-0"
                 >
                   {staticPrintMode ? (
                     <div className="text-[11px] font-mono font-bold text-slate-950 text-center clinical-tabular-nums min-h-[16px]">

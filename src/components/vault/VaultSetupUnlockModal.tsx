@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useOptionalPatientsWorkspace } from "../../contexts/PatientsWorkspaceContext";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 import type { DoctorUserProfile } from "../../services/cloud/cloudAuthService";
@@ -10,7 +10,7 @@ import {
 } from "../../services/vault/vaultSessionManager";
 import { vaultSyncService } from "../../services/vault/vaultSyncService";
 import { Icon } from "../Icon";
-import { VaultAutoSyncSwitch, VaultPasswordInput } from "./VaultLgpdSection";
+import { VaultAutoSyncSwitch, VaultPasswordInput, VaultRecoveryKeyCard } from "./VaultLgpdSection";
 
 export interface VaultSetupUnlockModalProps {
   isOpen: boolean;
@@ -50,17 +50,20 @@ export const VaultSetupUnlockModal: React.FC<VaultSetupUnlockModalProps> = ({
 
   const canCloseSafely = !recoveryKey || recoveryAck;
 
-  const clearSecrets = () => {
+  const clearSecrets = useCallback(() => {
     setPassphrase("");
     setConfirmPass("");
     setRecoveryInput("");
     setRotateKey("");
     setNewPass("");
     setConfirmNewPass("");
+    setRecoveryKey(null);
+    setRecoveryAck(false);
+    setUseRecovery(false);
     setUnlockedViaRecovery(false);
     setShowRotate(false);
     setCopyStatus("idle");
-  };
+  }, []);
 
   const handleRequestClose = () => {
     if (!canCloseSafely) {
@@ -76,6 +79,18 @@ export const VaultSetupUnlockModal: React.FC<VaultSetupUnlockModalProps> = ({
   useEffect(() => lgpdConsentService.subscribe((p) => setAutoSync(Boolean(p.vaultAutoSync))), []);
 
   useEffect(() => {
+    if (snap.status === "locked" && mode === "unlocked") {
+      clearSecrets();
+      setMode("locked");
+    }
+  }, [snap.status, mode, clearSecrets]);
+
+  const prevUidRef = useRef<string | undefined>(cloudUser?.uid);
+  useEffect(() => {
+    if (prevUidRef.current !== cloudUser?.uid) {
+      prevUidRef.current = cloudUser?.uid;
+      clearSecrets();
+    }
     if (!isOpen || !cloudUser?.uid) return;
     let active = true;
     setErrorMsg(null);
@@ -98,7 +113,7 @@ export const VaultSetupUnlockModal: React.FC<VaultSetupUnlockModalProps> = ({
     return () => {
       active = false;
     };
-  }, [isOpen, cloudUser?.uid]);
+  }, [isOpen, cloudUser?.uid, clearSecrets]);
 
   if (!isOpen) return null;
 
@@ -250,71 +265,26 @@ export const VaultSetupUnlockModal: React.FC<VaultSetupUnlockModalProps> = ({
         ) : mode === "checking" ? (
           <p className="text-xs text-[var(--ink-muted)]">Verificando cofre na nuvem...</p>
         ) : recoveryKey ? (
-          <div className="space-y-3">
-            <div className="rounded-xl border border-[var(--accent-amber-border)] bg-[var(--accent-amber-subtle)] p-3 text-xs space-y-2.5">
-              <p className="font-bold text-[var(--ink-primary)]">
-                Sua Chave de Recuperação Única (Zero-Knowledge):
-              </p>
-              <code className="block break-all font-mono text-xs p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--hairline)]">
-                {recoveryKey}
-              </code>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleCopyKey()}
-                  className="btn-tactile-secondary min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  {copyStatus === "copied" ? (
-                    <Icon name="check" size={15} />
-                  ) : (
-                    <Icon name="content_copy" size={15} />
-                  )}
-                  <span>Copiar chave</span>
-                </button>
-                <span
-                  role="status"
-                  aria-live="polite"
-                  className="text-xs font-semibold text-[var(--ink-clinical)]"
-                >
-                  {copyStatus === "copied"
-                    ? "Chave copiada!"
-                    : copyStatus === "error"
-                      ? "Não foi possível copiar automaticamente."
-                      : ""}
-                </span>
-              </div>
-            </div>
-            <label className="flex items-center gap-2.5 min-h-[44px] text-xs text-[var(--ink-primary)] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={recoveryAck}
-                onChange={(e) => {
-                  setRecoveryAck(e.target.checked);
-                  if (e.target.checked) setErrorMsg(null);
-                }}
-              />
-              <span>
-                Confirmo que salvei esta Chave de Recuperação em local seguro fora do sistema.
-              </span>
-            </label>
-            <button
-              type="button"
-              disabled={!recoveryAck}
-              onClick={() => {
-                setRecoveryKey(null);
-                setErrorMsg(null);
-                setFeedback("Cofre pronto! Clique em Sincronizar Agora ou ative o Auto-Sync.");
-              }}
-              className="btn-tactile-primary w-full min-h-[44px] rounded-xl text-xs font-bold cursor-pointer disabled:opacity-45"
-            >
-              Continuar para o Cofre
-            </button>
-          </div>
+          <VaultRecoveryKeyCard
+            recoveryKey={recoveryKey}
+            recoveryAck={recoveryAck}
+            copyStatus={copyStatus}
+            onCopyKey={() => void handleCopyKey()}
+            onChangeAck={(checked) => {
+              setRecoveryAck(checked);
+              if (checked) setErrorMsg(null);
+            }}
+            onContinue={() => {
+              setRecoveryKey(null);
+              setErrorMsg(null);
+              setFeedback("Cofre pronto! Clique em Sincronizar Agora ou ative o Auto-Sync.");
+            }}
+          />
         ) : mode === "unconfigured" ? (
           <form onSubmit={handleSetup} className="space-y-3">
             <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
-              Defina uma senha-mestra forte (mín. 10 caracteres). Ela cifra localmente sua chave de
-              dados com PBKDF2-SHA-256 (600.000 iterações) e nunca é enviada aos servidores.
+              Defina uma senha-mestra forte (mín. 10 caracteres). Ela protege localmente seus dados
+              clínicos com criptografia de ponta a ponta e nunca é enviada aos servidores.
             </p>
             <VaultPasswordInput
               id="vault-setup-pass"
@@ -340,23 +310,25 @@ export const VaultSetupUnlockModal: React.FC<VaultSetupUnlockModalProps> = ({
               disabled={busy}
               className="btn-tactile-primary w-full min-h-[44px] rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
             >
-              {busy ? "Gerando chaves PBKDF2 (600k)..." : "Criar Cofre E2EE"}
+              {busy ? "Gerando chaves seguras..." : "Criar Cofre E2EE"}
             </button>
           </form>
         ) : mode === "locked" ? (
           <form onSubmit={handleUnlock} className="space-y-3">
-            <div className="flex gap-2">
+            <div className="nav-segmented-tray flex gap-1.5 p-1 rounded-xl">
               <button
                 type="button"
+                aria-pressed={!useRecovery}
                 onClick={() => setUseRecovery(false)}
-                className={`flex-1 min-h-[44px] rounded-xl text-xs font-semibold cursor-pointer ${!useRecovery ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
+                className={`flex-1 min-h-[44px] rounded-lg text-xs font-semibold cursor-pointer ${!useRecovery ? "nav-segmented-pill-active" : "btn-tactile-secondary"}`}
               >
                 Usar Senha-Mestra
               </button>
               <button
                 type="button"
+                aria-pressed={useRecovery}
                 onClick={() => setUseRecovery(true)}
-                className={`flex-1 min-h-[44px] rounded-xl text-xs font-semibold cursor-pointer ${useRecovery ? "btn-tactile-primary" : "btn-tactile-secondary"}`}
+                className={`flex-1 min-h-[44px] rounded-lg text-xs font-semibold cursor-pointer ${useRecovery ? "nav-segmented-pill-active" : "btn-tactile-secondary"}`}
               >
                 Chave de Recuperação
               </button>
@@ -367,7 +339,7 @@ export const VaultSetupUnlockModal: React.FC<VaultSetupUnlockModalProps> = ({
                   htmlFor="vault-unlock-recovery"
                   className="block text-xs font-semibold text-[var(--ink-secondary)]"
                 >
-                  Chave de Recuperação (Crockford Base32)
+                  Chave de Recuperação do Cofre
                 </label>
                 <input
                   id="vault-unlock-recovery"
@@ -435,7 +407,9 @@ export const VaultSetupUnlockModal: React.FC<VaultSetupUnlockModalProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={handleSyncNow}
-                className="btn-tactile-primary flex-1 min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className={`${
+                  showRotate ? "btn-tactile-secondary" : "btn-tactile-primary"
+                } flex-1 min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50`}
               >
                 <Icon name="sync" size={16} className={busy ? "animate-spin" : ""} />
                 <span>{busy ? "Sincronizando..." : "Sincronizar Agora"}</span>

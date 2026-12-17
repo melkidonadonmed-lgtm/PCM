@@ -56,7 +56,7 @@
     border: 1px solid var(--satin-rim-edge);
     border-radius: var(--radius-card, 16px);
     box-shadow:
-      inset 0 1px 0 var(--satin-rim-top),
+      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 var(--satin-rim-top),
       0 0 16px -4px var(--satin-dark-halo),
       0 1px 2px var(--satin-ao-color),
       0 10px 26px var(--satin-key-color);
@@ -77,12 +77,12 @@
     border-radius: var(--radius-control, 10px);
     color: var(--satin-text-primary);
     box-shadow:
-      inset 0 1px 0 var(--satin-rim-top),
+      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 var(--satin-rim-top),
       0 1px 2px var(--satin-ao-color);
   }
 
   /* 128x128 feTurbulence micro-grain overlay exclusively on ::before (leaves modals free for Fresnel glass rim) */
-  :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy):not(:is(.folha-a4, #printable-a4-sheet, .a4-editor-canvas, #pcm-print-root))::before {
+  :is(.satin-silk, .surfaceCard.surface-satin, .panel-navy):where(:not(:is(.folha-a4, #printable-a4-sheet, .a4-editor-canvas, #pcm-print-root)))::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -118,7 +118,7 @@
   .satin-elev-1 {
     background-color: var(--satin-surface-1);
     box-shadow:
-      inset 0 1px 0 var(--satin-rim-top),
+      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 var(--satin-rim-top),
       0 1px 2px var(--satin-ao-color),
       0 4px 10px var(--satin-key-color);
   }
@@ -126,7 +126,7 @@
   .satin-elev-2 {
     background-color: var(--satin-surface-2);
     box-shadow:
-      inset 0 1px 0 var(--satin-rim-top),
+      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 var(--satin-rim-top),
       0 2px 4px var(--satin-ao-color),
       0 14px 30px var(--satin-key-color);
   }
@@ -134,7 +134,7 @@
   .satin-elev-3 {
     background-color: var(--satin-surface-3);
     box-shadow:
-      inset 0 1px 0 var(--satin-rim-top),
+      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 var(--satin-rim-top),
       0 3px 6px var(--satin-ao-color),
       0 24px 48px var(--satin-key-color);
   }
@@ -148,7 +148,7 @@
   }
 
   .satin-recessed::placeholder {
-    color: var(--satin-text-muted);
+    color: var(--text-placeholder);
   }
 
   .satin-layer {
@@ -157,7 +157,7 @@
     border: 1px solid var(--satin-rim-edge);
     border-radius: var(--radius-card, 16px);
     box-shadow:
-      inset 0 1px 0 var(--satin-rim-top),
+      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 var(--satin-rim-top),
       0 24px 54px var(--satin-ao-color);
   }
 

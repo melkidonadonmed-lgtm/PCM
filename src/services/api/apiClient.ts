@@ -268,7 +268,11 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
   async function requestWithAuthRetry(
     path: string,
     init: RequestInit & { requireAiConsent?: boolean },
-  ): Promise<Response> {
+  ): Promise<{
+    res: Response;
+    requestController: AbortController | null;
+    detachAbort: () => void;
+  }> {
     const safePath = validateRelativeApiPath(path);
     const { requireAiConsent: _requireAiConsent, ...fetchInit } = init;
     if (!isOnline()) {
@@ -287,7 +291,13 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
       );
     }
 
-    const executeFetch = async (forceRefresh: boolean): Promise<Response> => {
+    const executeFetch = async (
+      forceRefresh: boolean,
+    ): Promise<{
+      res: Response;
+      requestController: AbortController | null;
+      detachAbort: () => void;
+    }> => {
       const token = await getIdToken(forceRefresh);
       if (!token) {
         throw new ApiClientError(
@@ -313,25 +323,59 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
       }
 
       let timeoutId: ReturnType<typeof setTimeout> | null = null;
+      let timedOutFlag = false;
       let requestController: AbortController | null = null;
       let effectiveSignal = fetchInit.signal;
-      if (!effectiveSignal && typeof AbortController !== "undefined") {
+      let detachCallerAbort: (() => void) | null = null;
+      const timeoutMs = fetchInit.body instanceof FormData ? 115_000 : 90_000;
+
+      if (typeof AbortController !== "undefined") {
         requestController = new AbortController();
         effectiveSignal = requestController.signal;
-        timeoutId = setTimeout(() => requestController?.abort(), 90_000);
+
+        if (fetchInit.signal) {
+          if (fetchInit.signal.aborted) {
+            requestController.abort();
+          } else {
+            const onCallerAbort = () => requestController?.abort();
+            fetchInit.signal.addEventListener("abort", onCallerAbort, { once: true });
+            detachCallerAbort = () => fetchInit.signal?.removeEventListener("abort", onCallerAbort);
+          }
+        }
+
+        if (!requestController.signal.aborted) {
+          timeoutId = setTimeout(() => {
+            timedOutFlag = true;
+            requestController?.abort();
+          }, timeoutMs);
+        }
       }
 
       try {
-        return await fetchFn(`${baseUrl}${safePath}`, {
+        const res = await fetchFn(`${baseUrl}${safePath}`, {
           ...fetchInit,
           ...(effectiveSignal ? { signal: effectiveSignal } : {}),
           headers,
         });
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+        }
+        return {
+          res,
+          requestController,
+          detachAbort: () => detachCallerAbort?.(),
+        };
       } catch (err) {
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+        }
+        detachCallerAbort?.();
         if (err instanceof ApiClientError) {
           throw err;
         }
-        const timedOut = Boolean(requestController?.signal.aborted && !fetchInit.signal?.aborted);
+        const timedOut = timedOutFlag && !fetchInit.signal?.aborted;
         if (timedOut) {
           throw new ApiClientError(
             504,
@@ -351,25 +395,30 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
           "UPSTREAM_AI_ERROR",
           "Não foi possível conectar ao servidor da assistente Nüwa. Verifique sua conexão ou se a API está ativa.",
         );
-      } finally {
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-        }
       }
     };
 
-    const firstRes = await executeFetch(false);
-    if (firstRes.ok) {
-      return firstRes;
+    const firstAttempt = await executeFetch(false);
+    if (firstAttempt.res.ok) {
+      return firstAttempt;
     }
 
-    const firstErr = await buildApiErrorFromResponse(firstRes);
-    if (firstRes.status === 401 && firstErr.code === "UNAUTHENTICATED") {
-      const retryRes = await executeFetch(true);
-      if (retryRes.ok) {
-        return retryRes;
+    let firstErr: ApiClientError;
+    try {
+      firstErr = await buildApiErrorFromResponse(firstAttempt.res);
+    } finally {
+      firstAttempt.detachAbort();
+    }
+    if (firstAttempt.res.status === 401 && firstErr.code === "UNAUTHENTICATED") {
+      const retryAttempt = await executeFetch(true);
+      if (retryAttempt.res.ok) {
+        return retryAttempt;
       }
-      throw await buildApiErrorFromResponse(retryRes);
+      try {
+        throw await buildApiErrorFromResponse(retryAttempt.res);
+      } finally {
+        retryAttempt.detachAbort();
+      }
     }
 
     throw firstErr;
@@ -378,29 +427,35 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
   return {
     async getEntitlements(signal?: AbortSignal): Promise<AiEntitlementsResponse> {
       const { signal: linkedSignal, cleanup } = linkAbortSignals(signal);
+      let detachAbort: (() => void) | null = null;
       try {
-        const res = await requestWithAuthRetry("/api/v1/ai/entitlements", {
+        const attempt = await requestWithAuthRetry("/api/v1/ai/entitlements", {
           method: "GET",
           signal: linkedSignal,
           requireAiConsent: false,
         });
-        return (await res.json()) as AiEntitlementsResponse;
+        detachAbort = attempt.detachAbort;
+        return (await attempt.res.json()) as AiEntitlementsResponse;
       } finally {
+        detachAbort?.();
         cleanup();
       }
     },
 
     async postMultipart<T>(path: string, formData: FormData, signal?: AbortSignal): Promise<T> {
       const { signal: linkedSignal, cleanup } = linkAbortSignals(signal);
+      let detachAbort: (() => void) | null = null;
       try {
-        const res = await requestWithAuthRetry(path, {
+        const attempt = await requestWithAuthRetry(path, {
           method: "POST",
           body: formData,
           signal: linkedSignal,
           requireAiConsent: true,
         });
-        return (await res.json()) as T;
+        detachAbort = attempt.detachAbort;
+        return (await attempt.res.json()) as T;
       } finally {
+        detachAbort?.();
         cleanup();
       }
     },
@@ -413,8 +468,12 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
       const { signal, cleanup } = linkAbortSignals(externalSignal);
       let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
       let streamCompleted = false;
+      let detachAbort: (() => void) | null = null;
+      let detachStreamCancel: (() => void) | null = null;
+      let idleTimer: ReturnType<typeof setTimeout> | null = null;
+      let streamIdleTimedOut = false;
       try {
-        const res = await requestWithAuthRetry("/api/v1/ai/chat/stream", {
+        const attempt = await requestWithAuthRetry("/api/v1/ai/chat/stream", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -424,6 +483,8 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
           signal,
           requireAiConsent: true,
         });
+        detachAbort = attempt.detachAbort;
+        const { res, requestController } = attempt;
 
         if (!res.body) {
           throw new ApiClientError(
@@ -442,33 +503,77 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
           );
         }
 
-        reader = res.body.getReader();
+        const activeReader = res.body.getReader();
+        reader = activeReader;
+        const cancelActiveReader = () => {
+          requestController?.abort();
+          void activeReader.cancel().catch(() => {});
+        };
+        if (signal.aborted) {
+          cancelActiveReader();
+          return;
+        }
+        signal.addEventListener("abort", cancelActiveReader, { once: true });
+        detachStreamCancel = () => signal.removeEventListener("abort", cancelActiveReader);
+
         const decoder = new TextDecoder("utf-8");
         let buffer = "";
+        const SSE_IDLE_TIMEOUT_MS = 60_000;
 
         while (true) {
-          const { done, value } = await reader.read();
+          if (signal.aborted) break;
+          idleTimer = setTimeout(() => {
+            streamIdleTimedOut = true;
+            cancelActiveReader();
+          }, SSE_IDLE_TIMEOUT_MS);
+          let readResult: ReadableStreamReadResult<Uint8Array>;
+          try {
+            readResult = await activeReader.read();
+          } finally {
+            if (idleTimer) {
+              clearTimeout(idleTimer);
+              idleTimer = null;
+            }
+          }
+          if (streamIdleTimedOut && !signal.aborted) {
+            throw new ApiClientError(
+              504,
+              "UPSTREAM_AI_ERROR",
+              "A conexão de streaming com a assistente Nüwa ficou inativa. Tente novamente.",
+            );
+          }
+          if (signal.aborted) break;
+          const { done, value } = readResult;
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           const parsed = parseSseChunkBuffer(buffer);
           buffer = parsed.remainder;
           for (const ev of parsed.events) {
+            if (signal.aborted) break;
             onEvent(ev);
           }
         }
 
-        buffer += decoder.decode();
-        if (buffer.trim()) {
-          const flushed = parseSseChunkBuffer(`${buffer}\n\n`);
-          for (const ev of flushed.events) {
-            onEvent(ev);
+        if (!signal.aborted) {
+          buffer += decoder.decode();
+          if (buffer.trim()) {
+            const flushed = parseSseChunkBuffer(`${buffer}\n\n`);
+            for (const ev of flushed.events) {
+              if (signal.aborted) break;
+              onEvent(ev);
+            }
           }
+          streamCompleted = true;
         }
-        streamCompleted = true;
       } finally {
+        if (idleTimer) {
+          clearTimeout(idleTimer);
+        }
+        detachStreamCancel?.();
         if (reader && !streamCompleted) {
           void reader.cancel().catch(() => {});
         }
+        detachAbort?.();
         cleanup();
       }
     },

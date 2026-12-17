@@ -11,7 +11,11 @@ import {
   SUS_DOCUMENTS_CATALOG,
   timbreDoDocumentoSus,
 } from "../data/susDocumentsCatalog";
-import { LGPD_CANCEL_AUTOSAVE_EVENT } from "../services/lgpdConsentService";
+import { ACTIVE_CONSULTATION_CLEARED_EVENT } from "../hooks/patientEncounterEventBus";
+import {
+  CLINICAL_DATA_CLEARED_EVENT,
+  LGPD_CANCEL_AUTOSAVE_EVENT,
+} from "../services/lgpdConsentService";
 import type {
   DoctorProfile,
   Patient,
@@ -21,9 +25,12 @@ import type {
   WorkContext,
 } from "../types";
 import {
+  buildSusDocsSpecificMap,
   camposIniciaisDoDocumento,
   clearSusSessionDraft,
   EMPTY_SUS_PATIENT_EXTRAS,
+  isSusDraftPristine,
+  joinSusDocumentsHtml,
   loadSusSessionDraft,
   mergeSusDraftIntoSpecificData,
   resolveSusCommonData,
@@ -32,7 +39,7 @@ import {
   type SusPatientExtras,
   saveSusSessionDraft,
 } from "../utils/susFormSync";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "./Icon";
 import { SusCatalogListView } from "./sus/SusCatalogListView";
 import { SusCommonIdentityFields } from "./sus/SusCommonIdentityFields";
 import { linhaVaziaDaLme, SusRegulatorySpecificFields } from "./sus/SusRegulatorySpecificFields";
@@ -42,13 +49,9 @@ import {
 } from "./sus/SusSheetPreviewAndActionsColumn";
 import { AiToastSlot } from "./ui/AiToastSlot";
 
-const makeIcon =
-  (name: IconName) =>
-  ({ className = "", size }: { className?: string; size?: number }) => (
-    <Icon name={name} size={size} className={className} />
-  );
-
-const Check = makeIcon("check");
+const Check = ({ className = "", size }: { className?: string; size?: number }) => (
+  <Icon name="check" size={size} className={className} />
+);
 
 interface SusDocumentsFillerProps {
   darkMode: boolean;
@@ -166,8 +169,6 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     }
   }, [initialDocId]);
 
-  const getDocDefaultFields = useCallback(camposIniciaisDoDocumento, []);
-
   const touchedSpecificFieldsRef = useRef<Record<string, Set<keyof SusFilledFormData>>>({});
   const appliedPendingDraftTsRef = useRef<number | null>(
     pendingSusDraft ? pendingSusDraft.createdAt : null,
@@ -175,23 +176,16 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
   const [docsSpecificData, setDocsSpecificData] = useState<
     Record<string, Partial<SusFilledFormData>>
   >(() => {
-    const map: Record<string, Partial<SusFilledFormData>> = {};
-    SUS_DOCUMENTS_CATALOG.forEach((d) => {
-      const base = {
-        ...camposIniciaisDoDocumento(d),
-        ...(restoredDraft?.docsSpecificData?.[d.id] || {}),
-      };
-      map[d.id] =
-        pendingSusDraft && pendingSusDraft.docId === d.id
-          ? mergeSusDraftIntoSpecificData(
-              base,
-              pendingSusDraft.fields,
-              pendingSusDraft.lmeMedications,
-              pendingSusDraft.overwriteExisting,
-              touchedSpecificFieldsRef.current[d.id],
-            )
-          : base;
-    });
+    const map = buildSusDocsSpecificMap(SUS_DOCUMENTS_CATALOG, restoredDraft?.docsSpecificData);
+    if (pendingSusDraft && map[pendingSusDraft.docId]) {
+      map[pendingSusDraft.docId] = mergeSusDraftIntoSpecificData(
+        map[pendingSusDraft.docId],
+        pendingSusDraft.fields,
+        pendingSusDraft.lmeMedications,
+        pendingSusDraft.overwriteExisting,
+        touchedSpecificFieldsRef.current[pendingSusDraft.docId],
+      );
+    }
     return map;
   });
 
@@ -199,6 +193,7 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     if (!pendingSusDraft) return;
     const targetDoc = SUS_DOCUMENTS_CATALOG.find((d) => d.id === pendingSusDraft.docId);
     if (targetDoc && appliedPendingDraftTsRef.current !== pendingSusDraft.createdAt) {
+      suppressSusPersistRef.current = false;
       appliedPendingDraftTsRef.current = pendingSusDraft.createdAt;
       setSelectedDocIds((prev) => (prev.includes(targetDoc.id) ? prev : [...prev, targetDoc.id]));
       setActiveFormDocId(targetDoc.id);
@@ -217,10 +212,24 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     clinicalSessionActions?.consumePendingSusDraft();
   }, [pendingSusDraft, clinicalSessionActions]);
 
-  const skipNextSusPersistRef = useRef(false);
+  const suppressSusPersistRef = useRef(false);
   const lastPatientIdRef = useRef(effectivePatient?.id || "");
   const lastRevisionRef = useRef(encounterRevision);
   const lastHydratedKeyRef = useRef(`${effectivePatient?.id || ""}:${encounterRevision}`);
+  const resetSusLocalState = useCallback((nextDraft?: ReturnType<typeof loadSusSessionDraft>) => {
+    suppressSusPersistRef.current = true;
+    touchedSpecificFieldsRef.current = {};
+    setViewMode(nextDraft?.viewMode || "list");
+    setSelectedDocIds(nextDraft?.selectedDocIds || []);
+    if (nextDraft?.activeFormDocId) setActiveFormDocId(nextDraft.activeFormDocId);
+    setSusPatientExtras(nextDraft?.susPatientExtras || { ...EMPTY_SUS_PATIENT_EXTRAS });
+    setClinicOverride(nextDraft?.clinicOverride || {});
+    setWeightDraft(null);
+    setDocsSpecificData(
+      buildSusDocsSpecificMap(SUS_DOCUMENTS_CATALOG, nextDraft?.docsSpecificData),
+    );
+  }, []);
+
   useEffect(() => {
     const currentId = effectivePatient?.id || "";
     const nextKey = `${currentId}:${encounterRevision}`;
@@ -231,43 +240,41 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     lastHydratedKeyRef.current = nextKey;
 
     if (changed) {
-      skipNextSusPersistRef.current = true;
-      touchedSpecificFieldsRef.current = {};
       const nextDraft = loadSusSessionDraft(
         currentId,
         Boolean(patientRef.current?.name?.trim() || patientRef.current?.documentNumber?.trim()),
         { encounterId: activeEncounterId, encounterRevision },
       );
-      setViewMode(nextDraft?.viewMode || "list");
-      setSelectedDocIds(nextDraft?.selectedDocIds || []);
-      if (nextDraft?.activeFormDocId) setActiveFormDocId(nextDraft.activeFormDocId);
-      setSusPatientExtras(nextDraft?.susPatientExtras || { ...EMPTY_SUS_PATIENT_EXTRAS });
-      setClinicOverride(nextDraft?.clinicOverride || {});
-      setWeightDraft(null);
-      const hydratedMap: Record<string, Partial<SusFilledFormData>> = {};
-      SUS_DOCUMENTS_CATALOG.forEach((d) => {
-        hydratedMap[d.id] = {
-          ...camposIniciaisDoDocumento(d),
-          ...(nextDraft?.docsSpecificData?.[d.id] || {}),
-        };
-      });
-      setDocsSpecificData(hydratedMap);
+      resetSusLocalState(nextDraft);
     }
-  }, [effectivePatient?.id, activeEncounterId, encounterRevision]);
+  }, [effectivePatient?.id, activeEncounterId, encounterRevision, resetSusLocalState]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const onCancel = () => {
-      skipNextSusPersistRef.current = true;
+      suppressSusPersistRef.current = true;
+      clearSusSessionDraft();
+    };
+    const onCleared = () => {
+      resetSusLocalState(null);
       clearSusSessionDraft();
     };
     window.addEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, onCancel);
-    return () => window.removeEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, onCancel);
-  }, []);
+    window.addEventListener(CLINICAL_DATA_CLEARED_EVENT, onCleared);
+    window.addEventListener(ACTIVE_CONSULTATION_CLEARED_EVENT, onCleared);
+    return () => {
+      window.removeEventListener(LGPD_CANCEL_AUTOSAVE_EVENT, onCancel);
+      window.removeEventListener(CLINICAL_DATA_CLEARED_EVENT, onCleared);
+      window.removeEventListener(ACTIVE_CONSULTATION_CLEARED_EVENT, onCleared);
+    };
+  }, [resetSusLocalState]);
   useEffect(() => {
     const currentKey = `${effectivePatient?.id || ""}:${encounterRevision}`;
-    if (skipNextSusPersistRef.current || lastHydratedKeyRef.current !== currentKey) {
-      skipNextSusPersistRef.current = false;
+    if (
+      suppressSusPersistRef.current ||
+      lastHydratedKeyRef.current !== currentKey ||
+      isSusDraftPristine({ viewMode, selectedDocIds, susPatientExtras, clinicOverride })
+    ) {
       return;
     }
     saveSusSessionDraft({
@@ -318,23 +325,23 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
   }, [activeFormDocId]);
 
   const formData: SusFilledFormData = useMemo(() => {
-    const specific = docsSpecificData[activeFormDocId] || getDocDefaultFields(currentDocItem);
+    const specific = docsSpecificData[activeFormDocId] || camposIniciaisDoDocumento(currentDocItem);
     return {
       ...commonData,
       ...specific,
     } as SusFilledFormData;
-  }, [commonData, docsSpecificData, activeFormDocId, currentDocItem, getDocDefaultFields]);
+  }, [commonData, docsSpecificData, activeFormDocId, currentDocItem]);
 
   const getFilledDataForDoc = useCallback(
     (docId: SusDocumentId): SusFilledFormData => {
       const docItem = SUS_DOCUMENTS_CATALOG.find((d) => d.id === docId) || currentDocItem;
-      const specific = docsSpecificData[docId] || getDocDefaultFields(docItem);
+      const specific = docsSpecificData[docId] || camposIniciaisDoDocumento(docItem);
       return {
         ...commonData,
         ...specific,
       } as SusFilledFormData;
     },
-    [commonData, docsSpecificData, currentDocItem, getDocDefaultFields],
+    [commonData, docsSpecificData, currentDocItem],
   );
 
   const filteredCatalog = useMemo(() => {
@@ -351,19 +358,20 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
   }, [selectedCategory, searchTerm]);
 
   const toggleDocSelection = (id: SusDocumentId) => {
+    suppressSusPersistRef.current = false;
     setSelectedDocIds((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
   };
 
   const handleStartFillingSingle = (id: SusDocumentId) => {
-    if (!selectedDocIds.includes(id)) {
-      setSelectedDocIds([id]);
-    }
+    suppressSusPersistRef.current = false;
+    if (!selectedDocIds.includes(id)) setSelectedDocIds([id]);
     setActiveFormDocId(id);
     setViewMode("form");
   };
 
   const handleStartFillingMultiple = () => {
     if (selectedDocIds.length === 0) return;
+    suppressSusPersistRef.current = false;
     setActiveFormDocId(selectedDocIds[0]);
     setViewMode("form");
   };
@@ -379,6 +387,7 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
     field: K,
     value: SusFilledFormData[K] | string,
   ) => {
+    suppressSusPersistRef.current = false;
     const routed = routeSusFieldUpdate(field, value);
 
     if (routed.kind === "doctor") {
@@ -439,8 +448,18 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
 
   const handleCopyMarkdown = () => {
     const md = buildSusDocumentMarkdown(currentDocItem, formData);
-    navigator.clipboard.writeText(md);
-    showToast("Laudo do documento copiado para a área de transferência!");
+    if (!navigator.clipboard?.writeText) {
+      showToast("Área de transferência indisponível neste navegador.");
+      return;
+    }
+    void navigator.clipboard
+      .writeText(md)
+      .then(() => {
+        showToast("Laudo do documento copiado para a área de transferência!");
+      })
+      .catch(() => {
+        showToast("Não foi possível copiar o laudo neste navegador.");
+      });
   };
 
   const timbreDe = useCallback(
@@ -459,19 +478,12 @@ export const SusDocumentsFiller: React.FC<SusDocumentsFillerProps> = ({
 
   const handleOpenAllInEditor = () => {
     const docsToOpen = selectedDocIds.length > 0 ? selectedDocIds : [activeFormDocId];
-    const combinedHtml = docsToOpen
-      .map((id, index) => {
+    const combinedHtml = joinSusDocumentsHtml(
+      docsToOpen.map((id) => {
         const doc = SUS_DOCUMENTS_CATALOG.find((d) => d.id === id);
-        if (!doc) return "";
-        const docHtml = buildSusDocumentHtml(doc, getFilledDataForDoc(id), timbreDe(doc));
-        const pageBreak =
-          index < docsToOpen.length - 1
-            ? '<div class="page-break" style="page-break-after: always; break-after: page; margin-bottom: 24px;"></div>'
-            : "";
-        return `${docHtml}${pageBreak}`;
-      })
-      .join("");
-
+        return doc ? buildSusDocumentHtml(doc, getFilledDataForDoc(id), timbreDe(doc)) : "";
+      }),
+    );
     if (onNavigateToEditorWithHtml) {
       onNavigateToEditorWithHtml(
         combinedHtml,

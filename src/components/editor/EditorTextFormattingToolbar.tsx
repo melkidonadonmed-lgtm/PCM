@@ -174,22 +174,22 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
               aria-expanded={isSheetConfigOpen}
               onClick={onToggleSheetConfig}
               className={`touch-target min-h-[44px] px-2.5 text-xs flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
-                isSheetConfigOpen ? "btn-tactile-primary" : "btn-tactile-secondary"
+                isSheetConfigOpen ? "nav-segmented-pill-active font-bold" : "btn-tactile-secondary"
               }`}
               title="Abrir ou recolher ajustes de página, orientação, 1/2 vias, cabeçalho, logotipos e marca d'água"
             >
               <Icon
                 name="tune"
                 size={15}
-                className={`shrink-0 ${isSheetConfigOpen ? "text-white" : "text-[var(--ink-muted)]"}`}
+                className={`shrink-0 ${isSheetConfigOpen ? "text-[var(--ink-clinical)]" : "text-[var(--ink-muted)]"}`}
               />
               <span className="sm:hidden">Folha</span>
               <span className="hidden sm:inline">Folha &amp; Timbrado</span>
               <span
-                className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-[6px] clinical-tabular-nums ${
+                className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-[6px] clinical-tabular-nums border border-[var(--hairline)] ${
                   isSheetConfigOpen
-                    ? "bg-white/20 text-white"
-                    : "bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)] border border-[var(--hairline)]"
+                    ? "bg-[var(--surface-chip-muted)] text-[var(--ink-primary)]"
+                    : "bg-[var(--surface-chip-muted)] text-[var(--ink-secondary)]"
                 }`}
               >
                 {viaLayout === "2-vias" ? "2 Vias" : "1 Via"}
@@ -384,15 +384,17 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
                   name="editorFontSize"
                   aria-label="Tamanho da fonte em pontos (pt)"
                 >
-                  {[8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28].map((sz) => (
-                    <option
-                      className="bg-[var(--surface-card)] text-[var(--ink-primary)]"
-                      key={sz}
-                      value={sz}
-                    >
-                      {sz} pt
-                    </option>
-                  ))}
+                  {Array.from(new Set([8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, baseFontSize]))
+                    .sort((a, b) => a - b)
+                    .map((sz) => (
+                      <option
+                        className="bg-[var(--surface-card)] text-[var(--ink-primary)]"
+                        key={sz}
+                        value={sz}
+                      >
+                        {sz} pt
+                      </option>
+                    ))}
                 </select>
                 <button
                   type="button"
@@ -524,7 +526,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
                 aria-pressed={activeLoadedRecipeType === regime}
                 className={`touch-target flex-1 sm:flex-initial min-h-[44px] px-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   activeLoadedRecipeType === regime
-                    ? "btn-tactile-primary"
+                    ? "nav-segmented-pill-active font-bold"
                     : "btn-tactile-secondary"
                 }`}
               >

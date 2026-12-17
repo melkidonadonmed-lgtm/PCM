@@ -5,6 +5,8 @@ export type BadgeTone = "neutral" | "info" | "clinical" | "warning" | "danger" |
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   tone?: BadgeTone;
   tabular?: boolean;
+  /** Emite role="alert" somente quando o selo comunica alerta dinâmico em tempo real (opt-in) */
+  liveAlert?: boolean;
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
@@ -29,6 +31,7 @@ const TONE_DOT_CLASSES: Partial<Record<BadgeTone, string>> = {
 export const Badge: React.FC<BadgeProps> = ({
   tone = "neutral",
   tabular = true,
+  liveAlert = false,
   className = "",
   children,
   ...rest
@@ -39,7 +42,7 @@ export const Badge: React.FC<BadgeProps> = ({
     <span
       data-state="idle"
       aria-busy={false}
-      role={tone === "danger" ? "alert" : undefined}
+      role={liveAlert ? "alert" : undefined}
       className={`${hasResponsiveDisplay ? "" : "inline-flex "}items-center gap-1.5 px-2 py-0.5 rounded-[6px] text-[11px] font-semibold tracking-tight border shadow-[inset_0_1px_0_oklch(1_0_0/0.45)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.08)] shrink-0 select-none ${
         TONE_CLASSES[tone]
       } ${tabular ? "tabular-nums clinical-tabular-nums" : ""} ${className}`.trim()}

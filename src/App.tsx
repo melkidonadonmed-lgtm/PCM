@@ -6,13 +6,10 @@ import {
   AppModuleWorkspaceSection,
   buildOncologyScreeningExamItem,
   loadDocumentEditor,
-  loadHospitalWardModule,
-  loadScoreboardModule,
   useAppLgpdAndCloudGovernance,
   useAppThemeAndSidebarViewport,
 } from './components/layout/AppWorkspaceAndModals';
 import { MobileBottomNav } from './components/MobileBottomNav';
-import type { ProtocolNavigationRequest, ProtocolsSubTab } from './components/PrescriptionsAndProtocolsView';
 import { PuxarParaAtualizar } from './components/PuxarParaAtualizar';
 import { Sidebar } from './components/Sidebar';
 import { normalizeNavigationTarget } from './config/navigation';
@@ -25,20 +22,19 @@ import {
 import type { UnifiedMedication } from './data/medicationDatabase';
 import { PATIENT_CONTEXT_SWITCH_EVENT } from './hooks/patientEncounterEventBus';
 import { useAppPatientsWorkspace } from './hooks/useAppPatientsWorkspace';
+import { useAppShellModals } from './hooks/useAppShellModals';
 import { useHospitalWardSession } from './hooks/useHospitalWardSession';
-import { useModalAccessibility } from './hooks/useModalAccessibility';
 import { parseRouteFromHash, runTabViewTransition, useNavigationSync } from './hooks/useNavigationSync';
 import { usePrescriptionSession } from './hooks/usePrescriptionSession';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { useWorkContext } from './hooks/useWorkContext';
 import { db } from './services/db';
+import { STORAGE_QUOTA_EXCEEDED_EVENT } from './services/storageService';
 import type { ActiveTab, PrescriptionItem, SusDocumentId } from './types';
-import type { TipoDocumento } from './utils/documentoClinico';
+import { dataLocalISO, type TipoDocumento } from './utils/documentoClinico';
 
 const preloadDocumentEditorSilently = () => {
   loadDocumentEditor().catch(() => {});
-  loadScoreboardModule().catch(() => {});
-  loadHospitalWardModule().catch(() => {});
 };
 
 export default function App() {
@@ -68,39 +64,31 @@ export default function App() {
     setActiveTab('print_preview');
   };
 
-  // Modais
-  const [isPatientModalOpen, setIsPatientModalOpen] = useState(false);
-  const [isDoctorModalOpen, setIsDoctorModalOpen] = useState(false);
-  const [configModalTab, setConfigModalTab] = useState<'doctor' | 'contexts' | 'sheet'>('doctor');
-  const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
-  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const [isLgpdModalOpen, setIsLgpdModalOpen] = useState(false);
-
   // Hook desacoplado de sessão clínica e persistência
   const {
-    doctor, setDoctor, patient, setPatient, prescriptionItems, setPrescriptionItems,
+    doctor, setDoctor, resetDoctorSilently, patient, setPatient, prescriptionItems, setPrescriptionItems,
     selectedExams, setSelectedExams, examIndication, setExamIndication,
     certificate, setCertificate, referral, setReferral, startNewConsultation, hydrateConsultationState,
   } = usePrescriptionSession();
 
-  const { contexts: workContexts, activeContext, switchContext, saveContext, createContext, deleteContext, loadContexts } = useWorkContext();
+  const { contexts: workContexts, activeContext, switchContext, saveContext, createContext, deleteContext, loadContexts, clearContextsState } = useWorkContext();
 
-  // Capacidade de instalação do PWA
+  // Capacidade de instalação do PWA e controle de modais/paleta
   const { isInstallable, installApp, showInstallHelp, closeInstallHelp } = usePwaInstall();
-
-  // Callbacks estáveis para modais
-  const handleOpenConfigModal = React.useCallback((tab: 'doctor' | 'contexts' | 'sheet' = 'doctor') => {
-    setConfigModalTab(tab);
-    setIsDoctorModalOpen(true);
-  }, []);
-  const handleOpenDoctorModal = React.useCallback(() => handleOpenConfigModal('doctor'), [handleOpenConfigModal]);
-  const handleCloseDoctorModal = React.useCallback(() => setIsDoctorModalOpen(false), []);
-  const handleOpenPatientModal = React.useCallback(() => setIsPatientModalOpen(true), []);
-  const handleClosePatientModal = React.useCallback(() => setIsPatientModalOpen(false), []);
-  const handleOpenBackupModal = React.useCallback(() => setIsBackupModalOpen(true), []);
-  const handleCloseBackupModal = React.useCallback(() => setIsBackupModalOpen(false), []);
-  const handleOpenLgpdModal = React.useCallback(() => setIsLgpdModalOpen(true), []);
-  const handleCloseLgpdModal = React.useCallback(() => setIsLgpdModalOpen(false), []);
+  const {
+    isPatientModalOpen, isDoctorModalOpen, configModalTab, isBackupModalOpen,
+    isCommandPaletteOpen, isLgpdModalOpen, handleOpenConfigModal, handleOpenDoctorModal,
+    handleCloseDoctorModal, handleOpenPatientModal, handleClosePatientModal, handleOpenBackupModal,
+    handleCloseBackupModal, handleOpenLgpdModal, handleCloseLgpdModal, handleOpenCommandPalette,
+    handleCloseCommandPalette, protocolInitialSubTab, setProtocolInitialSubTab,
+    protocolNavigationRequest, handleSelectProtocolFromPalette, handleConsumeProtocolNavigation,
+    installHelpModalRef,
+  } = useAppShellModals({
+    initialProtocolsSubTab: initialRoute?.protocolsSubTab ?? 'patologias',
+    showInstallHelp,
+    closeInstallHelp,
+    setActiveTab,
+  });
 
   const [editorInitialSyncTrigger, setEditorInitialSyncTrigger] = useState(0);
   const [editorCustomDoc, setEditorCustomDoc] = useState<{ html: string; title: string; type?: 'prescription' | 'referral' | 'certificate' | 'sus' | 'custom' } | null>(null);
@@ -132,9 +120,18 @@ export default function App() {
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const onPatientSwitch = () => setEditorCustomDoc(null);
+    const onStorageQuotaExceeded = () => {
+      showAppToast(
+        'Armazenamento local cheio — exporte um backup ou limpe dados antigos para evitar perda de informações.',
+      );
+    };
     window.addEventListener(PATIENT_CONTEXT_SWITCH_EVENT, onPatientSwitch);
-    return () => window.removeEventListener(PATIENT_CONTEXT_SWITCH_EVENT, onPatientSwitch);
-  }, []);
+    window.addEventListener(STORAGE_QUOTA_EXCEEDED_EVENT, onStorageQuotaExceeded);
+    return () => {
+      window.removeEventListener(PATIENT_CONTEXT_SWITCH_EVENT, onPatientSwitch);
+      window.removeEventListener(STORAGE_QUOTA_EXCEEDED_EVENT, onStorageQuotaExceeded);
+    };
+  }, [showAppToast]);
 
   const {
     hospitalBeds,
@@ -160,11 +157,22 @@ export default function App() {
     activeClinicId: activeContext?.id,
   });
 
+  const handleResetTransientUi = useCallback(() => {
+    clearBridgeStateRef.current();
+    setEditorCustomDoc(null);
+  }, []);
+
   const {
     lgpdConsent, cloudUser, handleAcceptEssentialCookies, handleAcceptAllCookies,
     handleSaveLgpdPreferences, handleClearActiveConsultationOnly, handleSanitizeShiftData, handleEraseAllLocalData, handleDismissNoLoginNotice,
   } = useAppLgpdAndCloudGovernance({
-    startNewConsultation: handleStartNewConsultation, setDoctor, loadContexts, reloadHospitalBedsFromStorage, onShowToast: showAppToast,
+    onResetTransientUi: handleResetTransientUi,
+    resetDoctorSilently,
+    setDoctor,
+    clearContextsState,
+    loadContexts,
+    reloadHospitalBedsFromStorage,
+    onShowToast: showAppToast,
   });
 
   const handleBackupRestored = React.useCallback(async () => {
@@ -173,7 +181,12 @@ export default function App() {
     await patientsWorkspace.reloadPatientsAndQueue();
   }, [loadContexts, patientsWorkspace, reloadHospitalBedsFromStorage]);
 
-  const handleUpdatePatientWeight = (newWeight: number) => setPatient((prev) => ({ ...prev, weightKg: newWeight }));
+  const handleUpdatePatientWeight = (newWeight: number) =>
+    setPatient((prev) => ({
+      ...prev,
+      weightKg: newWeight,
+      weightMeasuredAtIso: newWeight > 0 ? dataLocalISO() : undefined,
+    }));
   const handleToggleWeightCalc = (enabled: boolean) => setPatient((prev) => ({ ...prev, weightCalcEnabled: enabled }));
   const handleAddPrescriptionItem = (newItem: PrescriptionItem) => setPrescriptionItems((prev) => [...prev, newItem]);
   const handleClearPrescription = () => {
@@ -245,8 +258,6 @@ export default function App() {
   const handleNavigateToReferral = React.useCallback(() => handleSelectTab('referral'), [handleSelectTab]);
   const handleNavigateToExams = React.useCallback(() => handleSelectTab('exams'), [handleSelectTab]);
   const handleNavigateToSus = React.useCallback(() => handleSelectTab('sus'), [handleSelectTab]);
-  const handleOpenCommandPalette = React.useCallback(() => setIsCommandPaletteOpen(true), []);
-  const handleCloseCommandPalette = React.useCallback(() => setIsCommandPaletteOpen(false), []);
 
   const handleNavigateToEditorWithHtml = (html: string, title: string, type: 'prescription' | 'referral' | 'certificate' | 'sus' | 'custom' = 'custom') => {
     if (activeTab !== 'editor' && activeTab !== 'print_preview') {
@@ -265,29 +276,6 @@ export default function App() {
   }, [activeTab]);
 
   const [medicamentoPendente, setMedicamentoPendente] = useState<UnifiedMedication | null>(null);
-  const [protocolInitialSubTab, setProtocolInitialSubTab] = useState<ProtocolsSubTab>(
-    () => initialRoute?.protocolsSubTab ?? 'patologias',
-  );
-  const [protocolNavigationRequest, setProtocolNavigationRequest] = useState<ProtocolNavigationRequest | null>(null);
-  const protocolNavSeqRef = useRef(0);
-  const handleSelectProtocolFromPalette = useCallback(
-    ({ protocolId, query, subTab }: { protocolId?: string; query?: string; subTab?: ProtocolsSubTab }) => {
-      const nextSubTab = subTab ?? 'patologias';
-      protocolNavSeqRef.current += 1;
-      setProtocolInitialSubTab(nextSubTab);
-      setProtocolNavigationRequest({
-        requestId: protocolNavSeqRef.current,
-        protocolId: protocolId ?? null,
-        query: query ?? null,
-        subTab: nextSubTab,
-      });
-      setActiveTab('presc_comum');
-    },
-    [],
-  );
-  const handleConsumeProtocolNavigation = useCallback(() => {
-    setProtocolNavigationRequest(null);
-  }, []);
 
   const isAnyAppModalOpen =
     isPatientModalOpen || isDoctorModalOpen || isBackupModalOpen || isLgpdModalOpen ||
@@ -300,14 +288,6 @@ export default function App() {
     onSelectTab: handleSelectTab, onSelectHospitalSubView: setHospitalSubView,
     onSelectProtocolsSubTab: setProtocolInitialSubTab, onSelectPatientsSubTab: setPatientsSubTab,
     onOpenCommandPalette: handleOpenCommandPalette, isAnyModalOpen: isAnyAppModalOpen,
-  });
-
-  const installHelpModalRef = useRef<HTMLDivElement>(null);
-
-  useModalAccessibility({
-    isOpen: showInstallHelp,
-    onClose: closeInstallHelp,
-    containerRef: installHelpModalRef,
   });
 
   const documentsBadgeCount = selectedExams.length;

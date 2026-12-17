@@ -11,6 +11,8 @@ interface ScoreBicInfusionCardProps {
   patientWeightKg: number;
   isWeightStale?: boolean;
   weightStaleReason?: string;
+  /** Quando true (bancada multi-droga), usa peso global do topo com ajuste sob demanda */
+  useGlobalWeight?: boolean;
   onWeightChange?: (weight: number) => void;
   onAddPrescriptionItem?: (item: PrescriptionItem) => void;
   onSendToA4Editor?: (html: string, title?: string) => void;
@@ -21,6 +23,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
   patientWeightKg,
   isWeightStale = false,
   weightStaleReason,
+  useGlobalWeight = false,
   onWeightChange,
   onAddPrescriptionItem,
   onSendToA4Editor,
@@ -28,15 +31,21 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
   const [useConcentrated, setUseConcentrated] = useState(false);
   const [dose, setDose] = useState<number>(protocol.defaultDose);
   const [copiedFeedback, setCopiedFeedback] = useState(false);
+  const [showPerDrugWeight, setShowPerDrugWeight] = useState(false);
+  const [localOverrideWeightKg, setLocalOverrideWeightKg] = useState<number | null>(null);
 
   const activeSolution =
     useConcentrated && protocol.concentratedSolution
       ? protocol.concentratedSolution
       : protocol.standardSolution;
 
-  const hasValidWeight = Number.isFinite(patientWeightKg) && patientWeightKg > 0 && !isWeightStale;
+  const isUsingLocalOverride = useGlobalWeight && localOverrideWeightKg !== null;
+  const effectiveWeightKg = isUsingLocalOverride ? localOverrideWeightKg : patientWeightKg;
+  const hasValidWeight = isUsingLocalOverride
+    ? Number.isFinite(localOverrideWeightKg) && localOverrideWeightKg > 0
+    : Number.isFinite(patientWeightKg) && patientWeightKg > 0 && !isWeightStale;
   const requiresWeightBlock = !protocol.isFixedDose && !hasValidWeight;
-  const calcWeight = hasValidWeight ? patientWeightKg : 0;
+  const calcWeight = hasValidWeight ? effectiveWeightKg : 0;
 
   const calculation = requiresWeightBlock
     ? null
@@ -69,12 +78,12 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
     if (requiresWeightBlock || !calculation) return;
     const text = `[BIC — ${protocol.drugName}] Preparo: ${calculation.recommendedVehicle} (${calculation.concentrationFormatted}) | Dose Alvo: ${calculation.formattedDose}${!protocol.isFixedDose ? ` (Peso: ${calcWeight} kg)` : ""} => Vazão em Bomba: ${calculation.rateMlPerHour} mL/h. Via: ${protocol.administrationRoute}.`;
     try {
+      if (!navigator.clipboard?.writeText) return;
       await navigator.clipboard.writeText(text);
       setCopiedFeedback(true);
       setTimeout(() => setCopiedFeedback(false), 2000);
     } catch {
-      setCopiedFeedback(true);
-      setTimeout(() => setCopiedFeedback(false), 2000);
+      setCopiedFeedback(false);
     }
   };
 
@@ -129,20 +138,24 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
           </span>
           <div>
             <h4 className="text-sm font-bold text-[var(--ink-primary)]">{protocol.drugName}</h4>
-            <p className="text-[11px] text-[var(--ink-muted)]">
-              Calculadora de Vazão em Bomba de Infusão Contínua (mL/h)
-            </p>
+            {!useGlobalWeight && (
+              <p className="text-[11px] text-[var(--ink-muted)]">
+                Bomba de infusão contínua (mL/h)
+              </p>
+            )}
           </div>
         </div>
 
         {protocol.concentratedSolution ? (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl nav-segmented-tray text-xs">
             <button
               type="button"
               aria-pressed={!useConcentrated}
               onClick={() => setUseConcentrated(false)}
               className={`touch-target min-h-[44px] rounded-[10px] px-3 py-1.5 font-semibold cursor-pointer ${
-                !useConcentrated ? "btn-tactile-primary" : "btn-tactile-secondary"
+                !useConcentrated
+                  ? "nav-segmented-pill-active font-bold"
+                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               }`}
             >
               Padrão ({protocol.standardSolution.concentrationMcgMl}{" "}
@@ -156,7 +169,9 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
               aria-pressed={useConcentrated}
               onClick={() => setUseConcentrated(true)}
               className={`touch-target min-h-[44px] inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 font-semibold cursor-pointer ${
-                useConcentrated ? "btn-tactile-primary" : "btn-tactile-secondary"
+                useConcentrated
+                  ? "nav-segmented-pill-active font-bold"
+                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               }`}
             >
               <span
@@ -204,30 +219,83 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
 
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
         {!protocol.isFixedDose ? (
-          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3">
-            <label
-              htmlFor={`bic-weight-${protocol.drugId ?? protocol.drugName}`}
-              className="block text-[11px] font-medium text-[var(--ink-muted)]"
-            >
-              Peso do Paciente (<span className="clinical-unit">kg</span>)
-            </label>
-            <div className="mt-1 flex items-center gap-2">
-              <input
-                id={`bic-weight-${protocol.drugId ?? protocol.drugName}`}
-                type="number"
-                min={0}
-                max={300}
-                placeholder="Informe peso"
-                value={patientWeightKg > 0 ? patientWeightKg : ""}
-                onChange={(e) => {
-                  const v = parseFloat(e.target.value);
-                  onWeightChange?.(Number.isFinite(v) && v > 0 ? Math.min(300, v) : 0);
-                }}
-                className="tactile-input w-full h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-2.5 py-1.5 font-mono text-sm font-bold text-[var(--ink-primary)] clinical-tabular-nums"
-              />
-              <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">kg</span>
+          useGlobalWeight && !showPerDrugWeight ? (
+            <div className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3">
+              <div>
+                <span className="text-[11px] font-medium text-[var(--ink-muted)] block">
+                  Peso em uso
+                </span>
+                <span className="mt-0.5 block font-mono text-sm font-bold text-[var(--ink-primary)] clinical-tabular-nums">
+                  {hasValidWeight ? `${calcWeight} kg` : "Sem peso"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPerDrugWeight(true)}
+                className="chip-neutral touch-target min-h-[44px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer self-start"
+              >
+                <Icon name="edit" size={13} />
+                <span>Ajustar peso (esta droga)</span>
+              </button>
             </div>
-          </div>
+          ) : (
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3">
+              <div className="flex items-center justify-between gap-1">
+                <label
+                  htmlFor={`bic-weight-${protocol.drugId ?? protocol.drugName}`}
+                  className="block text-[11px] font-medium text-[var(--ink-muted)]"
+                >
+                  {useGlobalWeight ? "Peso desta droga" : "Peso do Paciente"} (
+                  <span className="clinical-unit">kg</span>)
+                </label>
+                {useGlobalWeight && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocalOverrideWeightKg(null);
+                      setShowPerDrugWeight(false);
+                    }}
+                    className="touch-target min-h-[44px] px-2 rounded-lg text-[11px] font-semibold text-[var(--ink-clinical)] hover:underline cursor-pointer"
+                  >
+                    Usar global
+                  </button>
+                )}
+              </div>
+              <div className="mt-1 flex items-center gap-2">
+                <input
+                  id={`bic-weight-${protocol.drugId ?? protocol.drugName}`}
+                  type="number"
+                  min={0}
+                  max={300}
+                  placeholder="Ex.: 70"
+                  value={
+                    useGlobalWeight
+                      ? localOverrideWeightKg !== null
+                        ? localOverrideWeightKg > 0
+                          ? localOverrideWeightKg
+                          : ""
+                        : hasValidWeight
+                          ? patientWeightKg
+                          : ""
+                      : hasValidWeight
+                        ? patientWeightKg
+                        : ""
+                  }
+                  onChange={(e) => {
+                    const v = parseFloat(e.target.value);
+                    const safeVal = Number.isFinite(v) && v > 0 ? Math.min(300, v) : 0;
+                    if (useGlobalWeight) {
+                      setLocalOverrideWeightKg(e.target.value.trim() === "" ? null : safeVal);
+                    } else {
+                      onWeightChange?.(safeVal);
+                    }
+                  }}
+                  className="tactile-input w-full h-11 min-h-[44px] rounded-[10px] border border-[var(--border-control)] px-2.5 py-1.5 font-mono text-sm font-bold text-[var(--ink-primary)] clinical-tabular-nums"
+                />
+                <span className="font-mono text-xs text-[var(--ink-muted)] clinical-unit">kg</span>
+              </div>
+            </div>
+          )
         ) : (
           <div className="flex flex-col justify-center rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] p-3">
             <span className="text-[11px] font-medium text-[var(--ink-muted)]">
@@ -298,7 +366,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
         >
           <Icon name="warning" size={14} className="mt-0.5 shrink-0" />
           <span>
-            {weightStaleReason ||
+            {(isWeightStale && weightStaleReason) ||
               "Sem peso, sem dose: informe o peso corporal real (> 0 kg) para calcular e prescrever a vazão em BIC."}
           </span>
         </div>
@@ -323,8 +391,8 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
       ) : null}
 
       <div className="mt-3">
-        <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-          Matriz Rápida de Titulação à Beira do Leito (Toque para selecionar)
+        <span className="mb-1.5 block text-[11px] font-semibold text-[var(--ink-muted)]">
+          Matriz rápida de titulação à beira do leito (toque para selecionar)
         </span>
         <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5 md:grid-cols-8">
           {titrationSteps.map((step) => {
@@ -337,7 +405,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
                 onClick={() => setDose(step.dose)}
                 className={`touch-target min-h-[44px] flex flex-col items-center justify-center rounded-[10px] px-2 py-1.5 text-center font-mono cursor-pointer clinical-tabular-nums ${
                   isActiveStep
-                    ? "btn-tactile-primary"
+                    ? "nav-segmented-pill-active font-bold"
                     : step.isWarning
                       ? "btn-tactile-secondary border-[var(--accent-rose-border)]"
                       : "btn-tactile-secondary"
@@ -387,7 +455,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
               type="button"
               disabled={requiresWeightBlock}
               onClick={handleSendBicToA4}
-              className="touch-target btn-tactile-primary min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="touch-target btn-tactile-clinical min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Icon name="description" size={14} />
               Enviar BIC ao Editor A4

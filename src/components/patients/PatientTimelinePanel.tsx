@@ -195,16 +195,18 @@ export const PatientTimelinePanel: React.FC<PatientTimelinePanelProps> = ({
                     tone={
                       enc.status === "voided"
                         ? "danger"
-                        : enc.status === "finalized"
+                        : enc.status === "finalized" || enc.status === "signed"
                           ? "clinical"
                           : "neutral"
                     }
                   >
                     {enc.status === "voided"
                       ? "Anulado"
-                      : enc.status === "finalized"
-                        ? "Finalizado"
-                        : "Em aberto"}
+                      : enc.status === "signed"
+                        ? "Assinado"
+                        : enc.status === "finalized"
+                          ? "Finalizado"
+                          : "Em aberto"}
                   </Badge>
                   {enc.conflictOfId && (
                     <Badge tone="warning">Cópia de conflito E2EE — revisar</Badge>
@@ -237,7 +239,7 @@ export const PatientTimelinePanel: React.FC<PatientTimelinePanelProps> = ({
                       <span>Clonar para Nova Consulta</span>
                     </button>
                   )}
-                  {enc.status === "finalized" && (
+                  {(enc.status === "finalized" || enc.status === "signed") && (
                     <button
                       type="button"
                       onClick={() => setVoidTargetId(enc.id)}

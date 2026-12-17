@@ -308,7 +308,10 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
           {tipo === "certificate" &&
             certificate &&
             (() => {
-              const dias = Math.max(1, certificate.daysOff || 1);
+              const dias =
+                typeof certificate.daysOff === "number" && Number.isFinite(certificate.daysOff)
+                  ? Math.max(0, Math.floor(certificate.daysOff))
+                  : 1;
               const documento = certificate.documentNumber?.trim() || documentoPaciente;
               const nomeAtestado =
                 certificate.patientName?.trim() ||
@@ -332,14 +335,24 @@ export const DocumentoClinico: React.FC<DocumentoClinicoProps> = ({
                       {nomeAtestado}
                     </strong>
                     , {documento ? `portador(a) do documento nº ${documento}, ` : ""}
-                    esteve sob meus cuidados médicos profissionais no dia{" "}
-                    {dataCurta(certificate.startDate, emissao)}, necessitando de{" "}
-                    <strong style={{ fontWeight: 700 }}>
-                      {dias} ({numeroPorExtenso(dias)}) dia(s)
-                    </strong>{" "}
-                    de repouso e afastamento de suas atividades habituais
-                    {certificate.periodText?.trim() ? ` ${certificate.periodText.trim()}` : ""}, com
-                    retorno previsto a partir de {dataCurta(certificate.endDate, emissao)}.
+                    {dias === 0 ? (
+                      <>
+                        compareceu sob meus cuidados médicos profissionais no dia{" "}
+                        {dataCurta(certificate.startDate, emissao)}
+                        {certificate.periodText?.trim() ? ` ${certificate.periodText.trim()}` : ""}.
+                      </>
+                    ) : (
+                      <>
+                        esteve sob meus cuidados médicos profissionais no dia{" "}
+                        {dataCurta(certificate.startDate, emissao)}, necessitando de{" "}
+                        <strong style={{ fontWeight: 700 }}>
+                          {dias} ({numeroPorExtenso(dias)}) dia(s)
+                        </strong>{" "}
+                        de repouso e afastamento de suas atividades habituais
+                        {certificate.periodText?.trim() ? ` ${certificate.periodText.trim()}` : ""},
+                        com retorno previsto a partir de {dataCurta(certificate.endDate, emissao)}.
+                      </>
+                    )}
                   </p>
 
                   {/* CID-10 somente com consentimento expresso do paciente (Resolução CFM nº 2.381/2024) */}

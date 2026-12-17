@@ -18,7 +18,9 @@ type AuthCallback = (user: DoctorUserProfile | null) => void;
 
 const CLOUD_AUTH_ACTIVE_KEY = "prescmed_cloud_auth_active";
 const CLOUD_PENDING_DELETES_KEY = "prescmed_cloud_pending_deletes";
-const CLOUD_LAST_UID_KEY = "prescmed_cloud_last_uid";
+// Chave exclusiva da camada de autenticação (nunca sobrescrever `prescmed_cloud_last_uid`,
+// que pertence exclusivamente ao `cloudSyncManager` para detectar `isCrossAccountSwitch`).
+const CLOUD_AUTH_LAST_UID_KEY = "prescmed_cloud_auth_last_uid";
 
 /**
  * Identifica cancelamentos benignos de popup de login (quando o médico fecha a janela
@@ -55,6 +57,8 @@ class CloudAuthService {
   private listeners: Set<AuthCallback> = new Set();
   private isInitialized = false;
   private initPromise: Promise<void> | null = null;
+  private authTransitionSeq = 0;
+  private pendingSanitizePromise: Promise<void> | null = null;
 
   private mapFirebaseUser(user: User): DoctorUserProfile {
     return {
@@ -65,13 +69,25 @@ class CloudAuthService {
     };
   }
 
+  private runDeduplicatedSanitize(): Promise<void> {
+    if (!this.pendingSanitizePromise) {
+      this.pendingSanitizePromise = lgpdConsentService
+        .sanitizeSharedShiftClinicalData()
+        .finally(() => {
+          this.pendingSanitizePromise = null;
+        });
+    }
+    return this.pendingSanitizePromise;
+  }
+
   private async guardCrossAccountTransition(nextUid: string): Promise<void> {
     const previousUid =
-      this.currentUser?.uid || storageService.loadRawString(CLOUD_LAST_UID_KEY, null);
+      this.currentUser?.uid || storageService.loadRawString(CLOUD_AUTH_LAST_UID_KEY, null);
     if (previousUid && previousUid !== nextUid) {
       invokeVaultLockCallback();
-      await lgpdConsentService.sanitizeSharedShiftClinicalData();
+      await this.runDeduplicatedSanitize();
     }
+    storageService.saveRawString(CLOUD_AUTH_LAST_UID_KEY, nextUid);
   }
 
   /**
@@ -128,14 +144,19 @@ class CloudAuthService {
         }
 
         onAuthStateChanged(auth, (user: User | null) => {
+          const seq = ++this.authTransitionSeq;
           if (user) {
             const prevUid =
-              this.currentUser?.uid || storageService.loadRawString(CLOUD_LAST_UID_KEY, null);
+              this.currentUser?.uid || storageService.loadRawString(CLOUD_AUTH_LAST_UID_KEY, null);
             const isCrossAccount = Boolean(prevUid && prevUid !== user.uid);
             if (isCrossAccount) {
               invokeVaultLockCallback();
-              void lgpdConsentService.sanitizeSharedShiftClinicalData().finally(() => {
+              void this.runDeduplicatedSanitize().finally(() => {
+                if (this.authTransitionSeq !== seq || auth.currentUser?.uid !== user.uid) {
+                  return;
+                }
                 this.currentUser = this.mapFirebaseUser(user);
+                storageService.saveRawString(CLOUD_AUTH_LAST_UID_KEY, user.uid);
                 storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
                 redirectUser = null;
                 this.notifyListeners();
@@ -143,6 +164,7 @@ class CloudAuthService {
               return;
             }
             this.currentUser = this.mapFirebaseUser(user);
+            storageService.saveRawString(CLOUD_AUTH_LAST_UID_KEY, user.uid);
             storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
           } else if (redirectSettled && !redirectUser) {
             invokeVaultLockCallback();
@@ -175,7 +197,6 @@ class CloudAuthService {
   async loginWithGoogle(): Promise<DoctorUserProfile | null> {
     // O clique explícito do médico em "Conectar Nuvem" registra o opt-in para cookies de autenticação Firebase (LGPD Art. 7º, I)
     lgpdConsentService.saveConsent({ cloudAuthCookies: true }, { markConsentedNow: true });
-    storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
 
     const cached = getCachedFirebaseInstances();
     if (cached) {
@@ -192,6 +213,9 @@ class CloudAuthService {
         return this.currentUser;
       } catch (error) {
         if (isBenignPopupAuthError(error)) {
+          if (!this.currentUser) {
+            storageService.removeItem(CLOUD_AUTH_ACTIVE_KEY);
+          }
           return null;
         }
         const code = (error as { code?: string })?.code;
@@ -199,6 +223,7 @@ class CloudAuthService {
           code === "auth/popup-blocked" ||
           code === "auth/operation-not-supported-in-this-environment"
         ) {
+          storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
           await authModule.signInWithRedirect(auth, provider);
           return null;
         }
@@ -209,6 +234,7 @@ class CloudAuthService {
     const { auth, authModule } = await getFirebaseInstances();
     const provider = new authModule.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
+    storageService.saveRawString(CLOUD_AUTH_ACTIVE_KEY, "true");
     await authModule.signInWithRedirect(auth, provider);
     return null;
   }
@@ -232,6 +258,7 @@ class CloudAuthService {
         (consent.vaultE2eeSync && !keepTrusted),
     );
     invokeVaultLockCallback();
+    this.authTransitionSeq += 1;
 
     try {
       const { auth } = await getFirebaseInstances();

@@ -54,21 +54,37 @@ export function verifyDistChunkGraph(distDir) {
 
   const entryCode = fs.readFileSync(path.join(assetsDir, entryIndexFile), "utf-8");
   for (const chunkPrefix of FORBIDDEN_ENTRY_IMPORTS) {
-    const importRegex = new RegExp(`from\\s*["']\\.\\/${chunkPrefix}`);
+    const importRegex = new RegExp(`(?:from|import)\\s*["']\\.\\/${chunkPrefix}`);
     if (importRegex.test(entryCode)) {
       throw new Error(`Chunk de entrada ${entryIndexFile} não pode importar ${chunkPrefix}`);
     }
   }
 
   const swContent = fs.readFileSync(distSwPath, "utf-8");
-  if (/ai-assistant-[A-Za-z0-9_-]+\.(?:js|css)/.test(swContent)) {
-    throw new Error("dist/sw.js não pode fazer precache do chunk ai-assistant");
+  for (const chunkPrefix of FORBIDDEN_PRECACHE_IMPORTS) {
+    const swChunkRegex = new RegExp(`${chunkPrefix}[A-Za-z0-9_-]+\\.(?:js|css)`);
+    if (swChunkRegex.test(swContent)) {
+      throw new Error(`dist/sw.js não pode fazer precache do chunk ${chunkPrefix}`);
+    }
   }
-  const precachedJs = Array.from(swContent.matchAll(/url:"(assets\/[^"]+\.js)"/g)).map(
-    (match) => match[1],
-  );
+  const precachedUrls = Array.from(swContent.matchAll(/url:"([^"]+)"/g)).map((match) => match[1]);
+  const precachedJs = precachedUrls.filter((url) => /^assets\/.+\.js$/.test(url));
   if (precachedJs.length === 0) {
     throw new Error("dist/sw.js não contém chunks JS no manifesto de precache");
+  }
+
+  let totalPrecacheBytes = 0;
+  for (const relPath of precachedUrls) {
+    const filePath = path.join(distDir, relPath);
+    if (fs.existsSync(filePath)) {
+      totalPrecacheBytes += fs.statSync(filePath).size;
+    }
+  }
+  const MAX_TOTAL_PRECACHE_BYTES = 6 * 1024 * 1024;
+  if (totalPrecacheBytes > MAX_TOTAL_PRECACHE_BYTES) {
+    throw new Error(
+      `Precache total do Service Worker (${(totalPrecacheBytes / (1024 * 1024)).toFixed(2)} MiB) excede o teto de 6.00 MiB`,
+    );
   }
 
   for (const relPath of precachedJs) {
@@ -78,7 +94,7 @@ export function verifyDistChunkGraph(distDir) {
     }
     const chunkCode = fs.readFileSync(chunkPath, "utf-8");
     for (const chunkPrefix of FORBIDDEN_PRECACHE_IMPORTS) {
-      const importRegex = new RegExp(`from\\s*["']\\.\\/${chunkPrefix}`);
+      const importRegex = new RegExp(`(?:from|import)\\s*["']\\.\\/${chunkPrefix}`);
       if (importRegex.test(chunkCode)) {
         throw new Error(`Chunk precacheado ${relPath} não pode importar ${chunkPrefix}`);
       }
@@ -88,6 +104,7 @@ export function verifyDistChunkGraph(distDir) {
   return {
     entryIndexFile,
     precachedJsCount: precachedJs.length,
+    totalPrecacheMiB: (totalPrecacheBytes / (1024 * 1024)).toFixed(2),
   };
 }
 
@@ -99,6 +116,6 @@ if (isMainModule) {
   const distDir = path.join(repoRoot, "dist");
   const summary = verifyDistChunkGraph(distDir);
   console.log(
-    `[verify:dist] OK — entry=${summary.entryIndexFile}, precachedJs=${summary.precachedJsCount}`,
+    `[verify:dist] OK — entry=${summary.entryIndexFile}, precachedJs=${summary.precachedJsCount}, precache=${summary.totalPrecacheMiB} MiB`,
   );
 }

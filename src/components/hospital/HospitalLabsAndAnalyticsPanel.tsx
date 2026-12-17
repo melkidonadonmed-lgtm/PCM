@@ -5,6 +5,7 @@ import type {
   HospitalImagingExamEntry,
   HospitalLabPanelEntry,
 } from "../../core/domain/clinicalEntities";
+import { dataLocalISO } from "../../utils/documentoClinico";
 import {
   CANONICAL_LAB_MARKERS,
   computeLongitudinalLabDeltas,
@@ -28,6 +29,11 @@ export interface HospitalLabsAndAnalyticsPanelProps {
   onOpenScoreboardForBed?: (calculatorId?: string) => void;
 }
 
+function getTodayDateBr(): string {
+  const [y, m, d] = dataLocalISO().split("-");
+  return `${d}/${m}/${y}`;
+}
+
 export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPanelProps> = ({
   mode,
   bedRecord,
@@ -36,9 +42,9 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
   initialScoreAcronym = null,
   onOpenScoreboardForBed,
 }) => {
-  const [newLabDateBr, setNewLabDateBr] = useState("24/10/2026");
+  const [newLabDateBr, setNewLabDateBr] = useState(getTodayDateBr);
   const [newLabValues, setNewLabValues] = useState<Record<string, string>>({});
-  const [newImgDateBr, setNewImgDateBr] = useState("24/10/2026");
+  const [newImgDateBr, setNewImgDateBr] = useState(getTodayDateBr);
   const [newImgModality, setNewImgModality] = useState("");
   const [newImgFindings, setNewImgFindings] = useState("");
 
