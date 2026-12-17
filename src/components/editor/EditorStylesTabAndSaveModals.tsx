@@ -129,7 +129,7 @@ export const EditorStylesDrawerTab: React.FC<EditorStylesDrawerTabProps> = ({
         {DEFAULT_PRESCRIPTION_STYLES.map((st) => (
           <div
             key={st.id}
-            className="p-3.5 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-control)] transition"
+            className="p-3.5 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-medium)] transition"
           >
             <div className="flex items-center justify-between mb-1 gap-2">
               <h5 className="text-xs font-bold text-[var(--ink-primary)] flex items-center gap-1.5">

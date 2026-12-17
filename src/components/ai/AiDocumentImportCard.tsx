@@ -165,7 +165,7 @@ export const AiDocumentImportCard: React.FC<{
   };
 
   return (
-    <div className="rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
+    <div className="ai-a2ui-card rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
       <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
         <Icon name="fact_check" size={18} className="text-[var(--ink-clinical)]" />
         <span>Importação Verificada — {card.sourceLabel}</span>

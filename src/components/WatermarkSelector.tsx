@@ -84,7 +84,7 @@ export const WatermarkSelector: React.FC<WatermarkSelectorProps> = ({
                   }}
                   className={`touch-target min-h-[44px] w-full text-left p-2 rounded-xl text-xs flex items-center justify-between gap-2.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none border ${
                     isSelected
-                      ? "bg-[var(--surface-card-lit)] text-[var(--ink-primary)] font-semibold border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30"
+                      ? "bg-[var(--surface-card-lit)] text-[var(--ink-primary)] font-semibold border-[var(--accent-primary-border)] ring-1 ring-[var(--accent-focus)]/20"
                       : "border-transparent hover:bg-[var(--surface-hover)] text-[var(--ink-secondary)] font-medium"
                   }`}
                 >

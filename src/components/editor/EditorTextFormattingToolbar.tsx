@@ -365,7 +365,7 @@ export const EditorTextFormattingToolbar: React.FC<EditorTextFormattingToolbarPr
                 />
               </div>
 
-              <div className="flex items-center h-11 rounded-[10px] bg-[var(--surface-card-lit)] border border-[var(--border-control)] px-0.5 text-xs shrink-0">
+              <div className="flex items-center h-11 rounded-[10px] bg-[var(--surface-card-lit)] border border-[var(--hairline)] px-0.5 text-xs shrink-0">
                 <button
                   type="button"
                   onClick={() => setBaseFontSize((prev) => Math.max(8, prev - 1))}

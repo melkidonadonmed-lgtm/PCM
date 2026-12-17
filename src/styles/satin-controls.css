@@ -6,7 +6,7 @@
 @layer components {
   /* 1. Subtle Satin Upgrade for Discreet Neutral Chips (.chip-neutral) */
   .chip-neutral {
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.992 0.003 248) 0%, oklch(0.955 0.007 248) 100%), var(--btn-rim-grad);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.976 0.004 248) 0%, oklch(0.942 0.007 248) 100%), var(--btn-rim-grad);
     background-origin: border-box;
     background-clip: padding-box, border-box;
     border: 1px solid transparent;
@@ -22,59 +22,103 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .chip-neutral:hover:not(:disabled) {
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.972 0.005 248) 100%), var(--btn-rim-hover-grad);
-      box-shadow: var(--btn-shadow-hover);
+    .chip-neutral:hover:not(:disabled, [data-active="true"], [aria-pressed="true"]) {
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.990 0.003 248) 0%, oklch(0.960 0.006 248) 100%), var(--btn-rim-hover-grad);
     }
 
-    .dark .chip-neutral:hover:not(:disabled) {
+    .dark .chip-neutral:hover:not(:disabled, [data-active="true"], [aria-pressed="true"]) {
       background-image: linear-gradient(180deg var(--in-oklab), oklch(0.296 0.008 262) 0%, oklch(0.258 0.008 262) 100%), var(--btn-rim-hover-grad);
-      box-shadow: var(--btn-shadow-hover);
     }
   }
 
+  /* Law #2 (ui-kits): Borderless 3-layer latched state — zero border-box rim or outer ring */
   .chip-neutral:is([data-active="true"], [aria-pressed="true"]),
   .satin-latched {
     background-color: var(--surface-pressed);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.916 0.011 248) 0%, oklch(0.942 0.008 248) 100%), linear-gradient(180deg var(--in-oklab), color-mix(in oklab, var(--ink-accent) 28%, var(--btn-rim-top)) 0%, color-mix(in oklab, var(--ink-accent) 40%, var(--btn-rim-bottom)) 100%);
-    background-origin: border-box;
-    background-clip: padding-box, border-box;
+    background-image: none;
+    background-clip: padding-box;
     color: var(--ink-primary);
     border: 1px solid transparent;
     box-shadow: var(--shadow-latched);
+    transform: translate3d(0, 1px, 0);
     font-weight: 700;
   }
 
   .dark .chip-neutral:is([data-active="true"], [aria-pressed="true"]),
   .dark .satin-latched {
     background-color: var(--surface-pressed);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.168 0.007 262) 0%, oklch(0.205 0.007 262) 100%), var(--btn-rim-hover-grad);
-    background-origin: border-box;
-    background-clip: padding-box, border-box;
+    background-image: none;
+    background-clip: padding-box;
     color: var(--ink-primary);
     border: 1px solid transparent;
     box-shadow: var(--shadow-latched);
+    transform: translate3d(0, 1px, 0);
     font-weight: 700;
   }
 
-  /* 2. Satin Active Filter / Selection Pill (Unified Anodized Slate Graphite — Exact Match to .btn-tactile-primary) */
+  /* Shared Tapered Grazing Filament for Surface Controls & Filled Pills (Single Catchlight Law) */
+  :is(.tactile-btn-secondary, .btn-tactile-secondary, .tactile-btn-danger, .btn-tactile-danger, .btn-tactile-icon, .chip-neutral, .nav-segmented-pill-active)::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: min(14px, 22%);
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--grazing-rim), transparent);
+    transition: opacity 0.16s var(--ease-spring);
+  }
+
+  :is(.tactile-btn-secondary, .btn-tactile-secondary, .tactile-btn-danger, .btn-tactile-danger, .btn-tactile-icon, .chip-neutral):is(:active, [aria-pressed="true"], [data-active="true"], [data-selected="true"])::before,
+  .nav-segmented-pill-active:active::before {
+    opacity: 0;
+  }
+
+  :is(.pill-tactile-active, .pill-tactile-clinical, .pill-tactile-danger)::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: min(14px, 22%);
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--grazing-rim-on-fill), transparent);
+    transition: opacity 0.16s var(--ease-spring);
+  }
+
+  :is(.pill-tactile-active, .pill-tactile-clinical, .pill-tactile-danger):active::before {
+    opacity: 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is(.tactile-btn-secondary, .btn-tactile-secondary, .tactile-btn-danger, .btn-tactile-danger, .btn-tactile-icon, .chip-neutral):hover:not(:disabled, [aria-pressed="true"], [data-active="true"], [data-selected="true"])::before {
+      background: linear-gradient(90deg, transparent, var(--grazing-rim-strong), transparent);
+    }
+
+    :is(.pill-tactile-active, .pill-tactile-clinical, .pill-tactile-danger):hover:not(:disabled)::before {
+      background: linear-gradient(90deg, transparent, var(--grazing-rim-on-fill-strong), transparent);
+    }
+  }
+
+  /* 2. Satin Active Filter / Selection Pill (Unified Anodized Slate Graphite) */
   .pill-tactile-active {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     text-align: center;
     line-height: 1.2;
     background-color: var(--primary);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.350 0.040 248) 0%, oklch(0.268 0.036 248) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.450 0.040 248 / 0.55) 0%, oklch(0.200 0.032 248 / 0.85) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.340 0.038 248) 0%, oklch(0.272 0.036 248) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.380 0.038 248 / 0.42) 0%, oklch(0.215 0.032 248 / 0.52) 100%);
     background-origin: border-box;
     background-clip: padding-box, border-box;
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid transparent;
     box-shadow:
-      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.22),
-      0 1px 2px 0 oklch(0.14 0.024 252 / 0.28),
-      0 4px 10px -2px oklch(0.14 0.024 252 / 0.22),
-      0 10px 20px -6px oklch(0.14 0.024 252 / 0.16);
+      inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(0.16 0.024 252 / 0.34),
+      0 1px 2px 0 oklch(0.14 0.024 252 / 0.24),
+      0 4px 10px -2px oklch(0.14 0.024 252 / 0.20),
+      0 10px 20px -6px oklch(0.14 0.024 252 / 0.14);
     font-weight: 600;
     touch-action: manipulation;
     user-select: none;
@@ -84,51 +128,54 @@
 
   .dark .pill-tactile-active {
     background-color: var(--primary);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.355 0.015 260) 0%, oklch(0.295 0.014 260) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.26) 0%, oklch(1 0 0 / 0.08) 48%, oklch(0.085 0.008 262 / 0.55) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.348 0.015 260) 0%, oklch(0.292 0.014 260) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.10) 0%, oklch(1 0 0 / 0.06) 50%, oklch(0.085 0.008 262 / 0.36) 100%);
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid transparent;
     box-shadow:
-      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.20),
-      0 1px 2px 0 oklch(0.085 0.010 262 / 0.68),
-      0 4px 10px -2px oklch(0.085 0.010 262 / 0.50),
-      0 10px 22px -6px oklch(0.085 0.010 262 / 0.36);
+      inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 var(--rim-undercut),
+      0 0 14px -4px var(--shadow-glow),
+      0 1px 2px 0 var(--shadow-ao),
+      0 4px 10px -2px var(--shadow-key);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .pill-tactile-active:hover:not(:disabled) {
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.375 0.042 248) 0%, oklch(0.292 0.038 248) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.490 0.042 248 / 0.62) 0%, oklch(0.210 0.032 248 / 0.88) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.365 0.040 248) 0%, oklch(0.295 0.038 248) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.415 0.040 248 / 0.48) 0%, oklch(0.220 0.032 248 / 0.56) 100%);
       transform: translate3d(0, -1px, 0);
     }
 
     .dark .pill-tactile-active:hover:not(:disabled) {
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.385 0.015 260) 0%, oklch(0.325 0.014 260) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.34) 0%, oklch(1 0 0 / 0.11) 48%, oklch(0.085 0.008 262 / 0.55) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.378 0.015 260) 0%, oklch(0.320 0.014 260) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.14) 0%, oklch(1 0 0 / 0.08) 50%, oklch(0.085 0.008 262 / 0.36) 100%);
       transform: translate3d(0, -1px, 0);
     }
   }
 
   .pill-tactile-active:active:not(:disabled) {
     transform: scale(0.985) translate3d(0, 1px, 0);
-    box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.16), 0 1px 2px oklch(0.085 0.010 262 / 0.42);
+    box-shadow: var(--btn-shadow-press);
   }
 
   /* 3. Satin Active Clinical Pill (Mineral Sage Teal — Scoreboard quick-pins & added badges) */
   .pill-tactile-clinical {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     text-align: center;
     line-height: 1.2;
     background-color: var(--clinical);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.445 0.072 186) 0%, oklch(0.382 0.066 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.560 0.072 186 / 0.55) 0%, oklch(0.285 0.044 186 / 0.85) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.440 0.072 186) 0%, oklch(0.382 0.066 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.490 0.072 186 / 0.40) 0%, oklch(0.285 0.044 186 / 0.52) 100%);
     background-origin: border-box;
     background-clip: padding-box, border-box;
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid transparent;
     box-shadow:
-      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.22),
-      0 1px 2px 0 oklch(0.14 0.024 186 / 0.28),
-      0 4px 10px -2px oklch(0.14 0.024 186 / 0.22),
-      0 10px 20px -6px oklch(0.14 0.024 186 / 0.16);
+      inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(0.16 0.028 186 / 0.32),
+      0 1px 2px 0 oklch(0.14 0.024 186 / 0.24),
+      0 4px 10px -2px oklch(0.14 0.024 186 / 0.20),
+      0 10px 20px -6px oklch(0.14 0.024 186 / 0.14);
     font-weight: 600;
     touch-action: manipulation;
     user-select: none;
@@ -138,51 +185,54 @@
 
   .dark .pill-tactile-clinical {
     background-color: var(--clinical);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.438 0.070 186) 0%, oklch(0.386 0.066 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.26) 0%, oklch(1 0 0 / 0.08) 48%, oklch(0.085 0.008 262 / 0.52) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.435 0.070 186) 0%, oklch(0.384 0.066 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.10) 0%, oklch(1 0 0 / 0.06) 50%, oklch(0.085 0.008 262 / 0.36) 100%);
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid transparent;
     box-shadow:
-      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.22),
-      0 1px 2px 0 oklch(0.085 0.010 262 / 0.66),
-      0 4px 10px -2px oklch(0.085 0.010 262 / 0.48),
-      0 10px 22px -6px oklch(0.085 0.010 262 / 0.34);
+      inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 var(--rim-undercut),
+      0 0 14px -4px var(--shadow-glow),
+      0 1px 2px 0 var(--shadow-ao),
+      0 4px 10px -2px var(--shadow-key);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .pill-tactile-clinical:hover:not(:disabled) {
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.422 0.070 186) 0%, oklch(0.358 0.062 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.540 0.070 186 / 0.60) 0%, oklch(0.265 0.040 186 / 0.88) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.420 0.070 186) 0%, oklch(0.360 0.062 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.475 0.070 186 / 0.46) 0%, oklch(0.265 0.040 186 / 0.56) 100%);
       transform: translate3d(0, -1px, 0);
     }
 
     .dark .pill-tactile-clinical:hover:not(:disabled) {
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.452 0.072 186) 0%, oklch(0.398 0.068 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.34) 0%, oklch(1 0 0 / 0.11) 48%, oklch(0.085 0.008 262 / 0.52) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.452 0.072 186) 0%, oklch(0.398 0.068 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.14) 0%, oklch(1 0 0 / 0.08) 50%, oklch(0.085 0.008 262 / 0.36) 100%);
       transform: translate3d(0, -1px, 0);
     }
   }
 
   .pill-tactile-clinical:active:not(:disabled) {
     transform: scale(0.985) translate3d(0, 1px, 0);
-    box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.16), 0 1px 2px oklch(0.085 0.010 262 / 0.42);
+    box-shadow: var(--btn-shadow-press);
   }
 
   /* 4. Satin Active Critical / Emergency Pill (Carmim Farmacêutico — EPARADA & INCA) */
   .pill-tactile-danger {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     text-align: center;
     line-height: 1.2;
     background-color: var(--p-rose-700);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.465 0.155 18) 0%, oklch(0.395 0.145 18) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.580 0.150 18 / 0.55) 0%, oklch(0.300 0.120 18 / 0.85) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.460 0.155 18) 0%, oklch(0.395 0.145 18) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.515 0.145 18 / 0.42) 0%, oklch(0.300 0.120 18 / 0.54) 100%);
     background-origin: border-box;
     background-clip: padding-box, border-box;
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid transparent;
     box-shadow:
-      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.22),
-      0 1px 2px 0 oklch(0.18 0.060 18 / 0.30),
-      0 4px 10px -2px oklch(0.18 0.060 18 / 0.24),
-      0 10px 20px -6px oklch(0.18 0.060 18 / 0.18);
+      inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(0.18 0.060 18 / 0.36),
+      0 1px 2px 0 oklch(0.18 0.060 18 / 0.26),
+      0 4px 10px -2px oklch(0.18 0.060 18 / 0.20),
+      0 10px 20px -6px oklch(0.18 0.060 18 / 0.14);
     font-weight: 700;
     touch-action: manipulation;
     user-select: none;
@@ -192,19 +242,19 @@
 
   .dark .pill-tactile-danger {
     background-color: oklch(0.455 0.155 18);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.475 0.155 18) 0%, oklch(0.415 0.148 18) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.26) 0%, oklch(1 0 0 / 0.08) 48%, oklch(0.085 0.008 262 / 0.52) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.470 0.155 18) 0%, oklch(0.412 0.148 18) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.10) 0%, oklch(1 0 0 / 0.06) 50%, oklch(0.085 0.008 262 / 0.36) 100%);
     color: var(--text-inverse, #FFFFFF);
     border: 1px solid transparent;
     box-shadow:
-      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.22),
-      0 1px 2px 0 oklch(0.085 0.010 262 / 0.66),
-      0 4px 10px -2px oklch(0.085 0.010 262 / 0.48),
-      0 10px 22px -6px oklch(0.085 0.010 262 / 0.36);
+      inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 var(--rim-undercut),
+      0 0 14px -4px var(--shadow-glow),
+      0 1px 2px 0 var(--shadow-ao),
+      0 4px 10px -2px var(--shadow-key);
   }
 
   .pill-tactile-danger:active:not(:disabled) {
     transform: scale(0.985) translate3d(0, 1px, 0);
-    box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.16), 0 1px 2px oklch(0.085 0.010 262 / 0.42);
+    box-shadow: var(--btn-shadow-press);
   }
 
   /* 5. Sculpted Dense Toolbar Button (Editor A4 Tiptap & Sheet Controls) */
@@ -224,7 +274,7 @@
   @media (hover: hover) and (pointer: fine) {
     .btn-tactile-toolbar:hover:not(:disabled) {
       background-color: var(--surface-card);
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.972 0.005 248) 100%), var(--btn-rim-grad);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.990 0.003 248) 0%, oklch(0.960 0.005 248) 100%), var(--btn-rim-grad);
       color: var(--ink-primary);
       box-shadow: var(--btn-shadow-rest);
     }
@@ -238,19 +288,21 @@
   }
 
   .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"]) {
-    background-color: var(--surface-card);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.962 0.007 248) 100%), var(--btn-rim-hover-grad);
+    background-color: var(--surface-pressed);
+    background-image: none;
+    background-clip: padding-box;
     color: var(--ink-clinical);
     border: 1px solid transparent;
-    box-shadow: var(--btn-shadow-rest);
+    box-shadow: var(--shadow-latched);
   }
 
   .dark .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"]) {
-    background-color: var(--surface-card-lit);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.304 0.008 262) 0%, oklch(0.262 0.008 262) 100%), var(--btn-rim-hover-grad);
+    background-color: var(--surface-pressed);
+    background-image: none;
+    background-clip: padding-box;
     color: var(--ink-primary);
     border: 1px solid transparent;
-    box-shadow: var(--btn-shadow-rest);
+    box-shadow: var(--shadow-latched);
   }
 
   .btn-tactile-toolbar:active:not(:disabled) {

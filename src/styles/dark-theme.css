@@ -28,8 +28,8 @@
     --ink-clinical: oklch(0.945 0.005 265);
     --ink-warning: oklch(0.820 0.105 76);
     --status-danger: oklch(0.785 0.120 18);
-    --border-control: oklch(0.545 0.008 262);
-    --border-control-hover: oklch(0.640 0.010 262);
+    --border-control: oklch(0.515 0.008 262);
+    --border-control-hover: oklch(0.610 0.010 264);
     --hairline: color-mix(in oklab, var(--ink-primary) 10%, transparent);
     --color-warning: var(--ink-warning);
 
@@ -52,7 +52,7 @@
     --bg-subtle: var(--surface-card-lit);
     --surface-glass: var(--surface-card);
     --surface-flat: var(--surface-card);
-    --surface-modal: oklch(0.235 0.008 262 / 0.84);
+    --surface-modal: oklch(0.185 0.008 262 / 0.68);
     --modal-scrim-bg: oklch(0.08 0.006 268 / 0.78);
     --surface-inset: oklch(0.145 0.006 262);
     --surface-raised: var(--surface-card-lit);
@@ -158,6 +158,10 @@
     /* Neutral Satin Optical Elevation (Unified 5-Variable Dark Shadows) */
     --rim-light: oklch(1 0 0 / 0.13);
     --rim-lit: oklch(1 0 0 / 0.13);
+    --grazing-rim: oklch(0.96 0.010 255 / 0.36);
+    --grazing-rim-strong: oklch(1 0 0 / 0.56);
+    --grazing-rim-on-fill: oklch(1 0 0 / 0.36);
+    --grazing-rim-on-fill-strong: oklch(1 0 0 / 0.56);
     --rim-undercut: oklch(0.085 0.008 262 / 0.56);
     --catch-light: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.11);
     --rim-light-top: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.12);
@@ -170,8 +174,8 @@
     --shadow-penumbra: oklch(0.085 0.010 262 / 0.24);
     --shadow-glow: oklch(0.86 0.022 252 / 0.14);
     --shadow-glow-dark: var(--shadow-glow);
-    --floating-backlight-rim: oklch(0.90 0.026 242 / 0.18);
-    --floating-backlight-aura: oklch(0.68 0.058 232 / 0.22);
+    --floating-backlight-rim: oklch(0.88 0.018 248 / 0.14);
+    --floating-backlight-aura: oklch(0.66 0.036 242 / 0.16);
     --surface-pressed: oklch(0.155 0.006 262);
 
     --shadow-elevation-1:
@@ -232,8 +236,8 @@
     --elevation-z3: var(--elevation-high);
     --elevation-z4: var(--elevation-high);
 
-    --shadow-pressed: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.08), 0 1px 2px oklch(0.08 0.008 268 / 0.40);
-    --shadow-latched: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(0.085 0.008 262 / 0.62), inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(1 0 0 / 0.12), 0 0 0 1px oklch(1 0 0 / 0.14);
+    --shadow-pressed: 0 1px 2px 0 var(--shadow-ao);
+    --shadow-latched: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(0.085 0.008 262 / 0.56), inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(1 0 0 / 0.10), 0 1px 2px 0 var(--shadow-ao);
   }
 
   /* Adaptive Compact Mobile Depth */

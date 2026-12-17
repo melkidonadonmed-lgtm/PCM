@@ -112,7 +112,7 @@ export const SusCatalogListView: React.FC<SusCatalogListViewProps> = ({
               key={doc.id}
               className={`cq-card tactile-card-interactive rounded-2xl p-3.5 sm:p-4 flex items-start gap-3 relative group ${
                 isSelected
-                  ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30 shadow-elevation-medium"
+                  ? "bg-[var(--surface-card-lit)] ring-1 ring-[var(--accent-focus)]/25 shadow-elevation-medium"
                   : ""
               }`}
             >

@@ -94,7 +94,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
   return (
     <div data-state="idle" aria-busy={false} className="flex flex-col gap-3">
       {/* Agente Analítico: Cruzamento Conduta x Evolução */}
-      <section className="card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
+      <section className="card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
           <div className="flex items-center gap-2">
             <Icon name="monitor_heart" size={18} className="text-[var(--ink-clinical)] shrink-0" />
@@ -149,7 +149,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
       </section>
 
       {/* Curva Longitudinal Vetorial SVG (Exames Lab + Escores Clínicos CDSS) */}
-      <section className="card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
+      <section className="card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border-subtle)] pb-2.5">
           <div>
             <div className="flex items-center gap-2">
@@ -315,8 +315,8 @@ export const HospitalAnalyticsDashboardSection: React.FC<
                         key={sd.acronym}
                         className={`p-3 rounded-xl border text-left transition space-y-1.5 ${
                           isSelected
-                            ? "border-[var(--border-control)] ring-1 ring-inset ring-[var(--border-control)] bg-[var(--surface-card-lit)] shadow-elevation-medium"
-                            : "border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-control)]"
+                            ? "border-[var(--accent-primary-border)] ring-1 ring-[var(--accent-focus)]/20 bg-[var(--surface-card-lit)] shadow-elevation-medium"
+                            : "border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-medium)]"
                         }`}
                       >
                         <button
@@ -501,7 +501,7 @@ export const HospitalAnalyticsDashboardSection: React.FC<
       </section>
 
       {/* Histórico de Evolução por Leito (Linha do Tempo Auditável) */}
-      <section className="card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
+      <section className="card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-[var(--text-main)] flex items-center gap-2">
             <Icon name="history" size={18} className="text-[var(--ink-clinical)] shrink-0" />

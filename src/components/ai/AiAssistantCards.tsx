@@ -57,7 +57,7 @@ const ExamOrderCardView: React.FC<{
   };
 
   return (
-    <div className="rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
+    <div className="ai-a2ui-card rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
           <Icon name="biotech" size={18} className="text-[var(--ink-clinical)]" />
@@ -145,7 +145,7 @@ const CertificateReferralCardView: React.FC<{
     validated.kind === "certificate" ? validated.certificate.observations : "";
 
   return (
-    <div className="rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
+    <div className="ai-a2ui-card rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
           <Icon name="workspace_premium" size={18} className="text-[var(--ink-clinical)]" />
@@ -219,7 +219,7 @@ const FreeDocumentCardView: React.FC<{
   });
 
   return (
-    <div className="rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
+    <div className="ai-a2ui-card rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
           <Icon name="description" size={18} className="text-[var(--ink-clinical)]" />

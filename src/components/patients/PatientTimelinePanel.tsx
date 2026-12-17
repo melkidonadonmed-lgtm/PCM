@@ -233,7 +233,7 @@ export const PatientTimelinePanel: React.FC<PatientTimelinePanelProps> = ({
                     <button
                       type="button"
                       onClick={() => handleOpenCloneModal(enc)}
-                      className="btn-tactile-secondary border-[var(--clinical)] text-[var(--ink-clinical)] min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="btn-tactile-secondary text-[var(--ink-clinical)] min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Icon name="content_copy" size={15} />
                       <span>Clonar para Nova Consulta</span>

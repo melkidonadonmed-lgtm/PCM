@@ -322,7 +322,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
       className="grid grid-cols-1 lg:grid-cols-12 gap-3"
     >
       {/* Coluna Principal: Assistente IA do Leito + Agente Science (Gemini) */}
-      <div className="lg:col-span-8 card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 flex flex-col justify-between min-h-96 space-y-3">
+      <div className="lg:col-span-8 card-surface rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between min-h-96 space-y-3">
         {/* Topo com Seletor Instantâneo de Leito e Modos do Motor Gemini */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -520,7 +520,7 @@ export const HospitalBedChatAndSciencePanel: React.FC<HospitalBedChatAndScienceP
       </div>
 
       {/* Coluna Lateral: Biblioteca Rápida do Agente Science (Diretrizes e Protocolos Mundiais) */}
-      <div className="lg:col-span-4 card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
+      <div className="lg:col-span-4 card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
         <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
           <Icon name="science" size={18} className="text-[var(--ink-clinical)]" />
           <div>

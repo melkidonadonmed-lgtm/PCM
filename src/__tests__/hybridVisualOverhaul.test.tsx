@@ -30,7 +30,7 @@ describe("Task 1 — Escada OKLCH, Lavagem de Fundo e Sombras 5 Variáveis", () 
 
     expect(indexCss).toContain("--surface-canvas: oklch(0.938 0.008 248);");
     expect(indexCss).toContain("--surface-card-lit: oklch(0.988 0.004 248);");
-    expect(indexCss).toContain("--border-control: oklch(0.560 0.018 248);");
+    expect(indexCss).toContain("--border-control: oklch(0.618 0.014 248);");
     expect(indexCss).toContain("--ink-secondary: oklch(0.325 0.020 252);");
     expect(indexCss).toContain("--ink-muted: oklch(0.415 0.016 248);");
 
@@ -40,7 +40,7 @@ describe("Task 1 — Escada OKLCH, Lavagem de Fundo e Sombras 5 Variáveis", () 
     expect(darkThemeCss).toContain("--surface-modal-solid: oklch(0.285 0.008 262);");
     expect(darkThemeCss).toContain("--surface-sunken: oklch(0.145 0.006 262);");
     expect(darkThemeCss).toContain("--ink-muted: oklch(0.765 0.006 265);");
-    expect(darkThemeCss).toContain("--border-control: oklch(0.545 0.008 262);");
+    expect(darkThemeCss).toContain("--border-control: oklch(0.515 0.008 262);");
 
     expect(satinSurfaceCss).toContain("--satin-canvas: oklch(0.938 0.008 248);");
     expect(satinSurfaceCss).toContain("--satin-recessed: oklch(0.962 0.006 248);");
@@ -75,8 +75,8 @@ describe("Task 1 — Escada OKLCH, Lavagem de Fundo e Sombras 5 Variáveis", () 
     expect(darkThemeCss).toContain("--shadow-mid: oklch(0.085 0.010 262 / 0.34);");
     expect(darkThemeCss).toContain("--shadow-penumbra: oklch(0.085 0.010 262 / 0.24);");
     expect(darkThemeCss).toContain("--shadow-glow: oklch(0.86 0.022 252 / 0.14);");
-    expect(darkThemeCss).toContain("--floating-backlight-rim: oklch(0.90 0.026 242 / 0.18);");
-    expect(darkThemeCss).toContain("--floating-backlight-aura: oklch(0.68 0.058 232 / 0.22);");
+    expect(darkThemeCss).toContain("--floating-backlight-rim: oklch(0.88 0.018 248 / 0.14);");
+    expect(darkThemeCss).toContain("--floating-backlight-aura: oklch(0.66 0.036 242 / 0.16);");
     expect(darkThemeCss).toContain("--text-placeholder: oklch(0.495 0.006 262);");
     expect(darkThemeCss).not.toContain("oklch(0 0 0 /");
   });
@@ -100,12 +100,12 @@ describe("Task 1 — Escada OKLCH, Lavagem de Fundo e Sombras 5 Variáveis", () 
     expect(PRESCMED_TOKENS.oklch.light.surfaceCanvas).toBe("oklch(0.938 0.008 248)");
     expect(PRESCMED_TOKENS.oklch.light.surfaceRecessed).toBe("oklch(0.962 0.006 248)");
     expect(PRESCMED_TOKENS.oklch.light.surfaceCardLit).toBe("oklch(0.988 0.004 248)");
-    expect(PRESCMED_TOKENS.oklch.light.borderControl).toBe("oklch(0.560 0.018 248)");
+    expect(PRESCMED_TOKENS.oklch.light.borderControl).toBe("oklch(0.618 0.014 248)");
     expect(PRESCMED_TOKENS.oklch.dark.surfaceRecessed).toBe("oklch(0.145 0.006 262)");
     expect(PRESCMED_TOKENS.oklch.dark.surfaceCanvas).toBe("oklch(0.165 0.006 262)");
     expect(PRESCMED_TOKENS.oklch.dark.surfaceCard).toBe("oklch(0.212 0.007 262)");
     expect(PRESCMED_TOKENS.oklch.dark.surfaceCardLit).toBe("oklch(0.262 0.008 262)");
-    expect(PRESCMED_TOKENS.oklch.dark.borderControl).toBe("oklch(0.545 0.008 262)");
+    expect(PRESCMED_TOKENS.oklch.dark.borderControl).toBe("oklch(0.515 0.008 262)");
 
     const importantNeedle = ["!", "important"].join("");
     for (const cssFile of walkCssFiles(SRC_ROOT)) {
@@ -143,12 +143,16 @@ describe("Task 2 — Contornos Ópticos Direcionais & Drop-Shadow 3 Camadas nos 
       expect(darkBlock, `Dark ${token}`).toContain(token);
     }
 
-    expect(darkBlock).toContain("--btn-rim-top: oklch(1 0 0 / 0.24);");
-    expect(darkBlock).toContain("--btn-rim-mid: oklch(1 0 0 / 0.07);");
-    expect(darkBlock).toContain("--btn-rim-bottom: oklch(0.085 0.008 262 / 0.50);");
+    expect(darkBlock).toContain("--btn-rim-top: oklch(1 0 0 / 0.09);");
+    expect(darkBlock).toContain("--btn-rim-mid: oklch(1 0 0 / 0.06);");
+    expect(darkBlock).toContain("--btn-rim-bottom: oklch(0.085 0.008 262 / 0.34);");
+    // Lei do Catchlight Único (ui-kits): --btn-shadow-rest usa undercut (-1px) e nunca empilha inset +1px
+    expect(darkBlock).toContain("var(--rim-undercut)");
+    expect(darkBlock).not.toMatch(/--btn-shadow-rest:[^;]*\*\s*1px/);
+    expect(lightBlock).not.toMatch(/--btn-shadow-rest:[^;]*\*\s*1px/);
   });
 
-  it("elimina contornos sólidos --control-border nos botões, preserva --border-control em inputs e proíbe transição de box-shadow", () => {
+  it("elimina contornos sólidos --control-border nos botões, impõe luz rasante 90deg única, preserva --border-control em inputs e proíbe transição de box-shadow", () => {
     const indexCss = readSrc("index.css");
     const globalsCss = readSrc("styles/globals.css");
     const tactileCss = readSrc("styles/tactile-components.css");
@@ -162,8 +166,22 @@ describe("Task 2 — Contornos Ópticos Direcionais & Drop-Shadow 3 Camadas nos 
     expect(tactileCss).toContain("border: 1px solid transparent;");
     expect(tactileCss).toContain("background-clip: padding-box, border-box;");
     expect(tactileCss).toContain("box-shadow: var(--btn-shadow-rest);");
-    expect(tactileCss).toContain("box-shadow: var(--btn-shadow-hover);");
     expect(tactileCss).toContain("box-shadow: var(--btn-shadow-press);");
+
+    // Luz rasante horizontal afunilada (90deg) em ::before + latched borderless (zero 0 0 0 1px)
+    expect(globalsCss).toContain("--grazing-rim:");
+    expect(globalsCss).toContain("--grazing-rim-strong:");
+    expect(indexCss).toContain(
+      "linear-gradient(90deg, transparent, var(--grazing-rim-on-fill), transparent)",
+    );
+    expect(satinCss).toContain(
+      "linear-gradient(90deg, transparent, var(--grazing-rim), transparent)",
+    );
+    expect(satinCss).toContain(
+      "linear-gradient(90deg, transparent, var(--grazing-rim-strong), transparent)",
+    );
+    expect(indexCss).not.toMatch(/--shadow-latched:[^;]*0 0 0 1px/);
+    expect(readSrc("styles/dark-theme.css")).not.toMatch(/--shadow-latched:[^;]*0 0 0 1px/);
 
     // SC 1.4.11 exclusivo para campos de escrita (input/textarea/select)
     expect(tactileCss).toMatch(
@@ -221,20 +239,22 @@ describe("Task 3 — Iced Glass Canônico em Topo, Modais e Popovers + Fallbacks
     expect(aiAcrylicCss.split(/\r?\n/).length).toBeLessThanOrEqual(220);
   });
 
-  it("define tokens Iced Glass canônicos (0.86 L / 0.84 D), blur(22px) saturate(1.55), Fresnel mask-composite e todos os 7 fallbacks", () => {
+  it("define tokens Iced Glass canônicos (0.70/0.72 L / 0.66/0.68 D), blur(24px) saturate(1.75), Fresnel diagonal mask-composite sem 0 0 0 1px e todos os 7 fallbacks", () => {
     const hybridGlassCss = readSrc("styles/hybrid-glass.css");
     const darkThemeCss = readSrc("styles/dark-theme.css");
 
-    expect(hybridGlassCss).toContain("--surface-topbar-glass: oklch(0.990 0.003 248 / 0.86);");
-    expect(hybridGlassCss).toContain("--surface-topbar-glass: oklch(0.195 0.007 262 / 0.84);");
-    expect(hybridGlassCss).toContain("--surface-modal: oklch(0.990 0.003 248 / 0.86);");
-    expect(hybridGlassCss).toContain("--surface-modal: oklch(0.235 0.008 262 / 0.84);");
+    expect(hybridGlassCss).toContain("--surface-topbar-glass: oklch(0.990 0.004 248 / 0.70);");
+    expect(hybridGlassCss).toContain("--surface-topbar-glass: oklch(0.165 0.008 262 / 0.66);");
+    expect(hybridGlassCss).toContain("--surface-modal: oklch(0.990 0.004 248 / 0.72);");
+    expect(hybridGlassCss).toContain("--surface-modal: oklch(0.185 0.008 262 / 0.68);");
     expect(hybridGlassCss).toContain("--surface-modal-subbar:");
     expect(hybridGlassCss).toContain("#prescmed-header.surface-glass-topbar");
-    expect(hybridGlassCss).toContain("-webkit-backdrop-filter: blur(22px) saturate(1.55);");
-    expect(hybridGlassCss).toContain("backdrop-filter: blur(22px) saturate(1.55);");
+    expect(hybridGlassCss).toContain("-webkit-backdrop-filter: blur(24px) saturate(1.75);");
+    expect(hybridGlassCss).toContain("backdrop-filter: blur(24px) saturate(1.75);");
+    expect(hybridGlassCss).toContain("calc(var(--light-angle, 180deg) - 45deg)");
     expect(hybridGlassCss).toContain("-webkit-mask-composite: xor;");
     expect(hybridGlassCss).toContain("mask-composite: exclude;");
+    expect(hybridGlassCss).not.toContain("0 0 0 1px var(--floating-backlight-rim)");
 
     // 7 degradações obrigatórias (Review Focus #2)
     expect(hybridGlassCss).toContain(
@@ -254,7 +274,7 @@ describe("Task 3 — Iced Glass Canônico em Topo, Modais e Popovers + Fallbacks
     const pickerFallbackMatches = hybridGlassCss.match(/select\.pcm-select::picker\(select\)/g);
     expect(pickerFallbackMatches?.length ?? 0).toBeGreaterThanOrEqual(6);
 
-    expect(darkThemeCss).toContain("--surface-modal: oklch(0.235 0.008 262 / 0.84);");
+    expect(darkThemeCss).toContain("--surface-modal: oklch(0.185 0.008 262 / 0.68);");
     expect(darkThemeCss).toContain("--surface-modal-solid: oklch(0.285 0.008 262);");
   });
 

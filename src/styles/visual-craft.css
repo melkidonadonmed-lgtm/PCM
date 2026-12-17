@@ -9,26 +9,27 @@
     --panel-border-top: oklch(0.905 0.008 248);
     --panel-border-bottom: oklch(0.805 0.014 248);
     --panel-border-subtle: color-mix(in oklab, var(--ink-primary) 9%, transparent);
-    --panel-rim-top: oklch(0.22 0.020 252 / 0.08);
-    --panel-rim-edge: oklch(0.22 0.020 252 / 0.11);
-    --panel-rim-bottom: oklch(0.22 0.020 252 / 0.15);
+    --panel-rim-top: oklch(0.22 0.018 252 / 0.08);
+    --panel-rim-edge: oklch(0.22 0.018 252 / 0.10);
+    --panel-rim-bottom: oklch(0.22 0.018 252 / 0.13);
 
-    /* SC 1.4.11 Control Borders (Light) */
-    --control-border: oklch(0.605 0.018 248);
+    /* SC 1.4.11 Control Borders (Light — Unified SSOT with --border-control) */
+    --control-border: var(--border-control);
     --control-border-top: var(--control-border);
     --control-border-bottom: var(--control-border);
-    --control-border-hover: oklch(0.480 0.024 248);
+    --control-border-hover: var(--border-control-hover);
 
-    /* Directional Optical Button Rims & 3-Layer Drop Shadows (Light) */
-    --btn-rim-top: oklch(0.24 0.020 252 / 0.07);
-    --btn-rim-mid: oklch(0.24 0.020 252 / 0.11);
-    --btn-rim-bottom: oklch(0.24 0.020 252 / 0.19);
-    --btn-rim-hover-top: oklch(0.24 0.020 252 / 0.11);
-    --btn-rim-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-top) 0%, var(--btn-rim-mid) 48%, var(--btn-rim-bottom) 100%);
-    --btn-rim-hover-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-hover-top) 0%, var(--btn-rim-mid) 48%, oklch(0.24 0.020 252 / 0.24) 100%);
-    --btn-shadow-rest: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.98), 0 1px 2px 0 oklch(0.20 0.026 252 / 0.11), 0 3px 8px -2px oklch(0.20 0.026 252 / 0.10), 0 8px 16px -6px oklch(0.20 0.026 252 / 0.07);
-    --btn-shadow-hover: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0), 0 2px 4px 0 oklch(0.20 0.026 252 / 0.13), 0 6px 14px -2px oklch(0.20 0.026 252 / 0.12), 0 12px 24px -6px oklch(0.20 0.026 252 / 0.09);
-    --btn-shadow-press: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.92), 0 1px 2px 0 oklch(0.20 0.026 252 / 0.12);
+    /* Refined Directional Optical Button Rims & Single-Catchlight Shadows (Light) */
+    --btn-rim-top: oklch(0.24 0.018 252 / 0.08);
+    --btn-rim-mid: oklch(0.24 0.018 252 / 0.09);
+    --btn-rim-bottom: oklch(0.24 0.018 252 / 0.13);
+    --btn-rim-hover-top: oklch(0.24 0.018 252 / 0.10);
+    --btn-rim-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-top) 0%, var(--btn-rim-mid) 50%, var(--btn-rim-bottom) 100%);
+    --btn-rim-hover-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-hover-top) 0%, oklch(0.24 0.018 252 / 0.12) 50%, oklch(0.24 0.018 252 / 0.16) 100%);
+    --btn-shadow-rest: inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 var(--rim-undercut), 0 1px 2px 0 var(--shadow-ao), calc(var(--light-dir-x, 0) * 2px) calc(var(--light-dir-y, 1) * 4px) 8px -2px var(--shadow-key);
+    --btn-shadow-hover: var(--btn-shadow-rest);
+    --btn-shadow-press: 0 1px 2px 0 var(--shadow-ao);
+    --shadow-card-surface: 0 1px 2px 0 var(--shadow-ao), 0 4px 10px -2px var(--shadow-key), 0 12px 24px -6px var(--shadow-mid);
 
     /* Recessed Surface & Bench (Light — soft tonal boundary, zero concave inset groove) */
     --surface-recessed: var(--satin-recessed);
@@ -54,31 +55,32 @@
   .dark:is(.dark),
   :root[data-mode="dark"],
   [data-theme="dark"]:is([data-theme="dark"]) {
-    /* Panel Borders & Directional Optical Rims (Dark Satin) */
+    /* Panel Borders & Directional Optical Rims (Dark Satin — Continuous Anodized Contour) */
     --panel-border: oklch(1 0 0 / 0.08);
-    --panel-border-top: oklch(1 0 0 / 0.13);
-    --panel-border-bottom: oklch(0.085 0.008 262 / 0.56);
+    --panel-border-top: oklch(1 0 0 / 0.11);
+    --panel-border-bottom: oklch(0.085 0.008 262 / 0.42);
     --panel-border-subtle: oklch(1 0 0 / 0.06);
-    --panel-rim-top: oklch(1 0 0 / 0.13);
-    --panel-rim-edge: oklch(1 0 0 / 0.04);
-    --panel-rim-bottom: oklch(0.085 0.008 262 / 0.35);
+    --panel-rim-top: oklch(1 0 0 / 0.11);
+    --panel-rim-edge: oklch(1 0 0 / 0.065);
+    --panel-rim-bottom: oklch(1 0 0 / 0.045);
 
-    /* SC 1.4.11 Control Borders (Dark >= 3.0:1 across all surfaces) */
-    --control-border: oklch(0.545 0.008 262);
+    /* SC 1.4.11 Control Borders (Dark >= 3.0:1 across all surfaces — Unified SSOT) */
+    --control-border: var(--border-control);
     --control-border-top: var(--control-border);
     --control-border-bottom: var(--control-border);
-    --control-border-hover: oklch(0.635 0.010 268);
+    --control-border-hover: var(--border-control-hover);
 
-    /* Directional Optical Button Rims & 3-Layer Drop Shadows (Dark — Top White Specular Light Only) */
-    --btn-rim-top: oklch(1 0 0 / 0.24);
-    --btn-rim-mid: oklch(1 0 0 / 0.07);
-    --btn-rim-bottom: oklch(0.085 0.008 262 / 0.50);
-    --btn-rim-hover-top: oklch(1 0 0 / 0.34);
-    --btn-rim-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-top) 0%, var(--btn-rim-mid) 48%, var(--btn-rim-bottom) 100%);
-    --btn-rim-hover-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-hover-top) 0%, oklch(1 0 0 / 0.11) 48%, var(--btn-rim-bottom) 100%);
-    --btn-shadow-rest: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.14), inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(0.085 0.008 262 / 0.55), 0 1px 2px 0 oklch(0.085 0.010 262 / 0.65), 0 4px 10px -2px oklch(0.085 0.010 262 / 0.48), 0 10px 20px -6px oklch(0.085 0.010 262 / 0.34);
-    --btn-shadow-hover: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.20), inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(0.085 0.008 262 / 0.55), 0 2px 4px 0 oklch(0.085 0.010 262 / 0.70), 0 6px 14px -2px oklch(0.085 0.010 262 / 0.54), 0 14px 26px -6px oklch(0.085 0.010 262 / 0.40);
-    --btn-shadow-press: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.10), 0 1px 2px 0 oklch(0.085 0.010 262 / 0.52);
+    /* Refined Directional Optical Button Rims & Single-Catchlight Shadows (Dark) */
+    --btn-rim-top: oklch(1 0 0 / 0.09);
+    --btn-rim-mid: oklch(1 0 0 / 0.06);
+    --btn-rim-bottom: oklch(0.085 0.008 262 / 0.34);
+    --btn-rim-hover-top: oklch(1 0 0 / 0.13);
+    --btn-rim-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-top) 0%, var(--btn-rim-mid) 50%, var(--btn-rim-bottom) 100%);
+    --btn-rim-hover-grad: linear-gradient(180deg var(--in-oklab), var(--btn-rim-hover-top) 0%, oklch(1 0 0 / 0.08) 50%, var(--btn-rim-bottom) 100%);
+    --btn-shadow-rest: inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 var(--rim-undercut), 0 0 14px -4px var(--shadow-glow), 0 1px 2px 0 var(--shadow-ao), calc(var(--light-dir-x, 0) * 2px) calc(var(--light-dir-y, 1) * 4px) 8px -2px var(--shadow-key);
+    --btn-shadow-hover: var(--btn-shadow-rest);
+    --btn-shadow-press: 0 1px 2px 0 var(--shadow-ao);
+    --shadow-card-surface: inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(0.085 0.008 262 / 0.34), 0 0 18px -6px var(--shadow-glow), 0 1px 2px 0 var(--shadow-ao), 0 4px 10px -2px var(--shadow-key), 0 12px 24px -6px var(--shadow-mid);
 
     /* Recessed Surface & Bench (Dark — soft tonal boundary, zero concave inset groove) */
     --surface-recessed: var(--satin-recessed);
@@ -126,7 +128,7 @@
     background-repeat: repeat, no-repeat, no-repeat;
     background-origin: padding-box, padding-box, border-box;
     background-clip: padding-box, padding-box, border-box;
-    box-shadow: var(--elevation-low);
+    box-shadow: var(--shadow-card-surface);
   }
 
   .dark :is(.card-surface, .surface-card-minimal, .tactile-card, .tactile-flat, .ui-card-soft):not(.bg-transparent) {
@@ -139,7 +141,7 @@
     background-repeat: repeat, no-repeat, no-repeat;
     background-origin: padding-box, padding-box, border-box;
     background-clip: padding-box, padding-box, border-box;
-    box-shadow: var(--elevation-low);
+    box-shadow: var(--shadow-card-surface);
   }
 
   .tactile-card-interactive:not(.bg-transparent) {
@@ -152,7 +154,7 @@
     background-repeat: repeat, no-repeat, no-repeat;
     background-origin: padding-box, padding-box, border-box;
     background-clip: padding-box, padding-box, border-box;
-    box-shadow: var(--elevation-low);
+    box-shadow: var(--shadow-card-surface);
   }
 
   .dark .tactile-card-interactive:not(.bg-transparent) {
@@ -165,22 +167,22 @@
     background-repeat: repeat, no-repeat, no-repeat;
     background-origin: padding-box, padding-box, border-box;
     background-clip: padding-box, padding-box, border-box;
-    box-shadow: var(--elevation-low);
+    box-shadow: var(--shadow-card-surface);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .tactile-card-interactive:not(.bg-transparent):hover {
-      --panel-rim-top: oklch(0.22 0.020 252 / 0.14);
-      --panel-rim-edge: oklch(0.22 0.020 252 / 0.18);
-      --panel-rim-bottom: oklch(0.22 0.020 252 / 0.24);
+      --panel-rim-top: oklch(0.22 0.020 252 / 0.13);
+      --panel-rim-edge: oklch(0.22 0.020 252 / 0.16);
+      --panel-rim-bottom: oklch(0.22 0.020 252 / 0.20);
       border-color: transparent;
       box-shadow: var(--elevation-medium);
     }
 
     .dark .tactile-card-interactive:not(.bg-transparent):hover {
-      --panel-rim-top: oklch(1 0 0 / 0.22);
-      --panel-rim-edge: oklch(1 0 0 / 0.08);
-      --panel-rim-bottom: oklch(0.085 0.008 262 / 0.48);
+      --panel-rim-top: oklch(1 0 0 / 0.16);
+      --panel-rim-edge: oklch(1 0 0 / 0.09);
+      --panel-rim-bottom: oklch(1 0 0 / 0.06);
       border-color: transparent;
       box-shadow: var(--elevation-medium);
     }
@@ -338,6 +340,27 @@
     .btn-tactile-toolbar:is([aria-pressed="true"], [data-active="true"])
   ) {
     border: 1px solid var(--ink-primary);
+  }
+
+  :is(
+    .tactile-btn-primary,
+    .btn-tactile-primary,
+    .btn-primary-tactile,
+    .button-primary,
+    .tactile-btn-success,
+    .btn-tactile-clinical,
+    .tactile-btn-secondary,
+    .btn-tactile-secondary,
+    .tactile-btn-danger,
+    .btn-tactile-danger,
+    .btn-tactile-icon,
+    .chip-neutral,
+    .nav-segmented-pill-active,
+    .pill-tactile-active,
+    .pill-tactile-clinical,
+    .pill-tactile-danger
+  )::before {
+    display: none;
   }
 }
 

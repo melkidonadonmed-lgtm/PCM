@@ -299,15 +299,15 @@ describe("Design Interface Médica Minimalista (v3.0.0) — Regressão Mobile & 
     );
 
     // Positivos: Satin Obsidian, SC 1.4.11 >= 3:1, platina monocromática no Dark, inputs rebaixados, skip-link e isolamento A4/PDF
-    expect(indexCss).toContain("--border-control: oklch(0.560 0.018 248);");
+    expect(indexCss).toContain("--border-control: oklch(0.618 0.014 248);");
     expect(indexCss).toContain("--ink-accent: oklch(0.300 0.036 248);");
     expect(darkThemeCss).toContain("--surface-canvas: oklch(0.165 0.006 262);");
     expect(darkThemeCss).toContain("--surface-card: oklch(0.212 0.007 262);");
     expect(darkThemeCss).toContain("--surface-card-lit: oklch(0.262 0.008 262);");
-    expect(darkThemeCss).toContain("--border-control: oklch(0.545 0.008 262);");
+    expect(darkThemeCss).toContain("--border-control: oklch(0.515 0.008 262);");
     expect(darkThemeCss).toContain("--ink-accent: oklch(0.935 0.005 265);");
     expect(darkThemeCss).toContain("--ink-clinical: oklch(0.945 0.005 265);");
-    expect(darkThemeCss).toContain("--surface-modal: oklch(0.235 0.008 262 / 0.84);");
+    expect(darkThemeCss).toContain("--surface-modal: oklch(0.185 0.008 262 / 0.68);");
     expect(satinSurfaceCss).toContain("--surface-input-recessed: var(--satin-recessed);");
     expect(tactileCss).toContain("background-color: var(--surface-input-recessed);");
     expect(a4EditorCss).toContain("background-color: var(--surface-input-recessed);");

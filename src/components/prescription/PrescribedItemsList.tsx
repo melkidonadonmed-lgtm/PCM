@@ -191,7 +191,7 @@ export const PrescribedItemsList: React.FC<PrescribedItemsListProps> = ({
                 key={it.id}
                 className={`p-3 rounded-[10px] border flex items-start justify-between gap-3 transition-colors duration-150 ${
                   isEditing
-                    ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/40"
+                    ? "bg-[var(--surface-card-lit)] border-[var(--accent-primary-border)] ring-1 ring-[var(--accent-focus)]/25"
                     : "bg-[var(--surface-card-lit)] border-[var(--hairline)]"
                 }`}
               >

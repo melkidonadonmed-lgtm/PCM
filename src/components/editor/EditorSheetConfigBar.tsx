@@ -144,7 +144,7 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
       </div>
 
       {/* Alternador de Orientação: Retrato / Paisagem */}
-      <div className="flex items-center rounded-xl bg-[var(--surface-card-lit)] border border-[var(--border-control)] p-0.5 text-xs shrink-0 whitespace-nowrap">
+      <div className="flex items-center rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] p-0.5 text-xs shrink-0 whitespace-nowrap">
         <button
           type="button"
           aria-pressed={pageOrientation === "portrait"}
@@ -181,7 +181,7 @@ export const EditorSheetConfigBar: React.FC<EditorSheetConfigBarProps> = ({
       </div>
 
       {/* Alternador de Vias: 1 Via / 2 Vias */}
-      <div className="flex items-center rounded-xl bg-[var(--surface-card-lit)] border border-[var(--border-control)] p-0.5 text-xs shrink-0 whitespace-nowrap">
+      <div className="flex items-center rounded-xl bg-[var(--surface-card-lit)] border border-[var(--hairline)] p-0.5 text-xs shrink-0 whitespace-nowrap">
         <button
           type="button"
           aria-pressed={viaLayout === "1-via"}

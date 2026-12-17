@@ -223,7 +223,7 @@ export const CertificateAndReferral: React.FC<CertificateAndReferralProps> = ({
     >
       {/* Subtabs Switcher (apenas quando não estiver sob o ClinicalDocumentsHub) */}
       {!hideSubNav && (
-        <div className="tactile-card p-1.5 rounded-2xl flex items-center gap-1.5 max-w-sm mx-auto bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+        <div className="tactile-card p-1.5 rounded-2xl flex items-center gap-1.5 max-w-sm mx-auto bg-[var(--surface-card)]">
           <button
             type="button"
             aria-pressed={currentSubTab === "certificate"}

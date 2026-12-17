@@ -111,7 +111,7 @@ export const MedicationComposerCard: React.FC<MedicationComposerCardProps> = ({
 
       {/* Direct Edit Mode Banner */}
       {editingItemId && (
-        <div className="px-3 py-2 rounded-[10px] bg-[var(--surface-card-lit)] border border-[var(--border-control)] flex items-center justify-between gap-3 text-xs text-[var(--ink-secondary)] animate-tab-fade">
+        <div className="px-3 py-2 rounded-[10px] bg-[var(--surface-card-lit)] border border-[var(--accent-primary-border)] flex items-center justify-between gap-3 text-xs text-[var(--ink-secondary)] animate-tab-fade">
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="edit" size={16} className="text-[var(--icon-clinical)] shrink-0" />
             <span className="font-medium truncate">

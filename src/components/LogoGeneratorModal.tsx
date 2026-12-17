@@ -277,7 +277,7 @@ export const LogoGeneratorModal: React.FC<LogoGeneratorModalProps> = ({
                     key={logo.id}
                     className={`p-4 rounded-2xl border transition-colors flex flex-col justify-between gap-3 ${
                       isSelected
-                        ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] shadow-[var(--elevation-low)] ring-1 ring-[var(--accent-focus)]/30"
+                        ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] shadow-[var(--elevation-low)] ring-1 ring-[var(--accent-focus)]/20"
                         : "border-[var(--hairline)] bg-[var(--surface-card)] hover:bg-[var(--surface-hover)]"
                     }`}
                   >

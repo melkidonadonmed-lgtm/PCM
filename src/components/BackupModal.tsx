@@ -336,8 +336,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               aria-label="Selecionar arquivo de backup"
               className={`w-full p-6 rounded-2xl border transition-colors cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] focus-visible:outline-none ${
                 isDragOver || selectedFile
-                  ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] ring-1 ring-[var(--accent-focus)]/30"
-                  : "border-[var(--border-control)] bg-[var(--surface-inset)] hover:bg-[var(--surface-hover)]"
+                  ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] ring-1 ring-[var(--accent-focus)]/20"
+                  : "border-dashed border-[var(--border-medium)] bg-[var(--surface-inset)] hover:bg-[var(--surface-hover)]"
               }`}
             >
               <div className="w-10 h-10 rounded-xl bg-[var(--surface-chip-muted)] border border-[var(--hairline)] flex items-center justify-center text-[var(--ink-muted)]">

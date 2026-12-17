@@ -19,7 +19,7 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
     <div
       data-state="idle"
       aria-busy={false}
-      className="card-surface rounded-2xl border border-[var(--hairline)] p-3.5 transition-colors hover:border-[var(--border-control)]"
+      className="card-surface rounded-2xl p-3.5 transition-colors"
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
@@ -76,7 +76,7 @@ export const ScoreParameterGroupInput: React.FC<ScoreParameterGroupInputProps> =
                 className={`group flex w-full min-h-[44px] items-center justify-between gap-3 rounded-[10px] border px-3 py-2 text-left text-xs transition cursor-pointer focus-within:ring-2 focus-within:ring-[var(--accent-focus)] ${
                   isSelected
                     ? "satin-latched text-[var(--ink-primary)]"
-                    : "border-[var(--hairline)] bg-[var(--surface-card-lit)] text-[var(--ink-secondary)] hover:border-[var(--border-control)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
+                    : "border-[var(--hairline)] bg-[var(--surface-card-lit)] text-[var(--ink-secondary)] hover:border-[var(--border-medium)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
                 }`}
               >
                 <input

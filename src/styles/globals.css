@@ -111,11 +111,16 @@
 
     /* Light Mode Unified 5-Variable Zenithal Elevation (--light-angle-deg: 180) */
     --light-angle-deg: 180;
+    --light-angle: calc(var(--light-angle-deg) * 1deg);
     --light-dir-x: 0;
     --light-dir-y: 1;
     --rim-light: oklch(1 0 0 / 0.94);
     --rim-lit: oklch(1 0 0 / 0.94);
-    --rim-undercut: oklch(0.20 0.026 252 / 0.14);
+    --grazing-rim: oklch(1 0 0 / 0.96);
+    --grazing-rim-strong: oklch(1 0 0);
+    --grazing-rim-on-fill: oklch(1 0 0 / 0.38);
+    --grazing-rim-on-fill-strong: oklch(1 0 0 / 0.58);
+    --rim-undercut: oklch(0.20 0.026 252 / 0.13);
     --catch-light: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.16);
     --shadow-ao: oklch(0.20 0.026 252 / 0.11);
     --shadow-key: oklch(0.20 0.026 252 / 0.095);
@@ -296,21 +301,16 @@
   }
 
   .nav-segmented-pill-active {
+    position: relative; isolation: isolate; overflow: clip;
     background-color: var(--surface-card);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(1 0 0) 0%, oklch(0.968 0.006 248) 100%), var(--btn-rim-grad);
-    background-origin: border-box;
-    background-clip: padding-box, border-box;
-    color: var(--ink-primary);
-    border: 1px solid transparent;
-    box-shadow: var(--btn-shadow-rest);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.988 0.003 248) 0%, oklch(0.954 0.006 248) 100%), var(--btn-rim-grad);
+    background-origin: border-box; background-clip: padding-box, border-box;
+    color: var(--ink-primary); border: 1px solid transparent; box-shadow: var(--btn-shadow-rest);
   }
-
   .dark .nav-segmented-pill-active {
     background-color: var(--surface-card-lit);
     background-image: linear-gradient(180deg var(--in-oklab), oklch(0.282 0.008 262) 0%, oklch(0.248 0.008 262) 100%), var(--btn-rim-grad);
-    color: var(--ink-primary);
-    border: 1px solid transparent;
-    box-shadow: var(--btn-shadow-rest);
+    color: var(--ink-primary); border: 1px solid transparent; box-shadow: var(--btn-shadow-rest);
   }
 
   /* Unified Anodized Satin Sidebar Navigation Item & Elevated Keycap Active State (Zero Side Notch) */
@@ -397,15 +397,15 @@
 
     select.pcm-select::picker(select) {
       background-color: var(--surface-modal);
-      -webkit-backdrop-filter: blur(22px) saturate(1.55);
-      backdrop-filter: blur(22px) saturate(1.55);
-      border: 1px solid var(--border-medium);
+      -webkit-backdrop-filter: blur(24px) saturate(1.75);
+      backdrop-filter: blur(24px) saturate(1.75);
+      border: 1px solid var(--hairline);
       color: var(--ink-primary);
       border-radius: var(--radius-control);
       padding: 4px;
       margin-top: 4px;
       min-width: anchor-size(width);
-      box-shadow: 0 0 0 1px var(--floating-backlight-rim), 0 0 16px -4px var(--floating-backlight-rim), 0 0 28px -8px var(--floating-backlight-aura), var(--elevation-medium);
+      box-shadow: 0 0 18px -6px var(--floating-backlight-rim), 0 0 30px -10px var(--floating-backlight-aura), var(--elevation-medium);
     }
 
     .panel-navy select.pcm-select::picker(select) {

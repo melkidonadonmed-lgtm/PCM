@@ -273,7 +273,7 @@ export const DailyQueuePanel: React.FC<DailyQueuePanelProps> = ({
 
       {/* Plantão noturno / dias anteriores com atendimentos ainda em aberto */}
       {carryoverEncounters.length > 0 && (
-        <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 border border-[var(--accent-amber-border)] space-y-2">
+        <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 border-l-[3px] border-l-[var(--accent-amber)] space-y-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-primary)] clinical-tabular-nums">
             <Icon name="schedule" size={16} className="text-[var(--icon-warning)]" />
             <span>

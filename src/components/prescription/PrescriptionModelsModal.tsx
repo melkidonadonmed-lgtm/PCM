@@ -467,7 +467,7 @@ export const PrescriptionModelsModal: React.FC<PrescriptionModelsModalProps> = (
                     return (
                       <div
                         key={model.id}
-                        className="p-3.5 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] hover:border-[var(--border-control)] transition-colors space-y-2"
+                        className="p-3.5 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card-lit)] hover:border-[var(--border-medium)] transition-colors space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">

@@ -71,7 +71,7 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
 
   return (
     <div className="space-y-4">
-      <div className="card-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--hairline)] p-3.5 sm:p-4">
+      <div className="card-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5 sm:p-4">
         <div>
           <h3 className="text-sm font-bold text-[var(--ink-primary)]">
             Bancada de Rastreio Oncológico Rápido (Diretrizes INCA / Ministério da Saúde & SIGTAP
@@ -105,7 +105,7 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* 1. Câncer de Mama (BI-RADS) */}
-        <div className="card-surface flex flex-col justify-between rounded-2xl border border-[var(--hairline)] p-4 space-y-3">
+        <div className="card-surface flex flex-col justify-between rounded-2xl p-4 space-y-3">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--status-danger)]">
@@ -201,7 +201,7 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
         </div>
 
         {/* 2. Colo do Útero (Citopatológico / Papanicolaou) */}
-        <div className="card-surface flex flex-col justify-between rounded-2xl border border-[var(--hairline)] p-4 space-y-3">
+        <div className="card-surface flex flex-col justify-between rounded-2xl p-4 space-y-3">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-clinical)]">
@@ -295,7 +295,7 @@ export const OncologyScreeningSubPanel: React.FC<OncologyScreeningSubPanelProps>
         </div>
 
         {/* 3. Próstata (Decisão Compartilhada PSA Total / Livre) */}
-        <div className="card-surface flex flex-col justify-between rounded-2xl border border-[var(--hairline)] p-4 space-y-3">
+        <div className="card-surface flex flex-col justify-between rounded-2xl p-4 space-y-3">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-accent)]">

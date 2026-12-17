@@ -112,7 +112,7 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
   return (
     <div data-state="idle" aria-busy={false} className="flex flex-col gap-3">
       {/* Monitoramento Longitudinal de Exames (Elevação, Queda ou Estabilidade) */}
-      <section className="card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
+      <section className="card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
           <div className="flex items-center gap-2">
             <Icon name="biotech" size={18} className="text-[var(--ink-clinical)] shrink-0" />
@@ -276,7 +276,7 @@ export const HospitalLabsAndAnalyticsPanel: React.FC<HospitalLabsAndAnalyticsPan
       </section>
 
       {/* Exames de Imagem */}
-      <section className="card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
+      <section className="card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-[var(--text-main)] flex items-center gap-2">
             <Icon name="radiology" size={18} className="text-[var(--ink-clinical)] shrink-0" />

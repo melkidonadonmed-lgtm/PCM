@@ -68,7 +68,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
             onClick={() => setSymbol("asclepius")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
               symbol === "asclepius"
-                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/20"
                 : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
@@ -81,7 +81,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
             onClick={() => setSymbol("cross")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
               symbol === "cross"
-                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/20"
                 : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
@@ -94,7 +94,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
             onClick={() => setSymbol("stethoscope")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
               symbol === "stethoscope"
-                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/20"
                 : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
@@ -107,7 +107,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
             onClick={() => setSymbol("ecg_heart")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
               symbol === "ecg_heart"
-                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/20"
                 : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
@@ -120,7 +120,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
             onClick={() => setSymbol("monogram")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer col-span-2 sm:col-span-1 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
               symbol === "monogram"
-                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/20"
                 : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
@@ -159,7 +159,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
             onClick={() => setFrame("double_circle")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-colors cursor-pointer text-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
               frame === "double_circle"
-                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/20"
                 : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
@@ -172,7 +172,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
             onClick={() => setFrame("shield")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-colors cursor-pointer text-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
               frame === "shield"
-                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/20"
                 : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
@@ -185,7 +185,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
             onClick={() => setFrame("hexagon")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-colors cursor-pointer text-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
               frame === "hexagon"
-                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/20"
                 : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
@@ -198,7 +198,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
             onClick={() => setFrame("none")}
             className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-colors cursor-pointer text-center focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
               frame === "none"
-                ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/20"
                 : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
             }`}
           >
@@ -227,7 +227,7 @@ export const LogoGeneratorControlsColumn: React.FC<LogoGeneratorControlsColumnPr
                 onClick={() => setPaletteKey(key)}
                 className={`min-h-[44px] p-2 rounded-xl border transition-colors cursor-pointer flex flex-col items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none ${
                   isSelected
-                    ? "border-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/30"
+                    ? "border-[var(--accent-primary-border)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-focus)]/20"
                     : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
                 }`}
               >

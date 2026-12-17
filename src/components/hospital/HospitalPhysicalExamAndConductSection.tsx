@@ -50,7 +50,7 @@ export const HospitalPhysicalExamAndConductSection: React.FC<
   };
 
   return (
-    <section className="card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
+    <section className="card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
       <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
         <div className="flex items-center gap-2">
           <Icon name="clinical_notes" size={18} className="text-[var(--ink-clinical)] shrink-0" />

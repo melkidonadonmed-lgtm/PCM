@@ -466,7 +466,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   onClick={item.action}
                   className={`w-full min-h-[48px] px-4 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors cursor-pointer border ${
                     isSelected
-                      ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30 text-[var(--ink-primary)]"
+                      ? "bg-[var(--surface-card-lit)] border-[var(--accent-primary-border)] ring-1 ring-[var(--accent-focus)]/20 text-[var(--ink-primary)]"
                       : "bg-transparent hover:bg-[var(--surface-hover)] border-transparent text-[var(--ink-secondary)]"
                   }`}
                 >

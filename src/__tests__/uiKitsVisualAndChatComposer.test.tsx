@@ -233,17 +233,22 @@ describe("ui-kits v2.7 — ToggleSwitch, Composer Google AI Studio, Acrílico Le
     expect(indexCss).toContain("--accent-focus: oklch(0.420 0.055 248);");
     expect(indexCss).toContain("--shadow-latched:");
     expect(darkCss).toContain("--text-placeholder: oklch(0.495 0.006 262);");
-    expect(darkCss).toContain("--floating-backlight-rim: oklch(0.90 0.026 242 / 0.18);");
-    expect(darkCss).toContain("--floating-backlight-aura: oklch(0.68 0.058 232 / 0.22);");
+    expect(darkCss).toContain("--floating-backlight-rim: oklch(0.88 0.018 248 / 0.14);");
+    expect(darkCss).toContain("--floating-backlight-aura: oklch(0.66 0.036 242 / 0.16);");
     expect(satinSurfaceCss).toContain("color: var(--text-placeholder);");
 
     expect(hybridGlassCss).toContain("var(--floating-backlight-rim)");
     expect(hybridGlassCss).toContain("var(--floating-backlight-aura)");
+    expect(hybridGlassCss).not.toContain("0 0 0 1px var(--floating-backlight-rim)");
     expect(hybridGlassCss.split(/\r?\n/).length).toBeLessThanOrEqual(220);
 
-    expect(aiAcrylicCss).toContain("--ai-acrylic-bg: oklch(0.990 0.003 248 / 0.76);");
-    expect(aiAcrylicCss).toContain("--ai-acrylic-bg: oklch(0.170 0.008 262 / 0.78);");
+    expect(aiAcrylicCss).toContain("--ai-acrylic-bg: oklch(0.985 0.005 248 / 0.56);");
+    expect(aiAcrylicCss).toContain("--ai-acrylic-bg: oklch(0.145 0.010 262 / 0.64);");
+    expect(aiAcrylicCss).toContain("brightness(1.08)");
+    expect(aiAcrylicCss).toContain(".surface-ai-acrylic .tactile-dropdown");
+    expect(aiAcrylicCss).toContain(".surface-ai-acrylic .ai-a2ui-card");
     expect(aiAcrylicCss).toContain("var(--floating-backlight-aura)");
+    expect(aiAcrylicCss).not.toContain("0 0 0 1px var(--floating-backlight-rim)");
     expect(aiAcrylicCss.split(/\r?\n/).length).toBeLessThanOrEqual(220);
   });
 });

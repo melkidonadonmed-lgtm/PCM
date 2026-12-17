@@ -384,7 +384,7 @@ export const HospitalWardModuleView: React.FC<HospitalWardModuleViewProps> = ({
 
       {/* Aviso contextual quando a clínica ativa ainda não possui leitos próprios */}
       {beds.length === 0 && (
-        <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 border border-[var(--hairline)]">
+        <div className="cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[var(--ink-primary)]">
               Nenhum leito cadastrado{activeClinicName ? ` em ${activeClinicName}` : " neste local"}

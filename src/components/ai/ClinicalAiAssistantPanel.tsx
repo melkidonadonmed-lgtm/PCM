@@ -182,7 +182,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
         aria-labelledby={AI_BRAND.titleId}
         tabIndex={-1}
         data-nuwa-expanded={isExpandedWidth ? "true" : "false"}
-        className={`no-print flex flex-col overscroll-contain surface-ai-acrylic text-[var(--ink-primary)] overflow-hidden transition-[width] duration-150 ${panelPositionClass}`}
+        className={`no-print flex flex-col overscroll-contain surface-ai-acrylic text-[var(--ink-primary)] overflow-clip ${panelPositionClass}`}
       >
         {/* Header único compacto: marca, cota, histórico e controles de janela */}
         <header className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border-subtle)] surface-ai-acrylic-header">
@@ -272,7 +272,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
 
         {/* Estado de pré-condição (Offline / Login / Consentimento LGPD Art. 11) */}
         {(!ai.isOnline || !ai.state.cloudUser || !ai.state.lgpdConsent.aiCloudProcessing) && (
-          <div className="m-3 rounded-xl border border-[var(--border-medium)] surface-ai-acrylic-card p-3 text-xs space-y-2">
+          <div className="m-3 rounded-xl border border-[var(--border-subtle)] surface-ai-acrylic-card p-3 text-xs space-y-2">
             {!ai.isOnline ? (
               <p className="text-[var(--ink-secondary)]">
                 <strong>Modo Offline:</strong> prescrição e calculadoras locais seguem ativas; a{" "}
@@ -342,7 +342,7 @@ export const ClinicalAiAssistantPanel: React.FC<ClinicalAiAssistantPanelProps> =
                   className={`rounded-xl px-3 py-2.5 text-xs leading-relaxed ${
                     isUser
                       ? "ml-6 whitespace-pre-wrap surface-ai-acrylic-card text-[var(--ink-primary)] border border-[var(--border-subtle)]"
-                      : "mr-2 surface-ai-acrylic-card text-[var(--ink-primary)] border border-[var(--border-medium)]"
+                      : "mr-2 surface-ai-acrylic-card text-[var(--ink-primary)] border border-[var(--border-subtle)]"
                   }`}
                 >
                   {isUser ? turn.text : <SafeClinicalMarkdown content={turn.text} />}

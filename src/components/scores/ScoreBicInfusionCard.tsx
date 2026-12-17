@@ -407,7 +407,7 @@ export const ScoreBicInfusionCard: React.FC<ScoreBicInfusionCardProps> = ({
                   isActiveStep
                     ? "nav-segmented-pill-active font-bold"
                     : step.isWarning
-                      ? "btn-tactile-secondary border-[var(--accent-rose-border)]"
+                      ? "btn-tactile-danger"
                       : "btn-tactile-secondary"
                 }`}
               >

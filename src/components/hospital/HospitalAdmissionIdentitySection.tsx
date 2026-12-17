@@ -52,7 +52,7 @@ export const HospitalAdmissionIdentitySection: React.FC<HospitalAdmissionIdentit
     bedRecord.diagnosticHypotheses[0]?.diseaseAndDate || "Sem HD principal registrada";
 
   return (
-    <section className="card-surface rounded-2xl border border-[var(--border-subtle)] p-3.5 sm:p-4 space-y-3">
+    <section className="card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
         <div className="flex items-center gap-2 min-w-0">
           <Icon

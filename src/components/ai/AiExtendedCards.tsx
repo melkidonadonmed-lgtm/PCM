@@ -127,7 +127,7 @@ export const SusFormDraftCardView: React.FC<{
   };
 
   return (
-    <div className="rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
+    <div className="ai-a2ui-card rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
           <Icon name="description" size={18} className="text-[var(--ink-clinical)]" />
@@ -274,7 +274,7 @@ export const ClinicalScoreCardView: React.FC<{ card: ClinicalScoreCardPayload }>
   };
 
   return (
-    <div className="rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
+    <div className="ai-a2ui-card rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
       <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
         <Icon name="calculate" size={18} className="text-[var(--ink-clinical)]" />
         <span>
@@ -365,7 +365,7 @@ export const HospitalActionCardView: React.FC<{
   };
 
   return (
-    <div className="rounded-xl border border-[var(--border-medium)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
+    <div className="ai-a2ui-card rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
           <Icon name="local_hospital" size={18} className="text-[var(--ink-clinical)]" />

@@ -325,7 +325,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({
       className="space-y-4 sm:space-y-5 pb-12"
     >
       {/* Barra de ações */}
-      <div className="tactile-card surface-card-minimal p-4 sm:p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 no-print bg-[var(--surface-card)] border-[var(--hairline)]">
+      <div className="tactile-card surface-card-minimal p-4 sm:p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 no-print bg-[var(--surface-card)]">
         <div className="flex items-center gap-3">
           <button
             type="button"

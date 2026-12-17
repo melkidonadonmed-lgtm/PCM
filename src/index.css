@@ -176,8 +176,8 @@
     --ink-accent: oklch(0.300 0.036 248);
     --ink-clinical: oklch(0.395 0.068 186);
     --status-danger: oklch(0.445 0.175 18);
-    --border-control: oklch(0.560 0.018 248);
-    --border-control-hover: oklch(0.445 0.022 248);
+    --border-control: oklch(0.618 0.014 248);
+    --border-control-hover: oklch(0.495 0.020 248);
     --hairline: color-mix(in oklab, var(--ink-primary) 10%, transparent);
 
     /* Legacy CSS Aliases Mapped to OKLCH Tokens */
@@ -192,7 +192,7 @@
     --surface-inset: oklch(0.962 0.006 248);
     --surface-flat: var(--surface-card);
     --surface-raised: var(--surface-card-lit);
-    --surface-modal: oklch(0.990 0.003 248 / 0.86);
+    --surface-modal: oklch(0.990 0.004 248 / 0.72);
     --surface-modal-solid: #ffffff;
     --modal-scrim-bg: oklch(0.14 0.02 252 / 0.54);
     --surface-sunken: oklch(0.916 0.010 248);
@@ -308,8 +308,8 @@
     --elevation-z3: var(--elevation-high);
     --elevation-z4: var(--elevation-high);
 
-    --shadow-pressed: 0 1px 1px oklch(0.195 0.024 252 / 0.12);
-    --shadow-latched: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(0.24 0.02 252 / 0.14), inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(1 0 0 / 0.72), 0 0 0 1px oklch(0.24 0.02 252 / 0.10);
+    --shadow-pressed: 0 1px 2px 0 var(--shadow-ao);
+    --shadow-latched: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(0.24 0.02 252 / 0.14), inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(1 0 0 / 0.72), 0 1px 2px 0 var(--shadow-ao);
     --floating-backlight-rim: transparent;
     --floating-backlight-aura: transparent;
   }
@@ -331,13 +331,15 @@
 }
 
 @layer components {
-  /* Primary & Clinical Sculpted Tactile CTAs (Optical Directional Border-Box Rim + 3-Layer Drop Shadow) */
+  /* Primary & Clinical Sculpted Tactile CTAs (Single Tapered Grazing Filament + Directional Undercut) */
   .tactile-btn-primary,
   .btn-tactile-primary,
   .btn-primary-tactile,
   .button-primary,
   .tactile-btn-success,
   .btn-tactile-clinical {
+    position: relative;
+    overflow: clip;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -359,83 +361,89 @@
     transition: transform 0.15s var(--ease-spring), color 0.16s ease;
   }
 
+  :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary, .tactile-btn-success, .btn-tactile-clinical)::before {
+    content: ""; position: absolute; inset-block-start: 0; inset-inline: min(14px, 22%); height: 1px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--grazing-rim-on-fill), transparent); transition: opacity 0.16s var(--ease-spring);
+  }
+  :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary, .tactile-btn-success, .btn-tactile-clinical):is(:active, [aria-pressed="true"], [data-active="true"])::before { opacity: 0; }
+
   .tactile-btn-primary,
   .btn-tactile-primary,
   .btn-primary-tactile,
   .button-primary {
     background-color: var(--primary);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.350 0.040 248) 0%, oklch(0.268 0.036 248) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.450 0.040 248 / 0.55) 0%, oklch(0.200 0.032 248 / 0.85) 100%);
-    box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.22), 0 1px 2px 0 oklch(0.14 0.024 252 / 0.28), 0 4px 10px -2px oklch(0.14 0.024 252 / 0.22), 0 10px 20px -6px oklch(0.14 0.024 252 / 0.16);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.340 0.038 248) 0%, oklch(0.272 0.036 248) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.380 0.038 248 / 0.42) 0%, oklch(0.215 0.032 248 / 0.52) 100%);
+    box-shadow: inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(0.16 0.024 252 / 0.34), 0 1px 2px 0 oklch(0.14 0.024 252 / 0.24), 0 4px 10px -2px oklch(0.14 0.024 252 / 0.20), 0 10px 20px -6px oklch(0.14 0.024 252 / 0.14);
   }
 
   @media (hover: hover) and (pointer: fine) {
     :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary):hover:not(:disabled) {
       background-color: var(--primary-hover);
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.375 0.042 248) 0%, oklch(0.292 0.038 248) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.490 0.042 248 / 0.62) 0%, oklch(0.210 0.032 248 / 0.88) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.365 0.040 248) 0%, oklch(0.295 0.038 248) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.415 0.040 248 / 0.48) 0%, oklch(0.220 0.032 248 / 0.56) 100%);
       transform: translate3d(0, -1px, 0);
-      box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.26), 0 2px 4px 0 oklch(0.14 0.024 252 / 0.30), 0 6px 14px -2px oklch(0.14 0.024 252 / 0.24), 0 14px 26px -6px oklch(0.14 0.024 252 / 0.18);
+    }
+
+    :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary, .tactile-btn-success, .btn-tactile-clinical):hover:not(:disabled, [aria-pressed="true"], [data-active="true"])::before {
+      background: linear-gradient(90deg, transparent, var(--grazing-rim-on-fill-strong), transparent);
     }
   }
 
   :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary):active:not(:disabled) {
     transform: scale(0.985) translate3d(0, 1px, 0);
-    box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.18), 0 1px 2px oklch(0.14 0.024 252 / 0.26);
+    box-shadow: var(--btn-shadow-press);
   }
 
   .dark :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary) {
     background-color: var(--primary);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.355 0.015 260) 0%, oklch(0.295 0.014 260) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.26) 0%, oklch(1 0 0 / 0.08) 48%, oklch(0.085 0.008 262 / 0.55) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.348 0.015 260) 0%, oklch(0.292 0.014 260) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.10) 0%, oklch(1 0 0 / 0.06) 50%, oklch(0.085 0.008 262 / 0.36) 100%);
     color: var(--text-inverse, #FFFFFF);
-    box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.20), 0 1px 2px 0 oklch(0.085 0.010 262 / 0.68), 0 4px 10px -2px oklch(0.085 0.010 262 / 0.50), 0 10px 22px -6px oklch(0.085 0.010 262 / 0.36);
+    box-shadow: inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 var(--rim-undercut), 0 0 14px -4px var(--shadow-glow), 0 1px 2px 0 var(--shadow-ao), 0 4px 10px -2px var(--shadow-key);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .dark :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary):hover:not(:disabled) {
       background-color: var(--primary-hover);
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.385 0.015 260) 0%, oklch(0.325 0.014 260) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.34) 0%, oklch(1 0 0 / 0.11) 48%, oklch(0.085 0.008 262 / 0.55) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.378 0.015 260) 0%, oklch(0.320 0.014 260) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.14) 0%, oklch(1 0 0 / 0.08) 50%, oklch(0.085 0.008 262 / 0.36) 100%);
       transform: translate3d(0, -1px, 0);
-      box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.24), 0 2px 4px 0 oklch(0.085 0.010 262 / 0.72), 0 6px 14px -2px oklch(0.085 0.010 262 / 0.54), 0 14px 26px -6px oklch(0.085 0.010 262 / 0.40);
     }
   }
 
   .dark :is(.tactile-btn-primary, .btn-tactile-primary, .btn-primary-tactile, .button-primary):active:not(:disabled) {
     transform: scale(0.985) translate3d(0, 1px, 0);
-    box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.16), 0 1px 2px oklch(0.085 0.010 262 / 0.52);
+    box-shadow: var(--btn-shadow-press);
   }
 
   .tactile-btn-success,
   .btn-tactile-clinical {
     background-color: var(--clinical);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.445 0.072 186) 0%, oklch(0.382 0.066 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.560 0.072 186 / 0.55) 0%, oklch(0.285 0.044 186 / 0.85) 100%);
-    box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.22), 0 1px 2px 0 oklch(0.14 0.024 186 / 0.28), 0 4px 10px -2px oklch(0.14 0.024 186 / 0.22), 0 10px 20px -6px oklch(0.14 0.024 186 / 0.16);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.440 0.072 186) 0%, oklch(0.382 0.066 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.490 0.072 186 / 0.40) 0%, oklch(0.285 0.044 186 / 0.52) 100%);
+    box-shadow: inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 oklch(0.16 0.028 186 / 0.32), 0 1px 2px 0 oklch(0.14 0.024 186 / 0.24), 0 4px 10px -2px oklch(0.14 0.024 186 / 0.20), 0 10px 20px -6px oklch(0.14 0.024 186 / 0.14);
   }
 
   .dark :is(.tactile-btn-success, .btn-tactile-clinical) {
     background-color: var(--clinical);
-    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.438 0.070 186) 0%, oklch(0.386 0.066 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.26) 0%, oklch(1 0 0 / 0.08) 48%, oklch(0.085 0.008 262 / 0.52) 100%);
+    background-image: linear-gradient(180deg var(--in-oklab), oklch(0.435 0.070 186) 0%, oklch(0.384 0.066 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.10) 0%, oklch(1 0 0 / 0.06) 50%, oklch(0.085 0.008 262 / 0.36) 100%);
     color: var(--text-inverse, #FFFFFF);
-    box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.22), 0 1px 2px 0 oklch(0.085 0.010 262 / 0.66), 0 4px 10px -2px oklch(0.085 0.010 262 / 0.48), 0 10px 22px -6px oklch(0.085 0.010 262 / 0.34);
+    box-shadow: inset calc(var(--light-dir-x, 0) * -1px) calc(var(--light-dir-y, 1) * -1px) 0 var(--rim-undercut), 0 0 14px -4px var(--shadow-glow), 0 1px 2px 0 var(--shadow-ao), 0 4px 10px -2px var(--shadow-key);
   }
 
   @media (hover: hover) and (pointer: fine) {
     :is(.tactile-btn-success, .btn-tactile-clinical):hover:not(:disabled) {
       background-color: var(--clinical-hover);
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.422 0.070 186) 0%, oklch(0.358 0.062 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.540 0.070 186 / 0.60) 0%, oklch(0.265 0.040 186 / 0.88) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.420 0.070 186) 0%, oklch(0.360 0.062 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(0.475 0.070 186 / 0.46) 0%, oklch(0.265 0.040 186 / 0.56) 100%);
       transform: translate3d(0, -1px, 0);
-      box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.26), 0 2px 4px 0 oklch(0.14 0.024 186 / 0.30), 0 6px 14px -2px oklch(0.14 0.024 186 / 0.24), 0 14px 26px -6px oklch(0.14 0.024 186 / 0.18);
     }
 
     .dark :is(.tactile-btn-success, .btn-tactile-clinical):hover:not(:disabled) {
       background-color: var(--clinical-hover);
-      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.452 0.072 186) 0%, oklch(0.398 0.068 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.34) 0%, oklch(1 0 0 / 0.11) 48%, oklch(0.085 0.008 262 / 0.52) 100%);
+      background-image: linear-gradient(180deg var(--in-oklab), oklch(0.452 0.072 186) 0%, oklch(0.398 0.068 186) 100%), linear-gradient(180deg var(--in-oklab), oklch(1 0 0 / 0.14) 0%, oklch(1 0 0 / 0.08) 50%, oklch(0.085 0.008 262 / 0.36) 100%);
       transform: translate3d(0, -1px, 0);
-      box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.26), 0 2px 4px 0 oklch(0.085 0.010 262 / 0.70), 0 6px 14px -2px oklch(0.085 0.010 262 / 0.52), 0 14px 26px -6px oklch(0.085 0.010 262 / 0.38);
     }
   }
 
   :is(.tactile-btn-success, .btn-tactile-clinical):active:not(:disabled) {
     transform: scale(0.985) translate3d(0, 1px, 0);
-    box-shadow: inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 oklch(1 0 0 / 0.18), 0 1px 2px oklch(0.14 0.024 186 / 0.26);
+    box-shadow: var(--btn-shadow-press);
   }
 }
 
@@ -456,29 +464,11 @@
     margin: 0;
   }
 
-  html,
-  html.dark,
-  html[data-mode="dark"],
-  body,
-  .dark body,
-  body.dark {
-    margin: 0;
-    padding: 0;
-    background: #FFFFFF;
-    background-color: #FFFFFF;
-    color: #0F172A;
-    transition: none;
+  html, html.dark, html[data-mode="dark"], body, .dark body, body.dark {
+    margin: 0; padding: 0; background: #FFFFFF; background-color: #FFFFFF; color: #0F172A; transition: none;
   }
-
-  ::placeholder {
-    color: transparent;
-    opacity: 0;
-  }
-
-  *::before,
-  *::after {
-    background-image: none;
-  }
+  ::placeholder { color: transparent; opacity: 0; }
+  *::before, *::after { background-image: none; }
 
   *, *::before, *::after,
   .paper-sheet-floating,

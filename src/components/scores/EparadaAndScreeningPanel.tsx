@@ -97,7 +97,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
   return (
     <div className="space-y-4" data-state="idle">
       {/* Seletor entre EPARADA (PCR ACLS/PALS) e Rastreio Oncológico Rápido */}
-      <div className="card-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--hairline)] p-3">
+      <div className="card-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3">
         <SegmentedControl
           mode="toggle"
           ariaLabel="Modo de emergência e rastreio"
@@ -123,7 +123,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
         <div className="space-y-4">
           {/* Painel Superior: Cronômetro de Ciclo 2:00 + Contadores + Ritmo + Peso */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div className="card-surface rounded-2xl border border-[var(--hairline)] border-l-[3px] border-l-[var(--status-danger)] p-4 lg:col-span-5 space-y-3">
+            <div className="card-surface rounded-2xl border-l-[3px] border-l-[var(--status-danger)] p-4 lg:col-span-5 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-[var(--status-danger)]">
                   Cronômetro de Ciclo RCP (2:00 min)
@@ -233,7 +233,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
             </div>
 
             {/* Configuração de Ritmo, Peso e Modo Adulto/PALS */}
-            <div className="card-surface rounded-2xl border border-[var(--hairline)] p-4 lg:col-span-7 space-y-3">
+            <div className="card-surface rounded-2xl p-4 lg:col-span-7 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
                   Parâmetros da Reanimação (ACLS Adulto & PALS Pediátrico)
@@ -410,7 +410,7 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
           </div>
 
           {/* Checklist Interativo 5H e 5T */}
-          <div className="card-surface rounded-2xl border border-[var(--hairline)] p-4">
+          <div className="card-surface rounded-2xl p-4">
             <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
               Checklist de Causas Reversíveis de PCR (5H e 5T) — Marque as causas revisadas/tratadas
             </h4>
@@ -425,8 +425,8 @@ export const EparadaAndScreeningPanel: React.FC<EparadaAndScreeningPanelProps> =
                     onClick={() => toggleCause(cause.id)}
                     className={`touch-target min-h-[44px] flex items-start gap-2.5 rounded-xl border p-2.5 text-left text-xs transition-colors cursor-pointer ${
                       checked
-                        ? "border-[var(--border-control)] ring-1 ring-inset ring-[var(--border-control)] bg-[var(--surface-card-lit)] text-[var(--ink-primary)]"
-                        : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:border-[var(--border-control)]"
+                        ? "satin-latched text-[var(--ink-primary)]"
+                        : "border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:border-[var(--border-medium)]"
                     }`}
                   >
                     <span

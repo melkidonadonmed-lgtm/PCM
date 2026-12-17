@@ -186,7 +186,7 @@ export const PediatricCalculator: React.FC<PediatricCalculatorProps> = ({
           </div>
 
           {/* Right: Interactive Weight Stepper & Display (Compact & Ergonomic) */}
-          <div className="flex items-center justify-between sm:justify-center gap-1.5 px-2 py-1.5 rounded-xl border w-full @3xl:w-auto shrink-0 tactile-flat bg-[var(--surface-card-lit)] border-[var(--hairline)] clinical-tabular-nums">
+          <div className="flex items-center justify-between sm:justify-center gap-1.5 px-2 py-1.5 rounded-xl w-full @3xl:w-auto shrink-0 tactile-flat bg-[var(--surface-card-lit)] clinical-tabular-nums">
             {([-1, -0.5] as const).map((delta) => (
               <button
                 key={delta}

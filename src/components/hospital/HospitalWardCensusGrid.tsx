@@ -164,9 +164,7 @@ export const HospitalWardCensusGrid: React.FC<HospitalWardCensusGridProps> = ({
               key={bed.id}
               aria-label={`Leito ${bed.wardAndBed} — ${bed.patientNameOrInitials || "Sem identificação"}`}
               className={`cq-card card-surface surface-card-minimal rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-transform ${
-                isSelected
-                  ? "border border-[var(--border-control)] ring-1 ring-inset ring-[var(--border-control)] shadow-elevation-medium"
-                  : ""
+                isSelected ? "ring-1 ring-[var(--accent-focus)]/30 shadow-elevation-medium" : ""
               }`}
             >
               <div className="space-y-2.5">

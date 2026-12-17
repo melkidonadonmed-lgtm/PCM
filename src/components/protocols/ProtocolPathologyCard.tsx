@@ -200,7 +200,7 @@ export const ProtocolPathologyCard: React.FC<ProtocolPathologyCardProps> = ({
                       htmlFor={checkboxId}
                       className={`block rounded-[10px] border px-2.5 py-2 text-xs transition-colors duration-150 cursor-pointer select-none focus-within:ring-2 focus-within:ring-[var(--accent-focus)] ${
                         isSelected
-                          ? "bg-[var(--surface-card)] border-[var(--border-control)]"
+                          ? "bg-[var(--surface-card)] border-[var(--accent-primary-border)]"
                           : "bg-[var(--surface-card)]/55 border-[var(--hairline)]"
                       }`}
                     >

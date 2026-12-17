@@ -383,7 +383,7 @@ export const ExamRequester: React.FC<ExamRequesterProps> = ({
                   key={exam.id}
                   className={`flex items-center justify-between gap-2 px-2.5 py-2 min-h-[44px] rounded-xl cursor-pointer transition focus-within:ring-2 focus-within:ring-[var(--accent-focus)] border ${
                     selected
-                      ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30"
+                      ? "bg-[var(--surface-card-lit)] border-[var(--accent-primary-border)] ring-1 ring-[var(--accent-focus)]/20"
                       : "border-[var(--hairline)] hover:bg-[var(--surface-chip-muted)]"
                   }`}
                 >

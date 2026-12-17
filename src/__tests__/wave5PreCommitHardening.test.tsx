@@ -307,7 +307,7 @@ describe("Wave 5A — Pre-Commit Hardening (P0/P1 Runtime, LGPD, Clínico & UI)"
 
     const acrylicCss = readSrc("styles/ai-acrylic.css");
     expect(acrylicCss).toContain("--ink-muted: oklch(0.360 0.018 248);");
-    expect(acrylicCss).toContain("--ink-muted: oklch(0.865 0.005 268);");
+    expect(acrylicCss).toContain("--ink-muted: oklch(0.920 0.004 268);");
 
     const visualCraftCss = readSrc("styles/visual-craft.css");
     expect(visualCraftCss).toContain("prefers-reduced-transparency: reduce");

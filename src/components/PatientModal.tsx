@@ -219,7 +219,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
           <div
             className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-colors ${
               formData.weightCalcEnabled
-                ? "bg-[var(--surface-card-lit)] border-[var(--border-control)] ring-1 ring-[var(--accent-focus)]/30"
+                ? "bg-[var(--surface-card-lit)] border-[var(--accent-primary-border)] ring-1 ring-[var(--accent-focus)]/20"
                 : "bg-[var(--surface-inset)] border-[var(--hairline)]"
             }`}
           >

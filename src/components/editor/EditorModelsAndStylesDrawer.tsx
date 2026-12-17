@@ -254,7 +254,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                   ).map((item) => (
                     <div
                       key={item.id}
-                      className="p-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-control)] transition flex flex-col gap-1.5 shadow-[var(--elevation-low)]"
+                      className="p-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-medium)] transition flex flex-col gap-1.5 shadow-[var(--elevation-low)]"
                     >
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <Badge tone={item.badgeTone}>{item.badge}</Badge>
@@ -363,7 +363,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                       {filteredSavedTemplates.map((tpl) => (
                         <div
                           key={tpl.id}
-                          className="p-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-control)] transition flex flex-col gap-2 group shadow-[var(--elevation-low)]"
+                          className="p-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] hover:border-[var(--border-medium)] transition flex flex-col gap-2 group shadow-[var(--elevation-low)]"
                         >
                           {editingTemplateId === tpl.id ? (
                             <div className="flex items-center gap-2">
@@ -388,7 +388,7 @@ export const EditorModelsAndStylesDrawer: React.FC<EditorModelsAndStylesDrawerPr
                                 type="button"
                                 onClick={() => setEditingTemplateId(null)}
                                 aria-label="Cancelar edição do título"
-                                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg border border-[var(--border-control)] text-xs hover:bg-[var(--surface-hover)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none transition"
+                                className="btn-tactile-icon min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-xs cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-focus)] outline-none transition"
                                 title="Cancelar"
                               >
                                 <X className="w-3.5 h-3.5" />

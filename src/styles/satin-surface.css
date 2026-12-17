@@ -51,11 +51,13 @@
   .surfaceCard.surface-satin {
     position: relative;
     isolation: isolate;
+    overflow: clip;
     color: var(--satin-text-primary);
     background-color: var(--satin-surface-1);
-    border: 1px solid var(--satin-rim-edge);
+    border: 1px solid transparent;
     border-radius: var(--radius-card, 16px);
     box-shadow:
+      inset 0 0 0 1px var(--satin-rim-edge),
       inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 var(--satin-rim-top),
       0 0 16px -4px var(--satin-dark-halo),
       0 1px 2px var(--satin-ao-color),
@@ -65,20 +67,27 @@
   /* Familia 2 — Matte: superficie seca sem sulcos, sem inset e sem borda opaca */
   .satin-matte {
     background-color: color-mix(in oklab, var(--satin-canvas) 62%, var(--satin-surface-1) 38%);
-    border: 1px solid var(--hairline);
+    border: 1px solid transparent;
     border-radius: var(--radius-control, 10px);
     color: var(--satin-text-primary);
   }
 
-  /* Familia 3 — Soft: superficie acolchoada sem borda dura (zero ::before / ::after) */
+  /* Familia 3 — Soft: superficie acolchoada sem borda dura, filete rasante 90deg (zero ::before / ::after) */
   .satin-soft {
     background-color: var(--satin-surface-2);
+    background-image: linear-gradient(
+      90deg,
+      transparent 14%,
+      color-mix(in oklab, var(--satin-rim-top) 60%, transparent) 50%,
+      transparent 86%
+    );
+    background-size: 100% 1px;
+    background-position: top center;
+    background-repeat: no-repeat;
     border: 1px solid transparent;
     border-radius: var(--radius-control, 10px);
     color: var(--satin-text-primary);
-    box-shadow:
-      inset calc(var(--light-dir-x, 0) * 1px) calc(var(--light-dir-y, 1) * 1px) 0 var(--satin-rim-top),
-      0 1px 2px var(--satin-ao-color);
+    box-shadow: 0 1px 2px var(--satin-ao-color);
   }
 
   /* 128x128 feTurbulence micro-grain overlay exclusively on ::before (leaves modals free for Fresnel glass rim) */
