@@ -115,6 +115,11 @@ export function registerMultimodalRoutes(app: Hono<AppEnv>, deps: MultimodalRout
         sourcePlainText: plainText,
       });
 
+      if (c.req.raw.signal.aborted) {
+        await quotaService.refundQuota(reservation);
+        return c.body(null, 499 as never);
+      }
+
       await quotaService.commitQuota(reservation, {
         inputTokens: aiResult.usage.inputTokens,
         outputTokens: aiResult.usage.outputTokens,
@@ -165,6 +170,11 @@ export function registerMultimodalRoutes(app: Hono<AppEnv>, deps: MultimodalRout
         mimeType: audioMedia.mimeType,
         buffer: uploaded.buffer,
       });
+
+      if (c.req.raw.signal.aborted) {
+        await quotaService.refundQuota(reservation);
+        return c.body(null, 499 as never);
+      }
 
       await quotaService.commitQuota(reservation, {
         inputTokens: result.usage.inputTokens,

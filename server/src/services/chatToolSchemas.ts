@@ -165,7 +165,7 @@ const examOrderToolSchema = z.object({
 
 const certificateToolSchema = z.object({
   kind: z.literal("certificate"),
-  daysOff: z.number().int().min(1).max(180),
+  daysOff: z.number().int().min(0).max(180),
   startDateIso: z.string().trim().max(20).optional(),
   periodText: z.string().trim().max(200).optional(),
   suggestedCid10Code: z.string().trim().max(20).optional(),
@@ -641,8 +641,8 @@ export function stripNotificationMentions(text: string): string {
 
 export function redactCid10Codes(text: string): string {
   return text
-    .replace(CID10_EXPLICIT_RE, "[CID OMITIDO — CFM 1.658/2002]")
-    .replace(CID10_UPPER_RE, "[CID OMITIDO — CFM 1.658/2002]");
+    .replace(CID10_EXPLICIT_RE, "[CID OMITIDO — CFM 2.381/2024]")
+    .replace(CID10_UPPER_RE, "[CID OMITIDO — CFM 2.381/2024]");
 }
 
 function resolveSafePeriodText(raw?: string): (typeof CERTIFICATE_PERIOD_OPTIONS)[number] {
@@ -1351,7 +1351,7 @@ export const GEMINI_A2UI_TOOLS = [
     type: "function" as const,
     name: "propose_certificate_or_referral",
     description:
-      "Propõe atestado médico (sempre includeCID: false por CFM 1.658/2002) ou guia de encaminhamento estruturada.",
+      "Propõe atestado médico (sempre includeCID: false por CFM 2.381/2024) ou guia de encaminhamento estruturada.",
     parameters: {
       type: "object",
       properties: {
@@ -1436,7 +1436,19 @@ export const GEMINI_A2UI_TOOLS = [
             required: ["name"],
           },
         },
-        extractedExams: { type: "array", items: { type: "string" } },
+        extractedExams: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              category: { type: "string" },
+              resultSummary: { type: "string" },
+              dateBr: { type: "string" },
+            },
+            required: ["name"],
+          },
+        },
         verifiedExcerpts: {
           type: "array",
           items: {
@@ -1514,33 +1526,6 @@ export const GEMINI_A2UI_TOOLS = [
             required: ["name", "quantities"],
           },
         },
-        extractedSummary: { type: "string" },
-        extractedPatient: {
-          type: "object",
-          properties: {
-            name: { type: "string" },
-            birthDate: { type: "string" },
-            ageText: { type: "string" },
-            sex: { type: "string", enum: ["M", "F"] },
-            weightKg: { type: "number" },
-            allergies: { type: "array", items: { type: "string" } },
-          },
-        },
-        extractedMedications: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              name: { type: "string" },
-              presentation: { type: "string" },
-              instructions: { type: "string" },
-              quantity: { type: "string" },
-              route: { type: "string" },
-            },
-            required: ["name"],
-          },
-        },
-        extractedExams: { type: "array", items: { type: "string" } },
         verifiedExcerpts: {
           type: "array",
           items: {

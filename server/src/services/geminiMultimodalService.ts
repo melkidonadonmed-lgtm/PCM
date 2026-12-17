@@ -283,7 +283,7 @@ export function createGeminiMultimodalService(apiKey?: string): MultimodalAiServ
           usage: extractUsage(interaction.usage),
         };
       } catch (err) {
-        throw mapUpstreamGeminiError(err);
+        throw mapUpstreamGeminiError(err, "extractClinicalDocument");
       }
     },
 
@@ -328,7 +328,7 @@ export function createGeminiMultimodalService(apiKey?: string): MultimodalAiServ
           usage: extractUsage(interaction.usage),
         };
       } catch (err) {
-        throw mapUpstreamGeminiError(err);
+        throw mapUpstreamGeminiError(err, "transcribeClinicalAudio");
       }
     },
   };

@@ -130,7 +130,7 @@ describe("Etapa 4 — Orquestrador SSE & 5 Tools A2UI", () => {
       expect(cert.observations).not.toContain("U07.1");
       expect(cert.observations).not.toContain("R10.4");
       expect(cert.observations).toContain("b12");
-      expect(cert.observations).toContain("CFM 1.658/2002");
+      expect(cert.observations).toContain("CFM 2.381/2024");
     }
 
     const blockedFree = validateToolCallToCard("propose_free_document_a4", {
@@ -162,7 +162,7 @@ describe("Etapa 4 — Orquestrador SSE & 5 Tools A2UI", () => {
     expect(declWithCid?.cardType).toBe("free_document_a4");
     if (declWithCid?.cardType === "free_document_a4") {
       expect(declWithCid.sections[0]?.paragraphs[0]).not.toContain("U07.1");
-      expect(declWithCid.sections[0]?.paragraphs[0]).toContain("CFM 1.658/2002");
+      expect(declWithCid.sections[0]?.paragraphs[0]).toContain("CFM 2.381/2024");
     }
 
     const cleanFree = validateToolCallToCard("propose_free_document_a4", {

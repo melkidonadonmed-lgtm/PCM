@@ -65,8 +65,19 @@ describe("Sanitization Hardening — Server BFF Quota, Schemas & History", () =>
 
     const importTool = GEMINI_A2UI_TOOLS.find((t) => t.name === "propose_document_import");
     const certTool = GEMINI_A2UI_TOOLS.find((t) => t.name === "propose_certificate_or_referral");
+    const susTool = GEMINI_A2UI_TOOLS.find((t) => t.name === "propose_sus_form");
     expect(importTool?.parameters.properties).toHaveProperty("extractedMedications");
     expect(importTool?.parameters.properties).toHaveProperty("extractedExams");
+    const extractedExamsSchema = importTool?.parameters.properties?.extractedExams as {
+      items?: { type?: string; properties?: Record<string, unknown> };
+    };
+    expect(extractedExamsSchema?.items?.type).toBe("object");
+    expect(extractedExamsSchema?.items?.properties).toHaveProperty("name");
+    expect(extractedExamsSchema?.items?.properties).toHaveProperty("resultSummary");
+    expect(susTool?.parameters.properties).not.toHaveProperty("extractedPatient");
+    expect(susTool?.parameters.properties).not.toHaveProperty("extractedMedications");
+    expect(susTool?.parameters.properties).not.toHaveProperty("extractedExams");
+    expect(susTool?.parameters.properties).not.toHaveProperty("extractedSummary");
     expect(certTool?.parameters.properties).toHaveProperty("startDateIso");
     expect(certTool?.parameters.properties).toHaveProperty("suggestedCid10Code");
 
