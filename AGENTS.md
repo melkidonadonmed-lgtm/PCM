@@ -19,7 +19,7 @@
   - `npm run icons:subset` — Regenerate offline WOFF2 icon subset (`137` glyphs)
   - `npm run build` — Production build in `dist/` (Vite 8 / Rolldown)
   - `npm run verify:dist` / `npm run verify` / `npm run verify:server` — Post-build chunk/SW isolation & end-to-end verification gates
-- **State Triad:** [`.context/context.md`](.context/context.md) | [`.context/spec.md`](.context/spec.md) | [`docs/CLINICAL_AND_RUNTIME_SPEC.md`](docs/CLINICAL_AND_RUNTIME_SPEC.md)
+- **State Triad & Blueprints:** [`.context/context.md`](.context/context.md) | [`.context/spec.md`](.context/spec.md) | [`docs/CLINICAL_AND_RUNTIME_SPEC.md`](docs/CLINICAL_AND_RUNTIME_SPEC.md) | [`docs/README.md`](docs/README.md) (`src/`, `server/`, `shared/`, `scripts/` EGM blueprints)
 
 ## 1. NON-NEGOTIABLE CLINICAL (YMYL) & A4 PRINT INVARIANTS
 

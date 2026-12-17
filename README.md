@@ -60,7 +60,7 @@ flowchart TD
 
     subgraph CORE["Motores Determinísticos & Folha Única A4"]
         ENG["Motores Clínicos Puros (src/utils/)\n(doseCalculator, Regimes 344/98 & RDC 471, Score Engines, A2UI Validator)"]
-        A4["Fonte Única de Impressão A4 (src/components/documento/)\n(FolhaA4 + DocumentoClinico + ReceitaViaShell + FormularioOficialSus)"]
+        A4["Fonte Única de Impressão A4 (src/components/documento/)\n(FolhaA4 + DocumentoClinico + ReceitaViaShell + SusInteractiveVectorSheet)"]
     end
 
     subgraph STORAGE["Persistência Local-First & Nuvem/BFF Opcionais"]
@@ -81,7 +81,7 @@ flowchart TD
     ENG --> IDB
     LGPD_UI --> LS
     LGPD_UI --> IDB
-    IDB <-->|"Sincroniza apenas Timbrados, Perfil e Modelos"| CLOUD
+    IDB <-->|"Sync Timbrados/Perfil/Modelos + Cofre E2EE (ciphertext opt-in)"| CLOUD
     NUWA -.->|"Somente se online + login + aiCloudProcessing=true"| BFF
 ```
 
@@ -98,7 +98,7 @@ flowchart TD
 ### 2.1. Módulo Clínico & Prescrição Ambulatorial (`MOD-01` — `Alt+1` a `Alt+5`)
 
 - **Receita Médica em A4 Paisagem — Padrão PEC do SUS (`Alt+1`):** busca fonética (`Ctrl+K`) em `610` medicamentos, modo rápido de posologia, 3 regimes sanitários segregados (**Simples** 1 via, **Antimicrobiano** 2 vias RDC 471/2021, **Controle Especial** 2 vias Portaria 344/98) e aviso `.no-print` para talonário físico (`Notificação de Receita` e Lista `C4` SICLOM).
-- **Prescrições e Protocolos A–Z (`Alt+2`):** `57` patologias unificadas com diretrizes 2024–2026 (`21` slices), inclusão direta pelo card e Drawer clínico recolhível + `6` protocolos de urgência por peso.
+- **Prescrições e Protocolos A–Z (`Alt+2`):** `57` patologias unificadas com diretrizes 2024–2026 (`20` slices + `index.ts`), inclusão direta pelo card e Drawer clínico recolhível + `6` protocolos de urgência por peso.
 - **Central de Documentos & Guias SUS (`Alt+3`):** Atestado Médico (CID-10 bloqueado por padrão conforme Resolução CFM nº 2.381/2024), Encaminhamento Clínico, Solicitação de Exames (14 rotinas) e **9 Guias Oficiais do SUS** (`APAC`, `LME`, `SISREG`, `SISCAN`, `GAL/LACEN`, `TRM-TB`).
 - **Editor A4 Rico (`Alt+4`):** Tiptap `3.35.1` em 1 ou 2 vias (compartilhando `ReceitaViaShell.tsx`), logotipos SVG sanitizados em TS puro e conversão reversa para itens estruturados.
 - **Calculadora Pediátrica por Peso (`Alt+5`):** `50` fármacos com conversão determinística `mg/kg → mL / gotas` e trava **"Sem peso, sem dose"**.
@@ -113,7 +113,7 @@ flowchart TD
 
 ### 2.4. Assistente Clínica Nüwa (`Alt+N` + `server/`)
 
-- Painel acrílico amplo flutuante/acoplável (`ClinicalAiAssistantPanel.tsx`, `--nuwa-panel-width`, reflow docked `xl+`, controles em 1 linha `PII Oculta` / `Web` / `Profunda`), microfone nativo (`mic`/`stop_circle`) para ditado clínico (`<= 2 min` via `gemini-3.5-transcribe`), importação multimodal (`<= 15 MB` com `sourceQuote` literal obrigatório), cards A2UI validados (`Receita Simples • 1 via`, `Antimicrobiano`, `Controle Especial` + aviso `.no-print` Portaria 344/98, `Sigilo CFM 2.381/2024 (Sem CID)`, `APAC/LME` com `susSemDadosInventados`, escores CDSS e ações hospitalares), motor stateless Gemini 4 (`store: false`, `ThoughtStep` + `thought_signature` e `GoogleSearch*` preservados entre turnos) e integração unificada com `#hospital/ia` (`Gemini Online`, `Limpar conversa` e fallback `Modo Offline / Local`).
+- Painel acrílico amplo flutuante/acoplável (`ClinicalAiAssistantPanel.tsx`, `--nuwa-panel-width`, reflow docked `xl+`), composer compartilhado `<ChatComposerBox />` (menu `+` flutuante com `Enviar arquivo` e switches `Web`, `Thinking` e `PII`, chips inline ativos e controles `Ditar`/`Enviar` internos), microfone nativo (`mic`/`stop_circle`) para ditado clínico (`<= 2 min` via `gemini-3.5-transcribe`), importação multimodal (`<= 15 MB` com `sourceQuote` literal obrigatório), cards A2UI validados (`Receita Simples • 1 via`, `Antimicrobiano`, `Controle Especial` + aviso `.no-print` Portaria 344/98, `Sigilo CFM 2.381/2024 (Sem CID)`, `APAC/LME` com `susSemDadosInventados`, escores CDSS e ações hospitalares), motor stateless Gemini 4 (`store: false`, `ThoughtStep` + `thought_signature` e `GoogleSearch*` preservados entre turnos) e integração unificada com `#hospital/ia` (`Gemini Online`, `Limpar conversa` e fallback `Modo Offline / Local`).
 
 ---
 
@@ -131,7 +131,7 @@ flowchart TD
 | Camada | Tecnologias |
 | :--- | :--- |
 | **Frontend & UI** | React `19.3.1`, TypeScript `7.0.2`, Tailwind CSS v4 (`4.3.5`), Google Material Symbols offline (`137` glifos, `39.952 B`) |
-| **Bundler & Code-Splitting** | Vite `8.4.1` (Rolldown `codeSplitting`) com chunks isolados (`vendor-react`, `vendor-tiptap`, `vendor-dexie`, `vendor-firebase`, `vendor-pdf-canvas`, `ai-assistant`, `protocols-catalog`, `scores-block-01..09`) |
+| **Bundler & Code-Splitting** | Vite `8.4.1` (Rolldown `codeSplitting`) com chunks isolados (`vendor-react`, `vendor-react-ssr`, `vendor-tiptap`, `vendor-dexie`, `vendor-firebase`, `vendor-pdf-canvas`, `vendor-canvg`, `ai-assistant`, `clinical-catalogs`, `cid-catalog`, `pediatric-catalog`, `protocols-catalog`, `scores-manifest`, `scores-catalog`, `scores-block-01..09`) |
 | **Editor Rich-Text A4** | Tiptap `3.35.1` (`@tiptap/react`, `starter-kit`, `extension-text-align`, `@tiptap/extensions`) |
 | **Persistência Local** | Dexie.js `4.4.7` (IndexedDB esquema v5: `patients`, `encounters`, `vaultOutbox`, `workContexts`, `savedDocuments`, `hospitalBeds`, `aiSessions`) + `localStorage` |
 | **Motor de PDF/A4** | `html2canvas-pro` (`2.6.6`) + `jsPDF` (`4.2.1`) |
@@ -148,14 +148,17 @@ flowchart TD
 PCM/
 ├── AGENTS.md                        # Governança, comandos e invariantes clínicas/sanitárias (leitura obrigatória)
 ├── DESIGN.md                        # Contrato de Design System v8.0.0 OKLCH (validado por `npm run design:lint`)
+├── SECURITY.md                      # Fronteiras Zero-PHI, Cofre E2EE v3, BFF stateless e reporte de vulnerabilidades
 ├── Dockerfile / cloudbuild.yaml     # Build e deploy canary da SPA (node:24-alpine -> nginx:alpine)
-├── server/                          # BFF prescmed-api isolado (Hono, Auth, App Check, Cotas, Gemini SSE & Multimodal)
-├── shared/contracts/ai.ts           # Contratos Zod/TS compartilhados entre frontend e BFF
-├── scripts/                         # build-server-catalog-index.mjs, subset-material-symbols.py (137 glifos), verify-dist-chunks.mjs
+├── src/                             # SPA modular offline-first (blueprint: src/README.md)
+├── server/                          # BFF prescmed-api isolado (blueprint: server/README.md)
+├── shared/                          # Contratos TypeScript puros compartilhados (blueprint: shared/README.md)
+├── scripts/                         # catalog:build, icons:subset e verify:dist (blueprint: scripts/README.md)
 ├── .context/                        # Tríade de estado e contratos (context.md [SSOT de métricas], spec.md, changelog_archive.md)
-├── docs/                            # CLINICAL_AND_RUNTIME_SPEC.md, BACKLOG_PRODUTO_V3_MULTI_CLINICA_E_HISTORICO.md e planos arquivados
-└── src/                             # SPA modular: components/, config/, contexts/, core/, data/, hooks/, services/, styles/, utils/, __tests__/
+└── docs/                            # Mapa documental (docs/README.md), specs normativas, PENDENCIAS_PACIF.md e archive/
 ```
+
+**Blueprints EGM de Subsistema & Mapa Documental:** [`docs/README.md`](docs/README.md) · [`src/README.md`](src/README.md) · [`server/README.md`](server/README.md) · [`shared/README.md`](shared/README.md) · [`scripts/README.md`](scripts/README.md)
 
 ---
 
@@ -218,7 +221,7 @@ npm run verify:dist          # Portão pós-build contra vazamento de chunks no 
 - **SPA (`prescmed`):** deploy contínuo automático na `main` via Cloud Build trigger **`gcpmain`** ([`cloudbuild.yaml`](cloudbuild.yaml)) e servida em **[https://precmed.web.app](https://precmed.web.app)** (com login Google same-origin em `https://precmed.web.app/__/auth/handler`).
 - **BFF IA (`prescmed-api`):** deploy contínuo automático na `main` via Cloud Build trigger **`gcpmain-api`** ([`cloudbuild-api.yaml`](cloudbuild-api.yaml), monitorando `server/**` e `shared/**`) com deploy canary `--no-traffic`, smoke-test `/health` e promoção automática preservando `_FOUNDER_UIDS`.
 - **Disparo Manual da SPA:** `pwsh -File .\deploy-cloudrun.ps1` ou `bash deploy-cloudrun.sh`.
-- **Decisões Atuais, Fase v3 Concluída & Pendências:** consulte [`docs/BACKLOG_PRODUTO_V3_MULTI_CLINICA_E_HISTORICO.md`](docs/BACKLOG_PRODUTO_V3_MULTI_CLINICA_E_HISTORICO.md) (v3 Opção A implementada e endurecida: Multi-Clínica, Pacientes do Dia, Histórico Longitudinal, Cofre E2EE Zero-Knowledge e Backup v3 `.pcm.enc.json`, mais pendências operacionais de App Check / Dependabot).
+- **Pendências Abertas & Histórico (`v3`):** consulte [`docs/PENDENCIAS_PACIF.md`](docs/PENDENCIAS_PACIF.md) (lista viva única de pendências operacionais/segurança) e [`docs/archive/BACKLOG_PRODUTO_V3_MULTI_CLINICA_E_HISTORICO.md`](docs/archive/BACKLOG_PRODUTO_V3_MULTI_CLINICA_E_HISTORICO.md) (histórico arquivado da entrega v3 Opção A).
 
 ---
 

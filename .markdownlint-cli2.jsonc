@@ -37,5 +37,13 @@
     },
     "MD060": false
   },
-  "ignores": ["**/node_modules/**", "**/dist/**", "**/.git/**"]
+  "ignores": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.git/**",
+    ".agents/**",
+    ".context/visual-audits/**",
+    "docs/archive/**",
+    "docs/superpowers/**"
+  ]
 }

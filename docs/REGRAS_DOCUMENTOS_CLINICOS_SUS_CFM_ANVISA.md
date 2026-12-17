@@ -239,6 +239,7 @@ O encaminhamento organiza a coordenação do cuidado na Rede de Atenção à Sa�
 ### 7.2 Checklist de Validação Antes da Emissão
 
 **Em Papel (Presencial):**
+
 - [ ] Cabeçalho completo (Médico, CRM/UF, RQE se especialista, endereço e contato; no SUS, CNES e CBO).
 - [ ] Identificação do paciente conforme o documento (CPF/doc. com foto no atestado; endereço completo na Portaria 344/98; **idade e sexo** nos antimicrobianos).
 - [ ] Separação estrita em folhas próprias: nunca misturar Portaria 344/98 com antimicrobianos na mesma receita.
@@ -247,6 +248,7 @@ O encaminhamento organiza a coordenação do cuidado na Rede de Atenção à Sa�
 - [ ] Data local correta, assinatura manuscrita e carimbo legível sem rasuras.
 
 **Em Meio Digital:**
+
 - [ ] Documento gerado **nativamente em formato digital** (nunca foto ou scan de papel para controlados, antimicrobianos ou GLP-1).
 - [ ] Assinatura eletrônica qualificada padrão **ICP-Brasil** (obrigatória para Portaria 344/98, atestados eletrônicos CFM e telemedicina).
 - [ ] Integração/numeração **SNCR** para receituários de controle especial e sujeitos à retenção (conforme cronograma ANVISA 2026).
@@ -257,9 +259,8 @@ O encaminhamento organiza a coordenação do cuidado na Rede de Atenção à Sa�
 
 Em referência à especificação vigente do repositório ([`CLINICAL_AND_RUNTIME_SPEC.md`](CLINICAL_AND_RUNTIME_SPEC.md)), o PresCMed já implementa corretamente os três regimes sanitários separados na folha A4 paisagem (Simples 1 via, Antimicrobiano 2 vias com retenção da 2ª via, Controle Especial 2 vias com retenção da 1ª via e quadros de comprador/fornecedor), o aviso `.no-print` para talonários de Notificação de Receita, o sigilo condicional de CID-10 no atestado e o cabeçalho institucional/SUS.
 
-Com base nesta atualização normativa (2024–2026), ficam mapeados **4 pontos de evolução futura** caso se deseje atualizar o aplicativo posteriormente:
+Com base nesta atualização normativa (2024–2026), o alinhamento da **`Res. CFM nº 2.381/2024`** (CPF do paciente, consentimento expresso de CID-10 e comparecimento `daysOff === 0`) já foi incorporado ao aplicativo (`CertificateAndReferral.tsx`, `DocumentoClinico.tsx` e Nüwa A2UI), restando **3 pontos de evolução futura**:
 
-1. **Atestado Médico (`Resolução CFM nº 2.381/2024`):** Atualizar as referências normativas da antiga `Res. CFM nº 1.658/2002` (revogada) para a **`Res. CFM nº 2.381/2024`**, garantindo destaque ao **CPF do paciente** e registro explícito no texto do atestado quando o paciente autorizar a exibição do CID-10.
-2. **Antimicrobianos (`RDC nº 471/2021`):** Garantir que os campos **idade e sexo do paciente** sejam sempre exibidos/solicitados de forma explícita na receita de antimicrobianos.
-3. **Agonistas de GLP-1 (`RDC nº 973/2025` + `IN nº 360/2025`):** Avaliar a criação de subclasse/regra específica de retenção em 2 vias (retenção da 2ª via, validade de 90 dias) para semaglutida, tirzepatida, liraglutida, dulaglutida e lixisenatida.
-4. **SNCR (`RDC nº 1.000/2025`):** Como o PresCMed é uma SPA 100% client-side voltada à impressão física e exportação PDF, documentar claramente ao usuário que a emissão puramente eletrônica de controlados e antimicrobianos exige assinatura **ICP-Brasil** e integração **SNCR**.
+1. **Antimicrobianos (`RDC nº 471/2021`):** Garantir que os campos **idade e sexo do paciente** sejam sempre exibidos/solicitados de forma explícita na receita de antimicrobianos.
+2. **Agonistas de GLP-1 (`RDC nº 973/2025` + `IN nº 360/2025`):** Avaliar a criação de subclasse/regra específica de retenção em 2 vias (retenção da 2ª via, validade de 90 dias) para semaglutida, tirzepatida, liraglutida, dulaglutida e lixisenatida.
+3. **SNCR (`RDC nº 1.000/2025`):** Como o PresCMed é uma SPA 100% client-side voltada à impressão física e exportação PDF, documentar claramente ao usuário que a emissão puramente eletrônica de controlados e antimicrobianos exige assinatura **ICP-Brasil** e integração **SNCR**.

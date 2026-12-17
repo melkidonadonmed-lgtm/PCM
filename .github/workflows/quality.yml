@@ -46,6 +46,8 @@ jobs:
         run: npx biome lint shared/ server/src/
       - name: Design tokens lint
         run: npm run design:lint
+      - name: Markdown lint
+        run: npm run lint:md
       - name: Test
         run: npm test
       - name: Test server

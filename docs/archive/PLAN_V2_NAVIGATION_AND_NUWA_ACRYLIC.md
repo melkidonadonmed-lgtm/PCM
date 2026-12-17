@@ -2,7 +2,7 @@
 
 > **Data:** 2026-12-10  
 > **Status:** `ARQUIVADO / EXECUTADO (FASES 1–4 CONCLUÍDAS E MERGIDAS NA MAIN)`  
-> **Nota:** Documento histórico. Para o estado vivo atual, consulte [`.context/context.md`](../.context/context.md).  
+> **Nota:** Documento histórico. Para o estado vivo atual, consulte [`.context/context.md`](../../.context/context.md).  
 > **Worktree Alvo:** `database_backend_assessment` (`PCM`)  
 > **Marca do Assistente:** **Nüwa** *(女娲 — Nǚwā)*  
 > **Governança Inegociável:** **Executor ≠ Revisor** (`ui-judge` + `egm-codebase-details` em todas as fases; `prescmed-clinical-reviewer` na Fase 2 caso haja alteração em `AiAssistantCards.tsx` e na Fase 3 se houver alteração funcional em fluxos de prescrição/editor).
